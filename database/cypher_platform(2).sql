@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Mar 11, 2026 at 11:07 AM
+-- Generation Time: Mar 12, 2026 at 02:13 PM
 -- Server version: 8.0.43
 -- PHP Version: 8.2.12
 
@@ -20,6 +20,23 @@ SET time_zone = "+00:00";
 --
 -- Database: `cypher_platform`
 --
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `application`
+--
+
+CREATE TABLE `application` (
+  `application_id` binary(16) NOT NULL DEFAULT (uuid_to_bin(uuid(),1)),
+  `program_id` binary(16) NOT NULL,
+  `researcher_id` binary(16) NOT NULL,
+  `status` enum('PENDING','UNDER_REVIEW','APPROVED','REJECTED') DEFAULT 'PENDING',
+  `cover_letter` text,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_at` datetime DEFAULT NULL,
+  `reviewed_by_user_id` binary(16) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -301,6 +318,22 @@ INSERT INTO `ledger_entry` (`entry_id`, `wallet_id`, `transaction_type`, `amount
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `notification`
+--
+
+CREATE TABLE `notification` (
+  `notification_id` binary(16) NOT NULL DEFAULT (uuid_to_bin(uuid(),1)),
+  `user_id` binary(16) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `message` text NOT NULL,
+  `is_read` tinyint(1) DEFAULT '0',
+  `link_url` varchar(255) DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `organization`
 --
 
@@ -496,6 +529,40 @@ INSERT INTO `program_researcher` (`program_researcher_id`, `program_id`, `resear
 (0x4ba15b97e2c709329cdec75dff79f690, 0x4d13aa6ba552867ca9766b811e511960, 0x4c0e04881dc50184ac73f1b4cea28039, '2026-03-07 15:35:00', 'ACTIVE', 'SIGNED', NULL, NULL),
 (0x4cdabb5b67e836ad88cc0ba1b9e7d7e9, 0x4ec36e30b21e454b8118c5bdb206fe9f, 0x4d94a5824ca6be0090caffb4b701773d, '2026-03-07 15:35:00', 'ACTIVE', 'SIGNED', NULL, NULL),
 (0x4e5dce72d7b131a6bf747b02ddf34698, 0x4bab9e18a2ddfdf69d5556255c0cb3f0, 0x48ac64a80c7123e7ab38aac8878bb269, '2026-03-07 15:35:00', 'ACTIVE', 'SIGNED', NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `program_reward_config`
+--
+
+CREATE TABLE `program_reward_config` (
+  `config_id` binary(16) NOT NULL DEFAULT (uuid_to_bin(uuid(),1)),
+  `program_id` binary(16) NOT NULL,
+  `low_bounty_min` decimal(15,2) DEFAULT '0.00',
+  `low_bounty_max` decimal(15,2) DEFAULT '0.00',
+  `medium_bounty_min` decimal(15,2) DEFAULT '0.00',
+  `medium_bounty_max` decimal(15,2) DEFAULT '0.00',
+  `high_bounty_min` decimal(15,2) DEFAULT '0.00',
+  `high_bounty_max` decimal(15,2) DEFAULT '0.00',
+  `critical_bounty_min` decimal(15,2) DEFAULT '0.00',
+  `critical_bounty_max` decimal(15,2) DEFAULT '0.00'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `report_comment`
+--
+
+CREATE TABLE `report_comment` (
+  `comment_id` binary(16) NOT NULL DEFAULT (uuid_to_bin(uuid(),1)),
+  `report_id` binary(16) NOT NULL,
+  `sender_user_id` binary(16) NOT NULL,
+  `message` text NOT NULL,
+  `is_internal` tinyint(1) DEFAULT '0',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -994,6 +1061,15 @@ INSERT INTO `withdrawal` (`withdrawal_id`, `wallet_id`, `amount`, `currency_code
 --
 
 --
+-- Indexes for table `application`
+--
+ALTER TABLE `application`
+  ADD PRIMARY KEY (`application_id`),
+  ADD UNIQUE KEY `program_id` (`program_id`,`researcher_id`),
+  ADD KEY `researcher_id` (`researcher_id`),
+  ADD KEY `reviewed_by_user_id` (`reviewed_by_user_id`);
+
+--
 -- Indexes for table `attachment`
 --
 ALTER TABLE `attachment`
@@ -1057,6 +1133,13 @@ ALTER TABLE `ledger_entry`
   ADD KEY `idx_ledger_wallet_created` (`wallet_id`,`created_at`);
 
 --
+-- Indexes for table `notification`
+--
+ALTER TABLE `notification`
+  ADD PRIMARY KEY (`notification_id`),
+  ADD KEY `user_id` (`user_id`);
+
+--
 -- Indexes for table `organization`
 --
 ALTER TABLE `organization`
@@ -1101,6 +1184,21 @@ ALTER TABLE `program_researcher`
   ADD PRIMARY KEY (`program_researcher_id`),
   ADD UNIQUE KEY `program_id` (`program_id`,`researcher_id`),
   ADD KEY `researcher_id` (`researcher_id`);
+
+--
+-- Indexes for table `program_reward_config`
+--
+ALTER TABLE `program_reward_config`
+  ADD PRIMARY KEY (`config_id`),
+  ADD UNIQUE KEY `program_id` (`program_id`);
+
+--
+-- Indexes for table `report_comment`
+--
+ALTER TABLE `report_comment`
+  ADD PRIMARY KEY (`comment_id`),
+  ADD KEY `report_id` (`report_id`),
+  ADD KEY `sender_user_id` (`sender_user_id`);
 
 --
 -- Indexes for table `report_state_transition`
@@ -1214,6 +1312,14 @@ ALTER TABLE `withdrawal`
 --
 
 --
+-- Constraints for table `application`
+--
+ALTER TABLE `application`
+  ADD CONSTRAINT `application_ibfk_1` FOREIGN KEY (`program_id`) REFERENCES `program` (`program_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `application_ibfk_2` FOREIGN KEY (`researcher_id`) REFERENCES `researcher` (`researcher_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `application_ibfk_3` FOREIGN KEY (`reviewed_by_user_id`) REFERENCES `user` (`user_id`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `attachment`
 --
 ALTER TABLE `attachment`
@@ -1263,6 +1369,12 @@ ALTER TABLE `ledger_entry`
   ADD CONSTRAINT `ledger_entry_ibfk_2` FOREIGN KEY (`currency_code`) REFERENCES `currency` (`currency_code`) ON DELETE RESTRICT;
 
 --
+-- Constraints for table `notification`
+--
+ALTER TABLE `notification`
+  ADD CONSTRAINT `notification_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `organization`
 --
 ALTER TABLE `organization`
@@ -1294,6 +1406,19 @@ ALTER TABLE `program`
 ALTER TABLE `program_researcher`
   ADD CONSTRAINT `program_researcher_ibfk_1` FOREIGN KEY (`program_id`) REFERENCES `program` (`program_id`) ON DELETE CASCADE,
   ADD CONSTRAINT `program_researcher_ibfk_2` FOREIGN KEY (`researcher_id`) REFERENCES `researcher` (`researcher_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `program_reward_config`
+--
+ALTER TABLE `program_reward_config`
+  ADD CONSTRAINT `program_reward_config_ibfk_1` FOREIGN KEY (`program_id`) REFERENCES `program` (`program_id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `report_comment`
+--
+ALTER TABLE `report_comment`
+  ADD CONSTRAINT `report_comment_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `vulnerability_report` (`report_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `report_comment_ibfk_2` FOREIGN KEY (`sender_user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `report_state_transition`
