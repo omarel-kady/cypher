@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { programsApi, applicationsApi } from '../../../api';
+import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
+import { Shield, CheckCircle, ShieldAlert, Loader2 } from 'lucide-react';
+import { toast } from 'react-toastify';
+import { useAuthStore } from '../../../store/authStore';
+
+export default function ProgramDetail() {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const { user } = useAuthStore();
+    const [isApplying, setIsApplying] = useState(false);
+    const [coverLetter, setCoverLetter] = useState('');
+
+    const { data: program, isLoading } = useQuery({
+        queryKey: ['program', id],
+        queryFn: async () => {
+            const res = await programsApi.get(id);
+            return res.data;
+        }
+    });
+
+    const { data: scopes, isLoading: isScopeLoading } = useQuery({
+        queryKey: ['programScope', id],
+        queryFn: async () => {
+            try {
+                const res = await programsApi.getScope(id);
+                return res.data;
+            } catch (e) {
+                // Researcher might not have access to scope if not applied/active
+                return [];
+            }
+        },
+        retry: false
+    });
+
+    if (isLoading) {
+        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+    }
+
+    if (!program) {
+        return <EmptyState title="Program Not Found" description="The requested program does not exist or you do not have permission to view it." />;
+    }
+
+    const handleApply = async (e) => {
+        e.preventDefault();
+        if (user?.user_type !== 'RESEARCHER') {
+            toast.error('Only researchers can apply to programs');
+            return;
+        }
+
+        try {
+            setIsApplying(true);
+            await applicationsApi.apply(id, { cover_letter: coverLetter });
+            toast.success('Your application has been submitted successfully.');
+            navigate('/researcher/applications');
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to submit application');
+        } finally {
+            setIsApplying(false);
+        }
+    };
+
+    return (
+        <div className="max-w-5xl mx-auto space-y-6">
+            <div className="card p-8 bg-gradient-to-br from-gray-900 to-[#12182B] border-indigo-900/30">
+                <PageHeader
+                    title={program.title}
+                    subtitle="Review program rules, scopes, and rewards before testing."
+                />
+
+                <div className="prose prose-invert max-w-none mt-6">
+                    <p className="text-gray-300 whitespace-pre-wrap font-mono text-sm leading-relaxed p-4 bg-black/20 rounded-lg">
+                        {program.description || 'No detailed description provided.'}
+                    </p>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                    {/* Rewards Module */}
+                    <div className="card p-6">
+                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <ShieldAlert className="h-5 w-5 text-indigo-400" />
+                            Bounty Rewards (USD)
+                        </h3>
+
+                        {program.reward_config ? (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
+                                    <div className="text-xs font-semibold text-blue-400 mb-1">Low</div>
+                                    <div className="font-bold text-white">${program.reward_config.low[0]} - ${program.reward_config.low[1]}</div>
+                                </div>
+                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
+                                    <div className="text-xs font-semibold text-yellow-400 mb-1">Medium</div>
+                                    <div className="font-bold text-white">${program.reward_config.medium[0]} - ${program.reward_config.medium[1]}</div>
+                                </div>
+                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
+                                    <div className="text-xs font-semibold text-orange-400 mb-1">High</div>
+                                    <div className="font-bold text-white">${program.reward_config.high[0]} - ${program.reward_config.high[1]}</div>
+                                </div>
+                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center relative overflow-hidden">
+                                    <div className="absolute inset-0 bg-red-500/10 pointer-events-none"></div>
+                                    <div className="text-xs font-semibold text-red-500 mb-1 relative z-10">Critical</div>
+                                    <div className="font-bold text-white relative z-10">${program.reward_config.critical[0]} - ${program.reward_config.critical[1]}</div>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-gray-400">Reward configuration pending.</p>
+                        )}
+                    </div>
+
+                    {/* Scopes Module */}
+                    <div className="card p-6">
+                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <CheckCircle className="h-5 w-5 text-emerald-400" />
+                            In Scope Targets
+                        </h3>
+
+                        {!isScopeLoading && scopes?.length > 0 ? (
+                            <ul className="space-y-3">
+                                {scopes.filter(s => s.is_in_scope).map((scope, idx) => (
+                                    <li key={idx} className="flex flex-col p-3 rounded-lg border border-gray-800 bg-gray-800/30">
+                                        <span className="font-mono text-sm text-emerald-300 font-bold tracking-wide">{scope.asset_identifier}</span>
+                                        {scope.instruction_notes && <span className="text-xs text-gray-400 mt-1">{scope.instruction_notes}</span>}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className="p-4 border border-orange-500/20 bg-orange-500/5 rounded-lg">
+                                <p className="text-sm text-orange-400">Detailed scope is hidden and requires an approved application and NDA signature to view.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Apply CTA Sidebar */}
+                <div>
+                    {user?.user_type === 'RESEARCHER' && (
+                        <div className="card p-6 sticky top-6">
+                            <h3 className="text-lg font-bold text-white mb-4">Apply to Test</h3>
+                            <p className="text-sm text-gray-400 mb-4">
+                                Submit an application to receive an NDA. Once signed, you'll be granted dedicated secure VPN access to test the assets.
+                            </p>
+
+                            <form onSubmit={handleApply} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-1">Cover Letter (Optional)</label>
+                                    <textarea
+                                        value={coverLetter}
+                                        onChange={(e) => setCoverLetter(e.target.value)}
+                                        rows={4}
+                                        className="input text-sm"
+                                        placeholder="Briefly state your experience..."
+                                    ></textarea>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={isApplying}
+                                    className="w-full btn-primary py-2.5 justify-center mt-2 group bg-indigo-600 hover:bg-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.3)]"
+                                >
+                                    {isApplying ? <Loader2 className="animate-spin h-5 w-5" /> : 'Submit Application'}
+                                </button>
+                            </form>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

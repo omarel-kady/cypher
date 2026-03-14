@@ -1,0 +1,151 @@
+import logging
+from typing import List, Optional
+from sqlalchemy.orm import Session
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+# CVSS keyword map for AI-suggested severity
+CVSS_KEYWORD_MAP = {
+    "rce": ("CRITICAL", 9.0),
+    "remote code execution": ("CRITICAL", 9.0),
+    "sql injection": ("HIGH", 8.0),
+    "sqli": ("HIGH", 8.0),
+    "ssrf": ("HIGH", 7.5),
+    "xxe": ("HIGH", 7.5),
+    "authentication bypass": ("CRITICAL", 9.0),
+    "privilege escalation": ("HIGH", 8.0),
+    "xss": ("MEDIUM", 6.0),
+    "cross-site scripting": ("MEDIUM", 6.0),
+    "idor": ("MEDIUM", 5.5),
+    "insecure direct object": ("MEDIUM", 5.5),
+    "csrf": ("MEDIUM", 5.0),
+    "open redirect": ("LOW", 4.0),
+    "information disclosure": ("LOW", 3.5),
+    "path traversal": ("HIGH", 7.0),
+    "lfi": ("HIGH", 7.0),
+    "rfi": ("HIGH", 7.5),
+    "command injection": ("CRITICAL", 9.0),
+    "xxs": ("LOW", 3.0),
+}
+
+SIMILARITY_THRESHOLD = 0.80
+
+
+def _get_bug_text(bug) -> str:
+    """Combine bug fields into a single string for TF-IDF vectorization."""
+    parts = [
+        bug.bug_title or "",
+        bug.bug_type or "",
+        bug.bug_description or "",
+        bug.affected_component or "",
+        bug.reproduction_steps or "",
+    ]
+    return " ".join(parts)
+
+
+def _suggest_cvss(bug_type: str, description: str) -> tuple:
+    """Return (severity, cvss_score) based on bug_type and description keywords."""
+    text = f"{bug_type} {description}".lower()
+    for keyword, (severity, score) in CVSS_KEYWORD_MAP.items():
+        if keyword in text:
+            return severity, score
+    return "LOW", 4.0
+
+
+def run_ai_analysis(db: Session, report_id: str):
+    """
+    Run TF-IDF duplicate detection and CVSS suggestion for all bugs in a report.
+    Writes results to the Triage table.
+    """
+    from app.models.report import Vulnerability_Report, Bug, BugStatus
+    from app.models.triage import Triage, Similar_Bug, TriageReviewStatus
+    from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid, generate_uuid_bin
+    from datetime import datetime, timezone
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        logger.error(f"[AI] Report {report_id} not found")
+        return
+
+    new_bugs = db.query(Bug).filter(Bug.report_id == uuid_to_bin(report_id)).all()
+    if not new_bugs:
+        logger.info(f"[AI] No bugs in report {report_id}")
+        return
+
+    # Get all confirmed bugs in the same program for comparison
+    confirmed_bugs = (
+        db.query(Bug)
+        .join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+        .filter(
+            Vulnerability_Report.program_id == report.program_id,
+            Bug.status == BugStatus.CONFIRMED,
+        )
+        .all()
+    )
+
+    for bug in new_bugs:
+        new_text = _get_bug_text(bug)
+        ai_severity, ai_cvss = _suggest_cvss(bug.bug_type, bug.bug_description)
+
+        # TF-IDF similarity
+        ai_similarity = 0.0
+        similar_bug_ids = []
+
+        if confirmed_bugs:
+            all_texts = [_get_bug_text(b) for b in confirmed_bugs]
+            all_texts.append(new_text)
+
+            try:
+                vectorizer = TfidfVectorizer(stop_words="english", max_features=1000)
+                tfidf_matrix = vectorizer.fit_transform(all_texts)
+                new_vec = tfidf_matrix[-1]
+                existing_vecs = tfidf_matrix[:-1]
+                similarities = cosine_similarity(new_vec, existing_vecs)[0]
+
+                for idx, score in enumerate(similarities):
+                    if score > SIMILARITY_THRESHOLD:
+                        similar_bug_ids.append(bin_to_uuid(confirmed_bugs[idx].bug_id))
+                        ai_similarity = max(ai_similarity, float(score))
+
+            except Exception as e:
+                logger.error(f"[AI] TF-IDF failed for bug {bug.bug_id}: {e}")
+
+        # Create or update Triage record
+        existing_triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+        if not existing_triage:
+            triage = Triage(
+                triage_id=generate_uuid_bin(),
+                bug_id=bug.bug_id,
+                ai_similarity=ai_similarity if ai_similarity > 0 else None,
+                ai_cvss=str(ai_cvss),
+                ai_severity=ai_severity,
+                ai_summary=f"AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})."
+                + (f" {len(similar_bug_ids)} similar bug(s) found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else ""),
+                similar_bug_ids=similar_bug_ids if similar_bug_ids else None,
+                review_status=TriageReviewStatus.PENDING,
+            )
+            db.add(triage)
+            db.flush()
+
+            # Create Similar_Bug records
+            for sim_bug_id in similar_bug_ids:
+                sim_record = Similar_Bug(
+                    triage_id=triage.triage_id,
+                    similar_bug_id=uuid_to_bin(sim_bug_id),
+                    similarity_score=ai_similarity,
+                )
+                db.add(sim_record)
+        else:
+            existing_triage.ai_similarity = ai_similarity if ai_similarity > 0 else None
+            existing_triage.ai_cvss = str(ai_cvss)
+            existing_triage.ai_severity = ai_severity
+            existing_triage.ai_summary = f"Re-analyzed: CVSS {ai_cvss} ({ai_severity})."
+            existing_triage.similar_bug_ids = similar_bug_ids if similar_bug_ids else None
+
+    db.commit()
+    logger.info(f"[AI] Analysis complete for {len(new_bugs)} bugs in report {report_id}")

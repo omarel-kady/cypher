@@ -1,0 +1,76 @@
+from datetime import datetime, timezone
+from sqlalchemy import (
+    Column, String, Boolean, Enum, DateTime, Date, Text, ForeignKey, DECIMAL
+)
+from app.database import Base
+from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
+import enum
+
+
+class ProgramStatus(str, enum.Enum):
+    DRAFT = "DRAFT"
+    PUBLISHED = "PUBLISHED"
+    CLOSED = "CLOSED"
+    ARCHIVED = "ARCHIVED"
+
+
+class ProgramVisibility(str, enum.Enum):
+    PUBLIC = "PUBLIC"
+    PRIVATE = "PRIVATE"
+
+
+class Program(Base):
+    __tablename__ = "program"
+
+    program_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    organization_id = Column(UUIDType, ForeignKey("organization.organization_id"), nullable=False)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    status = Column(Enum(ProgramStatus), default=ProgramStatus.DRAFT, nullable=False)
+    visibility = Column(Enum(ProgramVisibility), default=ProgramVisibility.PUBLIC, nullable=False)
+
+
+class Program_Setting(Base):
+    __tablename__ = "program_setting"
+
+    setting_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False, unique=True)
+    reward_range = Column(String(255), nullable=True)
+    disclosure_policy = Column(Text, nullable=True)
+    testing_limitation = Column(Text, nullable=True)
+    allow_duplicates = Column(Boolean, default=False, nullable=False)
+    allow_public_disclosure = Column(Boolean, default=False, nullable=False)
+
+
+class Program_Reward_Config(Base):
+    __tablename__ = "program_reward_config"
+
+    config_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False, unique=True)
+    low_bounty_min = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    low_bounty_max = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    medium_bounty_min = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    medium_bounty_max = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    high_bounty_min = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    high_bounty_max = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    critical_bounty_min = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+    critical_bounty_max = Column(DECIMAL(10, 2), default=0.00, nullable=False)
+
+
+class Scope(Base):
+    __tablename__ = "scope"
+
+    scope_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
+    asset_identifier = Column(String(500), nullable=False)
+    instruction_notes = Column(Text, nullable=True)
+    is_in_scope = Column(Boolean, default=True, nullable=False)

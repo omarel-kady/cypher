@@ -1,0 +1,32 @@
+from pydantic_settings import BaseSettings
+from functools import lru_cache
+
+
+class Settings(BaseSettings):
+    DATABASE_URL: str = "mysql+pymysql://root:password@localhost:3306/cypher_platform"
+    SECRET_KEY: str = "changeme"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REDIS_URL: str = "redis://localhost:6379/0"
+    MAIL_SERVER: str = "smtp.mailtrap.io"
+    MAIL_PORT: int = 587
+    MAIL_USERNAME: str = ""
+    MAIL_PASSWORD: str = ""
+    MAIL_FROM: str = "noreply@cypher.platform"
+    FRONTEND_URL: str = "http://localhost:5173"
+    MAX_UPLOAD_SIZE_MB: int = 10
+    PLATFORM_FEE_PERCENT: float = 10.0
+    UPLOAD_DIR: str = "uploads"
+
+    class Config:
+        env_file = ".env"
+        extra = "ignore"
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

@@ -1,0 +1,343 @@
+import os
+from datetime import datetime, timezone
+from typing import Optional, List
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query
+from sqlalchemy.orm import Session
+from pydantic import BaseModel
+
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User, UserType, Researcher as ResearcherModel
+from app.models.program import Program
+from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.models.report import Vulnerability_Report, Bug, Attachment, ReportStatus, BugStatus, Severity
+from app.models.finance import Invoice, InvoiceStatus
+from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
+from app.utils.audit import write_audit
+from app.config import settings
+
+router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+class BugRequest(BaseModel):
+    bug_title: str
+    bug_type: str
+    bug_description: str
+    affected_component: Optional[str] = None
+    reproduction_steps: Optional[str] = None
+    reported_severity: Optional[Severity] = None
+
+
+class CreateReportRequest(BaseModel):
+    program_id: str
+    title: str
+    overview: str
+    bugs: List[BugRequest]
+    account_details: Optional[str] = None  # Will be encrypted
+
+
+class UpdateReportRequest(BaseModel):
+    title: Optional[str] = None
+    overview: Optional[str] = None
+    account_details: Optional[str] = None
+
+
+def _get_researcher(db: Session, user: User) -> ResearcherModel:
+    r = db.query(ResearcherModel).filter(ResearcherModel.user_id == user.user_id).first()
+    if not r:
+        raise HTTPException(404, "Researcher profile not found")
+    return r
+
+
+def _is_active_researcher(db: Session, researcher_id: bytes, program_id: bytes) -> bool:
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == program_id,
+        Program_Researcher.researcher_id == researcher_id,
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).first()
+    return pr is not None
+
+
+def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True) -> dict:
+    d = {
+        "report_id": bin_to_uuid(report.report_id),
+        "researcher_id": bin_to_uuid(report.researcher_id),
+        "program_id": bin_to_uuid(report.program_id),
+        "title": report.title,
+        "overview": report.overview,
+        "total_bugs_submitted": report.total_bugs_submitted,
+        "status": report.status,
+        "created_at": report.created_at,
+        "submitted_at": report.submitted_at,
+        "updated_at": report.updated_at,
+    }
+    if not include_technical:
+        # Org cannot see full details until invoice paid
+        d["_note"] = "Full technical details available after invoice payment"
+    return d
+
+
+@router.post("", status_code=201)
+def create_report(
+    body: CreateReportRequest,
+    bg: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can submit reports")
+
+    researcher = _get_researcher(db, current_user)
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(body.program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    if not _is_active_researcher(db, researcher.researcher_id, program.program_id):
+        raise HTTPException(403, "You must be an active researcher in this program to submit reports")
+
+    if not body.bugs:
+        raise HTTPException(400, "At least one bug is required")
+
+    report = Vulnerability_Report(
+        report_id=generate_uuid_bin(),
+        researcher_id=researcher.researcher_id,
+        program_id=program.program_id,
+        title=body.title,
+        overview=body.overview,
+        total_bugs_submitted=len(body.bugs),
+        status=ReportStatus.SUBMITTED,
+        submitted_at=datetime.now(timezone.utc),
+    )
+    db.add(report)
+    db.flush()
+
+    for bug_data in body.bugs:
+        bug = Bug(
+            bug_id=generate_uuid_bin(),
+            report_id=report.report_id,
+            bug_title=bug_data.bug_title,
+            bug_type=bug_data.bug_type,
+            bug_description=bug_data.bug_description,
+            affected_component=bug_data.affected_component,
+            reproduction_steps=bug_data.reproduction_steps,
+            reported_severity=bug_data.reported_severity,
+            status=BugStatus.NEW,
+        )
+        db.add(bug)
+
+    db.commit()
+
+    report_uuid = bin_to_uuid(report.report_id)
+    write_audit(db, action="REPORT_SUBMITTED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="vulnerability_report", target_entity_id=report_uuid,
+                new_payload={"title": body.title, "bug_count": len(body.bugs)})
+    db.commit()
+
+    # Queue AI analysis
+    from app.tasks.finance_tasks import celery_app  # noqa: avoid circular
+    try:
+        from app.tasks.ai_tasks import analyze_report_ai
+        analyze_report_ai.delay(report_uuid, settings.DATABASE_URL)
+    except Exception:
+        pass  # Non-blocking if Celery not available
+
+    return {"message": "Report submitted", "report_id": report_uuid}
+
+
+@router.get("")
+def list_reports(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Vulnerability_Report)
+
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = _get_researcher(db, current_user)
+        query = query.filter(Vulnerability_Report.researcher_id == researcher.researcher_id)
+    elif current_user.user_type == UserType.ORG_MEMBER:
+        from app.models.org import Organization_Member
+        member = db.query(Organization_Member).filter(
+            Organization_Member.user_id == current_user.user_id,
+            Organization_Member.is_active == True,
+        ).first()
+        if member:
+            programs = db.query(Program).filter(Program.organization_id == member.organization_id).all()
+            program_ids = [p.program_id for p in programs]
+            query = query.filter(Vulnerability_Report.program_id.in_(program_ids))
+    # TRIAGE and ADMIN see all
+
+    total = query.count()
+    reports = query.offset((page - 1) * page_size).limit(page_size).all()
+
+    return {
+        "items": [_report_to_dict(r, include_technical=True) for r in reports],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
+
+
+@router.get("/{report_id}")
+def get_report(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    include_technical = True
+
+    if current_user.user_type == UserType.ORG_MEMBER:
+        # Check invoice paid
+        invoice = db.query(Invoice).filter(
+            Invoice.report_id == report.report_id,
+            Invoice.status == InvoiceStatus.PAID,
+        ).first()
+        include_technical = invoice is not None
+
+    result = _report_to_dict(report, include_technical)
+
+    # Include bugs
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    bug_list = []
+    for bug in bugs:
+        b = {
+            "bug_id": bin_to_uuid(bug.bug_id),
+            "bug_title": bug.bug_title,
+            "bug_type": bug.bug_type,
+            "reported_severity": bug.reported_severity,
+            "final_severity": bug.final_severity,
+            "final_cvss_score": bug.final_cvss_score,
+            "status": bug.status,
+        }
+        if include_technical:
+            b["bug_description"] = bug.bug_description
+            b["affected_component"] = bug.affected_component
+            b["reproduction_steps"] = bug.reproduction_steps
+        bug_list.append(b)
+
+    result["bugs"] = bug_list
+
+    # Include triage info if available
+    if current_user.user_type in [UserType.STAFF, UserType.ADMIN]:
+        from app.models.triage import Triage
+        triages = {}
+        for bug in bugs:
+            t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+            if t:
+                triages[bin_to_uuid(bug.bug_id)] = {
+                    "ai_similarity": t.ai_similarity,
+                    "ai_cvss": t.ai_cvss,
+                    "ai_severity": t.ai_severity,
+                    "ai_summary": t.ai_summary,
+                    "triage_decision": t.triage_decision,
+                    "review_status": t.review_status,
+                }
+        result["triage"] = triages
+
+    return result
+
+
+@router.patch("/{report_id}")
+def update_report(
+    report_id: str,
+    body: UpdateReportRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can update reports")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+    if report.status not in [ReportStatus.NEEDS_INFO, ReportStatus.DRAFT]:
+        raise HTTPException(400, f"Cannot edit report with status {report.status}")
+
+    if body.title: report.title = body.title
+    if body.overview: report.overview = body.overview
+    report.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"message": "Report updated"}
+
+
+@router.post("/{report_id}/attachments", status_code=201)
+async def upload_attachment(
+    report_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can upload attachments")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report or report.researcher_id != researcher.researcher_id:
+        raise HTTPException(404, "Report not found or access denied")
+
+    allowed_types = ["image/png", "image/jpeg", "image/gif", "application/pdf"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(400, f"File type not allowed. Allowed: png, jpeg, gif, pdf")
+
+    contents = await file.read()
+    max_size = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    if len(contents) > max_size:
+        raise HTTPException(400, f"File too large. Max {settings.MAX_UPLOAD_SIZE_MB} MB")
+
+    upload_dir = os.path.join(settings.UPLOAD_DIR, "attachments", report_id)
+    os.makedirs(upload_dir, exist_ok=True)
+    file_id = bin_to_uuid(generate_uuid_bin())
+    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "bin"
+    file_path = os.path.join(upload_dir, f"{file_id}.{ext}")
+
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    att = Attachment(
+        attachment_id=generate_uuid_bin(),
+        report_id=report.report_id,
+        file_name=file.filename,
+        file_path=file_path,
+        file_size=len(contents),
+        file_type=file.content_type,
+    )
+    db.add(att)
+    db.commit()
+
+    return {"message": "Attachment uploaded", "attachment_id": bin_to_uuid(att.attachment_id)}
+
+
+@router.get("/{report_id}/attachments/{attachment_id}")
+def get_attachment(
+    report_id: str,
+    attachment_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    att = db.query(Attachment).filter(Attachment.attachment_id == uuid_to_bin(attachment_id)).first()
+    if not att:
+        raise HTTPException(404, "Attachment not found")
+    # In production, return a signed URL. For now, return file path info.
+    return {
+        "attachment_id": attachment_id,
+        "file_name": att.file_name,
+        "file_type": att.file_type,
+        "file_size": att.file_size,
+        "uploaded_at": att.uploaded_at,
+        "download_url": f"/static/attachments/{report_id}/{att.file_name}",
+    }

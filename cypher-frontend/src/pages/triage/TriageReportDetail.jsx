@@ -1,0 +1,284 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { reportsApi, triageApi } from '../../api';
+import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
+import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+export default function TriageReportDetail() {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const [activeBug, setActiveBug] = useState(0);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Fetch Full Report
+    const { data: report, isLoading, refetch } = useQuery({
+        queryKey: ['report', id],
+        queryFn: async () => {
+            const res = await reportsApi.get(id);
+            return res.data;
+        }
+    });
+
+    // Fetch Similar Bugs (AI output)
+    const { data: similarBugs, isLoading: isSimilarLoading } = useQuery({
+        queryKey: ['similarBugs', id],
+        queryFn: async () => {
+            try {
+                const res = await triageApi.getSimilar(id);
+                return res.data;
+            } catch (e) {
+                return [];
+            }
+        },
+        enabled: !!report
+    });
+
+    if (isLoading) {
+        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+    }
+
+    if (!report) return <div>Report not found</div>;
+
+    const bugs = report.bugs || [];
+    const currentBug = bugs[activeBug];
+
+    const handleStatusChange = async (newStatus) => {
+        try {
+            setIsSubmitting(true);
+            await triageApi.review(id, {
+                decision: newStatus === 'ACCEPTED' ? 'ACCEPT' : newStatus === 'REJECTED' ? 'REJECT' : 'NEEDS_INFO',
+                internal_notes: `Status changed to ${newStatus}`
+            });
+            toast.success(`Report marked as ${newStatus}`);
+            refetch();
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to update status');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleSetSeverity = async (bugId, severity, cvss) => {
+        try {
+            setIsSubmitting(true);
+            await triageApi.setSeverity(id, {
+                bug_id: bugId,
+                final_severity: severity,
+                cvss_score: cvss
+            });
+            toast.success('Bug severity updated');
+            refetch();
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to update severity');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="flex h-[calc(100vh-100px)] gap-6 overflow-hidden">
+
+            {/* Left Pane - Report Content */}
+            <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
+                <div className="card p-6 border-l-4 border-indigo-500">
+                    <div className="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 className="text-xl font-bold text-white leading-tight mb-2">{report.title}</h2>
+                            <div className="flex items-center gap-3 text-sm text-gray-400">
+                                <span className="font-mono bg-gray-800 px-2 py-0.5 rounded text-gray-300">REP-{report.report_id.substring(0, 8)}</span>
+                                <span>Program: {report.program_id.substring(0, 8)}</span>
+                                <span>•</span>
+                                <span>{new Date(report.created_at).toLocaleString()}</span>
+                            </div>
+                        </div>
+                        <StatusBadge status={report.status} />
+                    </div>
+                </div>
+
+                {/* Bug Navigation Tabs */}
+                {bugs.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                        {bugs.map((b, idx) => (
+                            <button
+                                key={b.bug_id}
+                                onClick={() => setActiveBug(idx)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeBug === idx
+                                    ? 'bg-indigo-600 text-white'
+                                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                                    }`}
+                            >
+                                Bug #{idx + 1} ({b.bug_type})
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {/* Current Bug Details */}
+                {currentBug && (
+                    <div className="card p-6 flex-1 space-y-6">
+                        <div className="flex justify-between items-center border-b border-gray-800 pb-4">
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 bg-red-500/10 rounded-lg flex items-center justify-center border border-red-500/20">
+                                    <ShieldAlert className="h-5 w-5 text-red-400" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-white text-lg">{currentBug.bug_type}</h3>
+                                    <div className="text-sm font-mono text-indigo-400">{currentBug.asset_identifier}</div>
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold tracking-wider">Claimed Severity</div>
+                                <SeverityBadge severity={currentBug.claimed_severity} />
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Description</h4>
+                            <div className="bg-black/30 p-4 rounded-lg border border-gray-800 font-mono text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                                {currentBug.description}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Steps to Reproduce</h4>
+                            <div className="bg-black/30 p-4 rounded-lg border border-gray-800 font-mono text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                                {currentBug.steps_to_reproduce}
+                            </div>
+                        </div>
+
+                        {report.attachments?.length > 0 && (
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Attachments</h4>
+                                <div className="flex gap-3 flex-wrap">
+                                    {report.attachments.map((att) => (
+                                        <a key={att.attachment_id} href={`/static/${att.file_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded border border-gray-700 transition-colors text-sm text-indigo-400 font-medium">
+                                            <FileText className="h-4 w-4" />
+                                            {att.file_url.split('/').pop()}
+                                        </a>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Right Pane - Triage Controls & AI Insights */}
+            <div className="w-96 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
+
+                {/* Actions Card */}
+                <div className="card p-5 space-y-4 shadow-lg shadow-black/50 border-gray-700">
+                    <h3 className="font-bold text-white border-b border-gray-800 pb-2">Triage Actions</h3>
+
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            onClick={() => handleStatusChange('ACCEPTED')}
+                            disabled={isSubmitting || report.status === 'ACCEPTED'}
+                            className="btn bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 justify-center py-2"
+                        >
+                            <CheckCircle className="h-4 w-4" /> Accept
+                        </button>
+                        <button
+                            onClick={() => handleStatusChange('REJECTED')}
+                            disabled={isSubmitting || report.status === 'REJECTED'}
+                            className="btn bg-red-600/20 text-red-400 border border-red-500/30 hover:bg-red-600/30 justify-center py-2"
+                        >
+                            <XCircle className="h-4 w-4" /> Reject
+                        </button>
+                        <button
+                            onClick={() => handleStatusChange('NEEDS_INFO')}
+                            disabled={isSubmitting}
+                            className="btn btn-secondary col-span-2 justify-center py-2"
+                        >
+                            Request More Info
+                        </button>
+                    </div>
+                </div>
+
+                {/* Severity & CVSS Calculator */}
+                {currentBug && (
+                    <div className="card p-5 space-y-4">
+                        <h3 className="font-bold text-white flex items-center justify-between border-b border-gray-800 pb-2">
+                            <span>Final Severity</span>
+                            {currentBug.ai_cvss_suggestion && (
+                                <span className="flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded outline outline-1 outline-indigo-500/50">
+                                    <Sparkles className="h-3 w-3" /> AI Suggestion: {currentBug.ai_cvss_suggestion}
+                                </span>
+                            )}
+                        </h3>
+
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Severity</label>
+                                    <select
+                                        className="input text-sm"
+                                        defaultValue={currentBug.final_severity || currentBug.claimed_severity}
+                                        onChange={(e) => handleSetSeverity(currentBug.bug_id, e.target.value, currentBug.cvss_score || 0)}
+                                    >
+                                        <option value="NONE">None</option>
+                                        <option value="LOW">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                        <option value="CRITICAL">Critical</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">CVSS Score</label>
+                                    <input
+                                        type="number"
+                                        step="0.1"
+                                        min="0"
+                                        max="10"
+                                        className="input text-sm font-mono"
+                                        defaultValue={currentBug.cvss_score || currentBug.ai_cvss_suggestion || 0}
+                                        onBlur={(e) => handleSetSeverity(currentBug.bug_id, currentBug.final_severity || currentBug.claimed_severity, parseFloat(e.target.value))}
+                                    />
+                                </div>
+                            </div>
+                            <div className="text-xs text-gray-500 flex items-start gap-1">
+                                <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
+                                Updating severity automatically updates the bug state and recalculates potential bounties for accepted reports.
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* AI Similar Bugs Detction */}
+                <div className="card p-5 space-y-4 flex-1">
+                    <h3 className="font-bold text-white flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <Sparkles className="h-4 w-4 text-indigo-400" />
+                        Duplicate Detection
+                    </h3>
+
+                    {isSimilarLoading ? (
+                        <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div>
+                    ) : similarBugs?.length > 0 ? (
+                        <ul className="space-y-3">
+                            {similarBugs.map((sim, idx) => (
+                                <li key={idx} className="p-3 bg-gray-800/50 border border-gray-700/50 rounded-lg">
+                                    <div className="flex justify-between items-start mb-1">
+                                        <Link to={`/triage/reports/${sim.similar_report_id}`} className="text-sm font-medium text-indigo-400 hover:text-indigo-300">
+                                            View Report {sim.similar_report_id.substring(0, 6)}
+                                        </Link>
+                                        <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
+                                            {(sim.similarity_score * 100).toFixed(0)}% Match
+                                        </span>
+                                    </div>
+                                    <div className="text-xs text-gray-400">Marked as: <span className="text-gray-300">{sim.is_duplicate ? 'Duplicate' : 'Related'}</span></div>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <div className="text-sm text-gray-400 text-center py-8">
+                            No similar bugs detected in this program using TF-IDF analysis.
+                        </div>
+                    )}
+                </div>
+            </div>
+
+        </div>
+    );
+}

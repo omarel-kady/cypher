@@ -1,0 +1,113 @@
+import api from './axios';
+
+export const authApi = {
+    register: (data) => api.post('/auth/register', data),
+    verifyEmail: (token) => api.post('/auth/verify-email', { token }),
+    login: (data) => api.post('/auth/login', data),
+    login2fa: (data) => api.post('/auth/login/2fa', data),
+    refresh: () => api.post('/auth/refresh'),
+    logout: () => api.post('/auth/logout'),
+    forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+    resetPassword: (data) => api.post('/auth/reset-password', data),
+    enableMfa: () => api.post('/auth/enable-mfa'),
+    confirmMfa: (otp_code) => api.post('/auth/confirm-mfa', { otp_code }),
+};
+
+export const usersApi = {
+    getMe: () => api.get('/users/me'),
+    updateMe: (data) => api.patch('/users/me', data),
+    uploadDocument: (type, file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.post(`/users/me/documents?document_type=${type}`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+    getMyDocuments: () => api.get('/users/me/documents'),
+    getUserProfile: (userId) => api.get(`/users/${userId}/profile`),
+};
+
+export const orgsApi = {
+    create: (data) => api.post('/organizations', data),
+    get: (orgId) => api.get(`/organizations/${orgId}`),
+    update: (orgId, data) => api.patch(`/organizations/${orgId}`, data),
+    invite: (orgId, recipientEmail) => api.post(`/organizations/${orgId}/invite`, { recipient_email: recipientEmail }),
+    join: (invitationCode) => api.post('/organizations/join', { invitation_code: invitationCode }),
+    getMembers: (orgId) => api.get(`/organizations/${orgId}/members`),
+};
+
+export const programsApi = {
+    create: (data) => api.post('/programs', data),
+    list: (params) => api.get('/programs', { params }),
+    get: (id) => api.get(`/programs/${id}`),
+    update: (id, data) => api.patch(`/programs/${id}`, data),
+    close: (id) => api.delete(`/programs/${id}`),
+    addScope: (id, data) => api.post(`/programs/${id}/scope`, data),
+    getScope: (id) => api.get(`/programs/${id}/scope`),
+};
+
+export const applicationsApi = {
+    apply: (programId, data) => api.post(`/programs/${programId}/apply`, data),
+    listForProgram: (programId) => api.get(`/programs/${programId}/applications`),
+    select: (appId) => api.post(`/applications/${appId}/select`),
+    accept: (appId) => api.post(`/applications/${appId}/accept`),
+    reject: (appId) => api.post(`/applications/${appId}/reject`),
+    myApplications: () => api.get('/researcher/applications'),
+};
+
+export const reportsApi = {
+    create: (data) => api.post('/reports', data),
+    list: (params) => api.get('/reports', { params }),
+    get: (id) => api.get(`/reports/${id}`),
+    update: (id, data) => api.patch(`/reports/${id}`, data),
+    uploadAttachment: (reportId, file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.post(`/reports/${reportId}/attachments`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+};
+
+export const triageApi = {
+    getQueue: (params) => api.get('/triage/queue', { params }),
+    review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
+    setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
+    getSimilar: (reportId) => api.get(`/triage/${reportId}/similar`),
+};
+
+export const paymentsApi = {
+    downPayment: (data) => api.post('/payments/down-payment', data),
+    finalPayment: (data) => api.post('/payments/final-payment', data),
+    getInvoice: (id) => api.get(`/payments/invoices/${id}`),
+};
+
+export const walletApi = {
+    get: () => api.get('/wallet'),
+    history: (params) => api.get('/wallet/history', { params }),
+    withdraw: (data) => api.post('/wallet/withdraw', data),
+};
+
+export const reviewsApi = {
+    create: (data) => api.post('/reviews', data),
+    list: (targetId, params) => api.get(`/reviews/${targetId}`, { params }),
+    dispute: (reviewId, reason) => api.post(`/reviews/${reviewId}/dispute`, { reason }),
+};
+
+export const disputesApi = {
+    resolve: (disputeId, data) => api.patch(`/disputes/${disputeId}/resolve`, data),
+};
+
+export const adminApi = {
+    getStats: () => api.get('/admin/stats'),
+    getDocuments: (params) => api.get('/admin/documents', { params }),
+    reviewDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
+    getUsers: (params) => api.get('/admin/users', { params }),
+    getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
+    getDisputes: (params) => api.get('/admin/disputes', { params }),
+};
+
+export const testingApi = {
+    setupTesting: (programId) => api.post(`/programs/${programId}/testing/setup`),
+    getCredentials: (programId) => api.get(`/programs/${programId}/testing/credentials`),
+};

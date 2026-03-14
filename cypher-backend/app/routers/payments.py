@@ -1,0 +1,265 @@
+from datetime import datetime, timezone, date
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from pydantic import BaseModel
+
+from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User, UserType, Researcher as ResearcherModel
+from app.models.program import Program
+from app.models.report import Vulnerability_Report, Bug, BugStatus
+from app.models.finance import (
+    Wallet, Ledger_Entry, Invoice, Payment, Bounty_Payout,
+    InvoiceStatus, PaymentStatus, PaymentMethod, CardType, LedgerEntryType, LedgerReferenceType
+)
+from app.models.org import Organization_Member, Organization
+from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
+from app.utils.audit import write_audit
+from app.config import settings
+
+router = APIRouter(prefix="/payments", tags=["Payments"])
+
+
+class DownPaymentRequest(BaseModel):
+    report_id: str
+    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
+    card_type: Optional[CardType] = None
+    due_date: Optional[date] = None
+
+
+class FinalPaymentRequest(BaseModel):
+    invoice_id: str
+
+
+def _get_org(db: Session, user: User) -> Organization:
+    m = db.query(Organization_Member).filter(
+        Organization_Member.user_id == user.user_id,
+        Organization_Member.is_active == True,
+    ).first()
+    if not m:
+        raise HTTPException(400, "No active organization membership")
+    org = db.query(Organization).filter(Organization.organization_id == m.organization_id).first()
+    if not org:
+        raise HTTPException(400, "Organization not found")
+    return org
+
+
+def _get_org_wallet(db: Session, org_id: bytes) -> Wallet:
+    w = db.query(Wallet).filter(Wallet.organization_id == org_id, Wallet.is_active == True).first()
+    if not w:
+        raise HTTPException(400, "Organization wallet not found")
+    return w
+
+
+@router.post("/down-payment", status_code=201)
+def down_payment(
+    body: DownPaymentRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only org members can make payments")
+
+    org = _get_org(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(body.report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    # Validate org owns the program
+    program = db.query(Program).filter(Program.program_id == report.program_id).first()
+    if program.organization_id != org.organization_id:
+        raise HTTPException(403, "Access denied")
+
+    # Check if invoice already exists
+    existing = db.query(Invoice).filter(Invoice.report_id == report.report_id).first()
+    if existing:
+        raise HTTPException(400, "Invoice already created for this report")
+
+    # Calculate amounts
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    accepted_bugs = [b for b in bugs if b.status == BugStatus.CONFIRMED]
+
+    # Down payment = 20% estimate based on total bug count (arbitrary pre-triage amount)
+    down_amount = float(len(bugs)) * 100.00  # $100 per bug as down payment estimate
+
+    invoice = Invoice(
+        invoice_id=generate_uuid_bin(),
+        organization_id=org.organization_id,
+        program_id=report.program_id,
+        report_id=report.report_id,
+        total_bug_count=len(bugs),
+        accepted_bug_count=len(accepted_bugs),
+        total_bounty_amount=down_amount,
+        researcher_bounty_amount=down_amount * (1 - settings.PLATFORM_FEE_PERCENT / 100),
+        currency="USD",
+        status=InvoiceStatus.SENT,
+        issued_at=datetime.now(timezone.utc),
+    )
+    db.add(invoice)
+    db.flush()
+
+    payment = Payment(
+        payment_id=generate_uuid_bin(),
+        invoice_id=invoice.invoice_id,
+        amount=down_amount,
+        currency="USD",
+        payment_method=body.payment_method,
+        card_type=body.card_type,
+        status=PaymentStatus.HELD,
+        due_date=body.due_date,
+    )
+    db.add(payment)
+    db.commit()
+
+    write_audit(db, action="DOWN_PAYMENT_CREATED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="invoice", target_entity_id=bin_to_uuid(invoice.invoice_id),
+                new_payload={"amount": str(down_amount)})
+    db.commit()
+
+    return {
+        "message": "Down payment recorded. Full report details are now accessible.",
+        "invoice_id": bin_to_uuid(invoice.invoice_id),
+        "amount": down_amount,
+        "status": "HELD",
+    }
+
+
+@router.post("/final-payment")
+def final_payment(
+    body: FinalPaymentRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only org members can make payments")
+
+    org = _get_org(db, current_user)
+    invoice = db.query(Invoice).filter(Invoice.invoice_id == uuid_to_bin(body.invoice_id)).first()
+    if not invoice or invoice.organization_id != org.organization_id:
+        raise HTTPException(404, "Invoice not found")
+    if invoice.status == InvoiceStatus.PAID:
+        raise HTTPException(400, "Invoice already paid")
+
+    # Get accepted bugs and compute payout
+    report = db.query(Vulnerability_Report).filter(Vulnerability_Report.report_id == invoice.report_id).first()
+    confirmed_bugs = db.query(Bug).filter(
+        Bug.report_id == invoice.report_id, Bug.status == BugStatus.CONFIRMED
+    ).all()
+
+    if not confirmed_bugs:
+        raise HTTPException(400, "No confirmed bugs to pay bounty for")
+
+    # Get researcher
+    researcher = db.query(ResearcherModel).filter(
+        ResearcherModel.researcher_id == report.researcher_id
+    ).first()
+
+    # Get researcher wallet
+    researcher_user_id = researcher.user_id if researcher else None
+    researcher_wallet = db.query(Wallet).filter(
+        Wallet.user_id == researcher_user_id, Wallet.is_active == True
+    ).first()
+
+    total_payout = 0.0
+    payouts = []
+    for bug in confirmed_bugs:
+        # Use final CVSS to determine bounty (or fallback to min bounty)
+        cvss = float(bug.final_cvss_score or 5.0)
+        # Simple bounty calculation based on CVSS
+        if cvss >= 9.0:
+            amount = 1000.0
+        elif cvss >= 7.0:
+            amount = 500.0
+        elif cvss >= 4.0:
+            amount = 200.0
+        else:
+            amount = 100.0
+
+        researcher_amount = amount * (1 - settings.PLATFORM_FEE_PERCENT / 100)
+        platform_fee = amount * (settings.PLATFORM_FEE_PERCENT / 100)
+
+        payout = Bounty_Payout(
+            payout_id=generate_uuid_bin(),
+            bug_id=bug.bug_id,
+            invoice_id=invoice.invoice_id,
+            researcher_id=report.researcher_id,
+            researcher_amount=researcher_amount,
+            platform_fee=platform_fee,
+            currency="USD",
+        )
+        db.add(payout)
+        total_payout += researcher_amount
+        payouts.append(payout)
+
+    invoice.accepted_bug_count = len(confirmed_bugs)
+    invoice.total_bounty_amount = sum(p.researcher_amount + p.platform_fee for p in payouts)
+    invoice.researcher_bounty_amount = total_payout
+    invoice.status = InvoiceStatus.PAID
+    invoice.paid_at = datetime.now(timezone.utc)
+
+    # CREDIT researcher wallet
+    if researcher_wallet:
+        new_balance = float(researcher_wallet.current_balance) + total_payout
+        entry = Ledger_Entry(
+            ledger_id=generate_uuid_bin(),
+            wallet_id=researcher_wallet.wallet_id,
+            entry_type=LedgerEntryType.CREDIT,
+            amount=total_payout,
+            reference_type=LedgerReferenceType.BOUNTY_PAYOUT,
+            balance_after=new_balance,
+        )
+        db.add(entry)
+        researcher_wallet.current_balance = new_balance
+        researcher_wallet.last_updated_at = datetime.now(timezone.utc)
+
+    # Update researcher total earnings
+    if researcher:
+        current_earnings = float(researcher.total_earnings or 0)
+        researcher.total_earnings = str(current_earnings + total_payout)
+
+    db.commit()
+
+    write_audit(db, action="FINAL_PAYMENT_COMPLETED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="invoice", target_entity_id=body.invoice_id,
+                new_payload={"total_payout": str(total_payout)})
+    db.commit()
+
+    return {
+        "message": "Final payment processed and bounties credited to researcher wallet",
+        "total_researcher_payout": total_payout,
+        "bugs_paid": len(confirmed_bugs),
+    }
+
+
+@router.get("/invoices/{invoice_id}")
+def get_invoice(
+    invoice_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    invoice = db.query(Invoice).filter(Invoice.invoice_id == uuid_to_bin(invoice_id)).first()
+    if not invoice:
+        raise HTTPException(404, "Invoice not found")
+
+    if current_user.user_type not in [UserType.ADMIN]:
+        org = _get_org(db, current_user)
+        if invoice.organization_id != org.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    return {
+        "invoice_id": invoice_id,
+        "organization_id": bin_to_uuid(invoice.organization_id),
+        "program_id": bin_to_uuid(invoice.program_id),
+        "report_id": bin_to_uuid(invoice.report_id),
+        "total_bug_count": invoice.total_bug_count,
+        "accepted_bug_count": invoice.accepted_bug_count,
+        "total_bounty_amount": str(invoice.total_bounty_amount),
+        "researcher_bounty_amount": str(invoice.researcher_bounty_amount),
+        "currency": invoice.currency,
+        "status": invoice.status,
+        "issued_at": invoice.issued_at,
+        "paid_at": invoice.paid_at,
+    }

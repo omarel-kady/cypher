@@ -1,0 +1,361 @@
+from datetime import datetime, timezone, date
+from typing import Optional, List
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from pydantic import BaseModel
+
+from app.database import get_db
+from app.dependencies import get_current_user, get_optional_user
+from app.models.user import User, UserType
+from app.models.program import (
+    Program, Program_Setting, Program_Reward_Config, Scope,
+    ProgramStatus, ProgramVisibility
+)
+from app.models.org import Organization, Organization_Member
+from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
+from app.utils.audit import write_audit
+
+router = APIRouter(prefix="/programs", tags=["Programs"])
+
+
+class ScopeRequest(BaseModel):
+    asset_identifier: str
+    instruction_notes: Optional[str] = None
+    is_in_scope: bool = True
+
+
+class RewardConfigRequest(BaseModel):
+    low_bounty_min: float = 0
+    low_bounty_max: float = 0
+    medium_bounty_min: float = 0
+    medium_bounty_max: float = 0
+    high_bounty_min: float = 0
+    high_bounty_max: float = 0
+    critical_bounty_min: float = 0
+    critical_bounty_max: float = 0
+
+
+class ProgramSettingRequest(BaseModel):
+    reward_range: Optional[str] = None
+    disclosure_policy: Optional[str] = None
+    testing_limitation: Optional[str] = None
+    allow_duplicates: bool = False
+    allow_public_disclosure: bool = False
+
+
+class CreateProgramRequest(BaseModel):
+    title: str
+    description: Optional[str] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    visibility: ProgramVisibility = ProgramVisibility.PUBLIC
+    setting: Optional[ProgramSettingRequest] = None
+    reward_config: Optional[RewardConfigRequest] = None
+
+
+class UpdateProgramRequest(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    visibility: Optional[ProgramVisibility] = None
+    status: Optional[ProgramStatus] = None
+    setting: Optional[ProgramSettingRequest] = None
+    reward_config: Optional[RewardConfigRequest] = None
+
+
+def _get_user_org(db: Session, user_id: bytes) -> Optional[Organization]:
+    """Get the organization of an ORG_MEMBER (first active membership)."""
+    member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == user_id,
+        Organization_Member.is_active == True,
+    ).first()
+    if not member:
+        return None
+    return db.query(Organization).filter(
+        Organization.organization_id == member.organization_id
+    ).first()
+
+
+def _program_to_dict(program: Program, include_setting=True, include_rewards=True) -> dict:
+    d = {
+        "program_id": bin_to_uuid(program.program_id),
+        "organization_id": bin_to_uuid(program.organization_id),
+        "title": program.title,
+        "description": program.description,
+        "start_date": str(program.start_date) if program.start_date else None,
+        "end_date": str(program.end_date) if program.end_date else None,
+        "status": program.status,
+        "visibility": program.visibility,
+        "created_at": program.created_at,
+        "updated_at": program.updated_at,
+    }
+    return d
+
+
+@router.post("", status_code=201)
+def create_program(
+    body: CreateProgramRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only ORG_MEMBER users can create programs")
+
+    org = _get_user_org(db, current_user.user_id)
+    if not org:
+        raise HTTPException(400, "You must belong to an organization to create a program")
+
+    program = Program(
+        program_id=generate_uuid_bin(),
+        organization_id=org.organization_id,
+        title=body.title,
+        description=body.description,
+        start_date=body.start_date,
+        end_date=body.end_date,
+        visibility=body.visibility,
+        status=ProgramStatus.DRAFT,
+    )
+    db.add(program)
+    db.flush()
+
+    s = body.setting or ProgramSettingRequest()
+    setting = Program_Setting(
+        setting_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        reward_range=s.reward_range,
+        disclosure_policy=s.disclosure_policy,
+        testing_limitation=s.testing_limitation,
+        allow_duplicates=s.allow_duplicates,
+        allow_public_disclosure=s.allow_public_disclosure,
+    )
+    db.add(setting)
+
+    r = body.reward_config or RewardConfigRequest()
+    reward = Program_Reward_Config(
+        config_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        low_bounty_min=r.low_bounty_min, low_bounty_max=r.low_bounty_max,
+        medium_bounty_min=r.medium_bounty_min, medium_bounty_max=r.medium_bounty_max,
+        high_bounty_min=r.high_bounty_min, high_bounty_max=r.high_bounty_max,
+        critical_bounty_min=r.critical_bounty_min, critical_bounty_max=r.critical_bounty_max,
+    )
+    db.add(reward)
+    db.commit()
+
+    program_uuid = bin_to_uuid(program.program_id)
+    write_audit(db, action="PROGRAM_CREATED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="program", target_entity_id=program_uuid,
+                new_payload={"title": body.title})
+    db.commit()
+    return {"message": "Program created", "program_id": program_uuid}
+
+
+@router.get("")
+def list_programs(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    status: Optional[ProgramStatus] = None,
+    visibility: Optional[ProgramVisibility] = None,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Program)
+
+    # Researchers and public only see PUBLISHED
+    if not current_user or current_user.user_type == UserType.RESEARCHER:
+        query = query.filter(Program.status == ProgramStatus.PUBLISHED)
+    elif current_user.user_type == UserType.ORG_MEMBER:
+        org = _get_user_org(db, current_user.user_id)
+        if org:
+            query = query.filter(Program.organization_id == org.organization_id)
+
+    if status and current_user and current_user.user_type in [UserType.ADMIN, UserType.STAFF]:
+        query = query.filter(Program.status == status)
+    if visibility:
+        query = query.filter(Program.visibility == visibility)
+
+    total = query.count()
+    programs = query.offset((page - 1) * page_size).limit(page_size).all()
+
+    return {
+        "items": [_program_to_dict(p) for p in programs],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
+
+
+@router.get("/{program_id}")
+def get_program(
+    program_id: str,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    result = _program_to_dict(program)
+
+    # Fetch settings and rewards
+    setting = db.query(Program_Setting).filter(Program_Setting.program_id == program.program_id).first()
+    reward = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).first()
+
+    if setting:
+        result["setting"] = {
+            "reward_range": setting.reward_range,
+            "disclosure_policy": setting.disclosure_policy,
+            "testing_limitation": setting.testing_limitation,
+            "allow_duplicates": setting.allow_duplicates,
+            "allow_public_disclosure": setting.allow_public_disclosure,
+        }
+    if reward:
+        result["reward_config"] = {
+            "low": [str(reward.low_bounty_min), str(reward.low_bounty_max)],
+            "medium": [str(reward.medium_bounty_min), str(reward.medium_bounty_max)],
+            "high": [str(reward.high_bounty_min), str(reward.high_bounty_max)],
+            "critical": [str(reward.critical_bounty_min), str(reward.critical_bounty_max)],
+        }
+
+    return result
+
+
+@router.patch("/{program_id}")
+def update_program(
+    program_id: str,
+    body: UpdateProgramRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    org = _get_user_org(db, current_user.user_id)
+    if current_user.user_type != UserType.ADMIN:
+        if not org or org.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    if body.title: program.title = body.title
+    if body.description is not None: program.description = body.description
+    if body.start_date is not None: program.start_date = body.start_date
+    if body.end_date is not None: program.end_date = body.end_date
+    if body.visibility: program.visibility = body.visibility
+    if body.status: program.status = body.status
+    program.updated_at = datetime.now(timezone.utc)
+
+    if body.setting:
+        s = db.query(Program_Setting).filter(Program_Setting.program_id == program.program_id).first()
+        if s:
+            if body.setting.reward_range is not None: s.reward_range = body.setting.reward_range
+            if body.setting.disclosure_policy is not None: s.disclosure_policy = body.setting.disclosure_policy
+            if body.setting.testing_limitation is not None: s.testing_limitation = body.setting.testing_limitation
+            s.allow_duplicates = body.setting.allow_duplicates
+            s.allow_public_disclosure = body.setting.allow_public_disclosure
+
+    if body.reward_config:
+        r = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).first()
+        if r:
+            rc = body.reward_config
+            r.low_bounty_min = rc.low_bounty_min; r.low_bounty_max = rc.low_bounty_max
+            r.medium_bounty_min = rc.medium_bounty_min; r.medium_bounty_max = rc.medium_bounty_max
+            r.high_bounty_min = rc.high_bounty_min; r.high_bounty_max = rc.high_bounty_max
+            r.critical_bounty_min = rc.critical_bounty_min; r.critical_bounty_max = rc.critical_bounty_max
+
+    db.commit()
+    write_audit(db, action="PROGRAM_UPDATED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="program", target_entity_id=program_id)
+    db.commit()
+    return {"message": "Program updated"}
+
+
+@router.delete("/{program_id}")
+def close_program(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    org = _get_user_org(db, current_user.user_id)
+    if current_user.user_type != UserType.ADMIN:
+        if not org or org.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    program.status = ProgramStatus.CLOSED
+    db.commit()
+    return {"message": "Program closed"}
+
+
+@router.post("/{program_id}/scope", status_code=201)
+def add_scope(
+    program_id: str,
+    body: ScopeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    org = _get_user_org(db, current_user.user_id)
+    if current_user.user_type != UserType.ADMIN:
+        if not org or org.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    scope = Scope(
+        scope_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        asset_identifier=body.asset_identifier,
+        instruction_notes=body.instruction_notes,
+        is_in_scope=body.is_in_scope,
+    )
+    db.add(scope)
+    db.commit()
+    return {"message": "Scope added", "scope_id": bin_to_uuid(scope.scope_id)}
+
+
+@router.get("/{program_id}/scope")
+def get_scope(
+    program_id: str,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    # Only ACTIVE Program_Researchers OR org members OR admin can see scope
+    if current_user:
+        if current_user.user_type == UserType.RESEARCHER:
+            from app.models.user import Researcher as ResearcherModel
+            researcher = db.query(ResearcherModel).filter(ResearcherModel.user_id == current_user.user_id).first()
+            if not researcher:
+                raise HTTPException(403, "Researcher profile not found")
+            pr = db.query(Program_Researcher).filter(
+                Program_Researcher.program_id == program.program_id,
+                Program_Researcher.researcher_id == researcher.researcher_id,
+                Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+            ).first()
+            if not pr:
+                raise HTTPException(403, "You must be an active researcher in this program to view scope")
+        elif current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN, UserType.STAFF]:
+            raise HTTPException(403, "Access denied")
+    else:
+        raise HTTPException(401, "Authentication required")
+
+    scopes = db.query(Scope).filter(Scope.program_id == program.program_id).all()
+    return [
+        {
+            "scope_id": bin_to_uuid(s.scope_id),
+            "asset_identifier": s.asset_identifier,
+            "instruction_notes": s.instruction_notes,
+            "is_in_scope": s.is_in_scope,
+        }
+        for s in scopes
+    ]

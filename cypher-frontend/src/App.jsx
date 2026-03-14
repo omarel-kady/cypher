@@ -1,0 +1,165 @@
+import { useEffect } from 'react';
+import { Routes, Route, useNavigate } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import { useAuthStore } from './store/authStore';
+import { usersApi } from './api';
+import { ProtectedRoute } from './components/ProtectedRoute';
+
+// Layouts
+import { ResearcherLayout, OrgLayout, TriageLayout, AdminLayout } from './layouts/DashboardLayout';
+
+// Auth Pages
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import MFA from './pages/auth/MFA';
+
+// Org Pages
+import OrgDashboard from './pages/org/Dashboard';
+import OrgProgramList from './pages/org/programs/ProgramList';
+import CreateProgram from './pages/org/programs/CreateProgram';
+import OrgApplicationList from './pages/org/applications/ApplicationList';
+
+// Researcher Pages
+import ResearcherProgramList from './pages/researcher/programs/ProgramList';
+import ProgramDetail from './pages/researcher/programs/ProgramDetail';
+import ResearcherApplicationList from './pages/researcher/applications/ApplicationList';
+import SubmitReport from './pages/researcher/reports/SubmitReport';
+import VPNEnvironment from './pages/researcher/testing/VPNEnvironment';
+
+// Triage Pages
+import TriageQueue from './pages/triage/TriageQueue';
+import TriageReportDetail from './pages/triage/TriageReportDetail';
+
+// Financial & Review Pages
+import ResearcherWallet from './pages/researcher/wallet/Wallet';
+import OrgPayments from './pages/org/payments/Payments';
+import ReviewsAndDisputes from './pages/shared/ReviewsAndDisputes';
+
+// Admin Pages
+import AdminDashboard from './pages/admin/Dashboard';
+import AdminDocuments from './pages/admin/Documents';
+import AdminDisputes from './pages/admin/Disputes';
+
+function InitialRouter() {
+  const { token, user, setUser, clearAuth } = useAuthStore();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchUser = async () => {
+      try {
+        const res = await usersApi.getMe();
+        if (isMounted) setUser(res.data);
+      } catch (err) {
+        if (isMounted) clearAuth();
+      }
+    };
+
+    if (token && !user) {
+      fetchUser();
+    }
+  }, [token, user, setUser, clearAuth]);
+
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/mfa" element={<MFA />} />
+
+      {/* Researcher Router */}
+      <Route path="/researcher/*" element={
+        <ProtectedRoute allowedRoles={['RESEARCHER']}>
+          <ResearcherLayout>
+            <Routes>
+              <Route path="dashboard" element={<VPNEnvironment />} />
+              <Route path="applications" element={<ResearcherApplicationList />} />
+              <Route path="reports" element={<SubmitReport />} />
+              <Route path="wallet" element={<ResearcherWallet />} />
+              <Route path="reviews" element={<ReviewsAndDisputes />} />
+            </Routes>
+          </ResearcherLayout>
+        </ProtectedRoute>
+      } />
+
+      {/* Org Router */}
+      <Route path="/org/*" element={
+        <ProtectedRoute allowedRoles={['ORG_MEMBER']}>
+          <OrgLayout>
+            <Routes>
+              <Route path="dashboard" element={<OrgDashboard />} />
+              <Route path="programs" element={<OrgProgramList />} />
+              <Route path="programs/create" element={<CreateProgram />} />
+              <Route path="programs/:id" element={<ProgramDetail />} />
+              <Route path="applications" element={<OrgApplicationList />} />
+              <Route path="payments" element={<OrgPayments />} />
+              <Route path="reviews" element={<ReviewsAndDisputes />} />
+            </Routes>
+          </OrgLayout>
+        </ProtectedRoute>
+      } />
+
+      {/* Programs (Shared/Discovery) - Placed inside Researcher Layout for discovery view */}
+      <Route path="/programs" element={
+        <ProtectedRoute allowedRoles={['RESEARCHER', 'ORG_MEMBER', 'ADMIN']}>
+          {user?.user_type === 'RESEARCHER' ? (
+            <ResearcherLayout><ResearcherProgramList /></ResearcherLayout>
+          ) : (
+            <OrgLayout><OrgProgramList /></OrgLayout>
+          )}
+        </ProtectedRoute>
+      } />
+
+      <Route path="/programs/:id" element={
+        <ProtectedRoute>
+          {user?.user_type === 'RESEARCHER' ? (
+            <ResearcherLayout><ProgramDetail /></ResearcherLayout>
+          ) : (
+            <OrgLayout><ProgramDetail /></OrgLayout>
+          )}
+        </ProtectedRoute>
+      } />
+
+      {/* Triage Router */}
+      <Route path="/triage/*" element={
+        <ProtectedRoute allowedRoles={['STAFF', 'ADMIN']}>
+          <TriageLayout>
+            <Routes>
+              <Route path="queue" element={<TriageQueue />} />
+              <Route path="reports/:id" element={<TriageReportDetail />} />
+            </Routes>
+          </TriageLayout>
+        </ProtectedRoute>
+      } />
+
+      {/* Admin Router */}
+      <Route path="/admin/*" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AdminLayout>
+            <Routes>
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="documents" element={<AdminDocuments />} />
+              <Route path="users" element={<AdminDashboard />} /> {/* Using dashboard users tab for now */}
+              <Route path="disputes" element={<AdminDisputes />} />
+            </Routes>
+          </AdminLayout>
+        </ProtectedRoute>
+      } />
+
+      {/* Fallback routing */}
+      <Route path="/*" element={<ProtectedRoute />} />
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <InitialRouter />
+      <ToastContainer theme="dark" position="bottom-right" />
+    </>
+  );
+}
+
+export default App;
