@@ -1,0 +1,272 @@
+import { Link } from 'react-router-dom';
+import {
+  Shield, Target, Heart, Zap, Users, Globe, Award,
+  CheckCircle, ArrowRight, Lock, Eye, TrendingUp
+} from 'lucide-react';
+import PublicLayout from '../../layouts/PublicLayout';
+
+function GridBackground() {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      <svg className="absolute inset-0 w-full h-full opacity-[0.03]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid-about" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#6366f1" strokeWidth="0.5" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid-about)" />
+      </svg>
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full opacity-[0.07] blur-3xl" style={{ backgroundColor: '#6366f1' }} />
+    </div>
+  );
+}
+
+const values = [
+  {
+    icon: Shield,
+    title: 'Security First',
+    desc: 'Every decision we make is grounded in the belief that security is a right, not a luxury. We prioritize safety in every product feature and process.',
+    color: 'indigo',
+  },
+  {
+    icon: Eye,
+    title: 'Radical Transparency',
+    desc: 'We believe open communication builds trust. Researchers see program rules clearly. Organizations get full audit trails. No surprises.',
+    color: 'blue',
+  },
+  {
+    icon: Heart,
+    title: 'Community Driven',
+    desc: "Our platform exists because of our researchers. We listen, iterate, and build features that genuinely serve the people making the internet safer.",
+    color: 'pink',
+  },
+  {
+    icon: Zap,
+    title: 'Move Fast',
+    desc: "Vulnerabilities don't wait. Neither do we. Our triage system and payout automation are engineered for speed without sacrificing quality.",
+    color: 'yellow',
+  },
+  {
+    icon: Award,
+    title: 'Excellence & Integrity',
+    desc: 'We uphold the highest ethical standards. Researchers operate within defined scopes. Organizations receive only validated, actionable findings.',
+    color: 'emerald',
+  },
+  {
+    icon: Globe,
+    title: 'Global Impact',
+    desc: 'With researchers and programs spanning 60+ countries, Cypher is building a borderless community of defenders protecting digital infrastructure worldwide.',
+    color: 'purple',
+  },
+];
+
+const colorMap = {
+  indigo: { bg: 'bg-indigo-900/20', border: 'border-indigo-800/40', icon: 'text-indigo-400', iconBg: 'bg-indigo-900/40' },
+  blue: { bg: 'bg-blue-900/20', border: 'border-blue-800/40', icon: 'text-blue-400', iconBg: 'bg-blue-900/40' },
+  pink: { bg: 'bg-pink-900/20', border: 'border-pink-800/40', icon: 'text-pink-400', iconBg: 'bg-pink-900/40' },
+  yellow: { bg: 'bg-yellow-900/20', border: 'border-yellow-800/40', icon: 'text-yellow-400', iconBg: 'bg-yellow-900/40' },
+  emerald: { bg: 'bg-emerald-900/20', border: 'border-emerald-800/40', icon: 'text-emerald-400', iconBg: 'bg-emerald-900/40' },
+  purple: { bg: 'bg-purple-900/20', border: 'border-purple-800/40', icon: 'text-purple-400', iconBg: 'bg-purple-900/40' },
+};
+
+const team = [
+  { initials: 'AH', name: 'Ahmad Hassan', role: 'CEO & Co-Founder', color: '#6366f1', bio: 'Former red team lead at a Fortune 100 company. 12 years in offensive security.' },
+  { initials: 'LM', name: 'Lena Müller', role: 'CTO & Co-Founder', color: '#8b5cf6', bio: 'Systems security researcher. Previously built security tooling at a major cloud provider.' },
+  { initials: 'JC', name: 'James Chen', role: 'Head of Triage', color: '#ec4899', bio: 'CVE author with 50+ published advisories. Triage specialist with a decade of experience.' },
+  { initials: 'SR', name: 'Sofia Reyes', role: 'VP of Operations', color: '#10b981', bio: 'Scaled two cybersecurity startups from seed to Series B. Passionate about researcher experience.' },
+];
+
+const milestones = [
+  { year: '2021', event: 'Cypher founded by former security researchers frustrated with the status quo.' },
+  { year: '2022', event: 'Launched private beta. First 50 programs onboarded. $200K in researcher payouts.' },
+  { year: '2023', event: 'Introduced VPN testing environments. Expanded to 15 countries. Series A funding closed.' },
+  { year: '2024', event: 'Reached 1,000 researchers and 200 programs. Launched AI-assisted triage.' },
+  { year: '2025', event: '2,400+ researchers. $4.2M+ in payouts. Expanding globally across 60+ countries.' },
+];
+
+export default function AboutUs() {
+  return (
+    <PublicLayout>
+      {/* ── Hero ── */}
+      <section className="relative py-24 overflow-hidden">
+        <GridBackground />
+        <div className="relative max-w-7xl mx-auto px-6 text-center">
+          <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">About Cypher</p>
+          <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
+            We Exist to Make the{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+              Internet Safer
+            </span>
+          </h1>
+          <p className="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed mb-10">
+            Cypher was founded by security researchers who were tired of slow platforms, delayed payouts, and unclear scope definitions. We built the platform we always wished existed.
+          </p>
+          <Link to="/register" className="btn-primary px-8 py-3 text-base inline-flex">
+            Join the Mission <ArrowRight size={18} />
+          </Link>
+        </div>
+      </section>
+
+      {/* ── Mission ── */}
+      <section className="py-20 border-t border-gray-800" style={{ backgroundColor: '#111827' }}>
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            {/* Visual */}
+            <div className="relative flex justify-center">
+              <div className="relative w-72 h-72">
+                {/* Background circles */}
+                <div className="absolute inset-0 rounded-full bg-indigo-900/10 border border-indigo-800/20" />
+                <div className="absolute inset-8 rounded-full bg-indigo-900/20 border border-indigo-800/30" />
+                <div className="absolute inset-16 rounded-full bg-indigo-900/30 border border-indigo-700/40 flex items-center justify-center">
+                  <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-900 flex items-center justify-center shadow-2xl">
+                    <Target size={44} className="text-white" />
+                  </div>
+                </div>
+                {/* Floating stats */}
+                <div className="absolute -top-4 -right-4 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
+                  <p className="text-lg font-bold text-white">60+</p>
+                  <p className="text-xs text-gray-500">Countries</p>
+                </div>
+                <div className="absolute -bottom-4 -left-4 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
+                  <p className="text-lg font-bold text-indigo-400">$4.2M</p>
+                  <p className="text-xs text-gray-500">Paid Out</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Copy */}
+            <div>
+              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Our Mission</p>
+              <h2 className="text-3xl font-bold text-white mb-5">Bridging the Gap Between Hackers and Organizations</h2>
+              <p className="text-gray-400 leading-relaxed mb-5">
+                For too long, there has been an adversarial relationship between security researchers and the companies they protect. Researchers report findings only to be ignored or, worse, threatened with legal action.
+              </p>
+              <p className="text-gray-400 leading-relaxed mb-6">
+                Cypher changes that. We created a platform where researchers are treated as trusted partners, where their work is validated fairly and rewarded promptly, and where organizations get the expert insights they need to ship secure products.
+              </p>
+              <ul className="space-y-3">
+                {[
+                  'Fair and fast bug bounty payouts',
+                  'Vetted, identity-verified researchers',
+                  'Expert triage within 48 hours',
+                  'Isolated VPN testing environments',
+                ].map(item => (
+                  <li key={item} className="flex items-center gap-3 text-sm text-gray-300">
+                    <CheckCircle size={16} className="text-green-400 flex-shrink-0" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Our Values ── */}
+      <section className="py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">What Drives Us</p>
+            <h2 className="text-4xl font-bold text-white mb-4">Our Core Values</h2>
+            <p className="text-gray-400 max-w-xl mx-auto">
+              These aren't just words on a wall. They shape every feature we build and every decision we make.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {values.map(({ icon: Icon, title, desc, color }) => {
+              const c = colorMap[color];
+              return (
+                <div key={title} className={`rounded-xl p-6 border transition-all hover:translate-y-[-2px] ${c.bg} ${c.border}`}>
+                  <div className={`w-11 h-11 rounded-xl ${c.iconBg} flex items-center justify-center mb-4`}>
+                    <Icon size={22} className={c.icon} />
+                  </div>
+                  <h3 className="text-base font-semibold text-white mb-2">{title}</h3>
+                  <p className="text-sm text-gray-400 leading-relaxed">{desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Timeline ── */}
+      <section className="py-24 border-t border-gray-800" style={{ backgroundColor: '#0d1220' }}>
+        <div className="max-w-3xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">Our Journey</p>
+            <h2 className="text-4xl font-bold text-white mb-4">From Idea to Impact</h2>
+          </div>
+          <div className="relative">
+            {/* Vertical line */}
+            <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-indigo-600 via-indigo-800 to-transparent" />
+            <div className="space-y-10">
+              {milestones.map(({ year, event }) => (
+                <div key={year} className="relative flex gap-8 pl-14">
+                  {/* Dot */}
+                  <div className="absolute left-[18px] top-1 w-3 h-3 rounded-full bg-indigo-500 border-2 border-indigo-900 z-10" />
+                  <div className="flex-1">
+                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest font-mono">{year}</span>
+                    <p className="text-sm text-gray-300 mt-1 leading-relaxed">{event}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Team ── */}
+      <section className="py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">The People</p>
+            <h2 className="text-4xl font-bold text-white mb-4">Meet the Team</h2>
+            <p className="text-gray-400 max-w-xl mx-auto">
+              Built by security practitioners, for security practitioners. We've been in the trenches and we know what you need.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {team.map(({ initials, name, role, color, bio }) => (
+              <div key={name} className="card border border-gray-800 p-6 text-center group hover:border-gray-700 transition-all">
+                <div
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold text-white mx-auto mb-4 shadow-lg"
+                  style={{ backgroundColor: color }}
+                >
+                  {initials}
+                </div>
+                <h3 className="text-base font-semibold text-white mb-1">{name}</h3>
+                <p className="text-xs font-medium text-indigo-400 mb-3">{role}</p>
+                <p className="text-xs text-gray-500 leading-relaxed">{bio}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section className="py-20 border-t border-gray-800">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="rounded-2xl border border-indigo-800/40 p-12 text-center relative overflow-hidden" style={{ backgroundColor: '#0f1225' }}>
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-96 h-40 rounded-full blur-3xl opacity-15" style={{ backgroundColor: '#6366f1' }} />
+            </div>
+            <div className="relative">
+              <h2 className="text-3xl font-bold text-white mb-4">Be Part of Something Bigger</h2>
+              <p className="text-gray-400 mb-8 max-w-md mx-auto">
+                Whether you're a researcher protecting systems or an organization seeking to be protected — Cypher is built for you.
+              </p>
+              <div className="flex justify-center gap-4 flex-wrap">
+                <Link to="/register" className="btn-primary px-8 py-3 text-base">
+                  Get Started Free
+                </Link>
+                <Link to="/faq" className="btn-secondary px-8 py-3 text-base">
+                  Got Questions?
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
+  );
+}

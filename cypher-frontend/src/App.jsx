@@ -6,6 +6,11 @@ import { useAuthStore } from './store/authStore';
 import { usersApi } from './api';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
+// Public Pages
+import Home from './pages/public/Home';
+import AboutUs from './pages/public/AboutUs';
+import FAQ from './pages/public/FAQ';
+
 // Layouts
 import { ResearcherLayout, OrgLayout, TriageLayout, AdminLayout } from './layouts/DashboardLayout';
 
@@ -146,6 +151,11 @@ function InitialRouter() {
           </AdminLayout>
         </ProtectedRoute>
       } />
+
+      {/* Public Pages */}
+      <Route path="/" element={<Home />} />
+      <Route path="/about" element={<AboutUs />} />
+      <Route path="/faq" element={<FAQ />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />
