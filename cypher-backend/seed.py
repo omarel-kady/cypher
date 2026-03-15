@@ -1,6 +1,6 @@
 from app.database import SessionLocal
 from app.models.user import User
-from passlib.hash import pbkdf2_sha256
+from app.utils.security import hash_password
 
 def seed_admin():
     try:
@@ -14,7 +14,7 @@ def seed_admin():
                     username="CypherAdmin",
                     email="admin@cypher.platform",
                     full_name="Cypher Administrator",
-                    password_hash=pbkdf2_sha256.hash("admin123"),
+                    password_hash=hash_password("admin123"),
                     user_type="ADMIN",
                     is_active=True,
                     is_verified=True
@@ -36,10 +36,7 @@ def seed_admin():
         print(f"FAILED SEED: {e}")
         import traceback
         traceback.print_exc()
-    except Exception as e:
-        print(f"FAILED SEED: {e}")
-        import traceback
-        traceback.print_exc()
+
 
 if __name__ == "__main__":
     seed_admin()

@@ -139,8 +139,8 @@ def register(
         username=body.username,
         phone_number=body.phone_number,
         user_type=body.user_type,
-        is_active=False,
-        is_verified=False,
+        is_active=True,   # Auto-activate (email sending not configured in local dev)
+        is_verified=True, # Auto-verify  (email sending not configured in local dev)
         mfa_enabled=False,
     )
     db.add(user)

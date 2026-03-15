@@ -18,7 +18,7 @@ export default function AdminDashboard() {
     const { data: usersData, isLoading: isUsersLoading } = useQuery({
         queryKey: ['adminUsers'],
         queryFn: async () => {
-            const res = await adminApi.listUsers({ page: 1, page_size: 20 });
+            const res = await adminApi.getUsers({ page: 1, page_size: 20 });
             return res.data;
         },
         enabled: activeTab === 'users'

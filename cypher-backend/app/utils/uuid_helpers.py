@@ -13,10 +13,15 @@ def uuid_to_bin(uuid_str: str) -> bytes:
     return b[6:8] + b[4:6] + b[0:4] + b[8:]
 
 
-def bin_to_uuid(b: bytes) -> str:
-    """Convert binary(16) (swap=1) to UUID string."""
+def bin_to_uuid(b) -> str:
+    """Convert binary(16) (swap=1) to UUID string.
+    Also accepts a UUID string (already decoded by ORM UUIDType) and returns it as-is.
+    """
     if b is None:
         return None
+    if isinstance(b, str):
+        # Already a UUID string (returned by UUIDType ORM descriptor)
+        return b
     # Reverse the swap
     original = b[4:8] + b[2:4] + b[0:2] + b[8:]
     u = uuid.UUID(bytes=original)
