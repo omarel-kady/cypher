@@ -10,9 +10,9 @@ Get-Process -Name "node" -ErrorAction SilentlyContinue | Stop-Process -Force
 Write-Host "Stopping Backend & Celery (python.exe)..."
 Get-Process -Name "python" -ErrorAction SilentlyContinue | Stop-Process -Force
 
-# Stop Docker containers
-Write-Host "Stopping Docker containers..."
-cd d:\cypher\cypher-backend
-docker-compose down
+# Stop Redis
+Write-Host "Stopping Redis..."
+Get-Process -Name "redis-server" -ErrorAction SilentlyContinue | Stop-Process -Force
 
-Write-Host "All services stopped successfully!" -ForegroundColor Green
+Write-Host "All services stopped!" -ForegroundColor Green
+Write-Host "NOTE: Stop XAMPP MySQL manually from the XAMPP Control Panel." -ForegroundColor Yellow
