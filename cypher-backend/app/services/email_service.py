@@ -2,6 +2,7 @@ import smtplib
 import logging
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.utils import formatdate, make_msgid
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -83,16 +84,27 @@ def send_email(to: str, subject: str, body: str, html: str = None) -> bool:
         msg["Subject"] = subject
         msg["From"] = settings.MAIL_FROM
         msg["To"] = to
+        # Required by RFC 5322 — Outlook/Hotmail rejects mail without these
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain=settings.MAIL_FROM.split("@")[-1])
+        msg["MIME-Version"] = "1.0"
 
         msg.attach(MIMEText(body, "plain"))
-        if html:
-            msg.attach(MIMEText(html, "html"))
+        # Always include an HTML part — Microsoft spam filters heavily penalise plain-text-only mail
+        html_body = html or f"""<!DOCTYPE html>
+<html><body style="font-family:Arial,sans-serif;color:#222;padding:24px;">
+<p>{body.replace(chr(10), '<br>')}</p>
+<hr style="border:none;border-top:1px solid #eee;margin-top:32px;">
+<p style="font-size:12px;color:#888;">Cypher Security Platform · This is an automated message.</p>
+</body></html>"""
+        msg.attach(MIMEText(html_body, "html"))
 
         with smtplib.SMTP(settings.MAIL_SERVER, settings.MAIL_PORT) as server:
             server.ehlo()
             server.starttls()
+            server.ehlo()   # Required again after STARTTLS upgrade
             server.login(settings.MAIL_USERNAME, settings.MAIL_PASSWORD)
-            server.sendmail(settings.MAIL_FROM, to, msg.as_string())
+            server.send_message(msg)  # Handles envelope correctly, unlike sendmail()
 
         return True
     except Exception as e:

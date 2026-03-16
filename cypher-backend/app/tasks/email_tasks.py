@@ -61,7 +61,7 @@ def send_mfa_code_email(email: str, otp_code: str):
         send_email(
             to=email,
             subject="Your Cypher Login Code",
-            body=f"Your one-time login code is: {otp_code}\n\nThis code expires in 10 minutes.",
+            body=f"Your one-time login code is: {otp_code}\n\nThis code expires in 5 minutes.",
         )
     except Exception as e:
         logger.error(f"Failed to send MFA code email to {email}: {e}")
