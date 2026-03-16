@@ -18,6 +18,9 @@ import { ResearcherLayout, OrgLayout, TriageLayout, AdminLayout } from './layout
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import MFA from './pages/auth/MFA';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
+import VerifyEmail from './pages/auth/VerifyEmail';
 
 // Org Pages
 import OrgDashboard from './pages/org/Dashboard';
@@ -30,6 +33,7 @@ import ResearcherProgramList from './pages/researcher/programs/ProgramList';
 import ProgramDetail from './pages/researcher/programs/ProgramDetail';
 import ResearcherApplicationList from './pages/researcher/applications/ApplicationList';
 import SubmitReport from './pages/researcher/reports/SubmitReport';
+import ReportList from './pages/researcher/reports/ReportList';
 import VPNEnvironment from './pages/researcher/testing/VPNEnvironment';
 
 // Triage Pages
@@ -40,6 +44,7 @@ import TriageReportDetail from './pages/triage/TriageReportDetail';
 import ResearcherWallet from './pages/researcher/wallet/Wallet';
 import OrgPayments from './pages/org/payments/Payments';
 import ReviewsAndDisputes from './pages/shared/ReviewsAndDisputes';
+import Settings from './pages/shared/Settings';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/Dashboard';
@@ -72,6 +77,9 @@ function InitialRouter() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/mfa" element={<MFA />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
       {/* Researcher Router */}
       <Route path="/researcher/*" element={
@@ -80,9 +88,11 @@ function InitialRouter() {
             <Routes>
               <Route path="dashboard" element={<VPNEnvironment />} />
               <Route path="applications" element={<ResearcherApplicationList />} />
-              <Route path="reports" element={<SubmitReport />} />
+              <Route path="reports" element={<ReportList />} />
+              <Route path="reports/new" element={<SubmitReport />} />
               <Route path="wallet" element={<ResearcherWallet />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
+              <Route path="settings" element={<Settings />} />
             </Routes>
           </ResearcherLayout>
         </ProtectedRoute>
@@ -100,6 +110,7 @@ function InitialRouter() {
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="payments" element={<OrgPayments />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
+              <Route path="settings" element={<Settings />} />
             </Routes>
           </OrgLayout>
         </ProtectedRoute>
@@ -133,6 +144,7 @@ function InitialRouter() {
             <Routes>
               <Route path="queue" element={<TriageQueue />} />
               <Route path="reports/:id" element={<TriageReportDetail />} />
+              <Route path="settings" element={<Settings />} />
             </Routes>
           </TriageLayout>
         </ProtectedRoute>
@@ -147,6 +159,7 @@ function InitialRouter() {
               <Route path="documents" element={<AdminDocuments />} />
               <Route path="users" element={<AdminDashboard />} /> {/* Using dashboard users tab for now */}
               <Route path="disputes" element={<AdminDisputes />} />
+              <Route path="settings" element={<Settings />} />
             </Routes>
           </AdminLayout>
         </ProtectedRoute>

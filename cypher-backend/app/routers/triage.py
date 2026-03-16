@@ -84,6 +84,11 @@ def review_report(
     if not report:
         raise HTTPException(404, "Report not found")
 
+    # Idempotency: reject re-review of already-decided reports
+    terminal_statuses = [ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED]
+    if report.status in terminal_statuses:
+        raise HTTPException(409, f"Report is already in terminal status: {report.status.value}")
+
     # State transition
     if body.action == TriageDecision.ACCEPTED:
         report.status = ReportStatus.ACCEPTED

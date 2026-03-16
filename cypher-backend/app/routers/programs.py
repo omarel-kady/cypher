@@ -60,9 +60,12 @@ class UpdateProgramRequest(BaseModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     visibility: Optional[ProgramVisibility] = None
-    status: Optional[ProgramStatus] = None
     setting: Optional[ProgramSettingRequest] = None
     reward_config: Optional[RewardConfigRequest] = None
+
+
+class ProgramStatusRequest(BaseModel):
+    status: ProgramStatus
 
 
 def _get_user_org(db: Session, user_id: bytes) -> Optional[Organization]:
@@ -244,7 +247,6 @@ def update_program(
     if body.start_date is not None: program.start_date = body.start_date
     if body.end_date is not None: program.end_date = body.end_date
     if body.visibility: program.visibility = body.visibility
-    if body.status: program.status = body.status
     program.updated_at = datetime.now(timezone.utc)
 
     if body.setting:
@@ -257,6 +259,8 @@ def update_program(
             s.allow_public_disclosure = body.setting.allow_public_disclosure
 
     if body.reward_config:
+        if program.status != ProgramStatus.DRAFT:
+            raise HTTPException(400, "Reward config can only be changed while the program is in DRAFT status")
         r = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).first()
         if r:
             rc = body.reward_config
@@ -270,6 +274,48 @@ def update_program(
                 target_entity="program", target_entity_id=program_id)
     db.commit()
     return {"message": "Program updated"}
+
+
+@router.patch("/{program_id}/status")
+def transition_program_status(
+    program_id: str,
+    body: ProgramStatusRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    org = _get_user_org(db, current_user.user_id)
+    if current_user.user_type != UserType.ADMIN:
+        if not org or org.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    # Enforce valid one-way transitions
+    valid_transitions = {
+        ProgramStatus.DRAFT: [ProgramStatus.PUBLISHED],
+        ProgramStatus.PUBLISHED: [ProgramStatus.CLOSED],
+        ProgramStatus.CLOSED: [ProgramStatus.ARCHIVED],
+    }
+    allowed = valid_transitions.get(program.status, [])
+    if body.status not in allowed:
+        allowed_names = [s.value for s in allowed]
+        raise HTTPException(
+            400,
+            f"Cannot transition from {program.status.value} to {body.status.value}. "
+            f"Allowed: {allowed_names or 'none'}"
+        )
+
+    program.status = body.status
+    program.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    write_audit(db, action="PROGRAM_STATUS_CHANGED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="program", target_entity_id=program_id,
+                new_payload={"status": body.status.value})
+    db.commit()
+    return {"message": f"Program status changed to {body.status.value}"}
 
 
 @router.delete("/{program_id}")

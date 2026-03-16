@@ -41,6 +41,7 @@ export const programsApi = {
     list: (params) => api.get('/programs', { params }),
     get: (id) => api.get(`/programs/${id}`),
     update: (id, data) => api.patch(`/programs/${id}`, data),
+    transitionStatus: (id, status) => api.patch(`/programs/${id}/status`, { status }),
     close: (id) => api.delete(`/programs/${id}`),
     addScope: (id, data) => api.post(`/programs/${id}/scope`, data),
     getScope: (id) => api.get(`/programs/${id}/scope`),

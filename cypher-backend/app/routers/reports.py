@@ -134,12 +134,14 @@ def create_report(
     db.commit()
 
     # Queue AI analysis
+    import logging
+    _log = logging.getLogger(__name__)
     from app.tasks.finance_tasks import celery_app  # noqa: avoid circular
     try:
         from app.tasks.ai_tasks import analyze_report_ai
         analyze_report_ai.delay(report_uuid, settings.DATABASE_URL)
-    except Exception:
-        pass  # Non-blocking if Celery not available
+    except Exception as e:
+        _log.warning("AI analysis dispatch failed for report %s: %s — triage staff should review manually", report_uuid, e)
 
     return {"message": "Report submitted", "report_id": report_uuid}
 

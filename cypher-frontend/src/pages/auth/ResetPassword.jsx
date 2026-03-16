@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { authApi } from '../../api';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Shield, Loader2 } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+const schema = z.object({
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string(),
+}).refine((d) => d.password === d.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+});
+
+export default function ResetPassword() {
+    const [isLoading, setIsLoading] = useState(false);
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const token = searchParams.get('token');
+
+    const { register, handleSubmit, formState: { errors } } = useForm({
+        resolver: zodResolver(schema),
+    });
+
+    if (!token) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <div className="card p-8 text-center">
+                    <p className="text-red-400 mb-4">Invalid or missing reset token.</p>
+                    <Link to="/forgot-password" className="text-indigo-400 hover:text-indigo-300">
+                        Request a new link
+                    </Link>
+                </div>
+            </div>
+        );
+    }
+
+    const onSubmit = async (data) => {
+        try {
+            setIsLoading(true);
+            await authApi.resetPassword({ reset_token: token, new_password: data.password });
+            toast.success('Password updated successfully');
+            navigate('/login');
+        } catch (err) {
+            toast.error(err.userMessage || 'Reset failed. The link may have expired.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-md w-full space-y-8 card p-8">
+                <div className="text-center">
+                    <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
+                        <Shield className="h-6 w-6 text-white" />
+                    </div>
+                    <h2 className="text-3xl font-extrabold text-white">Set new password</h2>
+                </div>
+
+                <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">New password</label>
+                            <input {...register('password')} type="password" className="input" placeholder="••••••••" />
+                            {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>}
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">Confirm password</label>
+                            <input {...register('confirmPassword')} type="password" className="input" placeholder="••••••••" />
+                            {errors.confirmPassword && <p className="mt-1 text-sm text-red-500">{errors.confirmPassword.message}</p>}
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="w-full flex justify-center btn-primary py-2.5"
+                    >
+                        {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Update password'}
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+}

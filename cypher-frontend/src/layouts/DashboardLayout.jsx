@@ -4,7 +4,7 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight,
-    LogOut, User, Shield, Bell
+    LogOut, User, Shield, Bell, Settings
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -19,7 +19,7 @@ function SidebarLink({ to, icon: Icon, label }) {
     );
 }
 
-function Sidebar({ links, title }) {
+function Sidebar({ links, title, settingsPath }) {
     const { sidebarOpen, toggleSidebar } = useUIStore();
     const { user, clearAuth } = useAuthStore();
     const navigate = useNavigate();
@@ -49,7 +49,7 @@ function Sidebar({ links, title }) {
 
             {/* User footer */}
             <div className="px-2 py-3 border-t border-gray-800 space-y-1">
-                <SidebarLink to="/settings" icon={User} label={sidebarOpen ? (user?.username || 'Profile') : ''} />
+                <SidebarLink to={settingsPath} icon={Settings} label={sidebarOpen ? (user?.username || 'Settings') : ''} />
                 <button
                     onClick={handleLogout}
                     className={`nav-link w-full text-left ${sidebarOpen ? '' : 'justify-center'}`}
@@ -94,7 +94,7 @@ export function ResearcherLayout({ children }) {
         { to: '/researcher/reports', icon: FileText, label: 'Reports' },
         { to: '/researcher/wallet', icon: Wallet, label: 'Wallet' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Researcher" />}>{children}</MainLayout>;
+    return <MainLayout sidebar={<Sidebar links={links} title="Researcher" settingsPath="/researcher/settings" />}>{children}</MainLayout>;
 }
 
 export function OrgLayout({ children }) {
@@ -103,14 +103,14 @@ export function OrgLayout({ children }) {
         { to: '/org/programs', icon: Shield, label: 'Programs' },
         { to: '/org/payments', icon: Wallet, label: 'Payments' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Organization" />}>{children}</MainLayout>;
+    return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;
 }
 
 export function TriageLayout({ children }) {
     const links = [
         { to: '/triage/queue', icon: LayoutDashboard, label: 'Queue' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Triage" />}>{children}</MainLayout>;
+    return <MainLayout sidebar={<Sidebar links={links} title="Triage" settingsPath="/triage/settings" />}>{children}</MainLayout>;
 }
 
 export function AdminLayout({ children }) {
@@ -120,5 +120,5 @@ export function AdminLayout({ children }) {
         { to: '/admin/users', icon: User, label: 'Users' },
         { to: '/admin/disputes', icon: Bell, label: 'Disputes' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Admin" />}>{children}</MainLayout>;
+    return <MainLayout sidebar={<Sidebar links={links} title="Admin" settingsPath="/admin/settings" />}>{children}</MainLayout>;
 }

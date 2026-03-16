@@ -96,21 +96,7 @@ def request_withdrawal(
     if float(wallet.current_balance) < body.amount:
         raise HTTPException(400, "Insufficient wallet balance")
 
-    # Debit wallet immediately on request
-    new_balance = float(wallet.current_balance) - body.amount
-    debit_entry = Ledger_Entry(
-        ledger_id=generate_uuid_bin(),
-        wallet_id=wallet.wallet_id,
-        entry_type=LedgerEntryType.DEBIT,
-        amount=body.amount,
-        reference_type=LedgerReferenceType.WITHDRAWAL,
-        balance_after=new_balance,
-    )
-    db.add(debit_entry)
-    wallet.current_balance = new_balance
-    wallet.last_updated_at = datetime.now(timezone.utc)
-    db.flush()
-
+    # Create withdrawal record first so we have its ID for the ledger reference
     withdrawal = Withdrawal(
         withdrawal_id=generate_uuid_bin(),
         wallet_id=wallet.wallet_id,
@@ -121,9 +107,26 @@ def request_withdrawal(
         account_details=body.account_details,
     )
     db.add(withdrawal)
-    db.commit()
+    db.flush()
 
     withdrawal_uuid = bin_to_uuid(withdrawal.withdrawal_id)
+
+    # Debit wallet and record ledger entry with reference to this withdrawal
+    new_balance = float(wallet.current_balance) - body.amount
+    debit_entry = Ledger_Entry(
+        ledger_id=generate_uuid_bin(),
+        wallet_id=wallet.wallet_id,
+        entry_type=LedgerEntryType.DEBIT,
+        amount=body.amount,
+        reference_type=LedgerReferenceType.WITHDRAWAL,
+        reference_id=withdrawal_uuid,
+        balance_after=new_balance,
+    )
+    db.add(debit_entry)
+    wallet.current_balance = new_balance
+    wallet.last_updated_at = datetime.now(timezone.utc)
+    db.commit()
+
     write_audit(db, action="WITHDRAWAL_REQUESTED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="withdrawal", target_entity_id=withdrawal_uuid,
                 new_payload={"amount": str(body.amount), "method": body.method})

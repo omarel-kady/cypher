@@ -74,12 +74,16 @@ api.interceptors.response.use(
             }
         }
 
+        // No response at all = backend is down / unreachable
+        if (!error.response) {
+            error.userMessage = 'Cannot reach the server. Make sure the backend is running on port 8000.';
+            return Promise.reject(error);
+        }
+
         // Extract FastAPI error detail
+        const detail = error.response?.data?.detail;
         const message =
-            error.response?.data?.detail ||
-            (Array.isArray(error.response?.data?.detail)
-                ? error.response.data.detail.map((e) => e.msg).join(', ')
-                : null) ||
+            (Array.isArray(detail) ? detail.map((e) => e.msg).join(', ') : detail) ||
             error.message ||
             'An unexpected error occurred';
 

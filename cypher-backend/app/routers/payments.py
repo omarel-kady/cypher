@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
-from app.models.program import Program
+from app.models.program import Program, Program_Reward_Config
 from app.models.report import Vulnerability_Report, Bug, BugStatus
 from app.models.finance import (
     Wallet, Ledger_Entry, Invoice, Payment, Bounty_Payout,
@@ -73,17 +73,48 @@ def down_payment(
     if program.organization_id != org.organization_id:
         raise HTTPException(403, "Access denied")
 
-    # Check if invoice already exists
-    existing = db.query(Invoice).filter(Invoice.report_id == report.report_id).first()
+    # Check if invoice already exists (prevent double-charging)
+    existing = db.query(Invoice).filter(
+        Invoice.report_id == report.report_id,
+        Invoice.status.in_([InvoiceStatus.SENT, InvoiceStatus.PAID]),
+    ).first()
     if existing:
-        raise HTTPException(400, "Invoice already created for this report")
+        raise HTTPException(409, detail={
+            "message": "An invoice already exists for this report",
+            "invoice_id": bin_to_uuid(existing.invoice_id),
+            "status": existing.status,
+        })
 
-    # Calculate amounts
+    # Calculate amounts using the program's reward_config
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
     accepted_bugs = [b for b in bugs if b.status == BugStatus.CONFIRMED]
 
-    # Down payment = 20% estimate based on total bug count (arbitrary pre-triage amount)
-    down_amount = float(len(bugs)) * 100.00  # $100 per bug as down payment estimate
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == program.program_id
+    ).first()
+
+    # Down payment = 20% of estimated total bounty based on program reward config
+    # Estimate = number of bugs × average tier midpoint × 20% down-payment rate
+    DOWN_PAYMENT_RATE = 0.20
+    if reward_config:
+        tier_midpoints = []
+        for lo, hi in [
+            (float(reward_config.low_bounty_min), float(reward_config.low_bounty_max)),
+            (float(reward_config.medium_bounty_min), float(reward_config.medium_bounty_max)),
+            (float(reward_config.high_bounty_min), float(reward_config.high_bounty_max)),
+            (float(reward_config.critical_bounty_min), float(reward_config.critical_bounty_max)),
+        ]:
+            if hi > 0:
+                tier_midpoints.append((lo + hi) / 2)
+        avg_bounty = sum(tier_midpoints) / len(tier_midpoints) if tier_midpoints else 50.0
+    else:
+        avg_bounty = 50.0  # conservative fallback when no reward config set
+
+    down_amount = round(float(len(bugs)) * avg_bounty * DOWN_PAYMENT_RATE, 2)
+    # Enforce a minimum of $10/bug so the invoice is never trivially zero
+    min_down = float(len(bugs)) * 10.0
+    if down_amount < min_down:
+        down_amount = min_down
 
     invoice = Invoice(
         invoice_id=generate_uuid_bin(),
@@ -156,30 +187,56 @@ def final_payment(
     researcher = db.query(ResearcherModel).filter(
         ResearcherModel.researcher_id == report.researcher_id
     ).first()
+    if not researcher:
+        raise HTTPException(500, "Researcher profile not found — cannot process payout")
 
-    # Get researcher wallet
-    researcher_user_id = researcher.user_id if researcher else None
+    # Get researcher wallet — must exist (created at registration)
     researcher_wallet = db.query(Wallet).filter(
-        Wallet.user_id == researcher_user_id, Wallet.is_active == True
+        Wallet.user_id == researcher.user_id, Wallet.is_active == True
     ).first()
+    if not researcher_wallet:
+        raise HTTPException(500, "Researcher wallet not found — cannot credit bounty")
+
+    # Load the program's reward config to determine per-bug bounty amounts
+    program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == invoice.program_id
+    ).first() if program else None
+
+    def _bounty_for_cvss(cvss: float) -> float:
+        """Map a CVSS score to a bounty using the program's reward config tiers."""
+        if reward_config:
+            if cvss >= 9.0:
+                lo = float(reward_config.critical_bounty_min)
+                hi = float(reward_config.critical_bounty_max)
+            elif cvss >= 7.0:
+                lo = float(reward_config.high_bounty_min)
+                hi = float(reward_config.high_bounty_max)
+            elif cvss >= 4.0:
+                lo = float(reward_config.medium_bounty_min)
+                hi = float(reward_config.medium_bounty_max)
+            else:
+                lo = float(reward_config.low_bounty_min)
+                hi = float(reward_config.low_bounty_max)
+            # Use 75th percentile within the tier range to reward severity
+            return round(lo + (hi - lo) * 0.75, 2)
+        # Fallback when no reward config is set for the program
+        if cvss >= 9.0:
+            return 1000.0
+        elif cvss >= 7.0:
+            return 500.0
+        elif cvss >= 4.0:
+            return 200.0
+        return 100.0
 
     total_payout = 0.0
     payouts = []
     for bug in confirmed_bugs:
-        # Use final CVSS to determine bounty (or fallback to min bounty)
         cvss = float(bug.final_cvss_score or 5.0)
-        # Simple bounty calculation based on CVSS
-        if cvss >= 9.0:
-            amount = 1000.0
-        elif cvss >= 7.0:
-            amount = 500.0
-        elif cvss >= 4.0:
-            amount = 200.0
-        else:
-            amount = 100.0
+        amount = _bounty_for_cvss(cvss)
 
-        researcher_amount = amount * (1 - settings.PLATFORM_FEE_PERCENT / 100)
-        platform_fee = amount * (settings.PLATFORM_FEE_PERCENT / 100)
+        researcher_amount = round(amount * (1 - settings.PLATFORM_FEE_PERCENT / 100), 2)
+        platform_fee = round(amount * (settings.PLATFORM_FEE_PERCENT / 100), 2)
 
         payout = Bounty_Payout(
             payout_id=generate_uuid_bin(),
@@ -201,24 +258,23 @@ def final_payment(
     invoice.paid_at = datetime.now(timezone.utc)
 
     # CREDIT researcher wallet
-    if researcher_wallet:
-        new_balance = float(researcher_wallet.current_balance) + total_payout
-        entry = Ledger_Entry(
-            ledger_id=generate_uuid_bin(),
-            wallet_id=researcher_wallet.wallet_id,
-            entry_type=LedgerEntryType.CREDIT,
-            amount=total_payout,
-            reference_type=LedgerReferenceType.BOUNTY_PAYOUT,
-            balance_after=new_balance,
-        )
-        db.add(entry)
-        researcher_wallet.current_balance = new_balance
-        researcher_wallet.last_updated_at = datetime.now(timezone.utc)
+    new_balance = float(researcher_wallet.current_balance) + total_payout
+    entry = Ledger_Entry(
+        ledger_id=generate_uuid_bin(),
+        wallet_id=researcher_wallet.wallet_id,
+        entry_type=LedgerEntryType.CREDIT,
+        amount=total_payout,
+        reference_type=LedgerReferenceType.BOUNTY_PAYOUT,
+        reference_id=bin_to_uuid(invoice.invoice_id),
+        balance_after=new_balance,
+    )
+    db.add(entry)
+    researcher_wallet.current_balance = new_balance
+    researcher_wallet.last_updated_at = datetime.now(timezone.utc)
 
     # Update researcher total earnings
-    if researcher:
-        current_earnings = float(researcher.total_earnings or 0)
-        researcher.total_earnings = str(current_earnings + total_payout)
+    current_earnings = float(researcher.total_earnings or 0)
+    researcher.total_earnings = str(current_earnings + total_payout)
 
     db.commit()
 
