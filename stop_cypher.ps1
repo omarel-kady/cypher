@@ -10,9 +10,9 @@ Get-Process -Name "node" -ErrorAction SilentlyContinue | Stop-Process -Force
 Write-Host "Stopping Backend & Celery (python.exe)..."
 Get-Process -Name "python" -ErrorAction SilentlyContinue | Stop-Process -Force
 
-# Stop Redis
+# Stop Redis (use taskkill to bypass access-denied on system-owned process)
 Write-Host "Stopping Redis..."
-Get-Process -Name "redis-server" -ErrorAction SilentlyContinue | Stop-Process -Force
+taskkill /F /IM redis-server.exe 2>$null | Out-Null
 
 Write-Host "All services stopped!" -ForegroundColor Green
 Write-Host "NOTE: Stop XAMPP MySQL manually from the XAMPP Control Panel." -ForegroundColor Yellow
