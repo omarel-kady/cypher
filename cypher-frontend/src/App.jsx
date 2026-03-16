@@ -35,6 +35,7 @@ import ProgramDetail from './pages/researcher/programs/ProgramDetail';
 import ResearcherApplicationList from './pages/researcher/applications/ApplicationList';
 import SubmitReport from './pages/researcher/reports/SubmitReport';
 import ReportList from './pages/researcher/reports/ReportList';
+import ResearcherReportDetail from './pages/researcher/reports/ReportDetail';
 import VPNEnvironment from './pages/researcher/testing/VPNEnvironment';
 
 // Triage Pages
@@ -51,6 +52,26 @@ import Settings from './pages/shared/Settings';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminDocuments from './pages/admin/Documents';
 import AdminDisputes from './pages/admin/Disputes';
+
+// Role-aware wrappers so the layout is determined after user data loads,
+// avoiding the stale-null user?.user_type race during async hydration.
+function ProgramsPage() {
+  const { user } = useAuthStore();
+  if (!user) return null;
+  if (user.user_type === 'RESEARCHER') {
+    return <ResearcherLayout><ResearcherProgramList /></ResearcherLayout>;
+  }
+  return <OrgLayout><OrgProgramList /></OrgLayout>;
+}
+
+function ProgramDetailPage() {
+  const { user } = useAuthStore();
+  if (!user) return null;
+  if (user.user_type === 'RESEARCHER') {
+    return <ResearcherLayout><ProgramDetail /></ResearcherLayout>;
+  }
+  return <OrgLayout><ProgramDetail /></OrgLayout>;
+}
 
 function InitialRouter() {
   const { token, user, setUser, clearAuth } = useAuthStore();
@@ -91,6 +112,7 @@ function InitialRouter() {
               <Route path="applications" element={<ResearcherApplicationList />} />
               <Route path="reports" element={<ReportList />} />
               <Route path="reports/new" element={<SubmitReport />} />
+              <Route path="reports/:id" element={<ResearcherReportDetail />} />
               <Route path="wallet" element={<ResearcherWallet />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />
@@ -118,26 +140,9 @@ function InitialRouter() {
         </ProtectedRoute>
       } />
 
-      {/* Programs (Shared/Discovery) - Placed inside Researcher Layout for discovery view */}
-      <Route path="/programs" element={
-        <ProtectedRoute allowedRoles={['RESEARCHER', 'ORG_MEMBER', 'ADMIN']}>
-          {user?.user_type === 'RESEARCHER' ? (
-            <ResearcherLayout><ResearcherProgramList /></ResearcherLayout>
-          ) : (
-            <OrgLayout><OrgProgramList /></OrgLayout>
-          )}
-        </ProtectedRoute>
-      } />
-
-      <Route path="/programs/:id" element={
-        <ProtectedRoute>
-          {user?.user_type === 'RESEARCHER' ? (
-            <ResearcherLayout><ProgramDetail /></ResearcherLayout>
-          ) : (
-            <OrgLayout><ProgramDetail /></OrgLayout>
-          )}
-        </ProtectedRoute>
-      } />
+      {/* Programs (Shared/Discovery) - role-aware wrapper avoids stale user?.user_type */}
+      <Route path="/programs" element={<ProtectedRoute allowedRoles={['RESEARCHER', 'ORG_MEMBER', 'ADMIN']}><ProgramsPage /></ProtectedRoute>} />
+      <Route path="/programs/:id" element={<ProtectedRoute><ProgramDetailPage /></ProtectedRoute>} />
 
       {/* Triage Router */}
       <Route path="/triage/*" element={

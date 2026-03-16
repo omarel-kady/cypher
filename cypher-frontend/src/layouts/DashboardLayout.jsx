@@ -4,7 +4,7 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight,
-    LogOut, User, Shield, Bell, Settings
+    LogOut, User, Shield, Bell, Settings, Users
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -101,6 +101,7 @@ export function OrgLayout({ children }) {
     const links = [
         { to: '/org/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
         { to: '/org/programs', icon: Shield, label: 'Programs' },
+        { to: '/org/applications', icon: Users, label: 'Applications' },
         { to: '/org/reports', icon: FileText, label: 'Reports' },
         { to: '/org/payments', icon: Wallet, label: 'Payments' },
     ];

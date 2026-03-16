@@ -13,6 +13,9 @@ const profileSchema = z.object({
     full_name: z.string().min(1, 'Name is required'),
     username: z.string().min(3, 'Username must be at least 3 characters'),
     phone_number: z.string().optional(),
+    bio: z.string().optional(),
+    expertise_area: z.string().optional(),
+    notification_preference: z.enum(['EMAIL', 'SMS', 'BOTH', 'NONE']).optional(),
 });
 
 const passwordSchema = z.object({
@@ -40,6 +43,9 @@ function ProfileSection({ user }) {
             full_name: user?.full_name || '',
             username: user?.username || '',
             phone_number: user?.phone_number || '',
+            bio: user?.researcher?.bio || '',
+            expertise_area: user?.researcher?.expertise_area || '',
+            notification_preference: user?.notification_preference || 'EMAIL',
         },
     });
 
@@ -128,6 +134,27 @@ function ProfileSection({ user }) {
                 <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
                     <input value={user?.email || ''} disabled className="input opacity-50 cursor-not-allowed" />
+                </div>
+                {user?.user_type === 'RESEARCHER' && (
+                    <>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">Bio</label>
+                            <textarea {...register('bio')} rows={3} className="input" placeholder="Tell organizations about your background..." />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">Expertise Area</label>
+                            <input {...register('expertise_area')} className="input" placeholder="e.g. Web, Mobile, Network, IoT" />
+                        </div>
+                    </>
+                )}
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">Notification Preference</label>
+                    <select {...register('notification_preference')} className="input">
+                        <option value="EMAIL">Email</option>
+                        <option value="SMS">SMS</option>
+                        <option value="BOTH">Email & SMS</option>
+                        <option value="NONE">None</option>
+                    </select>
                 </div>
                 <button type="submit" disabled={mutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
                     {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
@@ -558,6 +585,9 @@ function DocumentsSection() {
                                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[doc.status] || 'text-gray-400'}`}>
                                         {doc.status}
                                     </span>
+                                    {doc.status === 'REJECTED' && doc.admin_feedback && (
+                                        <p className="text-xs text-red-400 mt-1">Reason: {doc.admin_feedback}</p>
+                                    )}
                                 </td>
                                 <td className="py-2 text-gray-500">{new Date(doc.uploaded_at).toLocaleDateString()}</td>
                             </tr>

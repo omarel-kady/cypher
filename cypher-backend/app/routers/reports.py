@@ -10,7 +10,7 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program
 from app.models.application import Program_Researcher, ProgramResearcherStatus
-from app.models.report import Vulnerability_Report, Bug, Attachment, ReportStatus, BugStatus, Severity
+from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
 from app.models.finance import Invoice, InvoiceStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
@@ -231,6 +231,21 @@ def get_report(
         bug_list.append(b)
 
     result["bugs"] = bug_list
+
+    # Include PUBLIC triage comments for researchers (and everyone)
+    if current_user.user_type == UserType.RESEARCHER:
+        comments = db.query(Report_Comment).filter(
+            Report_Comment.report_id == report.report_id,
+            Report_Comment.audience == CommentAudience.PUBLIC,
+        ).order_by(Report_Comment.created_at).all()
+        result["comments"] = [
+            {
+                "comment_id": bin_to_uuid(c.comment_id),
+                "comment_text": c.comment_text,
+                "created_at": c.created_at,
+            }
+            for c in comments
+        ]
 
     # Include triage info if available
     if current_user.user_type in [UserType.STAFF, UserType.ADMIN]:

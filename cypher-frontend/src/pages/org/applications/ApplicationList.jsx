@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { programsApi, applicationsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
 import { Users, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function OrgApplicationList() {
-    const [selectedProgram, setSelectedProgram] = useState('');
+    const [searchParams] = useSearchParams();
+    const programParam = searchParams.get('program');
+    const [selectedProgram, setSelectedProgram] = useState(programParam || '');
 
     // Fetch org programs to populate dropdown
     const { data: programsData, isLoading: isProgramsLoading } = useQuery({
@@ -19,12 +22,13 @@ export default function OrgApplicationList() {
 
     const programs = programsData?.items || [];
 
-    // Auto-select first program if none selected
+    // Auto-select: prefer URL param, then first program
     useEffect(() => {
         if (programs.length > 0 && !selectedProgram) {
-            setSelectedProgram(programs[0].program_id);
+            const match = programParam && programs.find(p => p.program_id === programParam);
+            setSelectedProgram(match ? programParam : programs[0].program_id);
         }
-    }, [programs, selectedProgram]);
+    }, [programs, selectedProgram, programParam]);
 
     // Fetch applications for selected program
     const { data: applications, isLoading: isAppsLoading, refetch } = useQuery({

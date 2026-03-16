@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Plus, Shield } from 'lucide-react';
+import { Plus, Shield, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function OrgProgramList() {
@@ -62,9 +62,21 @@ export default function OrgProgramList() {
                                         <td className="px-6 py-4 text-gray-300 capitalize">{prog.visibility.toLowerCase()}</td>
                                         <td className="px-6 py-4 text-gray-400">{new Date(prog.created_at).toLocaleDateString()}</td>
                                         <td className="px-6 py-4 text-right">
-                                            <Link to={`/org/programs/${prog.program_id}`} className="text-indigo-400 hover:text-indigo-300 font-medium">
-                                                View Details
-                                            </Link>
+                                            <div className="inline-flex gap-3 items-center">
+                                                <Link
+                                                    to={`/org/applications?program=${prog.program_id}`}
+                                                    className="inline-flex items-center gap-1.5 btn-primary py-1.5 px-3 text-xs"
+                                                >
+                                                    <Users className="h-3.5 w-3.5" />
+                                                    Manage Applications
+                                                </Link>
+                                                <Link
+                                                    to={`/org/programs/${prog.program_id}`}
+                                                    className="text-indigo-400 hover:text-indigo-300 font-medium text-sm"
+                                                >
+                                                    Details
+                                                </Link>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

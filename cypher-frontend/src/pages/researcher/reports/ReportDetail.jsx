@@ -1,0 +1,302 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { reportsApi, reviewsApi } from '../../../api';
+import { Loader2, ArrowLeft, MessageSquare, Star, AlertTriangle } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+const STATUS_STYLES = {
+    SUBMITTED:   'bg-blue-500/20 text-blue-400',
+    IN_REVIEW:   'bg-yellow-500/20 text-yellow-400',
+    NEEDS_INFO:  'bg-orange-500/20 text-orange-400',
+    ACCEPTED:    'bg-green-500/20 text-green-400',
+    REJECTED:    'bg-red-500/20 text-red-400',
+    RESOLVED:    'bg-emerald-500/20 text-emerald-400',
+    DISPUTED:    'bg-purple-500/20 text-purple-400',
+    DRAFT:       'bg-gray-600/20 text-gray-500',
+};
+
+const SEVERITY_STYLES = {
+    CRITICAL: 'text-red-500',
+    HIGH:     'text-orange-400',
+    MEDIUM:   'text-yellow-400',
+    LOW:      'text-blue-400',
+    NONE:     'text-gray-500',
+};
+
+function RateOrgCard({ reportId }) {
+    const [rating, setRating] = useState(0);
+    const [hovered, setHovered] = useState(0);
+    const [comment, setComment] = useState('');
+    const [submitted, setSubmitted] = useState(false);
+
+    const mutation = useMutation({
+        mutationFn: () => reviewsApi.create({
+            report_id: reportId,
+            rating,
+            comment,
+            review_type: 'ORGANIZATION_REVIEWED',
+        }),
+        onSuccess: () => {
+            setSubmitted(true);
+            toast.success('Review submitted successfully.');
+        },
+        onError: (err) => toast.error(err.userMessage || 'Failed to submit review'),
+    });
+
+    if (submitted) {
+        return (
+            <div className="card p-6 flex items-center gap-3 text-emerald-400">
+                <Star className="h-5 w-5 fill-current" />
+                <span className="font-medium">Your review has been submitted. Thank you!</span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="card p-6 space-y-4">
+            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                <Star className="h-5 w-5 text-yellow-400" />
+                Rate the Organization
+            </h3>
+            <p className="text-sm text-gray-400">Share your experience working on this program.</p>
+
+            {/* Star picker */}
+            <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                        key={n}
+                        type="button"
+                        onMouseEnter={() => setHovered(n)}
+                        onMouseLeave={() => setHovered(0)}
+                        onClick={() => setRating(n)}
+                        className="p-1 focus:outline-none"
+                    >
+                        <Star
+                            className={`h-7 w-7 transition-colors ${
+                                n <= (hovered || rating)
+                                    ? 'text-yellow-400 fill-yellow-400'
+                                    : 'text-gray-600'
+                            }`}
+                        />
+                    </button>
+                ))}
+                {rating > 0 && (
+                    <span className="ml-2 self-center text-sm text-gray-400">{rating}/5</span>
+                )}
+            </div>
+
+            <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                className="input text-sm"
+                placeholder="Describe your experience with this organization..."
+            />
+
+            <button
+                onClick={() => mutation.mutate()}
+                disabled={rating === 0 || mutation.isPending}
+                className="btn-primary px-4 py-2 flex items-center gap-2 disabled:opacity-50"
+            >
+                {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
+                Submit Review
+            </button>
+        </div>
+    );
+}
+
+function ResubmitForm({ reportId, defaultTitle, defaultOverview }) {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const [title, setTitle] = useState(defaultTitle);
+    const [overview, setOverview] = useState(defaultOverview);
+
+    const mutation = useMutation({
+        mutationFn: () => reportsApi.update(reportId, { title, overview }),
+        onSuccess: () => {
+            toast.success('Report resubmitted successfully.');
+            queryClient.invalidateQueries({ queryKey: ['report', reportId] });
+        },
+        onError: (err) => toast.error(err.userMessage || 'Failed to resubmit report'),
+    });
+
+    return (
+        <div className="card p-6 space-y-4 border border-orange-500/30">
+            <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-orange-400" />
+                <h3 className="text-lg font-semibold text-white">Additional Information Required</h3>
+            </div>
+            <p className="text-sm text-gray-400">
+                The triage team has requested more details. Update your report below and resubmit.
+            </p>
+            <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Title</label>
+                <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="input"
+                />
+            </div>
+            <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Overview</label>
+                <textarea
+                    value={overview}
+                    onChange={(e) => setOverview(e.target.value)}
+                    rows={5}
+                    className="input text-sm"
+                />
+            </div>
+            <button
+                onClick={() => mutation.mutate()}
+                disabled={mutation.isPending}
+                className="btn-primary px-4 py-2 flex items-center gap-2"
+            >
+                {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
+                Save &amp; Resubmit
+            </button>
+        </div>
+    );
+}
+
+export default function ResearcherReportDetail() {
+    const { id } = useParams();
+    const navigate = useNavigate();
+
+    const { data: report, isLoading, isError } = useQuery({
+        queryKey: ['report', id],
+        queryFn: () => reportsApi.get(id).then((r) => r.data),
+    });
+
+    if (isLoading) {
+        return (
+            <div className="flex justify-center py-20">
+                <Loader2 className="animate-spin h-8 w-8 text-indigo-400" />
+            </div>
+        );
+    }
+
+    if (isError || !report) {
+        return (
+            <div className="card p-6 text-center text-red-400">
+                Failed to load report. It may not exist or you do not have access.
+            </div>
+        );
+    }
+
+    const status = typeof report.status === 'object' ? report.status.value : report.status;
+    const statusStyle = STATUS_STYLES[status] || 'text-gray-400';
+    const comments = report.comments || [];
+
+    return (
+        <div className="max-w-4xl mx-auto space-y-6">
+            {/* Header */}
+            <div className="flex items-center gap-3">
+                <button
+                    onClick={() => navigate('/researcher/reports')}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                >
+                    <ArrowLeft className="h-5 w-5" />
+                </button>
+                <div className="flex-1 min-w-0">
+                    <h1 className="text-2xl font-bold text-white truncate">{report.title}</h1>
+                    <p className="text-sm text-gray-500 mt-0.5">
+                        Submitted {report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}
+                    </p>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-sm font-medium shrink-0 ${statusStyle}`}>
+                    {status}
+                </span>
+            </div>
+
+            {/* Overview */}
+            <div className="card p-6 space-y-2">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">Overview</h3>
+                <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">{report.overview}</p>
+            </div>
+
+            {/* Bugs */}
+            {report.bugs?.length > 0 && (
+                <div className="card overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-800">
+                        <h3 className="font-semibold text-white">Bugs ({report.bugs.length})</h3>
+                    </div>
+                    <table className="w-full text-sm">
+                        <thead className="border-b border-gray-800">
+                            <tr className="text-gray-500 text-left">
+                                <th className="px-6 py-3">Title</th>
+                                <th className="px-6 py-3">Type</th>
+                                <th className="px-6 py-3">Reported</th>
+                                <th className="px-6 py-3">Final Severity</th>
+                                <th className="px-6 py-3">CVSS</th>
+                                <th className="px-6 py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {report.bugs.map((bug) => {
+                                const finalSev = typeof bug.final_severity === 'object'
+                                    ? bug.final_severity?.value
+                                    : bug.final_severity;
+                                const repSev = typeof bug.reported_severity === 'object'
+                                    ? bug.reported_severity?.value
+                                    : bug.reported_severity;
+                                return (
+                                    <tr key={bug.bug_id} className="border-b border-gray-800/50 hover:bg-gray-800/20">
+                                        <td className="px-6 py-3 text-white font-medium">{bug.bug_title}</td>
+                                        <td className="px-6 py-3 text-gray-400">{bug.bug_type}</td>
+                                        <td className={`px-6 py-3 font-medium ${SEVERITY_STYLES[repSev] || 'text-gray-400'}`}>
+                                            {repSev || '—'}
+                                        </td>
+                                        <td className={`px-6 py-3 font-bold ${SEVERITY_STYLES[finalSev] || 'text-gray-500'}`}>
+                                            {finalSev || 'Pending'}
+                                        </td>
+                                        <td className="px-6 py-3 text-gray-400">{bug.final_cvss_score || '—'}</td>
+                                        <td className="px-6 py-3">
+                                            <span className="text-xs text-gray-400">
+                                                {typeof bug.status === 'object' ? bug.status?.value : bug.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {/* Triage Comments */}
+            {comments.length > 0 && (
+                <div className="card p-6 space-y-4">
+                    <h3 className="font-semibold text-white flex items-center gap-2">
+                        <MessageSquare className="h-5 w-5 text-indigo-400" />
+                        Triage Feedback
+                    </h3>
+                    <div className="space-y-3">
+                        {comments.map((c) => (
+                            <div key={c.comment_id} className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50">
+                                <p className="text-sm text-gray-300 leading-relaxed">{c.comment_text}</p>
+                                <p className="text-xs text-gray-600 mt-2">
+                                    {new Date(c.created_at).toLocaleString()}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Resubmit form — only shown when NEEDS_INFO */}
+            {status === 'NEEDS_INFO' && (
+                <ResubmitForm
+                    reportId={id}
+                    defaultTitle={report.title}
+                    defaultOverview={report.overview}
+                />
+            )}
+
+            {/* Rate Org — only shown when RESOLVED */}
+            {status === 'RESOLVED' && (
+                <RateOrgCard reportId={id} />
+            )}
+        </div>
+    );
+}

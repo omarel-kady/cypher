@@ -78,6 +78,7 @@ export const reportsApi = {
     get: (id) => api.get(`/reports/${id}`),
     update: (id, data) => api.patch(`/reports/${id}`, data),
     orgReview: (id, data) => api.patch(`/reports/${id}/org-review`, data),
+    getComments: (id) => api.get(`/reports/${id}/comments`),
     uploadAttachment: (reportId, file) => {
         const form = new FormData();
         form.append('file', file);

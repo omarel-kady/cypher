@@ -1,22 +1,118 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { reviewsApi, authApi } from '../../api';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { reviewsApi, reportsApi } from '../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../components/common.jsx';
-import { MessageSquare, AlertTriangle, MessageCircle, Flag } from 'lucide-react';
+import { MessageSquare, AlertTriangle, Flag, Star, Loader2 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 
+function WriteReviewTab() {
+    const [rating, setRating] = useState(0);
+    const [hovered, setHovered] = useState(0);
+    const [reportId, setReportId] = useState('');
+    const [comment, setComment] = useState('');
+
+    const { data: resolvedReports } = useQuery({
+        queryKey: ['resolved-reports'],
+        queryFn: () => reportsApi.list({ page: 1, page_size: 100 }).then((r) =>
+            (r.data?.items || []).filter((rep) => {
+                const s = typeof rep.status === 'object' ? rep.status?.value : rep.status;
+                return s === 'RESOLVED';
+            })
+        ),
+    });
+
+    const mutation = useMutation({
+        mutationFn: () => reviewsApi.create({
+            report_id: reportId,
+            rating,
+            comment,
+            review_type: 'ORGANIZATION_REVIEWED',
+        }),
+        onSuccess: () => {
+            toast.success('Review submitted successfully.');
+            setRating(0);
+            setReportId('');
+            setComment('');
+        },
+        onError: (err) => toast.error(err.userMessage || 'Failed to submit review'),
+    });
+
+    const reports = resolvedReports || [];
+
+    return (
+        <div className="card p-6 space-y-5 max-w-xl">
+            <p className="text-sm text-gray-400">
+                Rate an organization after a resolved program. Your review helps the community.
+            </p>
+
+            {reports.length === 0 ? (
+                <p className="text-sm text-gray-500">No resolved reports to review yet.</p>
+            ) : (
+                <>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">Select Report</label>
+                        <select value={reportId} onChange={(e) => setReportId(e.target.value)} className="input">
+                            <option value="">— choose a resolved report —</option>
+                            {reports.map((rep) => (
+                                <option key={rep.report_id} value={rep.report_id}>
+                                    {rep.title}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">Rating</label>
+                        <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                    key={n}
+                                    type="button"
+                                    onMouseEnter={() => setHovered(n)}
+                                    onMouseLeave={() => setHovered(0)}
+                                    onClick={() => setRating(n)}
+                                    className="p-0.5 focus:outline-none"
+                                >
+                                    <Star className={`h-7 w-7 transition-colors ${n <= (hovered || rating) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-600'}`} />
+                                </button>
+                            ))}
+                            {rating > 0 && <span className="ml-2 self-center text-sm text-gray-400">{rating}/5</span>}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">Comment</label>
+                        <textarea
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            rows={4}
+                            className="input text-sm"
+                            placeholder="Describe your experience with this organization..."
+                        />
+                    </div>
+
+                    <button
+                        onClick={() => mutation.mutate()}
+                        disabled={!reportId || rating === 0 || mutation.isPending}
+                        className="btn-primary px-4 py-2 flex items-center gap-2 disabled:opacity-50"
+                    >
+                        {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
+                        Submit Review
+                    </button>
+                </>
+            )}
+        </div>
+    );
+}
+
 export default function ReviewsAndDisputes() {
     const { user } = useAuthStore();
-    const [activeTab, setActiveTab] = useState('received'); // 'received' | 'given'
+    const [activeTab, setActiveTab] = useState('received');
     const [selectedReview, setSelectedReview] = useState(null);
 
     const { register, handleSubmit, reset } = useForm();
-
-    // If Org, they receive reviews. If Researcher, they also receive reviews but mostly we care about org reviews for MVP
-    // The endpoints take target_id (the org or researcher being reviewed).
-    // For simplicity, we just fetch reviews where target_id = user.id (this works because org member routes to org ID backend side usually, but for our MVP let's assume get by user.id)
 
     const { data: reviews, isLoading, refetch } = useQuery({
         queryKey: ['reviews', user?.id],
@@ -44,6 +140,7 @@ export default function ReviewsAndDisputes() {
     }
 
     const reviewList = reviews?.items || [];
+    const isResearcher = user?.user_type === 'RESEARCHER';
 
     return (
         <div className="max-w-5xl mx-auto pb-12">
@@ -59,9 +156,19 @@ export default function ReviewsAndDisputes() {
                 >
                     Received Reviews
                 </button>
+                {isResearcher && (
+                    <button
+                        className={`pb-3 px-1 text-sm font-medium border-b-2 transition-colors ${activeTab === 'write' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-gray-400 hover:text-gray-300'}`}
+                        onClick={() => setActiveTab('write')}
+                    >
+                        Write a Review
+                    </button>
+                )}
             </div>
 
-            <div className="card overflow-hidden">
+            {activeTab === 'write' && isResearcher && <WriteReviewTab />}
+
+            {activeTab === 'received' && <div className="card overflow-hidden">
                 {reviewList.length === 0 ? (
                     <EmptyState
                         icon={MessageSquare}
@@ -112,7 +219,7 @@ export default function ReviewsAndDisputes() {
                         ))}
                     </div>
                 )}
-            </div>
+            </div>}
 
             {/* Dispute Modal */}
             {selectedReview && (

@@ -281,14 +281,16 @@ def my_applications(
         raise HTTPException(403, "Researchers only")
     researcher = _get_researcher(db, current_user)
     apps = db.query(Application).filter(Application.researcher_id == researcher.researcher_id).all()
-    return [
-        {
+    result = []
+    for a in apps:
+        program = db.query(Program).filter(Program.program_id == a.program_id).first()
+        result.append({
             "application_id": bin_to_uuid(a.application_id),
             "program_id": bin_to_uuid(a.program_id),
+            "program_title": program.title if program else None,
             "status": a.status,
             "cover_letter": a.cover_letter,
             "created_at": a.created_at,
             "reviewed_at": a.reviewed_at,
-        }
-        for a in apps
-    ]
+        })
+    return result

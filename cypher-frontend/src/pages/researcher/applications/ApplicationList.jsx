@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { applicationsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Send, FileText, CheckCircle } from 'lucide-react';
+import { Send, FileText, CheckCircle, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
@@ -22,6 +22,16 @@ export default function ResearcherApplicationList() {
             refetch();
         } catch (err) {
             toast.error('Failed to sign NDA');
+        }
+    };
+
+    const handleDecline = async (appId) => {
+        try {
+            await applicationsApi.reject(appId);
+            toast.info('Selection declined.');
+            refetch();
+        } catch (err) {
+            toast.error('Failed to decline selection');
         }
     };
 
@@ -59,17 +69,27 @@ export default function ResearcherApplicationList() {
                                 {applications.map((app) => (
                                     <tr key={app.application_id} className="hover:bg-gray-800/20 transition-colors">
                                         {/* In a real app we'd join with Programs to get the Title, for now we show ID or placeholder if backend doesn't return title in /myApplications */}
-                                        <td className="px-6 py-4 font-medium text-white">Program {app.program_id.substring(0, 8)}</td>
+                                        <td className="px-6 py-4 font-medium text-white">
+                                            {app.program_title || `Program ${app.program_id.substring(0, 8)}`}
+                                        </td>
                                         <td className="px-6 py-4"><StatusBadge status={app.status} /></td>
                                         <td className="px-6 py-4 text-gray-400">{new Date(app.created_at).toLocaleDateString()}</td>
                                         <td className="px-6 py-4 text-right">
                                             {app.status === 'SELECTED' ? (
-                                                <button
-                                                    onClick={() => handleSignNDA(app.application_id)}
-                                                    className="btn-primary py-1.5 px-3"
-                                                >
-                                                    <FileText className="h-4 w-4 mr-2" /> Sign NDA
-                                                </button>
+                                                <div className="inline-flex gap-2 justify-end">
+                                                    <button
+                                                        onClick={() => handleSignNDA(app.application_id)}
+                                                        className="btn-primary py-1.5 px-3 flex items-center"
+                                                    >
+                                                        <FileText className="h-4 w-4 mr-2" /> Sign NDA
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDecline(app.application_id)}
+                                                        className="py-1.5 px-3 rounded-lg border border-red-500/50 text-red-400 hover:bg-red-500/10 transition-colors text-sm flex items-center"
+                                                    >
+                                                        <XCircle className="h-4 w-4 mr-1" /> Decline
+                                                    </button>
+                                                </div>
                                             ) : app.status === 'ACTIVE' || app.status === 'ACCEPTED' ? (
                                                 <span className="inline-flex items-center text-emerald-400 font-medium text-xs">
                                                     <CheckCircle className="h-4 w-4 mr-1" /> NDA Signed

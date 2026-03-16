@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { reportsApi } from '../../../api';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, Plus, FileText } from 'lucide-react';
@@ -16,6 +16,7 @@ const STATUS_STYLES = {
 
 export default function ReportList() {
     const [page, setPage] = useState(1);
+    const navigate = useNavigate();
     const pageSize = 20;
 
     const { data, isLoading, isError } = useQuery({
@@ -69,9 +70,13 @@ export default function ReportList() {
                         </thead>
                         <tbody>
                             {reports.map((report) => (
-                                <tr key={report.report_id} className="border-b border-gray-800/50 hover:bg-gray-800/30 transition-colors">
+                                <tr
+                                    key={report.report_id}
+                                    onClick={() => navigate(`/researcher/reports/${report.report_id}`)}
+                                    className="border-b border-gray-800/50 hover:bg-gray-800/30 transition-colors cursor-pointer"
+                                >
                                     <td className="px-4 py-3">
-                                        <span className="text-gray-200 font-medium">{report.title}</span>
+                                        <span className="text-gray-200 font-medium hover:text-indigo-400 transition-colors">{report.title}</span>
                                     </td>
                                     <td className="px-4 py-3 text-gray-400">{report.total_bugs_submitted}</td>
                                     <td className="px-4 py-3">
