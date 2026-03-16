@@ -11,6 +11,9 @@ export const authApi = {
     resetPassword: (data) => api.post('/auth/reset-password', data),
     enableMfa: () => api.post('/auth/enable-mfa'),
     confirmMfa: (otp_code) => api.post('/auth/confirm-mfa', { otp_code }),
+    sendMfaCode: (data) => api.post('/auth/send-mfa-code', data),
+    enableMfaEmail: () => api.post('/auth/enable-mfa/email'),
+    enableMfaSms: () => api.post('/auth/enable-mfa/sms'),
 };
 
 export const usersApi = {
@@ -24,6 +27,11 @@ export const usersApi = {
         });
     },
     getMyDocuments: () => api.get('/users/me/documents'),
+    uploadProfilePicture: (file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.post('/users/me/profile-picture', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
     getUserProfile: (userId) => api.get(`/users/${userId}/profile`),
 };
 
@@ -45,6 +53,8 @@ export const programsApi = {
     close: (id) => api.delete(`/programs/${id}`),
     addScope: (id, data) => api.post(`/programs/${id}/scope`, data),
     getScope: (id) => api.get(`/programs/${id}/scope`),
+    sendInvitation: (programId, data) => api.post(`/programs/${programId}/invitations`, data),
+    listInvitations: (programId) => api.get(`/programs/${programId}/invitations`),
 };
 
 export const applicationsApi = {
@@ -61,6 +71,7 @@ export const reportsApi = {
     list: (params) => api.get('/reports', { params }),
     get: (id) => api.get(`/reports/${id}`),
     update: (id, data) => api.patch(`/reports/${id}`, data),
+    orgReview: (id, data) => api.patch(`/reports/${id}/org-review`, data),
     uploadAttachment: (reportId, file) => {
         const form = new FormData();
         form.append('file', file);
@@ -106,6 +117,8 @@ export const adminApi = {
     getUsers: (params) => api.get('/admin/users', { params }),
     getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
     getDisputes: (params) => api.get('/admin/disputes', { params }),
+    listDisputes: (params) => api.get('/admin/disputes', { params }),
+    resolveDispute: (disputeId, data) => api.patch(`/disputes/${disputeId}/resolve`, data),
 };
 
 export const testingApi = {

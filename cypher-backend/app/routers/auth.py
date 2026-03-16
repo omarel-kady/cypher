@@ -1,11 +1,14 @@
+import logging
 from datetime import datetime, timezone
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr, field_validator
 
 from app.database import get_db
-from app.models.user import User, UserType, Researcher, Staff, Admin
+from app.models.user import User, UserType, Researcher, Staff, Admin, MFAMethod
 from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus
 from app.models.finance import Wallet
 from app.models.withdrawal import Currency
@@ -39,11 +42,19 @@ class RegisterRequest(BaseModel):
     invitation_code: Optional[str] = None   # join existing org
     # Researcher alias
     alias: Optional[str] = None
+    # Terms of Service
+    tos_accepted: bool = False
 
     @field_validator("password")
     def password_strength(cls, v):
         if len(v) < 8:
             raise ValueError("Password must be at least 8 characters")
+        return v
+
+    @field_validator("tos_accepted")
+    def must_accept_tos(cls, v):
+        if not v:
+            raise ValueError("You must accept the Terms of Service to register")
         return v
 
 
@@ -213,7 +224,8 @@ def register(
 
     write_audit(db, action="USER_REGISTERED", user_id=user_uuid,
                 target_entity="user", target_entity_id=user_uuid,
-                new_payload={"email": body.email, "user_type": body.user_type})
+                new_payload={"email": body.email, "user_type": body.user_type,
+                             "tos_accepted": True, "tos_version": "1.0"})
     db.commit()
 
     return {"message": "Registration successful. Please verify your email.", "user_id": user_uuid}
@@ -265,10 +277,14 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
 
     user_uuid = bin_to_uuid(user.user_id)
 
-    if user.mfa_enabled and user.totp_secret:
+    if user.mfa_enabled and (user.totp_secret or user.mfa_method in (MFAMethod.EMAIL, MFAMethod.SMS)):
         # Return a short-lived session token for MFA step
         session_token = create_access_token({"sub": user_uuid, "mfa_pending": True})
-        return {"mfa_required": True, "session_token": session_token}
+        return {
+            "mfa_required": True,
+            "session_token": session_token,
+            "mfa_method": (user.mfa_method or MFAMethod.TOTP).value,
+        }
 
     return _set_tokens(response, user_uuid)
 
@@ -284,10 +300,36 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
         raise HTTPException(401, "Invalid session token")
 
     user = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
-    if not user or not user.totp_secret:
+    if not user or not user.mfa_enabled:
         raise HTTPException(401, "MFA not configured")
-    if not verify_totp(user.totp_secret, body.otp_code):
-        raise HTTPException(401, "Invalid OTP code")
+
+    method = user.mfa_method or MFAMethod.TOTP
+
+    if method == MFAMethod.TOTP:
+        if not user.totp_secret:
+            raise HTTPException(401, "TOTP not configured")
+        if not verify_totp(user.totp_secret, body.otp_code):
+            raise HTTPException(401, "Invalid OTP code")
+    elif method == MFAMethod.SMS:
+        # Verify via Twilio Verify Service
+        if not user.phone_number:
+            raise HTTPException(401, "No phone number configured for SMS 2FA")
+        from app.services.email_service import twilio_verify_check
+        if not twilio_verify_check(user.phone_number, body.otp_code):
+            raise HTTPException(401, "Invalid or expired SMS code")
+    else:
+        # EMAIL — check stored OTP
+        from datetime import datetime as _dt
+        if not user.email_otp_code or not user.email_otp_expires_at:
+            raise HTTPException(401, "No OTP code pending — request a new code first")
+        if _dt.now(user.email_otp_expires_at.tzinfo) > user.email_otp_expires_at:
+            raise HTTPException(401, "OTP code has expired")
+        if user.email_otp_code != body.otp_code:
+            raise HTTPException(401, "Invalid OTP code")
+        # Consume the code
+        user.email_otp_code = None
+        user.email_otp_expires_at = None
+        db.commit()
 
     return _set_tokens(response, user_id)
 
@@ -386,9 +428,87 @@ def confirm_mfa(
         raise HTTPException(400, "Invalid OTP code")
 
     current_user.mfa_enabled = True
+    current_user.mfa_method = MFAMethod.TOTP
     db.commit()
 
     write_audit(db, action="MFA_ENABLED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
     db.commit()
     return {"message": "MFA enabled successfully"}
+
+
+class SendMFACodeRequest(BaseModel):
+    session_token: str
+
+
+@router.post("/send-mfa-code")
+def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
+    """Send an OTP via email or SMS for EMAIL/SMS 2FA methods."""
+    import random
+    from datetime import datetime as _dt, timezone as _tz, timedelta as _td
+
+    try:
+        payload = decode_token(body.session_token)
+        if not payload.get("mfa_pending"):
+            raise HTTPException(401, "Invalid session token")
+        user_id = payload.get("sub")
+    except Exception:
+        raise HTTPException(401, "Invalid session token")
+
+    user = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
+    if not user:
+        raise HTTPException(404, "User not found")
+
+    method = user.mfa_method or MFAMethod.TOTP
+    if method == MFAMethod.TOTP:
+        raise HTTPException(400, "Use an authenticator app for TOTP — no code to send")
+
+    otp_code = str(random.randint(100000, 999999))
+    user.email_otp_code = otp_code
+    user.email_otp_expires_at = _dt.now(_tz.utc) + _td(minutes=10)
+    db.commit()
+
+    try:
+        if method == MFAMethod.SMS:
+            if not user.phone_number:
+                raise HTTPException(400, "No phone number on your profile. Switch to Email 2FA in Settings.")
+            from app.services.email_service import twilio_verify_send
+            twilio_verify_send(user.phone_number)
+        else:
+            from app.tasks.email_tasks import send_mfa_code_email
+            send_mfa_code_email.delay(email=user.email, otp_code=otp_code)
+    except HTTPException:
+        raise
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:
+        logger.error(f"send_mfa_code error: {e}")
+        raise HTTPException(503, "Could not send verification code. Please try again.")
+
+    return {"message": f"Code sent via {method.value.lower()}"}
+
+
+@router.post("/enable-mfa/email")
+def enable_mfa_email(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Enable Email OTP as the MFA method (no TOTP confirmation step required)."""
+    current_user.mfa_method = MFAMethod.EMAIL
+    current_user.mfa_enabled = True
+    db.commit()
+    write_audit(db, action="MFA_METHOD_EMAIL", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
+    db.commit()
+    return {"message": "Email OTP MFA enabled"}
+
+
+@router.post("/enable-mfa/sms")
+def enable_mfa_sms(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Enable SMS OTP as the MFA method."""
+    if not current_user.phone_number:
+        raise HTTPException(400, "A phone number must be set on your profile before enabling SMS MFA")
+    current_user.mfa_method = MFAMethod.SMS
+    current_user.mfa_enabled = True
+    db.commit()
+    write_audit(db, action="MFA_METHOD_SMS", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
+    db.commit()
+    return {"message": "SMS OTP MFA enabled"}

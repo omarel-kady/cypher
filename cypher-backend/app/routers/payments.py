@@ -158,6 +158,91 @@ def down_payment(
     }
 
 
+def _execute_bounty_payout(
+    db: Session,
+    report: "Vulnerability_Report",
+    invoice: "Invoice",
+    researcher: "ResearcherModel",
+) -> float:
+    """Credit the researcher wallet for all confirmed bugs in a report. Returns total payout."""
+    confirmed_bugs = db.query(Bug).filter(
+        Bug.report_id == report.report_id, Bug.status == BugStatus.CONFIRMED
+    ).all()
+
+    if not confirmed_bugs:
+        return 0.0
+
+    researcher_wallet = db.query(Wallet).filter(
+        Wallet.user_id == researcher.user_id, Wallet.is_active == True
+    ).first()
+    if not researcher_wallet:
+        return 0.0
+
+    program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == invoice.program_id
+    ).first() if program else None
+
+    def _bounty_for_cvss(cvss: float) -> float:
+        if reward_config:
+            if cvss >= 9.0:
+                lo, hi = float(reward_config.critical_bounty_min), float(reward_config.critical_bounty_max)
+            elif cvss >= 7.0:
+                lo, hi = float(reward_config.high_bounty_min), float(reward_config.high_bounty_max)
+            elif cvss >= 4.0:
+                lo, hi = float(reward_config.medium_bounty_min), float(reward_config.medium_bounty_max)
+            else:
+                lo, hi = float(reward_config.low_bounty_min), float(reward_config.low_bounty_max)
+            return round(lo + (hi - lo) * 0.75, 2)
+        if cvss >= 9.0: return 1000.0
+        elif cvss >= 7.0: return 500.0
+        elif cvss >= 4.0: return 200.0
+        return 100.0
+
+    total_payout = 0.0
+    payouts = []
+    for bug in confirmed_bugs:
+        cvss = float(bug.final_cvss_score or 5.0)
+        amount = _bounty_for_cvss(cvss)
+        researcher_amount = round(amount * (1 - settings.PLATFORM_FEE_PERCENT / 100), 2)
+        platform_fee = round(amount * (settings.PLATFORM_FEE_PERCENT / 100), 2)
+        payout = Bounty_Payout(
+            payout_id=generate_uuid_bin(),
+            bug_id=bug.bug_id,
+            invoice_id=invoice.invoice_id,
+            researcher_id=report.researcher_id,
+            researcher_amount=researcher_amount,
+            platform_fee=platform_fee,
+            currency="USD",
+        )
+        db.add(payout)
+        total_payout += researcher_amount
+        payouts.append(payout)
+
+    invoice.accepted_bug_count = len(confirmed_bugs)
+    invoice.total_bounty_amount = sum(float(p.researcher_amount) + float(p.platform_fee) for p in payouts)
+    invoice.researcher_bounty_amount = total_payout
+    invoice.status = InvoiceStatus.PAID
+    invoice.paid_at = datetime.now(timezone.utc)
+
+    new_balance = float(researcher_wallet.current_balance) + total_payout
+    entry = Ledger_Entry(
+        ledger_id=generate_uuid_bin(),
+        wallet_id=researcher_wallet.wallet_id,
+        entry_type=LedgerEntryType.CREDIT,
+        amount=total_payout,
+        reference_type=LedgerReferenceType.BOUNTY_PAYOUT,
+        reference_id=bin_to_uuid(invoice.invoice_id),
+        balance_after=new_balance,
+    )
+    db.add(entry)
+    researcher_wallet.current_balance = new_balance
+    researcher_wallet.last_updated_at = datetime.now(timezone.utc)
+    researcher.total_earnings = str(float(researcher.total_earnings or 0) + total_payout)
+
+    return total_payout
+
+
 @router.post("/final-payment")
 def final_payment(
     body: FinalPaymentRequest,
@@ -174,107 +259,17 @@ def final_payment(
     if invoice.status == InvoiceStatus.PAID:
         raise HTTPException(400, "Invoice already paid")
 
-    # Get accepted bugs and compute payout
     report = db.query(Vulnerability_Report).filter(Vulnerability_Report.report_id == invoice.report_id).first()
-    confirmed_bugs = db.query(Bug).filter(
-        Bug.report_id == invoice.report_id, Bug.status == BugStatus.CONFIRMED
-    ).all()
 
-    if not confirmed_bugs:
-        raise HTTPException(400, "No confirmed bugs to pay bounty for")
-
-    # Get researcher
     researcher = db.query(ResearcherModel).filter(
         ResearcherModel.researcher_id == report.researcher_id
     ).first()
     if not researcher:
         raise HTTPException(500, "Researcher profile not found — cannot process payout")
 
-    # Get researcher wallet — must exist (created at registration)
-    researcher_wallet = db.query(Wallet).filter(
-        Wallet.user_id == researcher.user_id, Wallet.is_active == True
-    ).first()
-    if not researcher_wallet:
-        raise HTTPException(500, "Researcher wallet not found — cannot credit bounty")
-
-    # Load the program's reward config to determine per-bug bounty amounts
-    program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
-    reward_config = db.query(Program_Reward_Config).filter(
-        Program_Reward_Config.program_id == invoice.program_id
-    ).first() if program else None
-
-    def _bounty_for_cvss(cvss: float) -> float:
-        """Map a CVSS score to a bounty using the program's reward config tiers."""
-        if reward_config:
-            if cvss >= 9.0:
-                lo = float(reward_config.critical_bounty_min)
-                hi = float(reward_config.critical_bounty_max)
-            elif cvss >= 7.0:
-                lo = float(reward_config.high_bounty_min)
-                hi = float(reward_config.high_bounty_max)
-            elif cvss >= 4.0:
-                lo = float(reward_config.medium_bounty_min)
-                hi = float(reward_config.medium_bounty_max)
-            else:
-                lo = float(reward_config.low_bounty_min)
-                hi = float(reward_config.low_bounty_max)
-            # Use 75th percentile within the tier range to reward severity
-            return round(lo + (hi - lo) * 0.75, 2)
-        # Fallback when no reward config is set for the program
-        if cvss >= 9.0:
-            return 1000.0
-        elif cvss >= 7.0:
-            return 500.0
-        elif cvss >= 4.0:
-            return 200.0
-        return 100.0
-
-    total_payout = 0.0
-    payouts = []
-    for bug in confirmed_bugs:
-        cvss = float(bug.final_cvss_score or 5.0)
-        amount = _bounty_for_cvss(cvss)
-
-        researcher_amount = round(amount * (1 - settings.PLATFORM_FEE_PERCENT / 100), 2)
-        platform_fee = round(amount * (settings.PLATFORM_FEE_PERCENT / 100), 2)
-
-        payout = Bounty_Payout(
-            payout_id=generate_uuid_bin(),
-            bug_id=bug.bug_id,
-            invoice_id=invoice.invoice_id,
-            researcher_id=report.researcher_id,
-            researcher_amount=researcher_amount,
-            platform_fee=platform_fee,
-            currency="USD",
-        )
-        db.add(payout)
-        total_payout += researcher_amount
-        payouts.append(payout)
-
-    invoice.accepted_bug_count = len(confirmed_bugs)
-    invoice.total_bounty_amount = sum(p.researcher_amount + p.platform_fee for p in payouts)
-    invoice.researcher_bounty_amount = total_payout
-    invoice.status = InvoiceStatus.PAID
-    invoice.paid_at = datetime.now(timezone.utc)
-
-    # CREDIT researcher wallet
-    new_balance = float(researcher_wallet.current_balance) + total_payout
-    entry = Ledger_Entry(
-        ledger_id=generate_uuid_bin(),
-        wallet_id=researcher_wallet.wallet_id,
-        entry_type=LedgerEntryType.CREDIT,
-        amount=total_payout,
-        reference_type=LedgerReferenceType.BOUNTY_PAYOUT,
-        reference_id=bin_to_uuid(invoice.invoice_id),
-        balance_after=new_balance,
-    )
-    db.add(entry)
-    researcher_wallet.current_balance = new_balance
-    researcher_wallet.last_updated_at = datetime.now(timezone.utc)
-
-    # Update researcher total earnings
-    current_earnings = float(researcher.total_earnings or 0)
-    researcher.total_earnings = str(current_earnings + total_payout)
+    total_payout = _execute_bounty_payout(db, report, invoice, researcher)
+    if total_payout == 0.0:
+        raise HTTPException(400, "No confirmed bugs to pay bounty for")
 
     db.commit()
 
@@ -286,7 +281,6 @@ def final_payment(
     return {
         "message": "Final payment processed and bounties credited to researcher wallet",
         "total_researcher_payout": total_payout,
-        "bugs_paid": len(confirmed_bugs),
     }
 
 

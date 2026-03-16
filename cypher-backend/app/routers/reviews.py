@@ -149,14 +149,59 @@ def resolve_dispute(
     if admin:
         dispute.resolved_by_admin_id = admin.admin_id
 
-    if dispute.review_id and body.admin_verdict == AdminVerdict.RESOLVED_RESEARCHER:
-        review = db.query(Review).filter(Review.review_id == dispute.review_id).first()
-        if review:
-            review.dispute_resolved = True
+    forced_payout = 0.0
+
+    if body.admin_verdict == AdminVerdict.RESOLVED_RESEARCHER:
+        # Mark any linked review as resolved
+        if dispute.review_id:
+            review = db.query(Review).filter(Review.review_id == dispute.review_id).first()
+            if review:
+                review.dispute_resolved = True
+
+        # If this is a vulnerability report dispute, force payment to researcher
+        if dispute.report_id:
+            from app.models.report import ReportStatus
+            from app.models.finance import Invoice, InvoiceStatus, Payment, PaymentStatus
+            from app.models.user import Researcher as ResearcherModel
+            from app.routers.payments import _execute_bounty_payout
+
+            report = db.query(Vulnerability_Report).filter(
+                Vulnerability_Report.report_id == dispute.report_id
+            ).first()
+            if report:
+                report.status = ReportStatus.RESOLVED
+
+                # Find SENT invoice or skip if already PAID
+                invoice = db.query(Invoice).filter(
+                    Invoice.report_id == report.report_id
+                ).first()
+                if invoice and invoice.status != InvoiceStatus.PAID:
+                    # Mark payment as completed
+                    payment = db.query(Payment).filter(
+                        Payment.invoice_id == invoice.invoice_id
+                    ).first()
+                    if payment:
+                        payment.status = PaymentStatus.COMPLETED
+
+                    researcher = db.query(ResearcherModel).filter(
+                        ResearcherModel.researcher_id == report.researcher_id
+                    ).first()
+                    if researcher:
+                        forced_payout = _execute_bounty_payout(db, report, invoice, researcher)
+
+    elif body.admin_verdict == AdminVerdict.RESOLVED_ORGANIZATION:
+        # If this is a report dispute, mark report as rejected
+        if dispute.report_id:
+            from app.models.report import ReportStatus
+            report = db.query(Vulnerability_Report).filter(
+                Vulnerability_Report.report_id == dispute.report_id
+            ).first()
+            if report:
+                report.status = ReportStatus.REJECTED
 
     db.commit()
     write_audit(db, action="DISPUTE_RESOLVED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="dispute", target_entity_id=dispute_id,
-                new_payload={"verdict": body.admin_verdict})
+                new_payload={"verdict": body.admin_verdict, "forced_payout": str(forced_payout)})
     db.commit()
-    return {"message": "Dispute resolved"}
+    return {"message": "Dispute resolved", "forced_payout": forced_payout}

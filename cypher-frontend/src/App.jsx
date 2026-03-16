@@ -27,6 +27,7 @@ import OrgDashboard from './pages/org/Dashboard';
 import OrgProgramList from './pages/org/programs/ProgramList';
 import CreateProgram from './pages/org/programs/CreateProgram';
 import OrgApplicationList from './pages/org/applications/ApplicationList';
+import OrgReportReview from './pages/org/reports/ReportReview';
 
 // Researcher Pages
 import ResearcherProgramList from './pages/researcher/programs/ProgramList';
@@ -108,6 +109,7 @@ function InitialRouter() {
               <Route path="programs/create" element={<CreateProgram />} />
               <Route path="programs/:id" element={<ProgramDetail />} />
               <Route path="applications" element={<OrgApplicationList />} />
+              <Route path="reports" element={<OrgReportReview />} />
               <Route path="payments" element={<OrgPayments />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />

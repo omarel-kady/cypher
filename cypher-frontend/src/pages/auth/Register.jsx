@@ -15,6 +15,7 @@ const registerSchema = z.object({
     user_type: z.enum(['RESEARCHER', 'ORG_MEMBER']),
     org_name: z.string().optional(),
     invitation_code: z.string().optional(),
+    tos_accepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms of Service' }) }),
 }).refine((data) => {
     // If org member, must provide either org_name OR invitation_code (but not both logic simplified for UI)
     if (data.user_type === 'ORG_MEMBER') {
@@ -130,6 +131,22 @@ export default function Register() {
                             </div>
                         </div>
                     )}
+
+                    <div className="flex items-start gap-3">
+                        <input
+                            type="checkbox"
+                            id="tos"
+                            {...register('tos_accepted')}
+                            className="mt-1 h-4 w-4 rounded border-gray-600 bg-gray-800 text-indigo-600"
+                        />
+                        <label htmlFor="tos" className="text-sm text-gray-400">
+                            I agree to the{' '}
+                            <Link to="/terms" className="text-indigo-400 hover:underline">Terms of Service</Link>
+                            {' '}and{' '}
+                            <Link to="/privacy" className="text-indigo-400 hover:underline">Privacy Policy</Link>
+                        </label>
+                    </div>
+                    {errors.tos_accepted && <p className="text-sm text-red-500">{errors.tos_accepted.message}</p>}
 
                     <button
                         type="submit"

@@ -101,6 +101,7 @@ export function OrgLayout({ children }) {
     const links = [
         { to: '/org/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
         { to: '/org/programs', icon: Shield, label: 'Programs' },
+        { to: '/org/reports', icon: FileText, label: 'Reports' },
         { to: '/org/payments', icon: Wallet, label: 'Payments' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;

@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 @celery_app.task(name="send_verification_email")
-def send_verification_email(user_id: str, email: str, token: str):
+def send_verification_email(_user_id: str, email: str, token: str):
     """Send email verification link to newly registered user."""
     verify_url = f"{settings.FRONTEND_URL}/verify-email/{token}"
     logger.info(f"[EMAIL] Sending verification email to {email}: {verify_url}")
@@ -50,6 +50,32 @@ def send_selection_notification(researcher_email: str, program_title: str, nda_u
         send_email(to=researcher_email, subject=f"Selected for Program: {program_title}", body=body)
     except Exception as e:
         logger.error(f"Failed to send selection notification: {e}")
+
+
+@celery_app.task(name="send_mfa_code_email")
+def send_mfa_code_email(email: str, otp_code: str):
+    """Send a one-time login code via email for Email 2FA."""
+    logger.info(f"[EMAIL] Sending MFA code to {email}")
+    try:
+        from app.services.email_service import send_email
+        send_email(
+            to=email,
+            subject="Your Cypher Login Code",
+            body=f"Your one-time login code is: {otp_code}\n\nThis code expires in 10 minutes.",
+        )
+    except Exception as e:
+        logger.error(f"Failed to send MFA code email to {email}: {e}")
+
+
+@celery_app.task(name="send_mfa_code_sms")
+def send_mfa_code_sms(phone_number: str, otp_code: str):
+    """Send a one-time login code via SMS for SMS 2FA."""
+    logger.info(f"[SMS] Sending MFA code to {phone_number}")
+    try:
+        from app.services.email_service import send_sms
+        send_sms(to=phone_number, body=f"Your Cypher login code is: {otp_code}. Expires in 10 minutes.")
+    except Exception as e:
+        logger.error(f"Failed to send MFA code SMS to {phone_number}: {e}")
 
 
 @celery_app.task(name="send_report_status_notification")

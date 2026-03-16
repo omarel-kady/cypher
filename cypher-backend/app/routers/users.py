@@ -144,6 +144,41 @@ async def upload_document(
     return {"message": "Document submitted for verification", "document_id": bin_to_uuid(doc.document_id)}
 
 
+@router.post("/me/profile-picture")
+async def upload_profile_picture(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(400, "Only JPEG, PNG, and WebP images are allowed")
+
+    contents = await file.read()
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(400, "Image too large. Maximum size is 5 MB")
+
+    upload_dir = os.path.join(settings.UPLOAD_DIR, "profile_pics")
+    os.makedirs(upload_dir, exist_ok=True)
+    file_id = bin_to_uuid(generate_uuid_bin())
+    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "jpg"
+    file_name = f"{file_id}.{ext}"
+    file_path = os.path.join(upload_dir, file_name)
+
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    pic_url = f"{settings.UPLOAD_BASE_URL}/profile_pics/{file_name}"
+
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+        if researcher:
+            researcher.profile_pic_url = pic_url
+            db.commit()
+
+    return {"profile_pic_url": pic_url}
+
+
 @router.get("/me/documents")
 def get_my_documents(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     docs = db.query(Verification_Document).filter(

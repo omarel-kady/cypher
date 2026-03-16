@@ -83,6 +83,9 @@ export default function CreateProgram() {
                             <option value="PUBLIC">Public (Visible to all researchers)</option>
                             <option value="PRIVATE">Private (Invite only)</option>
                         </select>
+                        <p className="mt-1.5 text-xs text-gray-500">
+                            Private programs are hidden from the directory. After creating, open the program to invite specific researchers by email.
+                        </p>
                     </div>
                 </div>
 

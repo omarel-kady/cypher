@@ -2,10 +2,74 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi, applicationsApi } from '../../../api';
-import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Shield, CheckCircle, ShieldAlert, Loader2 } from 'lucide-react';
+import { PageHeader, LoadingSpinner, EmptyState, StatusBadge } from '../../../components/common';
+import { Shield, CheckCircle, ShieldAlert, Loader2, Mail, Lock } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
+
+function InvitationsPanel({ programId }) {
+    const [email, setEmail] = useState('');
+    const [isSending, setIsSending] = useState(false);
+
+    const { data: invitations = [], refetch } = useQuery({
+        queryKey: ['programInvitations', programId],
+        queryFn: async () => {
+            const res = await programsApi.listInvitations(programId);
+            return res.data;
+        },
+    });
+
+    const handleSend = async () => {
+        if (!email.trim()) return;
+        try {
+            setIsSending(true);
+            await programsApi.sendInvitation(programId, { researcher_email: email });
+            toast.success(`Invitation sent to ${email}`);
+            setEmail('');
+            refetch();
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to send invitation');
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    return (
+        <div className="card p-6 space-y-4">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <Lock className="h-5 w-5 text-amber-400" />
+                Private Program Invitations
+            </h3>
+            <p className="text-sm text-gray-400">Invite researchers by email. They'll receive a notification to apply.</p>
+
+            <div className="flex gap-2">
+                <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                    placeholder="researcher@example.com"
+                    className="input flex-1"
+                />
+                <button onClick={handleSend} disabled={isSending || !email.trim()} className="btn-primary px-4 flex items-center gap-1.5">
+                    {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : <Mail className="h-4 w-4" />}
+                    Invite
+                </button>
+            </div>
+
+            {invitations.length > 0 && (
+                <div className="space-y-2 pt-2">
+                    {invitations.map((inv) => (
+                        <div key={inv.invitation_id} className="flex items-center justify-between text-sm py-2 px-3 rounded-lg bg-gray-800/50">
+                            <span className="text-gray-300 font-mono">{inv.invited_email}</span>
+                            <StatusBadge status={inv.status} />
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
 
 export default function ProgramDetail() {
     const { id } = useParams();
@@ -136,8 +200,11 @@ export default function ProgramDetail() {
                     </div>
                 </div>
 
-                {/* Apply CTA Sidebar */}
+                {/* Sidebar: Apply CTA for researchers, Invitations for org */}
                 <div>
+                    {user?.user_type === 'ORG_MEMBER' && program.visibility === 'PRIVATE' && (
+                        <InvitationsPanel programId={id} />
+                    )}
                     {user?.user_type === 'RESEARCHER' && (
                         <div className="card p-6 sticky top-6">
                             <h3 className="text-lg font-bold text-white mb-4">Apply to Test</h3>

@@ -30,6 +30,9 @@ const mfaConfirmSchema = z.object({
 // ── Section: Profile ──────────────────────────────────────────────────────────
 function ProfileSection({ user }) {
     const { setUser } = useAuthStore();
+    const avatarRef = useRef(null);
+    const [avatarUrl, setAvatarUrl] = useState(user?.researcher?.profile_pic_url || null);
+
     const { register, handleSubmit, formState: { errors } } = useForm({
         resolver: zodResolver(profileSchema),
         defaultValues: {
@@ -48,9 +51,61 @@ function ProfileSection({ user }) {
         onError: (err) => toast.error(err.userMessage || 'Update failed'),
     });
 
+    const avatarMutation = useMutation({
+        mutationFn: (file) => usersApi.uploadProfilePicture(file),
+        onSuccess: (res) => {
+            setAvatarUrl(res.data.profile_pic_url);
+            toast.success('Profile picture updated');
+        },
+        onError: (err) => toast.error(err.userMessage || 'Upload failed'),
+    });
+
+    const initials = (user?.full_name || user?.username || '?')
+        .split(' ')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
     return (
         <div className="card p-6 space-y-4">
             <h3 className="text-lg font-semibold text-white">Personal Information</h3>
+
+            {/* Avatar */}
+            <div className="flex items-center gap-4">
+                <button
+                    type="button"
+                    onClick={() => avatarRef.current?.click()}
+                    className="relative h-16 w-16 rounded-full overflow-hidden bg-indigo-700 flex items-center justify-center text-white font-bold text-xl hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    title="Change profile picture"
+                >
+                    {avatarUrl
+                        ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+                        : initials
+                    }
+                    {avatarMutation.isPending && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                            <Loader2 className="animate-spin h-5 w-5 text-white" />
+                        </div>
+                    )}
+                </button>
+                <input
+                    ref={avatarRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) avatarMutation.mutate(file);
+                        e.target.value = '';
+                    }}
+                />
+                <div>
+                    <p className="text-sm text-white font-medium">Profile picture</p>
+                    <p className="text-xs text-gray-500">JPEG, PNG or WebP · max 5 MB</p>
+                </div>
+            </div>
+
             <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -82,9 +137,16 @@ function ProfileSection({ user }) {
 }
 
 // ── Section: Security ─────────────────────────────────────────────────────────
+const MFA_METHODS = [
+    { value: 'TOTP', label: 'Authenticator App', description: 'Use Google Authenticator, Authy, or similar' },
+    { value: 'EMAIL', label: 'Email OTP', description: 'Receive a one-time code via email' },
+    { value: 'SMS', label: 'SMS OTP', description: 'Receive a one-time code via text message' },
+];
+
 function SecuritySection({ user }) {
     const [mfaSetup, setMfaSetup] = useState(null); // { totp_uri, secret }
     const [mfaEnabled, setMfaEnabled] = useState(user?.mfa_enabled || false);
+    const [selectedMethod, setSelectedMethod] = useState('TOTP');
 
     const pwForm = useForm({ resolver: zodResolver(passwordSchema) });
     const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema) });
@@ -101,11 +163,39 @@ function SecuritySection({ user }) {
         onError: (err) => toast.error(err.userMessage || 'Failed to enable MFA'),
     });
 
+    const enableMfaEmailMutation = useMutation({
+        mutationFn: () => authApi.enableMfaEmail(),
+        onSuccess: () => { setMfaEnabled(true); toast.success('Email 2FA enabled'); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to enable Email 2FA'),
+    });
+
+    const enableMfaSmsMutation = useMutation({
+        mutationFn: () => authApi.enableMfaSms(),
+        onSuccess: () => { setMfaEnabled(true); toast.success('SMS 2FA enabled'); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to enable SMS 2FA'),
+    });
+
     const confirmMfaMutation = useMutation({
         mutationFn: (data) => authApi.confirmMfa(data.otp_code),
         onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('2FA enabled'); },
         onError: (err) => toast.error(err.userMessage || 'Invalid OTP code'),
     });
+
+    const handleEnableMfa = () => {
+        if (selectedMethod === 'TOTP') {
+            enableMfaMutation.mutate();
+        } else if (selectedMethod === 'EMAIL') {
+            enableMfaEmailMutation.mutate();
+        } else if (selectedMethod === 'SMS') {
+            if (!user?.phone_number) {
+                toast.warning('Add a phone number in your profile before enabling SMS 2FA');
+                return;
+            }
+            enableMfaSmsMutation.mutate();
+        }
+    };
+
+    const isEnabling = enableMfaMutation.isPending || enableMfaEmailMutation.isPending || enableMfaSmsMutation.isPending;
 
     return (
         <div className="space-y-6">
@@ -177,16 +267,41 @@ function SecuritySection({ user }) {
                         </form>
                     </div>
                 ) : (
-                    <div>
-                        <p className="text-sm text-gray-400 mb-4">
-                            Add an extra layer of security with a time-based one-time password.
+                    <div className="space-y-4">
+                        <p className="text-sm text-gray-400">
+                            Add an extra layer of security to your account.
                         </p>
+                        <div className="space-y-2">
+                            {MFA_METHODS.map((method) => (
+                                <label
+                                    key={method.value}
+                                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                        selectedMethod === method.value
+                                            ? 'border-indigo-500 bg-indigo-500/10'
+                                            : 'border-gray-700 hover:border-gray-600'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="mfa_method"
+                                        value={method.value}
+                                        checked={selectedMethod === method.value}
+                                        onChange={() => setSelectedMethod(method.value)}
+                                        className="mt-0.5"
+                                    />
+                                    <div>
+                                        <p className="text-sm font-medium text-white">{method.label}</p>
+                                        <p className="text-xs text-gray-500">{method.description}</p>
+                                    </div>
+                                </label>
+                            ))}
+                        </div>
                         <button
-                            onClick={() => enableMfaMutation.mutate()}
-                            disabled={enableMfaMutation.isPending}
+                            onClick={handleEnableMfa}
+                            disabled={isEnabling}
                             className="btn-primary px-4 py-2 flex items-center gap-2"
                         >
-                            {enableMfaMutation.isPending
+                            {isEnabling
                                 ? <Loader2 className="animate-spin h-4 w-4" />
                                 : <QrCode className="h-4 w-4" />
                             }

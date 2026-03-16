@@ -4,6 +4,7 @@ from sqlalchemy import (
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
+from app.models.org import InvitationStatus
 import enum
 
 
@@ -74,3 +75,16 @@ class Scope(Base):
     asset_identifier = Column(String(500), nullable=False)
     instruction_notes = Column(Text, nullable=True)
     is_in_scope = Column(Boolean, default=True, nullable=False)
+
+
+class ProgramInvitation(Base):
+    __tablename__ = "program_invitation"
+
+    invitation_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
+    invited_researcher_id = Column(UUIDType, ForeignKey("researcher.researcher_id"), nullable=True)
+    invited_email = Column(String(255), nullable=False)
+    invitation_token = Column(String(64), unique=True, nullable=False)
+    status = Column(Enum(InvitationStatus), default=InvitationStatus.PENDING, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

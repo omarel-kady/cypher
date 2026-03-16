@@ -1,17 +1,18 @@
-from datetime import datetime, timezone, date
+import secrets
+from datetime import datetime, timezone, date, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 from app.database import get_db
 from app.dependencies import get_current_user, get_optional_user
 from app.models.user import User, UserType
 from app.models.program import (
     Program, Program_Setting, Program_Reward_Config, Scope,
-    ProgramStatus, ProgramVisibility
+    ProgramStatus, ProgramVisibility, ProgramInvitation
 )
-from app.models.org import Organization, Organization_Member
+from app.models.org import Organization, Organization_Member, InvitationStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
@@ -166,9 +167,35 @@ def list_programs(
 ):
     query = db.query(Program)
 
-    # Researchers and public only see PUBLISHED
+    # Researchers and public only see PUBLISHED public programs + private ones they're invited to
     if not current_user or current_user.user_type == UserType.RESEARCHER:
-        query = query.filter(Program.status == ProgramStatus.PUBLISHED)
+        from app.models.user import Researcher as ResearcherModel
+        public_filter = (
+            (Program.status == ProgramStatus.PUBLISHED) &
+            (Program.visibility == ProgramVisibility.PUBLIC)
+        )
+        if current_user and current_user.user_type == UserType.RESEARCHER:
+            researcher = db.query(ResearcherModel).filter(
+                ResearcherModel.user_id == current_user.user_id
+            ).first()
+            if researcher:
+                invited_program_ids = [
+                    inv.program_id for inv in db.query(ProgramInvitation).filter(
+                        ProgramInvitation.invited_researcher_id == researcher.researcher_id,
+                        ProgramInvitation.status.in_([InvitationStatus.PENDING, InvitationStatus.ACCEPTED]),
+                    ).all()
+                ]
+                if invited_program_ids:
+                    from sqlalchemy import or_
+                    query = query.filter(
+                        or_(public_filter, Program.program_id.in_(invited_program_ids))
+                    )
+                else:
+                    query = query.filter(public_filter)
+            else:
+                query = query.filter(public_filter)
+        else:
+            query = query.filter(public_filter)
     elif current_user.user_type == UserType.ORG_MEMBER:
         org = _get_user_org(db, current_user.user_id)
         if org:
@@ -364,6 +391,99 @@ def add_scope(
     db.add(scope)
     db.commit()
     return {"message": "Scope added", "scope_id": bin_to_uuid(scope.scope_id)}
+
+
+class SendInvitationRequest(BaseModel):
+    researcher_email: EmailStr
+
+
+@router.post("/{program_id}/invitations", status_code=201)
+def send_invitation(
+    program_id: str,
+    body: SendInvitationRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Org owner invites a specific researcher to a PRIVATE program."""
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only organization members can send invitations")
+
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    org = _get_user_org(db, current_user.user_id)
+    if not org or org.organization_id != program.organization_id:
+        raise HTTPException(403, "Access denied")
+
+    if program.visibility != ProgramVisibility.PRIVATE:
+        raise HTTPException(400, "Invitations only apply to private programs")
+
+    # Look up researcher by email
+    from app.models.user import Researcher as ResearcherModel
+    invited_user = db.query(User).filter(User.email == body.researcher_email).first()
+    invited_researcher_id = None
+    if invited_user and invited_user.user_type == UserType.RESEARCHER:
+        r = db.query(ResearcherModel).filter(ResearcherModel.user_id == invited_user.user_id).first()
+        if r:
+            invited_researcher_id = r.researcher_id
+
+    token = secrets.token_hex(32)
+    inv = ProgramInvitation(
+        invitation_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        invited_researcher_id=invited_researcher_id,
+        invited_email=body.researcher_email,
+        invitation_token=token,
+        status=InvitationStatus.PENDING,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+    )
+    db.add(inv)
+    db.commit()
+
+    # Notify researcher
+    try:
+        from app.tasks.email_tasks import send_selection_notification
+        send_selection_notification.delay(
+            researcher_email=body.researcher_email,
+            program_title=program.title,
+        )
+    except Exception:
+        pass
+
+    return {"message": "Invitation sent", "invitation_id": bin_to_uuid(inv.invitation_id)}
+
+
+@router.get("/{program_id}/invitations")
+def list_invitations(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List invitations for a private program (org owner or admin)."""
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    if current_user.user_type != UserType.ADMIN:
+        org = _get_user_org(db, current_user.user_id)
+        if not org or org.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied")
+
+    invitations = db.query(ProgramInvitation).filter(
+        ProgramInvitation.program_id == program.program_id
+    ).all()
+
+    return [
+        {
+            "invitation_id": bin_to_uuid(i.invitation_id),
+            "invited_email": i.invited_email,
+            "status": i.status,
+            "expires_at": i.expires_at,
+            "created_at": i.created_at,
+        }
+        for i in invitations
+    ]
 
 
 @router.get("/{program_id}/scope")

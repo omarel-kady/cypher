@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 10
     PLATFORM_FEE_PERCENT: float = 10.0
     UPLOAD_DIR: str = "uploads"
+    UPLOAD_BASE_URL: str = "http://localhost:8000/uploads"
+    TRIAGE_NOTIFICATION_EMAIL: str = "triage@cypher.io"
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_FROM_NUMBER: str = ""
+    TWILIO_VERIFY_SERVICE_SID: str = ""
 
     class Config:
         env_file = ".env"

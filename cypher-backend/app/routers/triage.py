@@ -11,6 +11,11 @@ from app.models.report import Vulnerability_Report, Bug, ReportStatus, BugStatus
 from app.models.triage import Triage, Similar_Bug, TriageDecision, TriageReviewStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.models.user import Researcher as ResearcherModel
+from app.models.org import Organization_Member
+import logging
+
+_log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/triage", tags=["Triage"])
 
@@ -30,6 +35,45 @@ class SetSeverityRequest(BaseModel):
 def _require_triage_or_admin(user: User):
     if user.user_type not in [UserType.STAFF, UserType.ADMIN]:
         raise HTTPException(403, "Triage staff or admin only")
+
+
+def _notify_report_status(db: Session, report: "Vulnerability_Report", new_status: str):
+    """Fire email notifications to researcher and org owner on report status change."""
+    try:
+        from app.tasks.email_tasks import send_report_status_notification
+
+        # Researcher email
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == report.researcher_id
+        ).first()
+        if researcher:
+            researcher_user = db.query(User).filter(User.user_id == researcher.user_id).first()
+            if researcher_user:
+                send_report_status_notification.delay(
+                    email=researcher_user.email,
+                    report_title=report.title,
+                    new_status=new_status,
+                )
+
+        # Org owner email
+        from app.models.program import Program
+        program = db.query(Program).filter(Program.program_id == report.program_id).first()
+        if program:
+            owner_member = db.query(Organization_Member).filter(
+                Organization_Member.organization_id == program.organization_id,
+                Organization_Member.is_owner == True,
+                Organization_Member.is_active == True,
+            ).first()
+            if owner_member:
+                org_owner = db.query(User).filter(User.user_id == owner_member.user_id).first()
+                if org_owner:
+                    send_report_status_notification.delay(
+                        email=org_owner.email,
+                        report_title=report.title,
+                        new_status=new_status,
+                    )
+    except Exception as e:
+        _log.warning("Failed to dispatch report status notifications: %s", e)
 
 
 @router.get("/queue")
@@ -118,6 +162,8 @@ def review_report(
             t.reviewed_at = datetime.now(timezone.utc)
 
     db.commit()
+
+    _notify_report_status(db, report, report.status.value)
 
     write_audit(db, action=f"TRIAGE_{body.action.value}", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="vulnerability_report", target_entity_id=report_id,

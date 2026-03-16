@@ -42,6 +42,11 @@ class UpdateReportRequest(BaseModel):
     account_details: Optional[str] = None
 
 
+class OrgReviewRequest(BaseModel):
+    decision: str  # "ACCEPT" or "REJECT"
+    rejection_reason: Optional[str] = None
+
+
 def _get_researcher(db: Session, user: User) -> ResearcherModel:
     r = db.query(ResearcherModel).filter(ResearcherModel.user_id == user.user_id).first()
     if not r:
@@ -268,10 +273,27 @@ def update_report(
     if report.status not in [ReportStatus.NEEDS_INFO, ReportStatus.DRAFT]:
         raise HTTPException(400, f"Cannot edit report with status {report.status}")
 
+    was_needs_info = report.status == ReportStatus.NEEDS_INFO
     if body.title: report.title = body.title
     if body.overview: report.overview = body.overview
+    if was_needs_info:
+        report.status = ReportStatus.SUBMITTED
     report.updated_at = datetime.now(timezone.utc)
     db.commit()
+
+    if was_needs_info:
+        import logging
+        _log = logging.getLogger(__name__)
+        try:
+            from app.tasks.email_tasks import send_report_status_notification
+            send_report_status_notification.delay(
+                email=settings.TRIAGE_NOTIFICATION_EMAIL,
+                report_title=report.title,
+                new_status="RESUBMITTED",
+            )
+        except Exception as e:
+            _log.warning("Failed to dispatch resubmit notification: %s", e)
+
     return {"message": "Report updated"}
 
 
@@ -343,3 +365,93 @@ def get_attachment(
         "uploaded_at": att.uploaded_at,
         "download_url": f"/static/attachments/{report_id}/{att.file_name}",
     }
+
+
+@router.patch("/{report_id}/org-review")
+def org_review_report(
+    report_id: str,
+    body: OrgReviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Organization accepts or rejects a triaged (ACCEPTED) report."""
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only organization members can review reports")
+
+    if body.decision not in ("ACCEPT", "REJECT"):
+        raise HTTPException(400, "decision must be 'ACCEPT' or 'REJECT'")
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    if report.status != ReportStatus.ACCEPTED:
+        raise HTTPException(400, f"Report must be in ACCEPTED status for org review (current: {report.status.value})")
+
+    # Verify the org member owns the program this report belongs to
+    from app.models.org import Organization_Member
+    member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True,
+    ).first()
+    if not member:
+        raise HTTPException(403, "No active organization membership found")
+
+    program = db.query(Program).filter(Program.program_id == report.program_id).first()
+    if not program or program.organization_id != member.organization_id:
+        raise HTTPException(403, "Report does not belong to your organization's program")
+
+    # Enforce down payment gate
+    paid_invoice = db.query(Invoice).filter(
+        Invoice.report_id == report.report_id,
+        Invoice.status == InvoiceStatus.PAID,
+    ).first()
+    if not paid_invoice:
+        raise HTTPException(402, "Down payment required before reviewing findings")
+
+    if body.decision == "ACCEPT":
+        report.status = ReportStatus.RESOLVED
+    else:
+        report.status = ReportStatus.DISPUTED
+        # Create a Dispute record so admin can see and rule on it
+        from app.models.review import Dispute, DisputeStatus
+        dispute = Dispute(
+            dispute_id=generate_uuid_bin(),
+            created_by_user_id=current_user.user_id,
+            report_id=report.report_id,
+            reason=body.rejection_reason or "Organization rejected triaged report",
+            status=DisputeStatus.PENDING,
+        )
+        db.add(dispute)
+
+    report.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    # Notify researcher and org
+    import logging
+    _log = logging.getLogger(__name__)
+    try:
+        from app.tasks.email_tasks import send_report_status_notification
+        from app.models.user import Researcher as ResearcherModel
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == report.researcher_id
+        ).first()
+        if researcher:
+            r_user = db.query(User).filter(User.user_id == researcher.user_id).first()
+            if r_user:
+                send_report_status_notification.delay(
+                    email=r_user.email,
+                    report_title=report.title,
+                    new_status=report.status.value,
+                )
+    except Exception as e:
+        _log.warning("Failed to dispatch org-review notification: %s", e)
+
+    write_audit(db, action=f"ORG_{body.decision}_REPORT", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="vulnerability_report", target_entity_id=report_id,
+                new_payload={"decision": body.decision, "rejection_reason": body.rejection_reason})
+    db.commit()
+
+    return {"message": f"Report {body.decision.lower()}ed"}

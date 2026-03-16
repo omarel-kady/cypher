@@ -60,6 +60,19 @@ def apply_to_program(
     if program.status.value not in ["PUBLISHED"]:
         raise HTTPException(400, "Program is not accepting applications")
 
+    # Private programs: researcher must have a valid invitation
+    from app.models.program import ProgramVisibility, ProgramInvitation
+    from app.models.org import InvitationStatus
+    if program.visibility == ProgramVisibility.PRIVATE:
+        invitation = db.query(ProgramInvitation).filter(
+            ProgramInvitation.program_id == program.program_id,
+            ProgramInvitation.invited_researcher_id == researcher.researcher_id,
+            ProgramInvitation.status == InvitationStatus.PENDING,
+            ProgramInvitation.expires_at > datetime.now(timezone.utc),
+        ).first()
+        if not invitation:
+            raise HTTPException(403, "You need a valid invitation to apply to this private program")
+
     existing = db.query(Application).filter(
         Application.program_id == program.program_id,
         Application.researcher_id == researcher.researcher_id,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common.jsx';
-import { Flag, AlertTriangle, CheckCircle, Trash2, ShieldAlert } from 'lucide-react';
+import { Flag, AlertTriangle, CheckCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function Disputes() {
@@ -19,14 +19,14 @@ export default function Disputes() {
         }
     });
 
-    const handleResolve = async (disputeId, verdict) => {
+    const handleResolve = async (disputeId, admin_verdict, note = '') => {
         try {
             setIsProcessing(true);
             await adminApi.resolveDispute(disputeId, {
-                verdict: verdict,
-                admin_notes: `Resolved by admin with verdict: ${verdict}`
+                admin_verdict,
+                resolution_note: note || `Resolved by admin: ${admin_verdict}`,
             });
-            toast.success(`Dispute resolved. Action taken: ${verdict}`);
+            toast.success(`Dispute resolved: ${admin_verdict.replace('_', ' ').toLowerCase()}`);
             refetch();
         } catch (err) {
             toast.error(err.userMessage || 'Failed to resolve dispute');
@@ -76,28 +76,28 @@ export default function Disputes() {
                                         <span className="text-xs text-gray-500 ml-2">{new Date(dispute.created_at).toLocaleString()}</span>
                                     </div>
 
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 flex-wrap">
                                         <button
-                                            onClick={() => handleResolve(dispute.dispute_id, 'KEEP')}
+                                            onClick={() => handleResolve(dispute.dispute_id, 'RESOLVED_RESEARCHER')}
                                             disabled={isProcessing}
-                                            className="btn btn-secondary py-1 text-xs"
+                                            className="btn-primary py-1 px-3 text-xs"
+                                            title="Rule for researcher — forces payment if report dispute"
                                         >
-                                            Keep Review
+                                            Rule for Researcher
                                         </button>
                                         <button
-                                            onClick={() => handleResolve(dispute.dispute_id, 'REMOVE')}
+                                            onClick={() => handleResolve(dispute.dispute_id, 'RESOLVED_ORGANIZATION')}
                                             disabled={isProcessing}
-                                            className="btn bg-orange-600/20 text-orange-400 border border-orange-500/30 hover:bg-orange-600/30 py-1 text-xs"
+                                            className="btn bg-orange-600/20 text-orange-400 border border-orange-500/30 hover:bg-orange-600/30 py-1 px-3 text-xs"
                                         >
-                                            <Trash2 className="h-3 w-3 mr-1" /> Delete Review
+                                            Rule for Organization
                                         </button>
                                         <button
-                                            onClick={() => handleResolve(dispute.dispute_id, 'BAN_USER')}
+                                            onClick={() => handleResolve(dispute.dispute_id, 'CLOSED')}
                                             disabled={isProcessing}
-                                            className="btn bg-red-600/20 text-red-400 border border-red-500/30 hover:bg-red-600/30 py-1 text-xs"
-                                            title="Ban the user who left the abusive review"
+                                            className="btn-secondary py-1 px-3 text-xs"
                                         >
-                                            <ShieldAlert className="h-3 w-3 mr-1" /> Ban Reviewer
+                                            Close Without Action
                                         </button>
                                     </div>
                                 </div>

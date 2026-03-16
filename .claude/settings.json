@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls *.bat *.ps1 *.sh)",
+      "Bash(curl -s -X OPTIONS http://localhost:8000/auth/register -H \"Origin: http://localhost:5173\" -H \"Access-Control-Request-Method: POST\" -v)",
+      "Bash(curl -s -X POST http://localhost:8000/auth/register -H \"Content-Type: application/json\" -H \"Origin: http://localhost:5173\" -d '{\"\"full_name\"\":\"\"Test\"\",\"\"username\"\":\"\"test123\"\",\"\"email\"\":\"\"test@test.com\"\",\"\"password\"\":\"\"Test1234!\"\",\"\"user_type\"\":\"\"RESEARCHER\"\",\"\"tos_accepted\"\":true}')",
+      "Bash(curl -s -X POST http://localhost:8000/auth/register -H \"Content-Type: application/json\" -H \"Origin: http://localhost:5173\" -d \"{\"\"full_name\"\":\"\"Test\"\",\"\"username\"\":\"\"test123\"\",\"\"email\"\":\"\"test@test.com\"\",\"\"password\"\":\"\"Test1234!\"\",\"\"user_type\"\":\"\"RESEARCHER\"\",\"\"tos_accepted\"\":true}\")",
+      "Bash(curl -v -X POST http://localhost:8000/auth/register -H \"Content-Type: application/json\" -d \"{\"\"full_name\"\":\"\"Test\"\",\"\"username\"\":\"\"test123\"\",\"\"email\"\":\"\"test@test.com\"\",\"\"password\"\":\"\"Test1234!\"\",\"\"user_type\"\":\"\"RESEARCHER\"\",\"\"tos_accepted\"\":true}\")",
+      "Bash(source .venv/Scripts/activate)",
+      "Bash(source venv/Scripts/activate)",
+      "Bash(python -c \":*)",
+      "Bash(./venv/Scripts/alembic upgrade:*)",
+      "Bash(d:/cypher/cypher-backend/venv/Scripts/alembic.exe upgrade:*)"
+    ]
+  }
+}

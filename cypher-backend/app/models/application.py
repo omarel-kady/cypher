@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Text, ForeignKey
+    Column, String, Boolean, Enum, DateTime, Text, ForeignKey, Integer
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -55,3 +55,6 @@ class Program_Researcher(Base):
     nda_signed_at = Column(DateTime, nullable=True)
     vpn_username = Column(String(255), nullable=True)
     assigned_ip_address = Column(String(45), nullable=True)
+    vpn_password = Column(String(255), nullable=True)
+    testing_totp_secret = Column(String(64), nullable=True)
+    mfa_confirmed = Column(Boolean, default=False, nullable=False)
