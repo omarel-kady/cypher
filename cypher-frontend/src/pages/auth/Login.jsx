@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { authApi } from '../../api';
+import { authApi, usersApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,10 +17,18 @@ export default function Login() {
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
     const setToken = useAuthStore((s) => s.setToken);
+    const setUser = useAuthStore((s) => s.setUser);
 
     const { register, handleSubmit, formState: { errors } } = useForm({
         resolver: zodResolver(loginSchema),
     });
+
+    const dashboardMap = {
+        RESEARCHER: '/researcher/dashboard',
+        ORG_MEMBER: '/org/dashboard',
+        STAFF: '/triage/queue',
+        ADMIN: '/admin/dashboard',
+    };
 
     const onSubmit = async (data) => {
         try {
@@ -30,7 +38,9 @@ export default function Login() {
                 navigate('/mfa', { state: { sessionToken: res.data.session_token } });
             } else {
                 setToken(res.data.access_token);
-                navigate('/'); // ProtectedRoute will redirect based on role
+                const userRes = await usersApi.getMe();
+                setUser(userRes.data);
+                navigate(dashboardMap[userRes.data.user_type] || '/');
             }
         } catch (err) {
             toast.error(err.userMessage || 'Login failed');
