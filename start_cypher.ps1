@@ -5,7 +5,8 @@ Write-Host "   Starting Cypher Platform    " -ForegroundColor Cyan
 Write-Host "===============================" -ForegroundColor Cyan
 
 # 1. Start Celery Worker in a new window
-Write-Host "`n[1/3] Starting Celery Worker..." -ForegroundColor Yellow
+Write-Host ""
+Write-Host "[1/3] Starting Celery Worker..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd d:\cypher\cypher-backend; .\venv\Scripts\celery -A app.tasks.celery_app worker --loglevel=info --pool=solo"
 
 # 2. Start FastAPI Backend in a new window
@@ -27,7 +28,7 @@ do {
         }
     } catch {}
     if ($elapsed -ge $timeout) {
-        Write-Host "      Backend did not respond in ${timeout}s — check the backend window for errors." -ForegroundColor Red
+        Write-Host "      Backend did not respond in ${timeout}s - check the backend window for errors." -ForegroundColor Red
         break
     }
 } while ($true)
@@ -36,8 +37,10 @@ do {
 Write-Host "[3/3] Starting React Frontend..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd d:\cypher\cypher-frontend; npm run dev"
 
-Write-Host "`nAll services launched!" -ForegroundColor Green
+Write-Host ""
+Write-Host "All services launched!" -ForegroundColor Green
 Write-Host "NOTE: Make sure XAMPP MySQL is running before running this script." -ForegroundColor Yellow
 Write-Host "Frontend:    http://localhost:5173" -ForegroundColor Green
 Write-Host "Backend API: http://localhost:8000/docs" -ForegroundColor Green
-Write-Host "PHPMyAdmin:  http://localhost/phpmyadmin`n" -ForegroundColor Green
+Write-Host "PHPMyAdmin:  http://localhost/phpmyadmin" -ForegroundColor Green
+Write-Host ""
