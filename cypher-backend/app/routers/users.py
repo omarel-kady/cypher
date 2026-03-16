@@ -1,9 +1,9 @@
 import os
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -25,6 +25,7 @@ class UpdateProfileRequest(BaseModel):
     expertise_area: Optional[str] = None
     profile_pic_url: Optional[str] = None
     notification_preference: Optional[str] = None
+    # NOTE: password changes are handled by POST /auth/change-password
 
 
 @router.get("/me")

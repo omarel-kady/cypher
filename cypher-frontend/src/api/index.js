@@ -3,17 +3,23 @@ import api from './axios';
 export const authApi = {
     register: (data) => api.post('/auth/register', data),
     verifyEmail: (token) => api.post('/auth/verify-email', { token }),
+    resendVerification: (email) => api.post('/auth/resend-verification', { email }),
     login: (data) => api.post('/auth/login', data),
     login2fa: (data) => api.post('/auth/login/2fa', data),
     refresh: () => api.post('/auth/refresh'),
     logout: () => api.post('/auth/logout'),
     forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
     resetPassword: (data) => api.post('/auth/reset-password', data),
+    changePassword: (data) => api.post('/auth/change-password', data),
     enableMfa: () => api.post('/auth/enable-mfa'),
     confirmMfa: (otp_code) => api.post('/auth/confirm-mfa', { otp_code }),
     sendMfaCode: (data) => api.post('/auth/send-mfa-code', data),
     enableMfaEmail: () => api.post('/auth/enable-mfa/email'),
     enableMfaSms: () => api.post('/auth/enable-mfa/sms'),
+    enableMfaWhatsapp: () => api.post('/auth/enable-mfa/whatsapp'),
+    disableMfa: () => api.post('/auth/disable-mfa'),
+    phoneVerifySend: (channel) => api.post('/auth/phone-verify/send', { channel }),
+    phoneVerifyCheck: (otp_code) => api.post('/auth/phone-verify/check', { otp_code }),
 };
 
 export const usersApi = {

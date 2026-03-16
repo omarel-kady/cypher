@@ -24,35 +24,35 @@ def send_sms(to: str, body: str) -> bool:
         return False
 
 
-def twilio_verify_send(phone_number: str) -> bool:
+def twilio_verify_send(phone_number: str, channel: str = "sms") -> bool:
     """Send an OTP via Twilio Verify Service.
     Cancels any existing pending verification first to allow immediate resends.
+    channel: 'sms' or 'whatsapp'
     """
     if not settings.TWILIO_ACCOUNT_SID or not settings.TWILIO_AUTH_TOKEN or not settings.TWILIO_VERIFY_SERVICE_SID:
-        logger.info(f"[TWILIO VERIFY STUB] Would send verification to {phone_number}")
+        logger.info(f"[TWILIO VERIFY STUB] Would send {channel} verification to {phone_number}")
         return True
     try:
         from twilio.rest import Client
         client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
         service = client.verify.v2.services(settings.TWILIO_VERIFY_SERVICE_SID)
 
-        # Cancel any existing pending verification so Twilio sends a fresh SMS
+        # Cancel any existing pending verification so Twilio sends a fresh code
         try:
             service.verifications(phone_number).update(status="canceled")
             logger.info(f"[TWILIO VERIFY] Cancelled existing verification for {phone_number}")
         except Exception:
             pass  # No existing verification to cancel — that's fine
 
-        service.verifications.create(to=phone_number, channel="sms")
-        logger.info(f"[TWILIO VERIFY] Verification sent to {phone_number}")
+        service.verifications.create(to=phone_number, channel=channel)
+        logger.info(f"[TWILIO VERIFY] Verification sent to {phone_number} via {channel}")
         return True
     except Exception as e:
         import re
         clean = re.sub(r'\x1b\[[0-9;]*m', '', str(e))
-        # Extract just the human-readable part after "Unable to create record:"
         match = re.search(r'Unable to create record: (.+?)(?:\s+More information|$)', clean, re.DOTALL)
         msg = match.group(1).strip() if match else clean
-        logger.error(f"Twilio Verify send error for {phone_number}: {msg}")
+        logger.error(f"Twilio Verify send error for {phone_number} via {channel}: {msg}")
         raise RuntimeError(msg) from e
 
 

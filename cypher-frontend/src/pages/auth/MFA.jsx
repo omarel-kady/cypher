@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
-import { Shield, Loader2 } from 'lucide-react';
+import { Shield, Loader2, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
+
+// Methods that use phone delivery (can choose SMS or WhatsApp)
+const PHONE_METHODS = ['SMS', 'WHATSAPP'];
 
 export default function MFA() {
     const [otpCode, setOtpCode] = useState('');
@@ -15,15 +18,22 @@ export default function MFA() {
 
     const sessionToken = location.state?.sessionToken;
     const mfaMethod = location.state?.mfaMethod || 'TOTP';
-    const isEmailOrSms = mfaMethod === 'EMAIL' || mfaMethod === 'SMS';
+
+    const isEmailOrPhone = mfaMethod === 'EMAIL' || PHONE_METHODS.includes(mfaMethod);
+
+    // For phone methods the user can switch delivery channel
+    const [phoneChannel, setPhoneChannel] = useState(
+        mfaMethod === 'WHATSAPP' ? 'whatsapp' : 'sms'
+    );
+    const codeSentRef = useRef(false);
 
     useEffect(() => {
         if (!sessionToken) {
             navigate('/login');
             return;
         }
-        // Auto-send code for EMAIL/SMS on mount
-        if (isEmailOrSms) {
+        if (isEmailOrPhone && !codeSentRef.current) {
+            codeSentRef.current = true;
             sendCode();
         }
     }, [sessionToken]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -32,7 +42,8 @@ export default function MFA() {
         try {
             setIsSendingCode(true);
             await authApi.sendMfaCode({ session_token: sessionToken });
-            toast.info(`Code sent to your ${mfaMethod === 'SMS' ? 'phone' : 'email'}`);
+            const label = mfaMethod === 'EMAIL' ? 'email' : phoneChannel;
+            toast.info(`Code sent to your ${label}`);
         } catch (err) {
             toast.error(err.userMessage || 'Failed to send code');
         } finally {
@@ -46,7 +57,6 @@ export default function MFA() {
             toast.error('OTP code must be 6 digits');
             return;
         }
-
         try {
             setIsLoading(true);
             const res = await authApi.login2fa({ session_token: sessionToken, otp_code: otpCode });
@@ -59,10 +69,9 @@ export default function MFA() {
         }
     };
 
-    const methodLabel = mfaMethod === 'EMAIL'
-        ? 'your email'
-        : mfaMethod === 'SMS'
-        ? 'your phone'
+    const methodLabel =
+        mfaMethod === 'EMAIL' ? 'your email'
+        : PHONE_METHODS.includes(mfaMethod) ? `your phone (${phoneChannel})`
         : 'your authenticator app';
 
     return (
@@ -75,6 +84,27 @@ export default function MFA() {
                 <p className="mt-2 text-sm text-gray-400">
                     Enter the 6-digit code from {methodLabel}.
                 </p>
+
+                {/* Phone delivery channel switcher */}
+                {PHONE_METHODS.includes(mfaMethod) && (
+                    <div className="flex justify-center gap-3">
+                        {['sms', 'whatsapp'].map((ch) => (
+                            <button
+                                key={ch}
+                                type="button"
+                                onClick={() => setPhoneChannel(ch)}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                                    phoneChannel === ch
+                                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                                        : 'border-gray-700 text-gray-500 hover:border-gray-600'
+                                }`}
+                            >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                {ch === 'whatsapp' ? 'WhatsApp' : 'SMS'}
+                            </button>
+                        ))}
+                    </div>
+                )}
 
                 <form className="mt-8 space-y-6" onSubmit={onSubmit}>
                     <div>
@@ -97,14 +127,14 @@ export default function MFA() {
                         {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Verify'}
                     </button>
 
-                    {isEmailOrSms && (
+                    {isEmailOrPhone && (
                         <button
                             type="button"
                             onClick={sendCode}
                             disabled={isSendingCode}
                             className="w-full text-sm text-indigo-400 hover:text-indigo-300 disabled:opacity-50"
                         >
-                            {isSendingCode ? 'Sending...' : 'Resend code'}
+                            {isSendingCode ? 'Sending…' : 'Resend code'}
                         </button>
                     )}
                 </form>

@@ -47,8 +47,7 @@ export default function Register() {
         try {
             setIsLoading(true);
             await authApi.register(data);
-            toast.success('Registration successful. Please check your email to verify your account.', { autoClose: false });
-            navigate('/login');
+            navigate('/verify-email', { state: { email: data.email, pending: true } });
         } catch (err) {
             toast.error(err.userMessage || 'Registration failed');
         } finally {

@@ -1,28 +1,54 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { authApi } from '../../api';
-import { Shield, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Shield, CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 export default function VerifyEmail() {
     const [searchParams] = useSearchParams();
+    const location = useLocation();
     const token = searchParams.get('token');
-    const [status, setStatus] = useState('loading'); // 'loading' | 'success' | 'error'
+    const pendingEmail = location.state?.email || '';
+    const isPending = location.state?.pending && !token;
+
+    const [status, setStatus] = useState(isPending ? 'pending' : 'loading');
     const [errorMsg, setErrorMsg] = useState('');
+    const [resendEmail, setResendEmail] = useState(pendingEmail);
+    const [isSending, setIsSending] = useState(false);
+    const [resent, setResent] = useState(false);
 
     useEffect(() => {
+        if (isPending) return; // Don't auto-verify in pending state
         if (!token) {
             setStatus('error');
             setErrorMsg('No verification token found in the link.');
             return;
         }
-
         authApi.verifyEmail(token)
             .then(() => setStatus('success'))
             .catch((err) => {
                 setStatus('error');
                 setErrorMsg(err.userMessage || 'The verification link is invalid or has expired.');
             });
-    }, [token]);
+    }, [token, isPending]);
+
+    const handleResend = async () => {
+        const email = resendEmail.trim();
+        if (!email) {
+            toast.error('Please enter your email address');
+            return;
+        }
+        try {
+            setIsSending(true);
+            await authApi.resendVerification(email);
+            setResent(true);
+            toast.success('Verification email sent — check your inbox');
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to resend verification email');
+        } finally {
+            setIsSending(false);
+        }
+    };
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4">
@@ -31,6 +57,48 @@ export default function VerifyEmail() {
                     <Shield className="h-6 w-6 text-white" />
                 </div>
 
+                {/* Pending — just registered, waiting for email click */}
+                {status === 'pending' && (
+                    <>
+                        <Mail className="h-12 w-12 text-indigo-400 mx-auto" />
+                        <h2 className="text-2xl font-bold text-white">Check your email</h2>
+                        <p className="text-gray-400">
+                            We sent a verification link to <span className="text-white font-medium">{resendEmail || 'your email'}</span>.
+                            Click the link to activate your account.
+                        </p>
+                        <p className="text-sm text-gray-500">Didn't receive it? Check your spam folder or resend below.</p>
+
+                        {!resent ? (
+                            <div className="space-y-3">
+                                {!pendingEmail && (
+                                    <input
+                                        type="email"
+                                        value={resendEmail}
+                                        onChange={(e) => setResendEmail(e.target.value)}
+                                        placeholder="your@email.com"
+                                        className="input w-full"
+                                    />
+                                )}
+                                <button
+                                    onClick={handleResend}
+                                    disabled={isSending}
+                                    className="btn-primary px-6 py-2 flex items-center gap-2 mx-auto"
+                                >
+                                    {isSending && <Loader2 className="animate-spin h-4 w-4" />}
+                                    Resend verification email
+                                </button>
+                            </div>
+                        ) : (
+                            <p className="text-green-400 text-sm">Email resent — check your inbox again.</p>
+                        )}
+
+                        <Link to="/login" className="block text-sm text-indigo-400 hover:text-indigo-300">
+                            Back to sign in
+                        </Link>
+                    </>
+                )}
+
+                {/* Verifying token from link */}
                 {status === 'loading' && (
                     <>
                         <Loader2 className="animate-spin h-10 w-10 text-indigo-400 mx-auto" />
@@ -54,8 +122,25 @@ export default function VerifyEmail() {
                         <XCircle className="h-12 w-12 text-red-400 mx-auto" />
                         <h2 className="text-2xl font-bold text-white">Verification failed</h2>
                         <p className="text-gray-400">{errorMsg}</p>
-                        <Link to="/forgot-password" className="text-indigo-400 hover:text-indigo-300 text-sm">
-                            Request a new link
+                        <div className="space-y-3">
+                            <input
+                                type="email"
+                                value={resendEmail}
+                                onChange={(e) => setResendEmail(e.target.value)}
+                                placeholder="Enter your email to resend"
+                                className="input w-full"
+                            />
+                            <button
+                                onClick={handleResend}
+                                disabled={isSending}
+                                className="btn-primary px-6 py-2 flex items-center gap-2 mx-auto"
+                            >
+                                {isSending && <Loader2 className="animate-spin h-4 w-4" />}
+                                Send new verification link
+                            </button>
+                        </div>
+                        <Link to="/login" className="block text-sm text-indigo-400 hover:text-indigo-300">
+                            Back to sign in
                         </Link>
                     </>
                 )}

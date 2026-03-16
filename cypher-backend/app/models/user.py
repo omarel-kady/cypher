@@ -18,6 +18,7 @@ class MFAMethod(str, enum.Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
     SMS = "SMS"
+    WHATSAPP = "WHATSAPP"
 
 
 class NotificationPref(str, enum.Enum):
@@ -53,6 +54,11 @@ class User(Base):
     totp_secret = Column(String(64), nullable=True)  # encrypted TOTP secret
     email_otp_code = Column(String(10), nullable=True)
     email_otp_expires_at = Column(DateTime, nullable=True)
+    phone_otp_code = Column(String(10), nullable=True)
+    phone_otp_expires_at = Column(DateTime, nullable=True)
+    phone_verified = Column(Boolean, default=False, nullable=False)
+    mfa_otp_attempts = Column(Integer, default=0, nullable=False)
+    mfa_otp_locked_until = Column(DateTime, nullable=True)
     notification_preference = Column(
         Enum(NotificationPref), default=NotificationPref.EMAIL, nullable=False
     )

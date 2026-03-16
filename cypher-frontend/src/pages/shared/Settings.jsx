@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Upload } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Upload, Phone, ShieldOff, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -16,6 +16,7 @@ const profileSchema = z.object({
 });
 
 const passwordSchema = z.object({
+    current_password: z.string().min(1, 'Current password is required'),
     new_password: z.string().min(8, 'Password must be at least 8 characters'),
     confirm_password: z.string(),
 }).refine((d) => d.new_password === d.confirm_password, {
@@ -122,6 +123,7 @@ function ProfileSection({ user }) {
                 <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">Phone number</label>
                     <input {...register('phone_number')} className="input" placeholder="+1 555 000 0000" />
+                    <p className="mt-1 text-xs text-gray-500">Include country code (e.g. +1, +44). After saving, verify your number below.</p>
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
@@ -136,66 +138,211 @@ function ProfileSection({ user }) {
     );
 }
 
+// ── Phone Verification Sub-component ─────────────────────────────────────────
+function PhoneVerificationSection({ user }) {
+    const { setUser } = useAuthStore();
+    const [channel, setChannel] = useState('sms');
+    const [codeSent, setCodeSent] = useState(false);
+    const [otp, setOtp] = useState('');
+    const [sending, setSending] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [verified, setVerified] = useState(user?.phone_verified || false);
+
+    const sendCode = async () => {
+        try {
+            setSending(true);
+            await authApi.phoneVerifySend(channel);
+            setCodeSent(true);
+            toast.info(`Verification code sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`);
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to send code');
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const checkCode = async () => {
+        if (otp.length !== 6) { toast.error('Enter the 6-digit code'); return; }
+        try {
+            setChecking(true);
+            await authApi.phoneVerifyCheck(otp);
+            setVerified(true);
+            setCodeSent(false);
+            setOtp('');
+            // Refresh user data to get phone_verified = true
+            const res = await import('../../api').then(m => m.usersApi.getMe());
+            setUser(res.data);
+            toast.success('Phone number verified!');
+        } catch (err) {
+            toast.error(err.userMessage || 'Invalid or expired code');
+        } finally {
+            setChecking(false);
+        }
+    };
+
+    if (!user?.phone_number) return null;
+
+    return (
+        <div className="card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <Phone className="h-5 w-5 text-indigo-400" />
+                    Phone Verification
+                </h3>
+                {verified && (
+                    <span className="flex items-center gap-1 text-green-400 text-sm">
+                        <CheckCircle className="h-4 w-4" /> Verified
+                    </span>
+                )}
+            </div>
+
+            <p className="text-sm text-gray-400">
+                Verify <span className="text-white font-medium">{user.phone_number}</span> to use it for two-factor authentication.
+            </p>
+
+            {!verified && (
+                <>
+                    {/* Channel selection */}
+                    <div className="flex gap-3">
+                        {['sms', 'whatsapp'].map((ch) => (
+                            <label
+                                key={ch}
+                                className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
+                                    channel === ch
+                                        ? 'border-indigo-500 bg-indigo-500/10 text-white'
+                                        : 'border-gray-700 text-gray-400 hover:border-gray-600'
+                                }`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="phone_channel"
+                                    value={ch}
+                                    checked={channel === ch}
+                                    onChange={() => setChannel(ch)}
+                                    className="sr-only"
+                                />
+                                <MessageCircle className="h-4 w-4" />
+                                {ch === 'whatsapp' ? 'WhatsApp' : 'SMS'}
+                            </label>
+                        ))}
+                    </div>
+
+                    {!codeSent ? (
+                        <button onClick={sendCode} disabled={sending} className="btn-primary px-4 py-2 flex items-center gap-2">
+                            {sending && <Loader2 className="animate-spin h-4 w-4" />}
+                            Send verification code
+                        </button>
+                    ) : (
+                        <div className="flex gap-3 items-center">
+                            <input
+                                type="text"
+                                maxLength={6}
+                                value={otp}
+                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                                placeholder="000000"
+                                className="input w-36 text-center tracking-widest text-lg"
+                            />
+                            <button onClick={checkCode} disabled={checking || otp.length !== 6} className="btn-primary px-4 py-2 flex items-center gap-2">
+                                {checking && <Loader2 className="animate-spin h-4 w-4" />}
+                                Verify
+                            </button>
+                            <button onClick={sendCode} disabled={sending} className="text-sm text-indigo-400 hover:text-indigo-300 disabled:opacity-50">
+                                Resend
+                            </button>
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
 // ── Section: Security ─────────────────────────────────────────────────────────
 const MFA_METHODS = [
-    { value: 'TOTP', label: 'Authenticator App', description: 'Use Google Authenticator, Authy, or similar' },
+    { value: 'TOTP', label: 'Authenticator App', description: 'Google Authenticator, Authy, or similar TOTP apps' },
     { value: 'EMAIL', label: 'Email OTP', description: 'Receive a one-time code via email' },
-    { value: 'SMS', label: 'SMS OTP', description: 'Receive a one-time code via text message' },
+    { value: 'SMS', label: 'SMS', description: 'Receive a one-time code via text message' },
+    { value: 'WHATSAPP', label: 'WhatsApp', description: 'Receive a one-time code via WhatsApp' },
 ];
 
 function SecuritySection({ user }) {
-    const [mfaSetup, setMfaSetup] = useState(null); // { totp_uri, secret }
+    const [mfaSetup, setMfaSetup] = useState(null);
     const [mfaEnabled, setMfaEnabled] = useState(user?.mfa_enabled || false);
     const [selectedMethod, setSelectedMethod] = useState('TOTP');
 
     const pwForm = useForm({ resolver: zodResolver(passwordSchema) });
     const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema) });
 
+    // ── Change Password ───────────────────────────────────────────────────────
     const pwMutation = useMutation({
-        mutationFn: (data) => usersApi.updateMe({ new_password: data.new_password }),
-        onSuccess: () => { toast.success('Password updated'); pwForm.reset(); },
-        onError: (err) => toast.error(err.userMessage || 'Password update failed'),
+        mutationFn: (data) => authApi.changePassword({
+            current_password: data.current_password,
+            new_password: data.new_password,
+        }),
+        onSuccess: () => { toast.success('Password changed successfully'); pwForm.reset(); },
+        onError: (err) => toast.error(err.userMessage || 'Password change failed'),
     });
 
-    const enableMfaMutation = useMutation({
+    // ── Enable MFA mutations ──────────────────────────────────────────────────
+    const enableTotpMutation = useMutation({
         mutationFn: () => authApi.enableMfa(),
         onSuccess: (res) => setMfaSetup(res.data),
-        onError: (err) => toast.error(err.userMessage || 'Failed to enable MFA'),
+        onError: (err) => toast.error(err.userMessage || 'Failed to start TOTP setup'),
     });
 
-    const enableMfaEmailMutation = useMutation({
+    const enableEmailMutation = useMutation({
         mutationFn: () => authApi.enableMfaEmail(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Email 2FA enabled'); },
+        onSuccess: () => { setMfaEnabled(true); toast.success('Email OTP 2FA enabled'); },
         onError: (err) => toast.error(err.userMessage || 'Failed to enable Email 2FA'),
     });
 
-    const enableMfaSmsMutation = useMutation({
+    const enableSmsMutation = useMutation({
         mutationFn: () => authApi.enableMfaSms(),
         onSuccess: () => { setMfaEnabled(true); toast.success('SMS 2FA enabled'); },
         onError: (err) => toast.error(err.userMessage || 'Failed to enable SMS 2FA'),
     });
 
-    const confirmMfaMutation = useMutation({
+    const enableWhatsAppMutation = useMutation({
+        mutationFn: () => authApi.enableMfaWhatsapp(),
+        onSuccess: () => { setMfaEnabled(true); toast.success('WhatsApp 2FA enabled'); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to enable WhatsApp 2FA'),
+    });
+
+    const confirmTotpMutation = useMutation({
         mutationFn: (data) => authApi.confirmMfa(data.otp_code),
-        onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Invalid OTP code'),
+        onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('Authenticator app 2FA enabled'); },
+        onError: (err) => toast.error(err.userMessage || 'Invalid OTP code — try again'),
+    });
+
+    const disableMfaMutation = useMutation({
+        mutationFn: () => authApi.disableMfa(),
+        onSuccess: () => { setMfaEnabled(false); setMfaSetup(null); toast.success('2FA disabled'); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to disable 2FA'),
     });
 
     const handleEnableMfa = () => {
         if (selectedMethod === 'TOTP') {
-            enableMfaMutation.mutate();
+            enableTotpMutation.mutate();
         } else if (selectedMethod === 'EMAIL') {
-            enableMfaEmailMutation.mutate();
+            enableEmailMutation.mutate();
         } else if (selectedMethod === 'SMS') {
             if (!user?.phone_number) {
-                toast.warning('Add a phone number in your profile before enabling SMS 2FA');
+                toast.warning('Add and verify a phone number before enabling SMS 2FA');
                 return;
             }
-            enableMfaSmsMutation.mutate();
+            enableSmsMutation.mutate();
+        } else if (selectedMethod === 'WHATSAPP') {
+            if (!user?.phone_number) {
+                toast.warning('Add and verify a phone number before enabling WhatsApp 2FA');
+                return;
+            }
+            enableWhatsAppMutation.mutate();
         }
     };
 
-    const isEnabling = enableMfaMutation.isPending || enableMfaEmailMutation.isPending || enableMfaSmsMutation.isPending;
+    const isEnabling =
+        enableTotpMutation.isPending || enableEmailMutation.isPending ||
+        enableSmsMutation.isPending || enableWhatsAppMutation.isPending;
 
     return (
         <div className="space-y-6">
@@ -204,6 +351,13 @@ function SecuritySection({ user }) {
                 <h3 className="text-lg font-semibold text-white">Change Password</h3>
                 <form onSubmit={pwForm.handleSubmit((d) => pwMutation.mutate(d))} className="space-y-4">
                     <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">Current password</label>
+                        <input {...pwForm.register('current_password')} type="password" className="input" placeholder="••••••••" />
+                        {pwForm.formState.errors.current_password && (
+                            <p className="mt-1 text-xs text-red-500">{pwForm.formState.errors.current_password.message}</p>
+                        )}
+                    </div>
+                    <div>
                         <label className="block text-sm font-medium text-gray-300 mb-1">New password</label>
                         <input {...pwForm.register('new_password')} type="password" className="input" placeholder="••••••••" />
                         {pwForm.formState.errors.new_password && (
@@ -211,7 +365,7 @@ function SecuritySection({ user }) {
                         )}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">Confirm password</label>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">Confirm new password</label>
                         <input {...pwForm.register('confirm_password')} type="password" className="input" placeholder="••••••••" />
                         {pwForm.formState.errors.confirm_password && (
                             <p className="mt-1 text-xs text-red-500">{pwForm.formState.errors.confirm_password.message}</p>
@@ -224,19 +378,35 @@ function SecuritySection({ user }) {
                 </form>
             </div>
 
+            {/* Phone verification */}
+            <PhoneVerificationSection user={user} />
+
             {/* 2FA */}
             <div className="card p-6 space-y-4">
                 <h3 className="text-lg font-semibold text-white">Two-Factor Authentication</h3>
+
                 {mfaEnabled ? (
-                    <div className="flex items-center gap-2 text-green-400">
-                        <CheckCircle className="h-5 w-5" />
-                        <span>2FA is enabled on your account</span>
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-2 text-green-400">
+                            <CheckCircle className="h-5 w-5" />
+                            <span>2FA is enabled on your account</span>
+                        </div>
+                        <button
+                            onClick={() => disableMfaMutation.mutate()}
+                            disabled={disableMfaMutation.isPending}
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/50 text-red-400 hover:bg-red-500/10 transition-colors text-sm disabled:opacity-50"
+                        >
+                            {disableMfaMutation.isPending
+                                ? <Loader2 className="animate-spin h-4 w-4" />
+                                : <ShieldOff className="h-4 w-4" />
+                            }
+                            Disable 2FA
+                        </button>
                     </div>
                 ) : mfaSetup ? (
                     <div className="space-y-4">
                         <p className="text-sm text-gray-400">
-                            Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.),
-                            then enter the 6-digit code to confirm.
+                            Scan this QR code with your authenticator app, then enter the 6-digit code to confirm.
                         </p>
                         <div className="bg-white p-4 rounded-lg w-fit">
                             <img
@@ -248,7 +418,7 @@ function SecuritySection({ user }) {
                         <p className="text-xs text-gray-500">
                             Manual key: <code className="bg-gray-800 px-1 rounded">{mfaSetup.secret}</code>
                         </p>
-                        <form onSubmit={mfaForm.handleSubmit((d) => confirmMfaMutation.mutate(d))} className="flex gap-3 items-start">
+                        <form onSubmit={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} className="flex gap-3 items-start">
                             <div>
                                 <input
                                     {...mfaForm.register('otp_code')}
@@ -260,51 +430,58 @@ function SecuritySection({ user }) {
                                     <p className="mt-1 text-xs text-red-500">{mfaForm.formState.errors.otp_code.message}</p>
                                 )}
                             </div>
-                            <button type="submit" disabled={confirmMfaMutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
-                                {confirmMfaMutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
+                            <button type="submit" disabled={confirmTotpMutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
+                                {confirmTotpMutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
                                 Confirm
+                            </button>
+                            <button type="button" onClick={() => setMfaSetup(null)} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-300">
+                                Cancel
                             </button>
                         </form>
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        <p className="text-sm text-gray-400">
-                            Add an extra layer of security to your account.
-                        </p>
+                        <p className="text-sm text-gray-400">Add an extra layer of security to your account.</p>
                         <div className="space-y-2">
-                            {MFA_METHODS.map((method) => (
-                                <label
-                                    key={method.value}
-                                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                                        selectedMethod === method.value
-                                            ? 'border-indigo-500 bg-indigo-500/10'
-                                            : 'border-gray-700 hover:border-gray-600'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="mfa_method"
-                                        value={method.value}
-                                        checked={selectedMethod === method.value}
-                                        onChange={() => setSelectedMethod(method.value)}
-                                        className="mt-0.5"
-                                    />
-                                    <div>
-                                        <p className="text-sm font-medium text-white">{method.label}</p>
-                                        <p className="text-xs text-gray-500">{method.description}</p>
-                                    </div>
-                                </label>
-                            ))}
+                            {MFA_METHODS.map((method) => {
+                                const needsPhone = method.value === 'SMS' || method.value === 'WHATSAPP';
+                                const phoneMissing = needsPhone && !user?.phone_number;
+                                return (
+                                    <label
+                                        key={method.value}
+                                        className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
+                                            phoneMissing
+                                                ? 'border-gray-800 opacity-50 cursor-not-allowed'
+                                                : selectedMethod === method.value
+                                                ? 'border-indigo-500 bg-indigo-500/10 cursor-pointer'
+                                                : 'border-gray-700 hover:border-gray-600 cursor-pointer'
+                                        }`}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="mfa_method"
+                                            value={method.value}
+                                            checked={selectedMethod === method.value}
+                                            onChange={() => !phoneMissing && setSelectedMethod(method.value)}
+                                            disabled={phoneMissing}
+                                            className="mt-0.5"
+                                        />
+                                        <div>
+                                            <p className="text-sm font-medium text-white">{method.label}</p>
+                                            <p className="text-xs text-gray-500">
+                                                {phoneMissing ? 'Add a phone number first' : method.description}
+                                            </p>
+                                        </div>
+                                    </label>
+                                );
+                            })}
                         </div>
                         <button
                             onClick={handleEnableMfa}
                             disabled={isEnabling}
                             className="btn-primary px-4 py-2 flex items-center gap-2"
                         >
-                            {isEnabling
-                                ? <Loader2 className="animate-spin h-4 w-4" />
-                                : <QrCode className="h-4 w-4" />
-                            }
+                            {isEnabling ? <Loader2 className="animate-spin h-4 w-4" /> : <QrCode className="h-4 w-4" />}
                             Enable 2FA
                         </button>
                     </div>
@@ -340,12 +517,6 @@ function DocumentsSection() {
         onError: (err) => toast.error(err.userMessage || 'Upload failed'),
     });
 
-    const handleFileChange = (e) => {
-        const file = e.target.files?.[0];
-        if (file) uploadMutation.mutate(file);
-        e.target.value = '';
-    };
-
     return (
         <div className="card p-6 space-y-4">
             <h3 className="text-lg font-semibold text-white">Verification Documents</h3>
@@ -354,21 +525,15 @@ function DocumentsSection() {
             </p>
 
             <div className="flex gap-3 items-center">
-                <select
-                    value={docType}
-                    onChange={(e) => setDocType(e.target.value)}
-                    className="input w-48"
-                >
+                <select value={docType} onChange={(e) => setDocType(e.target.value)} className="input w-48">
                     <option value="NATIONAL_ID">National ID</option>
                     <option value="PASSPORT">Passport</option>
                     <option value="DRIVERS_LICENSE">Driver's License</option>
                 </select>
-                <input ref={fileRef} type="file" className="hidden" accept=".pdf,.png,.jpg,.jpeg" onChange={handleFileChange} />
-                <button
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploadMutation.isPending}
-                    className="btn-primary px-4 py-2 flex items-center gap-2"
-                >
+                <input ref={fileRef} type="file" className="hidden" accept=".pdf,.png,.jpg,.jpeg"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadMutation.mutate(f); e.target.value = ''; }} />
+                <button onClick={() => fileRef.current?.click()} disabled={uploadMutation.isPending}
+                    className="btn-primary px-4 py-2 flex items-center gap-2">
                     {uploadMutation.isPending ? <Loader2 className="animate-spin h-4 w-4" /> : <Upload className="h-4 w-4" />}
                     Upload
                 </button>

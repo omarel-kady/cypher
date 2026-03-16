@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 @celery_app.task(name="send_verification_email")
 def send_verification_email(_user_id: str, email: str, token: str):
     """Send email verification link to newly registered user."""
-    verify_url = f"{settings.FRONTEND_URL}/verify-email/{token}"
+    verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
     logger.info(f"[EMAIL] Sending verification email to {email}: {verify_url}")
     # TODO: integrate real SMTP via app/services/email_service.py
     try:
