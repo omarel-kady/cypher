@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from pydantic import BaseModel, EmailStr
 
 from app.database import get_db
@@ -108,6 +109,99 @@ def create_organization(
                 new_payload={"name": body.name})
     db.commit()
     return {"message": "Organization created", "organization_id": org_uuid}
+
+
+@router.get("/stats")
+def get_org_stats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only organization members can access org stats")
+
+    from app.models.program import Program, ProgramStatus
+    from app.models.application import Application, ApplicationStatus, Program_Researcher, ProgramResearcherStatus
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.models.finance import Invoice, InvoiceStatus
+
+    member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True,
+    ).first()
+    if not member:
+        raise HTTPException(404, "No active organization membership found")
+
+    org_id = member.organization_id
+    programs = db.query(Program).filter(Program.organization_id == org_id).all()
+    program_ids = [p.program_id for p in programs]
+
+    if not program_ids:
+        return {
+            "active_programs": 0,
+            "open_reports": 0,
+            "total_payouts": 0.0,
+            "active_researchers": 0,
+            "recent_applications": [],
+            "recent_reports": [],
+        }
+
+    active_programs = db.query(Program).filter(
+        Program.organization_id == org_id,
+        Program.status == ProgramStatus.PUBLISHED,
+    ).count()
+
+    open_reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id.in_(program_ids),
+        Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.ACCEPTED]),
+    ).count()
+
+    total_payouts = db.query(func.sum(Invoice.total_bounty_amount)).filter(
+        Invoice.program_id.in_(program_ids),
+        Invoice.status == InvoiceStatus.PAID,
+    ).scalar() or 0
+
+    active_researchers = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id.in_(program_ids),
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).count()
+
+    recent_apps_rows = db.query(Application).filter(
+        Application.program_id.in_(program_ids),
+    ).order_by(Application.created_at.desc()).limit(5).all()
+
+    recent_applications = []
+    for a in recent_apps_rows:
+        prog = db.query(Program).filter(Program.program_id == a.program_id).first()
+        recent_applications.append({
+            "application_id": bin_to_uuid(a.application_id),
+            "status": a.status,
+            "program_title": prog.title if prog else None,
+            "created_at": a.created_at,
+        })
+
+    recent_report_rows = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id.in_(program_ids),
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
+    ).order_by(Vulnerability_Report.submitted_at.desc()).limit(5).all()
+
+    recent_reports = [
+        {
+            "report_id": bin_to_uuid(r.report_id),
+            "title": r.title,
+            "status": r.status,
+            "submitted_at": r.submitted_at,
+        }
+        for r in recent_report_rows
+    ]
+
+    return {
+        "active_programs": active_programs,
+        "open_reports": open_reports,
+        "total_payouts": float(total_payouts),
+        "active_researchers": active_researchers,
+        "recent_applications": recent_applications,
+        "recent_reports": recent_reports,
+    }
 
 
 @router.get("/{org_id}")

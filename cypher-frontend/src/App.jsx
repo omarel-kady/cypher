@@ -30,6 +30,7 @@ import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
 
 // Researcher Pages
+import ResearcherDashboard from './pages/researcher/Dashboard';
 import ResearcherProgramList from './pages/researcher/programs/ProgramList';
 import ProgramDetail from './pages/researcher/programs/ProgramDetail';
 import ResearcherApplicationList from './pages/researcher/applications/ApplicationList';
@@ -108,7 +109,7 @@ function InitialRouter() {
         <ProtectedRoute allowedRoles={['RESEARCHER']}>
           <ResearcherLayout>
             <Routes>
-              <Route path="dashboard" element={<VPNEnvironment />} />
+              <Route path="dashboard" element={<ResearcherDashboard />} />
               <Route path="applications" element={<ResearcherApplicationList />} />
               <Route path="reports" element={<ReportList />} />
               <Route path="reports/new" element={<SubmitReport />} />

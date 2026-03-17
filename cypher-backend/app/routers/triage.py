@@ -100,12 +100,15 @@ def get_triage_queue(
             if t and t.ai_similarity and t.ai_similarity > 0.8:
                 ai_flags.append({"bug_id": bin_to_uuid(bug.bug_id), "ai_similarity": t.ai_similarity})
 
+        claimed_severity = bugs[0].reported_severity.value if bugs and bugs[0].reported_severity else None
         result.append({
             "report_id": bin_to_uuid(r.report_id),
             "title": r.title,
             "status": r.status,
             "submitted_at": r.submitted_at,
+            "created_at": r.submitted_at,
             "total_bugs": r.total_bugs_submitted,
+            "claimed_severity": claimed_severity,
             "ai_flags": ai_flags,
         })
 

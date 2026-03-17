@@ -48,6 +48,7 @@ export const orgsApi = {
     invite: (orgId, recipientEmail) => api.post(`/organizations/${orgId}/invite`, { recipient_email: recipientEmail }),
     join: (invitationCode) => api.post('/organizations/join', { invitation_code: invitationCode }),
     getMembers: (orgId) => api.get(`/organizations/${orgId}/members`),
+    getStats: () => api.get('/organizations/stats'),
 };
 
 export const programsApi = {

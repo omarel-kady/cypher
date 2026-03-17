@@ -12,6 +12,7 @@ from app.models.meta import Audit_Log, Abuse_Score
 from app.models.report import Vulnerability_Report, ReportStatus
 from app.models.review import Dispute, DisputeStatus
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
+from sqlalchemy import func
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -35,22 +36,28 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
 
     total_users = db.query(UserModel).filter(UserModel.deleted_at == None).count()
     active_programs = db.query(Program).filter(Program.status == "PUBLISHED").count()
-    open_reports = db.query(Vulnerability_Report).filter(
+    total_reports = db.query(Vulnerability_Report).count()
+    reports_in_triage = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO])
     ).count()
-    pending_docs = db.query(Verification_Document).filter(
+    pending_verifications = db.query(Verification_Document).filter(
         Verification_Document.verification_status == VerificationStatus.PENDING
     ).count()
     high_abuse = db.query(Abuse_Score).filter(Abuse_Score.score > 70).count()
-    total_revenue = db.query(Invoice).filter(Invoice.status == InvoiceStatus.PAID).count()
+    open_disputes = db.query(Dispute).filter(Dispute.status == DisputeStatus.PENDING).count()
+    total_bounties_paid = db.query(func.sum(Invoice.total_bounty_amount)).filter(
+        Invoice.status == InvoiceStatus.PAID
+    ).scalar() or 0
 
     return {
         "total_users": total_users,
         "active_programs": active_programs,
-        "open_reports": open_reports,
-        "pending_documents": pending_docs,
+        "total_reports": total_reports,
+        "reports_in_triage": reports_in_triage,
+        "pending_verifications": pending_verifications,
         "high_abuse_users": high_abuse,
-        "paid_invoices": total_revenue,
+        "open_disputes": open_disputes,
+        "total_bounties_paid": float(total_bounties_paid),
     }
 
 

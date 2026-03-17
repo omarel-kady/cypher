@@ -72,8 +72,7 @@ export default function TriageQueue() {
                                             <span className="truncate max-w-[300px]" title={report.title}>{report.title}</span>
                                         </td>
                                         <td className="px-6 py-4">
-                                            {/* Determine highest claimed severity from bugs */}
-                                            <SeverityBadge severity={report.bugs?.[0]?.claimed_severity || 'NONE'} />
+                                            <SeverityBadge severity={report.claimed_severity || 'NONE'} />
                                         </td>
                                         <td className="px-6 py-4"><StatusBadge status={report.status} /></td>
                                         <td className="px-6 py-4 flex items-center gap-1 text-gray-400">

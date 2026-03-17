@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatCard, EmptyState } from '../../components/common.jsx';
-import { Users, FileText, Activity, ShieldCheck, Mail, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Users, FileText, Activity, ShieldCheck, Mail, ShieldAlert, ArrowRight, Clock } from 'lucide-react';
 
 export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('overview'); // overview, users
@@ -24,11 +24,21 @@ export default function AdminDashboard() {
         enabled: activeTab === 'users'
     });
 
+    const { data: auditData } = useQuery({
+        queryKey: ['auditLogs'],
+        queryFn: async () => {
+            const res = await adminApi.getAuditLogs({ page: 1, page_size: 5 });
+            return res.data;
+        },
+        enabled: activeTab === 'overview'
+    });
+
     if (isStatsLoading && activeTab === 'overview') {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
 
     const usersList = usersData?.items || [];
+    const auditLogs = auditData?.items || [];
 
     return (
         <div className="pb-12">
@@ -96,22 +106,28 @@ export default function AdminDashboard() {
                             </div>
                         </div>
 
-                        {/* Audit Log Preview (Mocked layout since full audit endpoint needs more setup, showing generic view) */}
                         <div className="card p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <ShieldAlert className="h-5 w-5 text-gray-400" /> System Audit Stream
                             </h3>
-                            <div className="space-y-3">
-                                {[1, 2, 3].map((i) => (
-                                    <div key={i} className="flex items-start gap-3 p-3 bg-gray-800/20 rounded border border-gray-800">
-                                        <div className="mt-0.5"><Activity className="h-4 w-4 text-gray-500" /></div>
-                                        <div>
-                                            <div className="text-xs font-mono text-gray-400 mb-0.5">2026-03-14 10:4{i}:00 UTC • SYSTEM</div>
-                                            <div className="text-sm text-gray-300">Automated CELERY_TASK completed: tf_idf_duplicate_analysis</div>
+                            {auditLogs.length === 0 ? (
+                                <div className="text-sm text-gray-500 text-center py-4">No audit entries yet.</div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {auditLogs.map((log) => (
+                                        <div key={log.log_id} className="flex items-start gap-3 p-3 bg-gray-800/20 rounded border border-gray-800">
+                                            <div className="mt-0.5"><Activity className="h-4 w-4 text-gray-500" /></div>
+                                            <div>
+                                                <div className="text-xs font-mono text-gray-400 mb-0.5 flex items-center gap-1">
+                                                    <Clock className="h-3 w-3" />
+                                                    {new Date(log.timestamp).toLocaleString()} • {log.target_entity || 'SYSTEM'}
+                                                </div>
+                                                <div className="text-sm text-gray-300">{log.action}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
