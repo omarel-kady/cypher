@@ -1,13 +1,16 @@
 import time
-import pymysql
 import sys
+import psycopg2
+from app.config import settings
 
-db_url = "mysql+pymysql://root:password@localhost:3306/cypher_platform"
 max_retries = 30
+
+# Convert SQLAlchemy URL to plain psycopg2 DSN
+dsn = settings.DATABASE_URL.replace("postgresql+psycopg2://", "postgresql://")
 
 for i in range(max_retries):
     try:
-        conn = pymysql.connect(host='localhost', port=3306, user='root', password='password', database='cypher_platform')
+        conn = psycopg2.connect(dsn)
         conn.close()
         print("Database is up!")
         sys.exit(0)

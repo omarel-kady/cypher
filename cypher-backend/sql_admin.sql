@@ -1,0 +1,2 @@
+INSERT INTO "admin" ("admin_id", "user_id", "admin_level") VALUES ('ce222d51-15ba-44cf-89a6-33fdb8688d68', 'e3f7e3d5-8bb3-480d-895b-33fc31adf9fa', 'SUPER_ADMIN') ON CONFLICT DO NOTHING;
+INSERT INTO "admin" ("admin_id", "user_id", "admin_level") VALUES ('48a16bf3-05dc-49b5-8d2c-a842becb1f59', 'f984d9c6-054d-4dc1-bc38-44359e15d8a9', 'ADMIN') ON CONFLICT DO NOTHING;

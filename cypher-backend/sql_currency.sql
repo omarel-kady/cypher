@@ -1,0 +1,11 @@
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('AED', 'UAE Dirham', 'د.إ') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('BHD', 'Bahraini Dinar', 'د.ب') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('EGP', 'Egyptian Pound', 'ج.م') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('EUR', 'Euro', '€') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('GBP', 'British Pound', '£') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('JOD', 'Jordanian Dinar', 'د.أ') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('KWD', 'Kuwaiti Dinar', 'د.ك') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('OMR', 'Omani Rial', 'ر.ع') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('QAR', 'Qatari Riyal', 'ر.ق') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('SAR', 'Saudi Riyal', 'ر.س') ON CONFLICT DO NOTHING;
+INSERT INTO "currency" ("currency_code", "name", "symbol") VALUES ('USD', 'US Dollar', '$') ON CONFLICT DO NOTHING;

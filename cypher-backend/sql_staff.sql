@@ -1,0 +1,3 @@
+INSERT INTO "staff" ("staff_id", "user_id", "staff_type", "hire_date", "is_active") VALUES ('1c4b1752-e993-4306-83d1-1f8472c08077', 'f5ea6e84-c76f-4014-bdf6-0b72b6b7461b', 'SUPPORT', '2025-03-16T08:03:39', 1) ON CONFLICT DO NOTHING;
+INSERT INTO "staff" ("staff_id", "user_id", "staff_type", "hire_date", "is_active") VALUES ('12ba3c80-8a9c-48fd-868d-bad4e73bbe69', '283c4e34-8c5e-45f0-a7b2-cb54afa6b210', 'MODERATOR', '2025-12-16T08:03:39', 1) ON CONFLICT DO NOTHING;
+INSERT INTO "staff" ("staff_id", "user_id", "staff_type", "hire_date", "is_active") VALUES ('1ebd418d-781e-4d67-8145-4a42779f6ed4', '410ab759-1e3d-4522-98d3-ad6a71df2e81', 'TRIAGE', '2025-09-17T08:03:39', 1) ON CONFLICT DO NOTHING;

@@ -1,0 +1,10 @@
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('f745b806-5481-412f-b940-8a70338dea50', 'فريق الدعم الفني', 'خدمة العملاء') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('a0c90421-ed5a-41a9-aa4d-f32045a8df41', 'فريق إدارة المنتج', 'إدارة المشاريع') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('c1b1a7f1-9f17-45fb-9347-a13d968e1cb5', 'فريق DevOps والسحابة', 'العمليات') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('51e9467f-2cb6-4806-b50b-94011b746cff', 'فريق الامتثال والمخاطر', 'قانوني وامتثال') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('5e015041-b6db-4907-9d49-23dbea797728', 'فريق تطوير الواجهة الأمامية', 'هندسة البرمجيات') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('843c7df7-20ce-4b1c-8f8d-280d05879bf5', 'فريق تطوير الواجهة الخلفية', 'هندسة البرمجيات') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('d3fc742c-e3b9-4cae-a59e-c23588cd80e2', 'فريق ضمان الجودة', 'الجودة') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('26707918-f830-4d1e-99a8-1df94ab5234d', 'فريق قواعد البيانات', 'البنية التحتية') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('28a75a3e-7814-4d22-96c7-7e40225245d1', 'فريق أمن المعلومات', 'الأمن السيبراني') ON CONFLICT DO NOTHING;
+INSERT INTO "internal_team" ("internal_team_id", "team_name", "department") VALUES ('ae5b4bfc-08b5-4ea3-8f24-0fdb920e23cb', 'فريق البيانات والتحليل', 'تحليل البيانات') ON CONFLICT DO NOTHING;

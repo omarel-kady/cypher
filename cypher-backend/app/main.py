@@ -5,7 +5,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.database import engine, Base
 
 # Import all models to register with metadata
 import app.models  # noqa: F401
@@ -20,11 +19,9 @@ from app.routers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Create tables on startup (use Alembic in production)."""
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "documents"), exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "attachments"), exist_ok=True)
-    Base.metadata.create_all(bind=engine)
     yield
 
 

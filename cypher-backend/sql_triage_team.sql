@@ -1,0 +1,10 @@
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('2b519bf3-965d-40bc-af28-c43f9d305bcb', 'فريق الفرز الخامس - السحابة') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('7b096fac-43e4-4214-8806-699a62724b8a', 'فريق الفرز الرابع - البنية التحتية') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('ecb994de-92d7-4326-9458-fb689061fa13', 'فريق الفرز الثامن - التشفير') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('b7ac7088-c79e-4614-b862-d77dfb6f8d23', 'فريق الفرز السادس - الشبكات') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('1d53b4ba-3369-497e-89fc-d72b652af7a3', 'فريق الفرز الثالث - الجوال') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('f23fb0c1-f35b-4a71-b695-27043bc0c03c', 'فريق الفرز التاسع - المصادقة') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('c5754f77-c757-4d27-a118-a86a0ac9edef', 'فريق الفرز الأول - الويب') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('3fa86152-f9c4-4d39-98d0-ba28121410e5', 'فريق الفرز السابع - قواعد البيانات') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('7b90e4e0-ea86-4efa-ac48-5e8c827a792d', 'فريق الفرز الثاني - API') ON CONFLICT DO NOTHING;
+INSERT INTO "triage_team" ("triage_team_id", "team_name") VALUES ('1df00061-d9e5-4fb9-badc-7dc92321de94', 'فريق الفرز العاشر - التفويض') ON CONFLICT DO NOTHING;

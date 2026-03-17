@@ -1,0 +1,10 @@
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('acc564c4-9df2-42cb-ba41-b7ce6d7a12ae', 'REQUEST_OTP', 3, '2026-03-16T06:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('a3266992-f8a6-44a7-aa4e-6c75ad37d660', 'SUBMIT_REPORT', 2, '2026-03-16T07:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('e4e90e42-18a0-492a-a11a-b06398822653', 'SEARCH', 6, '2026-03-16T03:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('01de7566-c0dd-4950-80f4-0a6114e7aa95', 'CHANGE_PASSWORD', 4, '2026-03-16T05:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('ffaf3cf8-4559-4966-ad18-0f38191b50b7', 'SUBMIT_APPLICATION', 10, '2026-03-15T23:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('95d222bf-984b-49ec-b2a6-88ca65411a23', 'WITHDRAW_FUNDS', 9, '2026-03-16T00:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('76ff945f-e1a7-4b73-9b05-ff63a67acfdb', 'API_CALL', 7, '2026-03-16T02:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('60c70967-ba2a-4c1b-a1b6-e0fbfd766e5b', 'UPLOAD_FILE', 5, '2026-03-16T04:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('e7fc5ec2-2184-4e0e-99a1-3e8c1584e653', 'SEND_MESSAGE', 8, '2026-03-16T01:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "rate_limit" ("user_id", "action_type", "attempt_count", "last_attempt") VALUES ('8f749788-02d2-4fa7-9662-8c925ed9157a', 'LOGIN', 1, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;

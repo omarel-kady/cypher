@@ -1,0 +1,10 @@
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('f5ea6e84-c76f-4014-bdf6-0b72b6b7461b', 0, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('4d1f16d4-3b18-40f7-b6b8-4a1b4b822a55', 10, 'إساءة استخدام واجهة API بطلبات مفرطة', '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('3e0c1252-ac0d-41bf-83b2-efd346a70ab2', 30, 'تقديم تقارير مكررة متعمد للحصول على مكافآت', '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('410ab759-1e3d-4522-98d3-ad6a71df2e81', 0, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('aaf8317b-c7d3-48a5-819c-83909d574144', 0, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('564bc06a-2b2f-48c3-993f-440e00583106', 0, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('980b8bb9-cbc5-4a18-808f-6056a82fbad1', 5, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('eaa81812-8a47-4b06-9a6e-2c3fdcd4f915', 0, NULL, '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('c237ae35-c546-4bc8-ba75-cf58eaaaaa0d', 15, 'تقديم تقارير متكررة لثغرات غير صحيحة', '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
+INSERT INTO "abuse_score" ("user_id", "score", "reason", "updated_at") VALUES ('028cc909-d89d-4f54-a200-1e92099faa21', 25, 'محاولات متعددة لاختبار نطاقات خارج النطاق', '2026-03-16T08:03:39') ON CONFLICT DO NOTHING;
