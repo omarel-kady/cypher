@@ -25,6 +25,7 @@ export const authApi = {
 export const usersApi = {
     getMe: () => api.get('/users/me'),
     updateMe: (data) => api.patch('/users/me', data),
+    getTopResearchers: (params) => api.get('/users/researchers/top', { params }),
     uploadDocument: (type, file) => {
         const form = new FormData();
         form.append('file', file);
@@ -70,7 +71,10 @@ export const applicationsApi = {
     select: (appId) => api.post(`/applications/${appId}/select`),
     accept: (appId) => api.post(`/applications/${appId}/accept`),
     reject: (appId) => api.post(`/applications/${appId}/reject`),
+    signNda: (appId) => api.post(`/applications/${appId}/sign-nda`, { agreed: true }),
+    getNdaDetails: (appId) => api.get(`/applications/${appId}/nda-details`),
     myApplications: () => api.get('/researcher/applications'),
+    directInvite: (programId, researcherId) => api.post(`/programs/${programId}/direct-invite`, { researcher_id: researcherId }),
 };
 
 export const reportsApi = {

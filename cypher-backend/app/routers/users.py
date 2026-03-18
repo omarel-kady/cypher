@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -9,6 +9,8 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher
 from app.models.verification import Verification_Document, DocumentType, VerificationStatus
+from app.models.report import Vulnerability_Report
+from app.models.report import Bug, BugStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.config import settings
@@ -195,6 +197,77 @@ def get_my_documents(current_user: User = Depends(get_current_user), db: Session
         }
         for d in docs
     ]
+
+
+@router.get("/researchers/top")
+def get_top_researchers(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Anonymized leaderboard of researchers, sorted by reputation. Org/Admin only."""
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Access restricted to organizations and admins")
+
+    total = db.query(Researcher).count()
+    researchers = (
+        db.query(Researcher)
+        .order_by(Researcher.reputation_score.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    def _hacker_alias(researcher_id) -> str:
+        rid = str(researcher_id).replace("-", "")
+        num = int(rid[:6], 16) % 9000 + 1000
+        return f"Hacker #{num}"
+
+    def _bugs_found(rid: str) -> int:
+        reports = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.researcher_id == rid
+        ).all()
+        total_bugs = 0
+        for r in reports:
+            total_bugs += db.query(Bug).filter(
+                Bug.report_id == r.report_id,
+                Bug.status == BugStatus.CONFIRMED,
+            ).count()
+        return total_bugs
+
+    def _accuracy_pct(rid: str) -> Optional[float]:
+        count = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.researcher_id == rid
+        ).count()
+        if count == 0:
+            return None
+        accepted = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.researcher_id == rid,
+            Vulnerability_Report.status == "ACCEPTED",
+        ).count()
+        return round(accepted / count * 100, 1)
+
+    items = []
+    for r in researchers:
+        rid = bin_to_uuid(r.researcher_id) if not isinstance(r.researcher_id, str) else r.researcher_id
+        items.append({
+            "researcher_id": rid,
+            "hacker_alias": _hacker_alias(rid),
+            "reputation_score": r.reputation_score,
+            "expertise_area": r.expertise_area,
+            "country": r.country,
+            "bugs_found": _bugs_found(rid),
+            "cvss_accuracy_pct": _accuracy_pct(rid),
+        })
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.get("/{user_id}/profile")

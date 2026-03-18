@@ -7,12 +7,15 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
-from app.models.program import Program
+from app.models.program import Program, Program_Setting, Program_Reward_Config
 from app.models.application import Application, Program_Researcher, ApplicationStatus, ProgramResearcherStatus, NDAStatus
 from app.models.org import Organization, Organization_Member
+from app.models.report import Vulnerability_Report, Bug, BugStatus
+from app.models.finance import Invoice, InvoiceStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import generate_vpn_credentials
+from app.config import settings
 
 router = APIRouter(tags=["Applications"])
 
@@ -21,8 +24,12 @@ class ApplyRequest(BaseModel):
     cover_letter: Optional[str] = None
 
 
-class ReviewApplicationRequest(BaseModel):
-    notes: Optional[str] = None
+class SignNDARequest(BaseModel):
+    agreed: bool  # must be True to sign
+
+
+class DirectInviteRequest(BaseModel):
+    researcher_id: str
 
 
 def _get_researcher(db: Session, user: User) -> ResearcherModel:
@@ -33,6 +40,7 @@ def _get_researcher(db: Session, user: User) -> ResearcherModel:
 
 
 def _get_org_for_user(db: Session, user: User) -> Optional[Organization]:
+    """Return the user's first active org (kept for backward compat)."""
     m = db.query(Organization_Member).filter(
         Organization_Member.user_id == user.user_id,
         Organization_Member.is_active == True,
@@ -42,7 +50,68 @@ def _get_org_for_user(db: Session, user: User) -> Optional[Organization]:
     return db.query(Organization).filter(Organization.organization_id == m.organization_id).first()
 
 
-# POST /programs/{id}/apply
+def _user_owns_program(db: Session, user: User, program: Program) -> bool:
+    """True if the user is an active member of the org that owns the program.
+    Handles users who belong to multiple organisations."""
+    return db.query(Organization_Member).filter(
+        Organization_Member.user_id == user.user_id,
+        Organization_Member.organization_id == program.organization_id,
+        Organization_Member.is_active == True,
+    ).first() is not None
+
+
+def _hacker_alias(researcher_id) -> str:
+    """Generate a stable, anonymous display alias from the researcher ID (string or bytes)."""
+    rid = str(researcher_id).replace("-", "")
+    num = int(rid[:6], 16) % 9000 + 1000
+    return f"Hacker #{num}"
+
+
+def _bugs_found_count(db: Session, researcher_id) -> int:
+    """Count total confirmed bugs across all reports by this researcher."""
+    rid = bin_to_uuid(researcher_id) if not isinstance(researcher_id, str) else researcher_id
+    reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == rid
+    ).all()
+    total = 0
+    for r in reports:
+        total += db.query(Bug).filter(
+            Bug.report_id == r.report_id,
+            Bug.status == BugStatus.CONFIRMED,
+        ).count()
+    return total
+
+
+def _accepted_reports_pct(db: Session, researcher_id) -> Optional[float]:
+    """Percentage of submitted reports that were accepted — used as CVSS accuracy proxy."""
+    rid = bin_to_uuid(researcher_id) if not isinstance(researcher_id, str) else researcher_id
+    total = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == rid
+    ).count()
+    if total == 0:
+        return None
+    accepted = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == rid,
+        Vulnerability_Report.status == "ACCEPTED",
+    ).count()
+    return round(accepted / total * 100, 1)
+
+
+def _bounty_summary(reward_config: Optional[Program_Reward_Config]) -> dict:
+    if not reward_config:
+        return {}
+    return {
+        "low": [str(reward_config.low_bounty_min), str(reward_config.low_bounty_max)],
+        "medium": [str(reward_config.medium_bounty_min), str(reward_config.medium_bounty_max)],
+        "high": [str(reward_config.high_bounty_min), str(reward_config.high_bounty_max)],
+        "critical": [str(reward_config.critical_bounty_min), str(reward_config.critical_bounty_max)],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Act 1 — The Application and The Mask
+# ---------------------------------------------------------------------------
+
 @router.post("/programs/{program_id}/apply", status_code=201)
 def apply_to_program(
     program_id: str,
@@ -50,6 +119,7 @@ def apply_to_program(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """1.0-1.4 Researcher applies; identity is masked from the moment of save."""
     if current_user.user_type != UserType.RESEARCHER:
         raise HTTPException(403, "Only researchers can apply to programs")
 
@@ -60,7 +130,6 @@ def apply_to_program(
     if program.status.value not in ["PUBLISHED"]:
         raise HTTPException(400, "Program is not accepting applications")
 
-    # Private programs: researcher must have a valid invitation
     from app.models.program import ProgramVisibility, ProgramInvitation
     from app.models.org import InvitationStatus
     if program.visibility == ProgramVisibility.PRIVATE:
@@ -76,7 +145,7 @@ def apply_to_program(
     existing = db.query(Application).filter(
         Application.program_id == program.program_id,
         Application.researcher_id == researcher.researcher_id,
-        Application.status != ApplicationStatus.WITHDRAWN,
+        Application.status.notin_([ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN]),
     ).first()
     if existing:
         raise HTTPException(400, "You have already applied to this program")
@@ -95,16 +164,20 @@ def apply_to_program(
     write_audit(db, action="APPLICATION_SUBMITTED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="application", target_entity_id=bin_to_uuid(app.application_id))
     db.commit()
-    return {"message": "Application submitted", "application_id": bin_to_uuid(app.application_id)}
+    return {"message": "Application received", "application_id": bin_to_uuid(app.application_id)}
 
 
-# GET /programs/{id}/applications (org only, anonymised)
+# ---------------------------------------------------------------------------
+# Act 2 — The Blind Review (org fetches anonymised profiles)
+# ---------------------------------------------------------------------------
+
 @router.get("/programs/{program_id}/applications")
 def list_applications(
     program_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """2.0-2.3 Return anonymised applicant stat-cards — NO PII ever exposed here."""
     if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
         raise HTTPException(403, "Access denied")
 
@@ -113,32 +186,143 @@ def list_applications(
         raise HTTPException(404, "Program not found")
 
     if current_user.user_type == UserType.ORG_MEMBER:
-        org = _get_org_for_user(db, current_user)
-        if not org or org.organization_id != program.organization_id:
+        if not _user_owns_program(db, current_user, program):
             raise HTTPException(403, "You do not own this program")
 
     apps = db.query(Application).filter(Application.program_id == program.program_id).all()
     result = []
     for a in apps:
-        researcher = db.query(ResearcherModel).filter(ResearcherModel.researcher_id == a.researcher_id).first()
-        # IDENTITY MASKING: NEVER return name, email, phone, profile_pic_url
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == a.researcher_id
+        ).first()
+
+        pr = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == a.program_id,
+            Program_Researcher.researcher_id == a.researcher_id,
+        ).first()
+
+        # If identity has been revealed (NDA signed), include real name for org
+        identity_revealed = pr.identity_revealed if pr else False
+        researcher_user = None
+        if identity_revealed and researcher:
+            researcher_user = db.query(User).filter(
+                User.user_id == researcher.user_id
+            ).first()
+
         result.append({
             "application_id": bin_to_uuid(a.application_id),
             "status": a.status,
             "created_at": a.created_at,
-            # Anonymised researcher profile only
+            "identity_revealed": identity_revealed,
             "researcher": {
-                "researcher_id": bin_to_uuid(researcher.researcher_id) if researcher else None,
+                # Always safe — anonymous stats only (until identity_revealed)
+                "hacker_alias": _hacker_alias(a.researcher_id),
                 "reputation_score": researcher.reputation_score if researcher else 0,
                 "expertise_area": researcher.expertise_area if researcher else None,
                 "country": researcher.country if researcher else None,
-                # NO alias, bio, profile_pic_url, or any user identity fields
+                "bugs_found": _bugs_found_count(db, a.researcher_id),
+                "cvss_accuracy_pct": _accepted_reports_pct(db, a.researcher_id),
+                # Only populated after NDA is signed:
+                "real_name": researcher_user.full_name if researcher_user else None,
+                "real_email": researcher_user.email if researcher_user else None,
             } if researcher else None,
         })
     return result
 
 
-# POST /applications/{app_id}/select
+# ---------------------------------------------------------------------------
+# Road B — VIP Fast-Track: Org directly invites a researcher to a PRIVATE program
+# ---------------------------------------------------------------------------
+
+@router.post("/programs/{program_id}/direct-invite", status_code=201)
+def direct_invite_researcher(
+    program_id: str,
+    body: DirectInviteRequest,
+    bg: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Road B: Org directly invites a researcher to a PRIVATE program, creating an Application
+    at SELECTED status (bypassing PENDING). Researcher enters the same Accept/NDA flow."""
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    if current_user.user_type == UserType.ORG_MEMBER and not _user_owns_program(db, current_user, program):
+        raise HTTPException(403, "You do not own this program")
+
+    from app.models.program import ProgramVisibility
+    if program.visibility != ProgramVisibility.PRIVATE:
+        raise HTTPException(400, "Direct invitations are only for PRIVATE programs. Use public applications for PUBLIC programs.")
+
+    if program.status.value != "PUBLISHED":
+        raise HTTPException(400, "Program must be PUBLISHED to invite researchers")
+
+    # Look up the researcher
+    researcher = db.query(ResearcherModel).filter(
+        ResearcherModel.researcher_id == uuid_to_bin(body.researcher_id)
+    ).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher not found")
+
+    # Check no active application already exists
+    existing = db.query(Application).filter(
+        Application.program_id == program.program_id,
+        Application.researcher_id == researcher.researcher_id,
+        Application.status.notin_([ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN]),
+    ).first()
+    if existing:
+        raise HTTPException(409, "This researcher already has an active application for this program")
+
+    # Create Application directly at SELECTED
+    app = Application(
+        application_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        researcher_id=researcher.researcher_id,
+        status=ApplicationStatus.SELECTED,
+        created_at=datetime.now(timezone.utc),
+        reviewed_at=datetime.now(timezone.utc),
+        reviewed_by_user_id=current_user.user_id,
+    )
+    db.add(app)
+    db.flush()
+
+    # Create Program_Researcher record
+    pr = Program_Researcher(
+        program_researcher_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        researcher_id=researcher.researcher_id,
+        status=ProgramResearcherStatus.PENDING,
+        nda_status=NDAStatus.NOT_SENT,
+        identity_revealed=False,
+    )
+    db.add(pr)
+    db.commit()
+
+    # Notify researcher by email
+    researcher_user = db.query(User).filter(User.user_id == researcher.user_id).first()
+    if researcher_user:
+        bg.add_task(_notify_selection, researcher_user.email, program.title)
+
+    write_audit(db, action="RESEARCHER_DIRECTLY_INVITED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="application", target_entity_id=bin_to_uuid(app.application_id),
+                new_payload={"researcher_id": body.researcher_id, "program_id": program_id})
+    db.commit()
+
+    return {
+        "message": "Researcher invited. Awaiting their decision.",
+        "application_id": bin_to_uuid(app.application_id),
+        "status": "SELECTED",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Act 2 → Act 3 — Org selects a researcher
+# ---------------------------------------------------------------------------
+
 @router.post("/applications/{application_id}/select")
 def select_application(
     application_id: str,
@@ -146,19 +330,22 @@ def select_application(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """3.0-3.3 Org selects researcher → status becomes SELECTED (Pending Researcher Approval).
+    Fires notification to researcher."""
     if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
         raise HTTPException(403, "Access denied")
 
-    app = db.query(Application).filter(Application.application_id == uuid_to_bin(application_id)).first()
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
     if not app:
         raise HTTPException(404, "Application not found")
     if app.status != ApplicationStatus.PENDING:
-        raise HTTPException(400, f"Application is already {app.status}")
+        raise HTTPException(400, f"Application is already {app.status.value}")
 
     program = db.query(Program).filter(Program.program_id == app.program_id).first()
     if current_user.user_type == UserType.ORG_MEMBER:
-        org = _get_org_for_user(db, current_user)
-        if not org or org.organization_id != program.organization_id:
+        if not _user_owns_program(db, current_user, program):
             raise HTTPException(403, "Access denied")
 
     app.status = ApplicationStatus.SELECTED
@@ -166,18 +353,24 @@ def select_application(
     app.reviewed_by_user_id = current_user.user_id
     db.flush()
 
-    # Create Program_Researcher record with NDA SENT
-    pr = Program_Researcher(
-        program_researcher_id=generate_uuid_bin(),
-        program_id=app.program_id,
-        researcher_id=app.researcher_id,
-        status=ProgramResearcherStatus.PENDING,
-        nda_status=NDAStatus.SENT,
-    )
-    db.add(pr)
+    # Create Program_Researcher record with NDA_SENT so researcher knows docs are ready
+    existing_pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == app.researcher_id,
+    ).first()
+    if not existing_pr:
+        pr = Program_Researcher(
+            program_researcher_id=generate_uuid_bin(),
+            program_id=app.program_id,
+            researcher_id=app.researcher_id,
+            status=ProgramResearcherStatus.PENDING,
+            nda_status=NDAStatus.SENT,
+            identity_revealed=False,
+        )
+        db.add(pr)
     db.commit()
 
-    # Notify researcher
+    # 4.0 Notify researcher of selection
     researcher_user = (
         db.query(User)
         .join(ResearcherModel, ResearcherModel.user_id == User.user_id)
@@ -185,73 +378,30 @@ def select_application(
         .first()
     )
     if researcher_user:
-        bg.add_task(
-            _notify_selection, researcher_user.email, program.title
-        )
+        bg.add_task(_notify_selection, researcher_user.email, program.title)
 
     write_audit(db, action="APPLICATION_SELECTED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="application", target_entity_id=application_id)
     db.commit()
-    return {"message": "Researcher selected and NDA sent"}
+    return {"message": "Researcher selected. Notification sent — awaiting their decision."}
 
 
-def _notify_selection(email: str, program_title: str):
-    from app.tasks.email_tasks import send_selection_notification
-    send_selection_notification.delay(researcher_email=email, program_title=program_title)
+# ---------------------------------------------------------------------------
+# Act 3 — Branch A: Researcher rejects
+# ---------------------------------------------------------------------------
 
-
-# POST /applications/{app_id}/accept (researcher signs NDA)
-@router.post("/applications/{application_id}/accept")
-def accept_selection(
-    application_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    if current_user.user_type != UserType.RESEARCHER:
-        raise HTTPException(403, "Only researchers can accept selections")
-
-    researcher = _get_researcher(db, current_user)
-    app = db.query(Application).filter(Application.application_id == uuid_to_bin(application_id)).first()
-    if not app:
-        raise HTTPException(404, "Application not found")
-    if app.researcher_id != researcher.researcher_id:
-        raise HTTPException(403, "Access denied")
-    if app.status != ApplicationStatus.SELECTED:
-        raise HTTPException(400, "Application is not in SELECTED state")
-
-    # Sign NDA and activate Program_Researcher
-    pr = db.query(Program_Researcher).filter(
-        Program_Researcher.program_id == app.program_id,
-        Program_Researcher.researcher_id == researcher.researcher_id,
-    ).first()
-    if pr:
-        pr.nda_status = NDAStatus.SIGNED
-        pr.nda_signed_at = datetime.now(timezone.utc)
-        pr.status = ProgramResearcherStatus.ACTIVE
-
-        # Generate VPN credentials
-        creds = generate_vpn_credentials(
-            bin_to_uuid(researcher.researcher_id),
-            bin_to_uuid(app.program_id),
-        )
-        pr.vpn_username = creds["vpn_username"]
-        pr.assigned_ip_address = creds["assigned_ip_address"]
-
-    db.commit()
-    write_audit(db, action="NDA_SIGNED", user_id=bin_to_uuid(current_user.user_id),
-                target_entity="application", target_entity_id=application_id)
-    db.commit()
-    return {"message": "NDA signed. You are now an active researcher in this program."}
-
-
-# POST /applications/{app_id}/reject
 @router.post("/applications/{application_id}/reject")
 def reject_application(
     application_id: str,
+    bg: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    app = db.query(Application).filter(Application.application_id == uuid_to_bin(application_id)).first()
+    """6.0-6.3 Researcher declines selection → org is notified to pick another candidate.
+    Also used by org to reject PENDING applicants."""
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
     if not app:
         raise HTTPException(404, "Application not found")
 
@@ -259,7 +409,17 @@ def reject_application(
         researcher = _get_researcher(db, current_user)
         if app.researcher_id != researcher.researcher_id:
             raise HTTPException(403, "Access denied")
+
+        was_selected = app.status == ApplicationStatus.SELECTED
         app.status = ApplicationStatus.WITHDRAWN
+
+        if was_selected:
+            # 6.3 Notify org that researcher declined so they can pick another
+            program = db.query(Program).filter(Program.program_id == app.program_id).first()
+            org_user = _get_org_owner_user(db, program)
+            if org_user:
+                bg.add_task(_notify_org_researcher_declined, org_user.email, program.title)
+
     elif current_user.user_type in [UserType.ORG_MEMBER, UserType.ADMIN]:
         app.status = ApplicationStatus.REJECTED
         app.reviewed_at = datetime.now(timezone.utc)
@@ -268,10 +428,207 @@ def reject_application(
         raise HTTPException(403, "Access denied")
 
     db.commit()
-    return {"message": "Application rejected/withdrawn"}
+    return {"message": "Application rejected"}
 
 
-# GET /researcher/applications (my applications)
+# ---------------------------------------------------------------------------
+# Act 3 — Branch B: Researcher accepts → served NDA docs
+# ---------------------------------------------------------------------------
+
+@router.post("/applications/{application_id}/accept")
+def accept_selection(
+    application_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """5.0-5.3 Researcher says 'Accept'. Status → ACCEPTED.
+    Returns program policy, bounty structure, and NDA text for review."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can accept selections")
+
+    researcher = _get_researcher(db, current_user)
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
+    if not app:
+        raise HTTPException(404, "Application not found")
+    if app.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+    if app.status != ApplicationStatus.SELECTED:
+        raise HTTPException(400, "Application is not awaiting your decision")
+
+    app.status = ApplicationStatus.ACCEPTED
+    db.commit()
+
+    write_audit(db, action="APPLICATION_ACCEPTED_BY_RESEARCHER",
+                user_id=bin_to_uuid(current_user.user_id),
+                target_entity="application", target_entity_id=application_id)
+    db.commit()
+
+    # 5.3 Serve program policy, bounty structure, and NDA for researcher to review
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    setting = db.query(Program_Setting).filter(
+        Program_Setting.program_id == program.program_id
+    ).first()
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == program.program_id
+    ).first()
+
+    return {
+        "message": "Selection accepted. Please review the NDA and program terms before signing.",
+        "application_id": application_id,
+        "nda_documents": {
+            "program_title": program.title,
+            "program_description": program.description,
+            "policy": {
+                "disclosure_policy": setting.disclosure_policy if setting else None,
+                "testing_limitations": setting.testing_limitation if setting else None,
+                "allow_public_disclosure": setting.allow_public_disclosure if setting else False,
+            },
+            "bounty_structure": _bounty_summary(reward_config),
+            "nda_text": _generate_nda_text(program.title),
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Act 4 — The Signature and The Unmasking
+# ---------------------------------------------------------------------------
+
+@router.post("/applications/{application_id}/sign-nda")
+def sign_nda(
+    application_id: str,
+    body: SignNDARequest,
+    bg: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """5.4-5.7 + Invoice Trigger:
+    • Stores timestamped NDA signature
+    • Flips identity_revealed → True on Program_Researcher
+    • Pushes org notification with researcher's real identity
+    • Auto-generates initial down-payment invoice (DRAFT)
+    """
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can sign NDAs")
+    if not body.agreed:
+        raise HTTPException(400, "You must agree to the NDA to sign it")
+
+    researcher = _get_researcher(db, current_user)
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
+    if not app:
+        raise HTTPException(404, "Application not found")
+    if app.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+    if app.status != ApplicationStatus.ACCEPTED:
+        raise HTTPException(400, "You must accept the selection before signing the NDA")
+
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == researcher.researcher_id,
+    ).first()
+    if not pr:
+        raise HTTPException(500, "Program researcher record not found")
+
+    # 5.5-5.6 Store signed NDA
+    signed_at = datetime.now(timezone.utc)
+    pr.nda_status = NDAStatus.SIGNED
+    pr.nda_signed_at = signed_at
+    pr.nda_file_path = f"nda/{bin_to_uuid(app.program_id)}/{bin_to_uuid(researcher.researcher_id)}.signed"
+    pr.status = ProgramResearcherStatus.ACTIVE
+
+    # Generate VPN credentials for active testing
+    creds = generate_vpn_credentials(
+        bin_to_uuid(researcher.researcher_id),
+        bin_to_uuid(app.program_id),
+    )
+    pr.vpn_username = creds["vpn_username"]
+    pr.assigned_ip_address = creds["assigned_ip_address"]
+
+    # 5.7 Unmask — flip the identity_revealed flag
+    pr.identity_revealed = True
+    db.flush()
+
+    # Notify org with researcher's real identity
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    org_user = _get_org_owner_user(db, program)
+    if org_user:
+        bg.add_task(
+            _notify_org_identity_revealed,
+            org_user.email,
+            program.title,
+            current_user.full_name,
+            current_user.email,
+        )
+
+    # Auto-generate initial down-payment invoice (DRAFT) so billing is ready
+    invoice = _create_down_payment_invoice(db, program)
+    db.add(invoice)
+    db.commit()
+
+    write_audit(db, action="NDA_SIGNED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="application", target_entity_id=application_id,
+                new_payload={"signed_at": signed_at.isoformat(), "invoice_id": bin_to_uuid(invoice.invoice_id)})
+    db.commit()
+
+    return {
+        "message": "NDA signed. You are now an active researcher. VPN credentials are ready.",
+        "vpn_username": pr.vpn_username,
+        "assigned_ip": pr.assigned_ip_address,
+        "invoice_id": bin_to_uuid(invoice.invoice_id),
+    }
+
+
+# ---------------------------------------------------------------------------
+# GET NDA details for an ACCEPTED application (researcher re-fetch after page reload)
+# ---------------------------------------------------------------------------
+
+@router.get("/applications/{application_id}/nda-details")
+def get_nda_details(
+    application_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return NDA docs for an ACCEPTED application so the researcher can review before signing."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    researcher = _get_researcher(db, current_user)
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
+    if not app or app.researcher_id != researcher.researcher_id:
+        raise HTTPException(404, "Application not found")
+    if app.status != ApplicationStatus.ACCEPTED:
+        raise HTTPException(400, "NDA is only available for accepted applications")
+
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    setting = db.query(Program_Setting).filter(
+        Program_Setting.program_id == program.program_id
+    ).first()
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == program.program_id
+    ).first()
+
+    return {
+        "program_title": program.title,
+        "program_description": program.description,
+        "policy": {
+            "disclosure_policy": setting.disclosure_policy if setting else None,
+            "testing_limitations": setting.testing_limitation if setting else None,
+            "allow_public_disclosure": setting.allow_public_disclosure if setting else False,
+        },
+        "bounty_structure": _bounty_summary(reward_config),
+        "nda_text": _generate_nda_text(program.title),
+    }
+
+
+# ---------------------------------------------------------------------------
+# GET /researcher/applications — researcher's own application list
+# ---------------------------------------------------------------------------
+
 @router.get("/researcher/applications")
 def my_applications(
     current_user: User = Depends(get_current_user),
@@ -280,10 +637,16 @@ def my_applications(
     if current_user.user_type != UserType.RESEARCHER:
         raise HTTPException(403, "Researchers only")
     researcher = _get_researcher(db, current_user)
-    apps = db.query(Application).filter(Application.researcher_id == researcher.researcher_id).all()
+    apps = db.query(Application).filter(
+        Application.researcher_id == researcher.researcher_id
+    ).all()
     result = []
     for a in apps:
         program = db.query(Program).filter(Program.program_id == a.program_id).first()
+        pr = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == a.program_id,
+            Program_Researcher.researcher_id == researcher.researcher_id,
+        ).first()
         result.append({
             "application_id": bin_to_uuid(a.application_id),
             "program_id": bin_to_uuid(a.program_id),
@@ -292,5 +655,105 @@ def my_applications(
             "cover_letter": a.cover_letter,
             "created_at": a.created_at,
             "reviewed_at": a.reviewed_at,
+            "nda_status": pr.nda_status if pr else None,
         })
     return result
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _get_org_owner_user(db: Session, program: Program) -> Optional[User]:
+    """Return a User record for an owner/active member of the org that owns this program."""
+    member = db.query(Organization_Member).filter(
+        Organization_Member.organization_id == program.organization_id,
+        Organization_Member.is_owner == True,
+        Organization_Member.is_active == True,
+    ).first()
+    if not member:
+        member = db.query(Organization_Member).filter(
+            Organization_Member.organization_id == program.organization_id,
+            Organization_Member.is_active == True,
+        ).first()
+    if not member:
+        return None
+    return db.query(User).filter(User.user_id == member.user_id).first()
+
+
+def _create_down_payment_invoice(db: Session, program: Program) -> Invoice:
+    """Auto-generate a DRAFT down-payment invoice (no report yet — pre-engagement retainer)."""
+    reward_config = db.query(Program_Reward_Config).filter(
+        Program_Reward_Config.program_id == program.program_id
+    ).first()
+
+    if reward_config:
+        tier_midpoints = [
+            (float(reward_config.low_bounty_min) + float(reward_config.low_bounty_max)) / 2,
+            (float(reward_config.medium_bounty_min) + float(reward_config.medium_bounty_max)) / 2,
+            (float(reward_config.high_bounty_min) + float(reward_config.high_bounty_max)) / 2,
+            (float(reward_config.critical_bounty_min) + float(reward_config.critical_bounty_max)) / 2,
+        ]
+        avg_bounty = sum(tier_midpoints) / len(tier_midpoints)
+    else:
+        avg_bounty = 200.0
+
+    down_amount = round(avg_bounty * 0.20, 2)
+
+    return Invoice(
+        invoice_id=generate_uuid_bin(),
+        organization_id=program.organization_id,
+        program_id=program.program_id,
+        report_id=None,  # Pre-engagement — no report yet
+        total_bug_count=0,
+        accepted_bug_count=0,
+        total_bounty_amount=down_amount,
+        researcher_bounty_amount=round(down_amount * (1 - settings.PLATFORM_FEE_PERCENT / 100), 2),
+        currency="USD",
+        status=InvoiceStatus.DRAFT,
+        issued_at=datetime.now(timezone.utc),
+    )
+
+
+def _generate_nda_text(program_title: str) -> str:
+    return (
+        f"NON-DISCLOSURE AGREEMENT\n\n"
+        f"This Non-Disclosure Agreement ('Agreement') is entered into between the Organization "
+        f"('Disclosing Party') and the Researcher ('Receiving Party') for participation in the "
+        f"security program titled: '{program_title}'.\n\n"
+        f"1. CONFIDENTIALITY: The Researcher agrees to keep all information about the program, "
+        f"its systems, vulnerabilities discovered, and the identity of the organization strictly "
+        f"confidential during and after the engagement.\n\n"
+        f"2. SCOPE OF WORK: The Researcher agrees to test only the assets explicitly listed "
+        f"within the program scope and to immediately cease testing if requested.\n\n"
+        f"3. RESPONSIBLE DISCLOSURE: All discovered vulnerabilities must be reported exclusively "
+        f"through the Cypher platform. Public disclosure is prohibited without written consent.\n\n"
+        f"4. NO MALICIOUS USE: The Researcher agrees not to exploit vulnerabilities beyond "
+        f"proof-of-concept demonstration or to use discovered information for personal gain.\n\n"
+        f"5. DURATION: This agreement remains in effect for 2 years following the end of "
+        f"the engagement.\n\n"
+        f"By signing, the Researcher acknowledges they have read, understood, and agree "
+        f"to be bound by all terms of this Agreement."
+    )
+
+
+def _notify_selection(email: str, program_title: str):
+    from app.tasks.email_tasks import send_selection_notification
+    send_selection_notification.delay(researcher_email=email, program_title=program_title)
+
+
+def _notify_org_researcher_declined(org_email: str, program_title: str):
+    from app.tasks.email_tasks import send_researcher_declined_notification
+    send_researcher_declined_notification.delay(org_email=org_email, program_title=program_title)
+
+
+def _notify_org_identity_revealed(
+    org_email: str, program_title: str, researcher_name: str, researcher_email: str
+):
+    from app.tasks.email_tasks import send_identity_reveal_notification
+    send_identity_reveal_notification.delay(
+        org_email=org_email,
+        program_title=program_title,
+        researcher_name=researcher_name,
+        researcher_email=researcher_email,
+    )

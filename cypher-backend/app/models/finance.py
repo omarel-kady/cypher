@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Date, Integer, Text, ForeignKey, DECIMAL
+    Column, String, Boolean, Enum, DateTime, Date, Integer, ForeignKey, DECIMAL
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -83,7 +83,7 @@ class Invoice(Base):
     invoice_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     organization_id = Column(UUIDType, ForeignKey("organization.organization_id"), nullable=False)
     program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
-    report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=False)
+    report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=True)
     total_bug_count = Column(Integer, default=0, nullable=False)
     accepted_bug_count = Column(Integer, default=0, nullable=False)
     total_bounty_amount = Column(DECIMAL(15, 2), default=0.00, nullable=False)

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Text, ForeignKey, Integer
+    Column, String, Boolean, Enum, DateTime, Text, ForeignKey
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -9,7 +9,8 @@ import enum
 
 class ApplicationStatus(str, enum.Enum):
     PENDING = "PENDING"
-    SELECTED = "SELECTED"
+    SELECTED = "SELECTED"       # Org picked this researcher; awaiting researcher's decision
+    ACCEPTED = "ACCEPTED"       # Researcher said yes; awaiting NDA signature
     REJECTED = "REJECTED"
     WITHDRAWN = "WITHDRAWN"
 
@@ -58,3 +59,4 @@ class Program_Researcher(Base):
     vpn_password = Column(String(255), nullable=True)
     testing_totp_secret = Column(String(64), nullable=True)
     mfa_confirmed = Column(Boolean, default=False, nullable=False)
+    identity_revealed = Column(Boolean, default=False, nullable=False)

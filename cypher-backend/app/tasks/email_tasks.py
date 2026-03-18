@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 @celery_app.task(name="send_verification_email")
-def send_verification_email(_user_id: str, email: str, token: str):
+def send_verification_email(user_id: str, email: str, token: str):
     """Send email verification link to newly registered user."""
     verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
     logger.info(f"[EMAIL] Sending verification email to {email}: {verify_url}")
@@ -76,6 +76,49 @@ def send_mfa_code_sms(phone_number: str, otp_code: str):
         send_sms(to=phone_number, body=f"Your Cypher login code is: {otp_code}. Expires in 10 minutes.")
     except Exception as e:
         logger.error(f"Failed to send MFA code SMS to {phone_number}: {e}")
+
+
+@celery_app.task(name="send_researcher_declined_notification")
+def send_researcher_declined_notification(org_email: str, program_title: str):
+    """Notify the organization that the selected researcher declined the engagement."""
+    logger.info(f"[EMAIL] Notifying {org_email} that researcher declined for {program_title}")
+    try:
+        from app.services.email_service import send_email
+        send_email(
+            to=org_email,
+            subject=f"Researcher Declined: {program_title}",
+            body=(
+                f"The researcher you selected for '{program_title}' has declined the engagement.\n\n"
+                f"Please return to your applicant pool on the Cypher platform and select "
+                f"another researcher to continue."
+            ),
+        )
+    except Exception as e:
+        logger.error(f"Failed to send researcher-declined notification: {e}")
+
+
+@celery_app.task(name="send_identity_reveal_notification")
+def send_identity_reveal_notification(
+    org_email: str, program_title: str, researcher_name: str, researcher_email: str
+):
+    """Notify the organization with the researcher's real identity after NDA is signed."""
+    logger.info(f"[EMAIL] Revealing researcher identity to {org_email} for {program_title}")
+    try:
+        from app.services.email_service import send_email
+        send_email(
+            to=org_email,
+            subject=f"Researcher Identity Revealed: {program_title}",
+            body=(
+                f"The NDA for program '{program_title}' has been signed.\n\n"
+                f"Your researcher's contact details are now available:\n"
+                f"  Name:  {researcher_name}\n"
+                f"  Email: {researcher_email}\n\n"
+                f"An initial down-payment invoice has been generated in your Cypher dashboard. "
+                f"Please complete the payment to begin the testing phase."
+            ),
+        )
+    except Exception as e:
+        logger.error(f"Failed to send identity reveal notification: {e}")
 
 
 @celery_app.task(name="send_report_status_notification")
