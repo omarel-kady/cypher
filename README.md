@@ -1,0 +1,305 @@
+# Cypher — Bug Bounty & Vulnerability Disclosure Platform
+
+A full-stack web application connecting organizations running bug bounty programs with security researchers who discover vulnerabilities. Cypher manages the entire workflow: program creation, researcher applications, vulnerability reporting, triage, payments, and dispute resolution.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Backend** | FastAPI, SQLAlchemy 2.0, Pydantic 2, Alembic |
+| **Database** | PostgreSQL (Supabase) |
+| **Task Queue** | Celery + Redis |
+| **Auth** | JWT, bcrypt, TOTP (pyotp), Twilio (SMS/WhatsApp) |
+| **Frontend** | React 19, Vite, React Router 6 |
+| **Styling** | Tailwind CSS |
+| **State** | Zustand (auth), TanStack Query (server state) |
+| **Forms** | React Hook Form + Zod |
+| **Charts** | Recharts |
+
+---
+
+## Project Structure
+
+```
+cypher/
+├── cypher-backend/          # FastAPI backend
+│   ├── app/
+│   │   ├── main.py          # App entry point, router registration
+│   │   ├── config.py        # Environment settings (Pydantic BaseSettings)
+│   │   ├── database.py      # SQLAlchemy engine & session
+│   │   ├── dependencies.py  # Auth dependency injection
+│   │   ├── models/          # ORM models (user, org, program, report, finance…)
+│   │   ├── routers/         # API route handlers (one file per domain)
+│   │   ├── services/        # Business logic (auth, email, AI scoring, VPN)
+│   │   ├── tasks/           # Celery async tasks (email, finance)
+│   │   └── utils/           # Security helpers, audit logging, UUID utils
+│   ├── alembic/             # Database migrations
+│   ├── uploads/             # Uploaded files (documents, attachments)
+│   ├── requirements.txt
+│   ├── alembic.ini
+│   └── .env                 # Backend environment variables
+│
+├── cypher-frontend/         # React + Vite frontend
+│   ├── src/
+│   │   ├── App.jsx          # Client-side router
+│   │   ├── api/             # Axios client + API functions
+│   │   ├── pages/
+│   │   │   ├── auth/        # Login, register, MFA, password reset
+│   │   │   ├── public/      # Home, About, FAQ
+│   │   │   ├── researcher/  # Researcher dashboard, programs, reports, wallet
+│   │   │   ├── org/         # Org dashboard, programs, applications, payments
+│   │   │   ├── triage/      # Triage queue and report review
+│   │   │   └── admin/       # Admin dashboard, documents, disputes
+│   │   ├── components/      # Shared UI components
+│   │   ├── layouts/         # Role-specific dashboard layouts
+│   │   └── store/           # Zustand stores (authStore, uiStore)
+│   ├── package.json
+│   ├── vite.config.js
+│   └── tailwind.config.js
+│
+├── package.json             # Root monorepo scripts (concurrently)
+├── start.bat                # Windows: launch all services
+├── start_cypher.ps1         # PowerShell: launch all services
+└── stop_cypher.ps1          # PowerShell: stop all services
+```
+
+---
+
+## User Roles
+
+| Role | Description |
+|---|---|
+| **Researcher** | Security researchers who submit vulnerability reports |
+| **Org Member** | Organization staff who create and manage bounty programs |
+| **Staff** | Triage/support staff who review and classify reports |
+| **Admin** | Platform administrators (verification, disputes, user management) |
+
+---
+
+## API Overview
+
+The backend runs at `http://localhost:8000`.
+
+- **Swagger UI:** `http://localhost:8000/docs`
+- **ReDoc:** `http://localhost:8000/redoc`
+- **Health check:** `GET /health`
+
+Key route groups:
+
+| Prefix | Description |
+|---|---|
+| `/auth` | Register, login, MFA, token refresh, password reset |
+| `/users` | Profile management, document uploads, top researchers |
+| `/organizations` | Org CRUD, members, invitations |
+| `/programs` | Bug bounty program lifecycle, scope, rewards |
+| `/applications` | Researcher applications, NDA signing, selection |
+| `/reports` | Vulnerability report submission, review, comments, attachments |
+| `/triage` | Triage queue, severity decisions |
+| `/payments` | Bounty payouts, invoices |
+| `/wallet` | Researcher wallet, withdrawals |
+| `/reviews` | Reviews and disputes |
+| `/admin` | Admin-only operations |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.11+
+- Node.js 18+
+- PostgreSQL (or Supabase project)
+- Redis (or [Redis for Windows](https://github.com/microsoftarchive/redis))
+
+### 1. Clone & Install
+
+```bash
+git clone <repo-url>
+cd cypher
+
+# Install root monorepo tooling
+npm install
+
+# Install frontend dependencies
+cd cypher-frontend && npm install && cd ..
+
+# Install backend dependencies
+cd cypher-backend
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate    # macOS/Linux
+pip install -r requirements.txt
+cd ..
+```
+
+### 2. Configure Environment
+
+Create `cypher-backend/.env`:
+
+```env
+# Database
+DATABASE_URL=postgresql+psycopg2://user:password@host:port/dbname
+
+# JWT
+SECRET_KEY=your-64-char-secret-key
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+# Frontend (for CORS)
+FRONTEND_URL=http://localhost:5173
+
+# Redis
+REDIS_URL=redis://127.0.0.1:6379/0
+
+# Email (Gmail SMTP)
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_FROM=your@gmail.com
+
+# File uploads
+MAX_UPLOAD_SIZE_MB=10
+UPLOAD_DIR=uploads
+PLATFORM_FEE_PERCENT=10
+
+# Twilio (SMS/WhatsApp MFA)
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM_NUMBER=
+TWILIO_VERIFY_SERVICE_SID=
+```
+
+### 3. Run Database Migrations
+
+```bash
+cd cypher-backend
+venv\Scripts\activate
+alembic upgrade head
+```
+
+### 4. Start All Services
+
+**Option A — npm (recommended, runs all services concurrently):**
+```bash
+npm run dev
+```
+
+**Option B — Windows batch script:**
+```bash
+start.bat
+```
+
+**Option C — Manual (three separate terminals):**
+```bash
+# Terminal 1: FastAPI backend
+cd cypher-backend && venv\Scripts\activate
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Terminal 2: Celery worker
+cd cypher-backend && venv\Scripts\activate
+celery -A app.tasks.celery_app worker --loglevel=info --pool=solo
+
+# Terminal 3: React frontend
+cd cypher-frontend
+npm run dev
+```
+
+**Services:**
+- Frontend: `http://localhost:5173`
+- Backend API: `http://localhost:8000`
+- API Docs: `http://localhost:8000/docs`
+
+### 5. Stop All Services
+
+```bash
+npm run stop
+```
+
+---
+
+## Frontend Routes
+
+### Public
+| Path | Page |
+|---|---|
+| `/` | Home |
+| `/about` | About |
+| `/faq` | FAQ |
+| `/login` | Login |
+| `/register` | Register |
+| `/forgot-password` | Password Recovery |
+| `/reset-password` | Password Reset |
+| `/mfa` | MFA Verification |
+
+### Researcher
+| Path | Page |
+|---|---|
+| `/researcher/dashboard` | Dashboard |
+| `/researcher/programs` | Browse programs |
+| `/researcher/applications` | My applications |
+| `/researcher/reports` | My reports |
+| `/researcher/reports/new` | Submit report |
+| `/researcher/wallet` | Wallet & withdrawals |
+| `/researcher/reviews` | Reviews & disputes |
+
+### Organization
+| Path | Page |
+|---|---|
+| `/org/dashboard` | Dashboard |
+| `/org/programs` | My programs |
+| `/org/programs/create` | Create program |
+| `/org/applications` | Received applications |
+| `/org/reports` | Vulnerability reports |
+| `/org/payments` | Bounty payments |
+
+### Staff / Triage
+| Path | Page |
+|---|---|
+| `/triage/queue` | Triage queue |
+| `/triage/reports/:id` | Report review |
+
+### Admin
+| Path | Page |
+|---|---|
+| `/admin/dashboard` | User overview |
+| `/admin/documents` | Verification documents |
+| `/admin/disputes` | Disputes management |
+
+---
+
+## Database
+
+PostgreSQL hosted on Supabase. Migrations managed with Alembic.
+
+Key domains:
+
+- **Identity:** `users`, `researchers`, `staff`, `admins`
+- **Organizations:** `organizations`, `organization_members`
+- **Programs:** `programs`, `program_settings`, `reward_configs`, `scopes`
+- **Applications:** `applications`, `program_researchers`
+- **Reports:** `vulnerability_reports`, `bugs`, `attachments`, `report_comments`
+- **Triage:** `triage`, `triage_teams`, `similar_bugs`
+- **Finance:** `wallets`, `ledger_entries`, `invoices`, `payments`, `bounty_payouts`, `withdrawals`
+- **Meta:** `reviews`, `disputes`, `verification_documents`, `audit_logs`, `rate_limits`, `abuse_scores`
+
+To seed test data:
+```bash
+cd cypher-backend && venv\Scripts\activate
+python seed_egyptian_data.py
+```
+
+---
+
+## Authentication & Security
+
+- **JWT** access tokens (30 min) + refresh tokens (7 days)
+- **MFA** via TOTP (authenticator app), SMS, Email, or WhatsApp
+- **Password reset** via email link
+- **Document verification** (KYC) for researcher accounts
+- **Audit logging** on all sensitive operations
+- **Abuse scoring** and rate limiting on API endpoints
+- **CORS** restricted to frontend origin
