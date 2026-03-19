@@ -1,12 +1,39 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Plus, Shield, Users } from 'lucide-react';
+import { Plus, Shield, Users, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+
+function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+            <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
+                <h3 className="text-lg font-semibold text-white mb-2">Delete Program?</h3>
+                <p className="text-sm text-gray-400 mb-5">
+                    Are you sure you want to permanently delete <span className="text-white font-medium">"{program.title}"</span>? This cannot be undone.
+                </p>
+                <div className="flex gap-3 justify-end">
+                    <button onClick={onCancel} className="btn-secondary text-sm" disabled={loading}>Cancel</button>
+                    <button
+                        onClick={onConfirm}
+                        disabled={loading}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                    >
+                        {loading ? 'Deleting...' : 'Delete'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function OrgProgramList() {
     const [page, setPage] = useState(1);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const queryClient = useQueryClient();
 
     const { data, isLoading } = useQuery({
         queryKey: ['orgPrograms', page],
@@ -16,6 +43,25 @@ export default function OrgProgramList() {
         }
     });
 
+    const handleDelete = async () => {
+        setDeleting(true);
+        try {
+            await programsApi.close(deleteTarget.program_id);
+            toast.success('Program deleted successfully');
+            setDeleteTarget(null);
+            queryClient.invalidateQueries(['orgPrograms']);
+        } catch (err) {
+            const detail = err.response?.data?.detail || '';
+            if (err.response?.status === 409) {
+                toast.error(detail || 'Cannot delete — researchers are currently active on this program');
+            } else {
+                toast.error(detail || 'Failed to delete program');
+            }
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     if (isLoading) {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
@@ -24,6 +70,15 @@ export default function OrgProgramList() {
 
     return (
         <div>
+            {deleteTarget && (
+                <DeleteConfirmModal
+                    program={deleteTarget}
+                    onConfirm={handleDelete}
+                    onCancel={() => setDeleteTarget(null)}
+                    loading={deleting}
+                />
+            )}
+
             <PageHeader
                 title="Bug Bounty Programs"
                 subtitle="Manage your public and private bug bounty programs"
@@ -76,6 +131,13 @@ export default function OrgProgramList() {
                                                 >
                                                     Details
                                                 </Link>
+                                                <button
+                                                    onClick={() => setDeleteTarget(prog)}
+                                                    className="text-red-500 hover:text-red-400 transition-colors"
+                                                    title="Delete program"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>

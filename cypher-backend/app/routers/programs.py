@@ -162,6 +162,9 @@ def list_programs(
     page_size: int = Query(20, ge=1, le=100),
     status: Optional[ProgramStatus] = None,
     visibility: Optional[ProgramVisibility] = None,
+    search: Optional[str] = None,
+    min_bounty: Optional[float] = None,
+    max_bounty: Optional[float] = None,
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -205,12 +208,26 @@ def list_programs(
         query = query.filter(Program.status == status)
     if visibility:
         query = query.filter(Program.visibility == visibility)
+    if search:
+        query = query.filter(Program.title.ilike(f"%{search}%"))
+    if min_bounty is not None or max_bounty is not None:
+        query = query.join(Program_Reward_Config, Program_Reward_Config.program_id == Program.program_id)
+        if min_bounty is not None:
+            query = query.filter(Program_Reward_Config.critical_bounty_max >= min_bounty)
+        if max_bounty is not None:
+            query = query.filter(Program_Reward_Config.low_bounty_min <= max_bounty)
 
     total = query.count()
     programs = query.offset((page - 1) * page_size).limit(page_size).all()
 
+    def _enrich(p):
+        d = _program_to_dict(p)
+        rc = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == p.program_id).first()
+        d["max_bounty"] = float(rc.critical_bounty_max) if rc else None
+        return d
+
     return {
-        "items": [_program_to_dict(p) for p in programs],
+        "items": [_enrich(p) for p in programs],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -346,7 +363,7 @@ def transition_program_status(
 
 
 @router.delete("/{program_id}")
-def close_program(
+def delete_program(
     program_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -360,9 +377,23 @@ def close_program(
         if not org or org.organization_id != program.organization_id:
             raise HTTPException(403, "Access denied")
 
-    program.status = ProgramStatus.CLOSED
+    active_count = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == program.program_id,
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).count()
+    if active_count > 0:
+        raise HTTPException(409, "Cannot delete: program has active researchers working on it")
+
+    from app.models.application import Application
+    from app.models.program import Scope
+    db.query(Program_Researcher).filter(Program_Researcher.program_id == program.program_id).delete()
+    db.query(Application).filter(Application.program_id == program.program_id).delete()
+    db.query(Scope).filter(Scope.program_id == program.program_id).delete()
+    db.query(Program_Setting).filter(Program_Setting.program_id == program.program_id).delete()
+    db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).delete()
+    db.delete(program)
     db.commit()
-    return {"message": "Program closed"}
+    return {"message": "Program deleted"}
 
 
 @router.post("/{program_id}/scope", status_code=201)
