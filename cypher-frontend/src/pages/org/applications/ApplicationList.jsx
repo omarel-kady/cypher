@@ -16,7 +16,7 @@ function StatPill({ icon: Icon, label, value, color = 'text-gray-300' }) {
     );
 }
 
-function ResearcherCard({ app, onSelect, onReject }) {
+function ResearcherCard({ app, onSelect, onReject, onCancelSelection }) {
     const r = app.researcher || {};
     const revealed = app.identity_revealed;
 
@@ -102,10 +102,18 @@ function ResearcherCard({ app, onSelect, onReject }) {
                     </>
                 )}
                 {app.status === 'SELECTED' && (
-                    <span className="text-amber-400 text-xs font-medium flex items-center gap-1 justify-end">
-                        <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-                        Awaiting researcher
-                    </span>
+                    <div className="flex flex-col items-end gap-1.5">
+                        <span className="text-amber-400 text-xs font-medium flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                            Awaiting researcher
+                        </span>
+                        <button
+                            onClick={() => onCancelSelection(app.application_id)}
+                            className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors"
+                        >
+                            Cancel selection
+                        </button>
+                    </div>
                 )}
                 {app.status === 'ACCEPTED' && (
                     <span className="text-indigo-400 text-xs font-medium flex items-center gap-1 justify-end">
@@ -315,6 +323,9 @@ export default function OrgApplicationList() {
             } else if (action === 'reject') {
                 await applicationsApi.reject(appId);
                 toast.success('Application rejected.');
+            } else if (action === 'cancelSelection') {
+                await applicationsApi.cancelSelection(appId);
+                toast.success('Selection cancelled. Application returned to pending.');
             }
             refetch();
         } catch (err) {
@@ -396,8 +407,8 @@ export default function OrgApplicationList() {
                                     : "This program has not received any applications."}
                             />
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm whitespace-nowrap">
+                            <div>
+                                <table className="w-full text-left text-sm">
                                     <thead className="bg-gray-800/50 text-gray-400">
                                         <tr>
                                             <th className="px-6 py-4 font-medium">Anonymous Researcher</th>
@@ -415,6 +426,7 @@ export default function OrgApplicationList() {
                                                 app={app}
                                                 onSelect={(id) => handleAction(id, 'select')}
                                                 onReject={(id) => handleAction(id, 'reject')}
+                                                onCancelSelection={(id) => handleAction(id, 'cancelSelection')}
                                             />
                                         ))}
                                     </tbody>

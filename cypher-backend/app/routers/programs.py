@@ -384,8 +384,26 @@ def delete_program(
     if active_count > 0:
         raise HTTPException(409, "Cannot delete: program has active researchers working on it")
 
-    from app.models.application import Application
+    from app.models.report import Vulnerability_Report
+    from app.models.application import Application, NDAStatus
     from app.models.program import Scope
+
+    report_count = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id == program.program_id
+    ).count()
+    signed_nda_count = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == program.program_id,
+        Program_Researcher.nda_status == NDAStatus.SIGNED,
+    ).count()
+
+    # Soft delete if legal/financial records exist or program was ever live
+    if report_count > 0 or signed_nda_count > 0 or program.status != ProgramStatus.DRAFT:
+        program.status = ProgramStatus.ARCHIVED
+        program.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        return {"message": "Program archived", "archived": True}
+
+    # Hard delete — safe because it's a draft with no records
     db.query(Program_Researcher).filter(Program_Researcher.program_id == program.program_id).delete()
     db.query(Application).filter(Application.program_id == program.program_id).delete()
     db.query(Scope).filter(Scope.program_id == program.program_id).delete()
@@ -393,7 +411,7 @@ def delete_program(
     db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).delete()
     db.delete(program)
     db.commit()
-    return {"message": "Program deleted"}
+    return {"message": "Program deleted", "archived": False}
 
 
 @router.post("/{program_id}/scope", status_code=201)

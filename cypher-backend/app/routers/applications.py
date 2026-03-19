@@ -387,6 +387,67 @@ def select_application(
 
 
 # ---------------------------------------------------------------------------
+# Org cancels a SELECTED application (researcher hasn't accepted yet)
+# ---------------------------------------------------------------------------
+
+@router.post("/applications/{application_id}/cancel-selection")
+def cancel_selection(
+    application_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Org withdraws their selection before the researcher accepts.
+    Sets application back to PENDING and removes the Program_Researcher record."""
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
+    if not app:
+        raise HTTPException(404, "Application not found")
+    if app.status != ApplicationStatus.SELECTED:
+        raise HTTPException(400, f"Cannot cancel — application status is {app.status.value}, not SELECTED")
+
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    if current_user.user_type == UserType.ORG_MEMBER:
+        if not _user_owns_program(db, current_user, program):
+            raise HTTPException(403, "Access denied")
+
+    # Reset application to PENDING so researcher can still be reconsidered
+    app.status = ApplicationStatus.PENDING
+    app.reviewed_at = None
+    app.reviewed_by_user_id = None
+
+    # Remove the Program_Researcher record created at selection time
+    db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == app.researcher_id,
+        Program_Researcher.status == ProgramResearcherStatus.PENDING,
+    ).delete()
+    db.commit()
+
+    # Notify researcher that the selection was cancelled
+    researcher_user = (
+        db.query(User)
+        .join(ResearcherModel, ResearcherModel.user_id == User.user_id)
+        .filter(ResearcherModel.researcher_id == app.researcher_id)
+        .first()
+    )
+    if researcher_user and program:
+        try:
+            from app.tasks.email_tasks import send_researcher_declined_notification
+            send_researcher_declined_notification.delay(researcher_user.email, program.title)
+        except Exception:
+            pass
+
+    write_audit(db, action="SELECTION_CANCELLED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="application", target_entity_id=application_id)
+    db.commit()
+    return {"message": "Selection cancelled. Application returned to pending."}
+
+
+# ---------------------------------------------------------------------------
 # Act 3 — Branch A: Researcher rejects
 # ---------------------------------------------------------------------------
 

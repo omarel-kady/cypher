@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Plus, Shield, Users, Trash2 } from 'lucide-react';
+import { Plus, Shield, Users, Trash2, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
@@ -46,8 +46,12 @@ export default function OrgProgramList() {
     const handleDelete = async () => {
         setDeleting(true);
         try {
-            await programsApi.close(deleteTarget.program_id);
-            toast.success('Program deleted successfully');
+            const res = await programsApi.close(deleteTarget.program_id);
+            const wasArchived = res.data?.archived;
+            toast.success(wasArchived
+                ? 'Program archived (had existing records — data preserved)'
+                : 'Program permanently deleted'
+            );
             setDeleteTarget(null);
             queryClient.invalidateQueries(['orgPrograms']);
         } catch (err) {
@@ -124,6 +128,12 @@ export default function OrgProgramList() {
                                                 >
                                                     <Users className="h-3.5 w-3.5" />
                                                     Manage Applications
+                                                </Link>
+                                                <Link
+                                                    to={`/org/programs/${prog.program_id}/edit`}
+                                                    className="inline-flex items-center gap-1 text-gray-400 hover:text-white font-medium text-sm transition-colors"
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" /> Edit
                                                 </Link>
                                                 <Link
                                                     to={`/org/programs/${prog.program_id}`}

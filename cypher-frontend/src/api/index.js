@@ -73,6 +73,7 @@ export const applicationsApi = {
     reject: (appId) => api.post(`/applications/${appId}/reject`),
     signNda: (appId) => api.post(`/applications/${appId}/sign-nda`, { agreed: true }),
     getNdaDetails: (appId) => api.get(`/applications/${appId}/nda-details`),
+    cancelSelection: (appId) => api.post(`/applications/${appId}/cancel-selection`),
     myApplications: () => api.get('/researcher/applications'),
     directInvite: (programId, researcherId) => api.post(`/programs/${programId}/direct-invite`, { researcher_id: researcherId }),
 };
