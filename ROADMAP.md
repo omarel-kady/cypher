@@ -1,0 +1,119 @@
+# ROADMAP.md — Cypher Bug Bounty Platform
+
+## Phase 1: Foundation ✅ Complete
+
+- [x] User registration and authentication (all user types: Researcher, Org Member, Staff, Admin)
+- [x] Multi-factor authentication — TOTP, Email OTP, SMS OTP, WhatsApp OTP via Twilio
+- [x] JWT-based session management with refresh tokens
+- [x] Email verification and password reset flows
+- [x] MFA lockout after 5 failed attempts (15-minute cooldown)
+- [x] Role-based route protection in frontend (`ProtectedRoute.jsx`)
+- [x] Audit logging on all auth events
+
+---
+
+## Phase 2: Program Management ✅ Complete
+
+- [x] Program creation with status lifecycle (DRAFT → PUBLISHED → CLOSED → ARCHIVED)
+- [x] Scope definition (in-scope / out-of-scope assets with instructions)
+- [x] Tiered reward configuration per severity level (LOW / MEDIUM / HIGH / CRITICAL)
+- [x] Program settings (disclosure policy, duplicate handling, testing limits, public disclosure)
+- [x] Public and private program visibility
+- [x] Direct researcher invitations to programs
+- [x] Organization creation, member management, and invitations
+- [x] KYC document upload for organization verification
+- [x] Admin document review and approval workflow
+
+---
+
+## Phase 3: Researcher Application Workflow ✅ Complete
+
+- [x] Researcher applications with cover letter
+- [x] 3-way handshake: Org selects → Researcher accepts → NDA signed
+- [x] NDA document generation and signing flow
+- [x] VPN credential generation on NDA completion (stub implementation — see Known Gaps)
+- [x] Application status tracking (PENDING / SELECTED / ACCEPTED / ACTIVE / REJECTED / CANCELLED)
+- [x] Email and SMS notifications at each handshake step
+- [x] Cancel-selecting-researcher workflow
+
+---
+
+## Phase 4: Vulnerability Reporting ✅ Complete
+
+- [x] Multi-bug vulnerability reports (one report, multiple bugs)
+- [x] Bug classification: type, severity (NONE/LOW/MEDIUM/HIGH/CRITICAL), CVSS score
+- [x] File attachments on reports (screenshots, proof-of-concept files)
+- [x] Encrypted account details storage per bug
+- [x] Report comments (public and internal)
+- [x] Report status lifecycle (DRAFT → SUBMITTED → IN_REVIEW → ACCEPTED/REJECTED/RESOLVED/DISPUTED)
+- [x] Org review and decision on accepted reports
+
+---
+
+## Phase 5: Triage & AI Analysis ✅ Complete
+
+- [x] Automated AI analysis via Celery on report submission (TF-IDF duplicate detection, CVSS keyword scoring)
+- [x] Triage queue for staff review
+- [x] Staff triage decisions (ACCEPTED / REJECTED / DUPLICATE / NEEDS_INFO)
+- [x] Similar bug detection and linking
+- [x] AI-suggested severity visible to triage staff (overridable)
+- [x] Triage team assignment
+
+---
+
+## Phase 6: Financial System ✅ Complete
+
+- [x] Per-user and per-org wallets
+- [x] Double-entry ledger for all financial transactions
+- [x] Bounty payout calculation (90% researcher / 10% platform fee)
+- [x] Invoice generation and management (DRAFT → SENT → PAID)
+- [x] Payment recording (credit card, bank transfer, IBAN)
+- [x] Researcher withdrawal requests (PENDING → PROCESSING → COMPLETED)
+- [x] Multiple withdrawal methods (bank transfer, mobile wallet)
+- [x] Encrypted withdrawal account details
+
+---
+
+## Phase 7: Reviews, Disputes & Admin ✅ Complete
+
+- [x] Researcher and organization reviews with 1–5 star ratings
+- [x] Dispute filing (review disputes and payment disputes)
+- [x] Dispute lifecycle (PENDING → UNDER_REVIEW → RESOLVED/CLOSED)
+- [x] Admin dispute resolution with verdict (RESOLVED_RESEARCHER / RESOLVED_ORGANIZATION / CLOSED)
+- [x] Reputation score recalculation (async Celery task)
+- [x] Admin dashboard: user list, document review, dispute management
+
+---
+
+## In Progress
+
+- Program edit UX improvements (cleaner editing flow for org members)
+- General enhancement pass across the platform
+
+---
+
+## Planned (Not Started)
+
+- **Real VPN Integration**: Replace stub `vpn_service.py` with actual WireGuard or OpenVPN provisioning. Highest-priority production blocker.
+- **External Payment Gateway**: Integrate a real payment processor (Stripe / PayPal / local gateway) for org invoice payments.
+- **In-App Notification Center**: Real-time or near-real-time notification feed inside the dashboard (WebSocket or polling).
+- **Rate Limiting Enforcement UI**: Admin view showing rate limit violations and abuse scores with moderation actions.
+- **Researcher Leaderboard**: Public leaderboard by reputation score and total earnings.
+- **Report PDF Export**: Allow orgs and researchers to export reports as PDFs.
+
+---
+
+## Out of Scope
+
+- **Mobile application (iOS/Android)** — web-first; no mobile app planned in the near term. _Why: web platform covers all use cases; mobile adds significant dev overhead without proportional value at this stage._
+- **Public CVE database sync** — no integration with NVD, Mitre CVE, or similar. _Why: Cypher's reports are confidential by default; automatic CVE sync conflicts with the disclosure workflow._
+- **Multi-tenancy / white-labeling** — the platform runs as a single instance for all users. _Why: single-tenant is significantly simpler; multi-tenancy would require full data isolation redesign._
+- **Deep learning ML models for triage** — staying with TF-IDF + keyword matching. _Why: avoids API cost, data privacy concerns with sending vulnerability details externally, and sufficient accuracy at current scale._
+
+---
+
+## Open Questions
+
+- Which payment gateway? (Stripe, PayPal, or a region-appropriate gateway for Egyptian market)
+- Should withdrawal processing be automated or require manual admin approval?
+- How should VPN environments be isolated per program (shared vs. per-program networks)?
