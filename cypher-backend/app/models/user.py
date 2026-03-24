@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey
+    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey, Date
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -89,6 +89,11 @@ class Researcher(Base):
     expertise_area = Column(String(500), nullable=True)
     reputation_score = Column(Integer, default=0, nullable=False)
     total_earnings = Column(String(20), default="0.00", nullable=False)  # stored as string for DECIMAL
+    # KYC fields
+    date_of_birth = Column(Date, nullable=True)
+    nationality = Column(String(100), nullable=True)
+    kyc_address = Column(String(500), nullable=True)
+    id_number = Column(String(255), nullable=True)  # stored encrypted
 
 
 class Staff(Base):

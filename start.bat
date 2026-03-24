@@ -6,11 +6,16 @@ start "Cypher Backend" cmd /k "cd /d "%~dp0cypher-backend" && venv\Scripts\activ
 
 timeout /t 3 /nobreak >nul
 
+echo Starting Celery Worker...
+start "Celery Worker" cmd /k "cd /d "%~dp0cypher-backend" && venv\Scripts\activate && celery -A app.tasks.celery_app worker --loglevel=info -P solo"
+
+timeout /t 3 /nobreak >nul
+
 echo Starting Cypher Frontend (port 5173)...
 start "Cypher Frontend" cmd /k "cd /d "%~dp0cypher-frontend" && npm run dev"
 
 echo.
-echo Both servers are starting...
+echo Both servers and Celery worker are starting...
 echo   Backend:  http://localhost:8000
 echo   Frontend: http://localhost:5173
 echo   API Docs: http://localhost:8000/docs

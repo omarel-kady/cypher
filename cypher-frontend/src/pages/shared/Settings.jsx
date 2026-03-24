@@ -4,9 +4,11 @@ import { useAuthStore } from '../../store/authStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Upload, Phone, ShieldOff, MessageCircle } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import KYCWizard from '../../components/kyc/KYCWizard';
+import { kycApi } from '../../api';
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
 const profileSchema = z.object({
@@ -518,91 +520,117 @@ function SecuritySection({ user }) {
     );
 }
 
-// ── Section: Documents ────────────────────────────────────────────────────────
-const STATUS_STYLES = {
-    PENDING: 'bg-yellow-500/20 text-yellow-400',
-    APPROVED: 'bg-green-500/20 text-green-400',
-    REJECTED: 'bg-red-500/20 text-red-400',
-};
-
-function DocumentsSection() {
-    const fileRef = useRef(null);
-    const [docType, setDocType] = useState('NATIONAL_ID');
+// ── Section: KYC Verification ─────────────────────────────────────────────────
+function KYCSection({ user }) {
+    const { setUser } = useAuthStore();
     const queryClient = useQueryClient();
+    const [showWizard, setShowWizard] = useState(false);
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['my-documents'],
-        queryFn: () => usersApi.getMyDocuments().then((r) => r.data),
+    const { data: kycStatus, isLoading } = useQuery({
+        queryKey: ['kyc-status'],
+        queryFn: () => kycApi.getMyStatus().then(r => r.data).catch(err => {
+            if (err?.response?.status === 404) return null; // no report yet
+            throw err;
+        }),
+        retry: false,
     });
 
-    const uploadMutation = useMutation({
-        mutationFn: (file) => usersApi.uploadDocument(docType, file),
-        onSuccess: () => {
-            toast.success('Document uploaded');
-            queryClient.invalidateQueries({ queryKey: ['my-documents'] });
-        },
-        onError: (err) => toast.error(err.userMessage || 'Upload failed'),
-    });
+    const handleWizardComplete = async () => {
+        setShowWizard(false);
+        queryClient.invalidateQueries({ queryKey: ['kyc-status'] });
+    };
+
+    if (kycStatus?.overall_status === 'APPROVED') {
+        return (
+            <div className="card p-6">
+                <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center">
+                        <ShieldCheck className="h-6 w-6 text-emerald-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-white font-semibold">Identity Verified</h3>
+                        <p className="text-emerald-400 text-sm">Your account has been verified. You have full access to paid programs.</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    const statusConfig = {
+        PROCESSING: { icon: <Loader2 className="h-6 w-6 text-indigo-400 animate-spin" />, color: 'indigo', label: 'Processing', text: 'Your documents are being analyzed by our AI system. This usually takes a few minutes.' },
+        PENDING_ADMIN_REVIEW: { icon: <Clock className="h-6 w-6 text-amber-400" />, color: 'amber', label: 'Under Review', text: 'Our AI has pre-screened your submission. An admin will review and make a final decision shortly.' },
+        REJECTED: { icon: <XCircle className="h-6 w-6 text-red-400" />, color: 'red', label: 'Rejected', text: 'Your last submission was rejected. You can start a new verification below.' },
+    };
+
+    const status = kycStatus?.overall_status;
+    const cfg = statusConfig[status];
 
     return (
-        <div className="card p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-white">Verification Documents</h3>
-            <p className="text-sm text-gray-400">
-                Upload a government-issued ID for identity verification. Required to access paid programs.
-            </p>
+        <div className="space-y-4">
+            {/* Status card (if report exists) */}
+            {!isLoading && kycStatus && cfg && (
+                <div className={`card p-5 border border-${cfg.color}-500/30 bg-${cfg.color}-900/10`}>
+                    <div className="flex items-start gap-3">
+                        <div className={`w-11 h-11 rounded-full bg-${cfg.color}-500/20 flex items-center justify-center shrink-0`}>
+                            {cfg.icon}
+                        </div>
+                        <div className="flex-1">
+                            <p className={`text-${cfg.color}-300 font-semibold`}>{cfg.label}</p>
+                            <p className="text-gray-400 text-sm mt-0.5">{cfg.text}</p>
+                            {kycStatus.admin_feedback && (
+                                <p className="text-sm mt-2 text-red-300 bg-red-900/20 rounded-lg px-3 py-2">
+                                    Admin feedback: {kycStatus.admin_feedback}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
 
-            <div className="flex gap-3 items-center">
-                <select value={docType} onChange={(e) => setDocType(e.target.value)} className="input w-48">
-                    <option value="NATIONAL_ID">National ID</option>
-                    <option value="PASSPORT">Passport</option>
-                    <option value="DRIVERS_LICENSE">Driver's License</option>
-                </select>
-                <input ref={fileRef} type="file" className="hidden" accept=".pdf,.png,.jpg,.jpeg"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadMutation.mutate(f); e.target.value = ''; }} />
-                <button onClick={() => fileRef.current?.click()} disabled={uploadMutation.isPending}
-                    className="btn-primary px-4 py-2 flex items-center gap-2">
-                    {uploadMutation.isPending ? <Loader2 className="animate-spin h-4 w-4" /> : <Upload className="h-4 w-4" />}
-                    Upload
-                </button>
-            </div>
-
-            {isLoading ? (
-                <Loader2 className="animate-spin h-5 w-5 text-indigo-400" />
-            ) : data?.length > 0 ? (
-                <table className="w-full text-sm">
-                    <thead>
-                        <tr className="text-gray-500 text-left border-b border-gray-800">
-                            <th className="pb-2">Type</th>
-                            <th className="pb-2">Status</th>
-                            <th className="pb-2">Uploaded</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {data.map((doc) => (
-                            <tr key={doc.document_id} className="border-b border-gray-800/50">
-                                <td className="py-2 text-gray-300">{doc.document_type}</td>
-                                <td className="py-2">
-                                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[doc.status] || 'text-gray-400'}`}>
-                                        {doc.status}
-                                    </span>
-                                    {doc.status === 'REJECTED' && doc.admin_feedback && (
-                                        <p className="text-xs text-red-400 mt-1">Reason: {doc.admin_feedback}</p>
-                                    )}
-                                </td>
-                                <td className="py-2 text-gray-500">{new Date(doc.uploaded_at).toLocaleDateString()}</td>
-                            </tr>
+            {/* Get-verified CTA (when no active report, or rejected) */}
+            {(!kycStatus || status === 'REJECTED') && !showWizard && (
+                <div className="card p-6 space-y-4">
+                    <div className="flex items-center gap-3">
+                        <ScanFace className="h-6 w-6 text-indigo-400" />
+                        <h3 className="text-white font-semibold">Identity Verification</h3>
+                    </div>
+                    <p className="text-gray-400 text-sm">
+                        Verify your identity to unlock paid bug bounty programs. The process takes about 2 minutes
+                        and requires a government-issued ID and a live selfie.
+                    </p>
+                    <ul className="space-y-1.5 text-sm text-gray-400">
+                        {['Photo of your ID (front)', 'Photo of your ID (back)', 'Live selfie with liveness check'].map(item => (
+                            <li key={item} className="flex items-center gap-2">
+                                <CheckCircle className="h-4 w-4 text-indigo-400 shrink-0" />
+                                {item}
+                            </li>
                         ))}
-                    </tbody>
-                </table>
-            ) : (
-                <p className="text-gray-500 text-sm">No documents uploaded yet.</p>
+                    </ul>
+                    <button
+                        onClick={() => setShowWizard(true)}
+                        className="btn-primary px-5 py-2.5 flex items-center gap-2"
+                    >
+                        <ScanFace className="h-4 w-4" />
+                        Start Verification
+                    </button>
+                </div>
+            )}
+
+            {/* Embedded wizard */}
+            {showWizard && (
+                <div className="card p-6">
+                    <KYCWizard
+                        onComplete={handleWizardComplete}
+                        onCancel={() => setShowWizard(false)}
+                    />
+                </div>
             )}
         </div>
     );
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
-const TABS = ['Profile', 'Security', 'Documents'];
+const TABS = ['Profile', 'Security', 'Verification'];
 
 export default function Settings() {
     const { user } = useAuthStore();
@@ -630,7 +658,7 @@ export default function Settings() {
 
             {tab === 'Profile' && <ProfileSection user={user} />}
             {tab === 'Security' && <SecuritySection user={user} />}
-            {tab === 'Documents' && <DocumentsSection />}
+            {tab === 'Verification' && <KYCSection user={user} />}
         </div>
     );
 }

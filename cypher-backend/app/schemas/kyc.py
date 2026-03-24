@@ -1,0 +1,123 @@
+"""
+Pydantic schemas for the KYC pipeline.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import List, Optional
+from pydantic import BaseModel, field_validator
+import base64
+
+
+# ---------------------------------------------------------------------------
+# Sub-schemas
+# ---------------------------------------------------------------------------
+
+class OCRExtractedData(BaseModel):
+    full_name: Optional[str] = None
+    date_of_birth: Optional[str] = None   # kept as string for flexibility ("1990-05-12")
+    id_number: Optional[str] = None
+    expiry_date: Optional[str] = None
+    address: Optional[str] = None
+    nationality: Optional[str] = None
+    document_country: Optional[str] = None
+    id_type: Optional[str] = None         # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
+    mrz_line1: Optional[str] = None
+    mrz_line2: Optional[str] = None
+
+
+class ValidationResult(BaseModel):
+    field: str                  # e.g. "Full Name", "Date of Birth"
+    user_value: Optional[str]   # value from user's profile
+    ocr_value: Optional[str]    # value extracted by OCR
+    status: str                 # "PASS" | "FAIL" | "WARN" | "SKIPPED"
+    note: Optional[str] = None  # brief explanation
+
+
+# ---------------------------------------------------------------------------
+# User-facing schemas
+# ---------------------------------------------------------------------------
+
+class KYCVerificationCreate(BaseModel):
+    """Three base64-encoded images sent from the guided camera wizard."""
+    id_front_b64: str
+    id_back_b64: str
+    selfie_b64: str
+
+    @field_validator("id_front_b64", "id_back_b64", "selfie_b64")
+    @classmethod
+    def validate_base64_size(cls, v: str) -> str:
+        # Strip data URL prefix if present (data:image/jpeg;base64,...)
+        if "," in v:
+            v = v.split(",", 1)[1]
+        # Decode to check size; ~1MB base64 = ~750KB raw
+        try:
+            raw = base64.b64decode(v)
+        except Exception:
+            raise ValueError("Invalid base64 image data")
+        max_bytes = 1_500_000  # 1.5 MB per image after compression
+        if len(raw) > max_bytes:
+            raise ValueError(
+                f"Image too large ({len(raw):,} bytes). Please ensure client-side "
+                "compression is applied (max 1.5 MB per image)."
+            )
+        return v
+
+
+class KYCVerificationResponse(BaseModel):
+    report_id: str
+    status: str
+    message: str
+
+
+class KYCStatusResponse(BaseModel):
+    report_id: str
+    overall_status: str
+    submitted_at: datetime
+    reviewed_at: Optional[datetime] = None
+    validation_results: Optional[List[ValidationResult]] = None
+    face_match_confidence: Optional[float] = None
+    admin_feedback: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Admin-facing schemas
+# ---------------------------------------------------------------------------
+
+class AdminKYCReviewRequest(BaseModel):
+    approved: bool
+    admin_feedback: Optional[str] = None
+    override_reason: Optional[str] = None   # required if approving with FAIL flags
+
+
+class AdminKYCListItem(BaseModel):
+    report_id: str
+    user_id: str
+    user_email: Optional[str] = None
+    user_full_name: Optional[str] = None
+    overall_status: str
+    submitted_at: datetime
+    face_match_confidence: Optional[float] = None
+    fail_count: int = 0   # number of FAIL validation results
+
+
+class AdminKYCReportDetail(BaseModel):
+    report_id: str
+    user_id: str
+    user_email: Optional[str] = None
+    user_full_name: Optional[str] = None
+    # Image URLs (served via /static/...)
+    id_front_url: Optional[str] = None
+    id_back_url: Optional[str] = None
+    selfie_url: Optional[str] = None
+    # AI results
+    ocr_extracted_data: Optional[OCRExtractedData] = None
+    face_match_confidence: Optional[float] = None
+    validation_results: Optional[List[ValidationResult]] = None
+    # Status
+    overall_status: str
+    submitted_at: datetime
+    reviewed_at: Optional[datetime] = None
+    reviewed_by_user_id: Optional[str] = None
+    admin_feedback: Optional[str] = None
+    admin_override_reason: Optional[str] = None

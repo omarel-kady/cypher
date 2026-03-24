@@ -40,6 +40,10 @@ class Organization(Base):
     )
     deleted_at = Column(DateTime, nullable=True)
     verified_status = Column(Enum(OrgVerifiedStatus), default=OrgVerifiedStatus.PENDING, nullable=False)
+    # KYC fields
+    registration_number = Column(String(255), nullable=True)  # stored encrypted
+    registered_address = Column(String(500), nullable=True)
+    legal_representative_name = Column(String(255), nullable=True)
 
 
 class Organization_Member(Base):

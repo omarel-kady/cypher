@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_FROM_NUMBER: str = ""
     TWILIO_VERIFY_SERVICE_SID: str = ""
+    # KYC settings
+    KYC_MAX_SUBMISSIONS_PER_DAY: int = 3
+    KYC_FACE_MATCH_THRESHOLD: float = 85.0
+    KYC_ENABLE_REAL_OCR: bool = False
 
     class Config:
         env_file = ".env"

@@ -126,12 +126,25 @@ export const disputesApi = {
 export const adminApi = {
     getStats: () => api.get('/admin/stats'),
     getDocuments: (params) => api.get('/admin/documents', { params }),
+    // alias used by legacy Documents.jsx (fix: was listDocuments)
+    listDocuments: (params) => api.get('/admin/documents', { params }),
     reviewDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
+    // alias used by legacy Documents.jsx (fix: was verifyDocument)
+    verifyDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
     getUsers: (params) => api.get('/admin/users', { params }),
     getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
     getDisputes: (params) => api.get('/admin/disputes', { params }),
     listDisputes: (params) => api.get('/admin/disputes', { params }),
     resolveDispute: (disputeId, data) => api.patch(`/disputes/${disputeId}/resolve`, data),
+    // KYC admin endpoints
+    getKYCQueue: (params) => api.get('/kyc/admin/queue', { params }),
+    getKYCReport: (reportId) => api.get(`/kyc/admin/${reportId}`),
+    reviewKYCReport: (reportId, data) => api.patch(`/kyc/admin/${reportId}/review`, data),
+};
+
+export const kycApi = {
+    submit: (data) => api.post('/kyc/verify', data),
+    getMyStatus: () => api.get('/kyc/me/status'),
 };
 
 export const testingApi = {

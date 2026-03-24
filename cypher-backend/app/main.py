@@ -15,6 +15,7 @@ from app.routers import (
     applications, reports, triage,
     payments, wallet, reviews, testing, admin,
 )
+from app.routers import kyc
 
 
 @asynccontextmanager
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI):
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "documents"), exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "attachments"), exist_ok=True)
+    os.makedirs(os.path.join(settings.UPLOAD_DIR, "kyc"), exist_ok=True)
     yield
 
 
@@ -67,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(reviews.router)
     app.include_router(testing.router)
     app.include_router(admin.router)
+    app.include_router(kyc.router)
 
     @app.get("/health")
     def health_check():

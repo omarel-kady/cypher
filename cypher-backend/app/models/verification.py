@@ -7,6 +7,11 @@ from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
 import enum
 
 
+class CaptureMethod(str, enum.Enum):
+    FILE_UPLOAD = "FILE_UPLOAD"
+    GUIDED_CAMERA = "GUIDED_CAMERA"
+
+
 class DocumentType(str, enum.Enum):
     PASSPORT = "PASSPORT"
     NATIONAL_ID = "NATIONAL_ID"
@@ -32,3 +37,13 @@ class Verification_Document(Base):
     verified_by_user_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=True)
     verification_status = Column(Enum(VerificationStatus), default=VerificationStatus.PENDING, nullable=False)
     admin_feedback = Column(Text, nullable=True)
+    capture_method = Column(
+        Enum(CaptureMethod),
+        default=CaptureMethod.FILE_UPLOAD,
+        nullable=True,
+    )
+    kyc_report_id = Column(
+        UUIDType,
+        ForeignKey("kyc_verification_report.report_id", use_alter=True),
+        nullable=True,
+    )

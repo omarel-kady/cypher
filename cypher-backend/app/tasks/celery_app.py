@@ -8,6 +8,7 @@ celery_app = Celery(
     include=[
         "app.tasks.email_tasks",
         "app.tasks.finance_tasks",
+        "app.tasks.kyc_tasks",
     ],
 )
 
