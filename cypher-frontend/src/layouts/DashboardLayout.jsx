@@ -3,7 +3,7 @@ import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
-    LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight,
+    LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users
 } from 'lucide-react';
 
@@ -103,7 +103,8 @@ export function OrgLayout({ children }) {
         { to: '/org/programs', icon: Shield, label: 'Programs' },
         { to: '/org/applications', icon: Users, label: 'Applications' },
         { to: '/org/reports', icon: FileText, label: 'Reports' },
-        { to: '/org/payments', icon: Wallet, label: 'Payments' },
+        { to: '/org/wallet', icon: Wallet, label: 'Wallet' },
+        { to: '/org/payments', icon: CreditCard, label: 'Payments' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;
 }

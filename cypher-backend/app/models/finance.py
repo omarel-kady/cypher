@@ -83,6 +83,7 @@ class Invoice(Base):
     invoice_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     organization_id = Column(UUIDType, ForeignKey("organization.organization_id"), nullable=False)
     program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
+    researcher_id = Column(UUIDType, ForeignKey("researcher.researcher_id"), nullable=True)
     report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=True)
     total_bug_count = Column(Integer, default=0, nullable=False)
     accepted_bug_count = Column(Integer, default=0, nullable=False)

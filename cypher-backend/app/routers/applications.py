@@ -520,6 +520,14 @@ def accept_selection(
         raise HTTPException(400, "Application is not awaiting your decision")
 
     app.status = ApplicationStatus.ACCEPTED
+
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == researcher.researcher_id,
+    ).first()
+    if pr and pr.nda_status != NDAStatus.SIGNED:
+        pr.nda_status = NDAStatus.SENT
+
     db.commit()
 
     write_audit(db, action="APPLICATION_ACCEPTED_BY_RESEARCHER",
@@ -595,15 +603,38 @@ def sign_nda(
     if not pr:
         raise HTTPException(500, "Program researcher record not found")
 
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    existing_invoice = db.query(Invoice).filter(
+        Invoice.organization_id == program.organization_id,
+        Invoice.program_id == program.program_id,
+        Invoice.researcher_id == researcher.researcher_id,
+        Invoice.report_id == None,
+        Invoice.status == InvoiceStatus.DRAFT,
+    ).order_by(Invoice.issued_at.desc()).first()
+
+    if pr.nda_status == NDAStatus.SIGNED:
+        if pr.status == ProgramResearcherStatus.ACTIVE:
+            return {
+                "message": "NDA already signed. The engagement is active.",
+                "invoice_id": bin_to_uuid(existing_invoice.invoice_id) if existing_invoice else None,
+                "status": "ACTIVE",
+            }
+        if pr.status == ProgramResearcherStatus.PENDING_ESCROW and existing_invoice:
+            return {
+                "message": "NDA already signed. Waiting for the organization to secure escrow funds.",
+                "invoice_id": bin_to_uuid(existing_invoice.invoice_id),
+                "status": "PENDING_ESCROW",
+            }
+
     # 5.5-5.6 Store signed NDA
     signed_at = datetime.now(timezone.utc)
     pr.nda_status = NDAStatus.SIGNED
     pr.nda_signed_at = signed_at
     pr.nda_file_path = f"nda/{bin_to_uuid(app.program_id)}/{bin_to_uuid(researcher.researcher_id)}.signed"
     pr.status = ProgramResearcherStatus.PENDING_ESCROW
-    
-    # Fetch program details early for document generation and notifications
-    program = db.query(Program).filter(Program.program_id == app.program_id).first()
 
     # Store Legal Audit Trail metadata
     pr.signer_ip = request.client.host if request and request.client else "unknown"
@@ -626,8 +657,10 @@ def sign_nda(
         )
 
     # Auto-generate initial down-payment invoice (DRAFT) so billing is ready
-    invoice = _create_down_payment_invoice(db, program)
-    db.add(invoice)
+    invoice = existing_invoice
+    if not invoice:
+        invoice = _create_down_payment_invoice(db, program, researcher.researcher_id)
+        db.add(invoice)
     db.commit()
 
     write_audit(db, action="NDA_SIGNED", user_id=bin_to_uuid(current_user.user_id),
@@ -688,6 +721,7 @@ def cancel_escrow(
     # Expire the pending escrow invoice
     invoice = db.query(Invoice).filter(
         Invoice.program_id == app.program_id,
+        Invoice.researcher_id == app.researcher_id,
         Invoice.organization_id == program.organization_id,
         Invoice.status == InvoiceStatus.DRAFT,
         Invoice.report_id == None
@@ -779,7 +813,7 @@ def my_applications(
         
         # Merge application status and program_researcher status for the frontend
         rendered_status = a.status
-        if pr and a.status == ApplicationStatus.ACCEPTED:
+        if pr and a.status == ApplicationStatus.ACCEPTED and pr.nda_status == NDAStatus.SIGNED:
             rendered_status = pr.status
             
         result.append({
@@ -816,7 +850,7 @@ def _get_org_owner_user(db: Session, program: Program) -> Optional[User]:
     return db.query(User).filter(User.user_id == member.user_id).first()
 
 
-def _create_down_payment_invoice(db: Session, program: Program) -> Invoice:
+def _create_down_payment_invoice(db: Session, program: Program, researcher_id: Optional[str] = None) -> Invoice:
     """Auto-generate a DRAFT down-payment invoice (no report yet — pre-engagement retainer)."""
     reward_config = db.query(Program_Reward_Config).filter(
         Program_Reward_Config.program_id == program.program_id
@@ -857,6 +891,7 @@ def _create_down_payment_invoice(db: Session, program: Program) -> Invoice:
         invoice_id=generate_uuid_bin(),
         organization_id=program.organization_id,
         program_id=program.program_id,
+        researcher_id=researcher_id,
         report_id=None,  # Pre-engagement
         total_bug_count=0,
         accepted_bug_count=0,

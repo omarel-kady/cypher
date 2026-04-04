@@ -1,13 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { applicationsApi, reportsApi, walletApi } from '../../api';
 import { PageHeader, StatCard, StatusBadge, EmptyState, LoadingSpinner } from '../../components/common.jsx';
 import { Send, FileText, Wallet, ShieldAlert, AlertTriangle, Plus, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { toast } from 'react-toastify';
 
 export default function ResearcherDashboard() {
-    const queryClient = useQueryClient();
-
     const { data: applications, isLoading: appsLoading } = useQuery({
         queryKey: ['myApplications'],
         queryFn: async () => {
@@ -32,15 +29,6 @@ export default function ResearcherDashboard() {
         }
     });
 
-    const signNdaMutation = useMutation({
-        mutationFn: (appId) => applicationsApi.accept(appId),
-        onSuccess: () => {
-            toast.success('NDA signed! VPN credentials have been generated.');
-            queryClient.invalidateQueries({ queryKey: ['myApplications'] });
-        },
-        onError: () => toast.error('Failed to sign NDA'),
-    });
-
     const isLoading = appsLoading || reportsLoading || walletLoading;
     if (isLoading) {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
@@ -48,8 +36,10 @@ export default function ResearcherDashboard() {
 
     const appsList = applications || [];
     const reportsList = reportsData?.items || [];
-    const selectedApps = appsList.filter(a => a.status === 'SELECTED');
+    const selectedApps = appsList.filter((app) => app.status === 'SELECTED');
+    const acceptedApps = appsList.filter((app) => app.status === 'ACCEPTED');
     const walletBalance = wallet?.current_balance ?? 0;
+    const actionRequiredCount = selectedApps.length + acceptedApps.length;
 
     return (
         <div>
@@ -65,7 +55,7 @@ export default function ResearcherDashboard() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 <StatCard title="Total Applications" value={appsList.length} icon={Send} color="indigo" />
-                <StatCard title="Awaiting NDA" value={selectedApps.length} icon={AlertTriangle} color="yellow" />
+                <StatCard title="Action Required" value={actionRequiredCount} icon={AlertTriangle} color="yellow" />
                 <StatCard title="Reports Submitted" value={reportsData?.total ?? 0} icon={ShieldAlert} color="blue" />
                 <StatCard title="Wallet Balance" value={`$${Number(walletBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Wallet} color="green" />
             </div>
@@ -73,7 +63,7 @@ export default function ResearcherDashboard() {
             {selectedApps.length > 0 && (
                 <div className="card p-5 mb-6 border border-yellow-500/30 bg-yellow-900/10">
                     <h3 className="text-base font-semibold text-yellow-400 mb-3 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4" /> Action Required — Sign NDA
+                        <AlertTriangle className="h-4 w-4" /> Action Required - Review Selection
                     </h3>
                     <div className="space-y-2">
                         {selectedApps.map((app) => (
@@ -82,13 +72,30 @@ export default function ResearcherDashboard() {
                                     <div className="text-sm font-medium text-white">{app.program_title || `Program ${app.program_id?.substring(0, 8)}`}</div>
                                     <div className="text-xs text-gray-400 mt-0.5">Selected on {new Date(app.reviewed_at || app.created_at).toLocaleDateString()}</div>
                                 </div>
-                                <button
-                                    onClick={() => signNdaMutation.mutate(app.application_id)}
-                                    disabled={signNdaMutation.isPending}
-                                    className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1"
-                                >
-                                    <FileText className="h-3 w-3" /> Sign NDA
-                                </button>
+                                <Link to="/researcher/applications" className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1">
+                                    <FileText className="h-3 w-3" /> Review Selection
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {acceptedApps.length > 0 && (
+                <div className="card p-5 mb-6 border border-amber-500/30 bg-amber-900/10">
+                    <h3 className="text-base font-semibold text-amber-300 mb-3 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4" /> Action Required - Sign NDA
+                    </h3>
+                    <div className="space-y-2">
+                        {acceptedApps.map((app) => (
+                            <div key={app.application_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
+                                <div>
+                                    <div className="text-sm font-medium text-white">{app.program_title || `Program ${app.program_id?.substring(0, 8)}`}</div>
+                                    <div className="text-xs text-gray-400 mt-0.5">Accepted on {new Date(app.reviewed_at || app.created_at).toLocaleDateString()}</div>
+                                </div>
+                                <Link to="/researcher/applications" className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1">
+                                    <FileText className="h-3 w-3" /> Review and Sign NDA
+                                </Link>
                             </div>
                         ))}
                     </div>

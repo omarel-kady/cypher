@@ -1,21 +1,27 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { walletApi } from '../../../api';
-import { PageHeader, StatusBadge, LoadingSpinner, EmptyState, StatCard } from '../../../components/common';
+import { PageHeader, LoadingSpinner, EmptyState, StatCard } from '../../../components/common';
 import { Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, ArrowRight } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 
 export default function ResearcherWallet() {
+    const queryClient = useQueryClient();
     const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
     const [isWithdrawing, setIsWithdrawing] = useState(false);
     const [page, setPage] = useState(1);
 
-    const { register, handleSubmit, reset, formState: { errors } } = useForm();
+    const { register, handleSubmit, watch, reset, formState: { errors } } = useForm({
+        defaultValues: {
+            method: 'BANK_TRANSFER',
+        }
+    });
+    const withdrawMethod = watch('method', 'BANK_TRANSFER');
 
     // Fetch Wallet Balance
-    const { data: walletData, isLoading: isWalletLoading, refetch: refetchWallet } = useQuery({
-        queryKey: ['myWallet'],
+    const { data: walletData, isLoading: isWalletLoading } = useQuery({
+        queryKey: ['wallet'],
         queryFn: async () => {
             const res = await walletApi.get();
             return res.data;
@@ -23,8 +29,8 @@ export default function ResearcherWallet() {
     });
 
     // Fetch Paginated Ledger History
-    const { data: historyData, isLoading: isHistoryLoading, refetch: refetchHistory } = useQuery({
-        queryKey: ['myLedger', page],
+    const { data: historyData, isLoading: isHistoryLoading } = useQuery({
+        queryKey: ['walletHistory', page],
         queryFn: async () => {
             const res = await walletApi.history({ page, page_size: 15 });
             return res.data;
@@ -35,25 +41,32 @@ export default function ResearcherWallet() {
         try {
             setIsWithdrawing(true);
 
+            const accountDetails = data.method === 'BANK_TRANSFER'
+                ? JSON.stringify({
+                    account_name: data.account_name?.trim(),
+                    bank_name: data.bank_name?.trim(),
+                    iban: data.iban?.trim(),
+                })
+                : JSON.stringify({
+                    account_name: data.account_name?.trim(),
+                    provider: data.provider?.trim(),
+                    mobile_number: data.mobile_number?.trim(),
+                });
+
             const payload = {
                 amount: Number(data.amount),
-                currency: 'USD',
-                withdrawal_method: data.method,
-                destination_details: {
-                    account: data.account_number,
-                    routing: data.routing_number, // Only needed for wire, but safe to include
-                    paypal_email: data.paypal_email
-                }
+                method: data.method,
+                account_details: accountDetails,
             };
 
             await walletApi.withdraw(payload);
             toast.success(`Withdrawal request for $${data.amount} submitted successfully.`);
             setIsWithdrawModalOpen(false);
             reset();
-            refetchWallet();
-            refetchHistory();
+            queryClient.invalidateQueries({ queryKey: ['wallet'] });
+            queryClient.invalidateQueries({ queryKey: ['walletHistory'] });
         } catch (err) {
-            toast.error(err.userMessage || 'Withdrawal failed');
+            toast.error(err.response?.data?.detail || 'Withdrawal failed');
         } finally {
             setIsWithdrawing(false);
         }
@@ -63,8 +76,10 @@ export default function ResearcherWallet() {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
 
-    const balance = walletData?.balance || 0;
-    const totalEarned = walletData?.total_earned || 0;
+    const balance = Number(walletData?.available_to_withdraw ?? walletData?.balance ?? 0);
+    const totalEarned = Number(walletData?.total_earned || 0);
+    const pendingClearing = Number(walletData?.held_balance || 0);
+    const canWithdraw = walletData?.can_withdraw !== false;
     const ledgerEntries = historyData?.items || [];
 
     return (
@@ -88,15 +103,15 @@ export default function ResearcherWallet() {
                         <button
                             onClick={() => setIsWithdrawModalOpen(true)}
                             className="w-full btn-primary justify-center py-2.5 shadow-[0_0_15px_rgba(99,102,241,0.3)]"
-                            disabled={balance <= 0}
+                            disabled={!canWithdraw || balance <= 0}
                         >
                             <ArrowUpRight className="h-4 w-4 mr-2" /> Request Withdrawal
                         </button>
                     </div>
                 </div>
 
-                <StatCard title="Total Lifetime Earnings" value={`$${totalEarned.toLocaleString()}`} icon={Wallet} color="green" />
-                <StatCard title="Pending Clearing" value="$0.00" icon={ArrowRight} color="yellow" />
+                <StatCard title="Total Lifetime Earnings" value={`$${totalEarned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Wallet} color="green" />
+                <StatCard title="Pending Clearing" value={`$${pendingClearing.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={ArrowRight} color="yellow" />
             </div>
 
             {/* Ledger History */}
@@ -177,7 +192,7 @@ export default function ResearcherWallet() {
                                         step="0.01"
                                         {...register('amount', {
                                             required: 'Amount is required',
-                                            min: { value: 50, message: 'Minimum withdrawal is $50' },
+                                            min: { value: 0.01, message: 'Amount must be greater than zero' },
                                             max: { value: balance, message: 'Exceeds available balance' }
                                         })}
                                         className="input pl-8 font-mono text-lg"
@@ -190,20 +205,60 @@ export default function ResearcherWallet() {
                             <div>
                                 <label className="block text-sm font-medium text-gray-300 mb-1">Transfer Method</label>
                                 <select {...register('method')} className="input">
-                                    <option value="WIRE_TRANSFER">Wire Transfer</option>
-                                    <option value="PAYPAL">PayPal</option>
-                                    <option value="CRYPTO">Crypto (USDC)</option>
+                                    <option value="BANK_TRANSFER">Bank Transfer / IBAN</option>
+                                    <option value="MOBILE_WALLET">Mobile Wallet</option>
                                 </select>
                             </div>
 
                             <div className="space-y-3 pt-3 border-t border-gray-800 mt-2">
                                 <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Destination Details</h4>
                                 <div>
-                                    <input {...register('account_number', { required: true })} className="input text-sm" placeholder="Account Number / Wallet Address" />
+                                    <input
+                                        {...register('account_name', { required: 'Account holder name is required' })}
+                                        className="input text-sm"
+                                        placeholder="Account Holder Name"
+                                    />
+                                    {errors.account_name && <p className="mt-1 text-sm text-red-500">{errors.account_name.message}</p>}
                                 </div>
-                                <div>
-                                    <input {...register('routing_number')} className="input text-sm" placeholder="Routing Number (if Wire)" />
-                                </div>
+                                {withdrawMethod === 'BANK_TRANSFER' ? (
+                                    <>
+                                        <div>
+                                            <input
+                                                {...register('bank_name', { required: 'Bank name is required' })}
+                                                className="input text-sm"
+                                                placeholder="Bank Name"
+                                            />
+                                            {errors.bank_name && <p className="mt-1 text-sm text-red-500">{errors.bank_name.message}</p>}
+                                        </div>
+                                        <div>
+                                            <input
+                                                {...register('iban', { required: 'IBAN is required' })}
+                                                className="input text-sm font-mono"
+                                                placeholder="IBAN"
+                                            />
+                                            {errors.iban && <p className="mt-1 text-sm text-red-500">{errors.iban.message}</p>}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div>
+                                            <input
+                                                {...register('provider', { required: 'Wallet provider is required' })}
+                                                className="input text-sm"
+                                                placeholder="Wallet Provider"
+                                            />
+                                            {errors.provider && <p className="mt-1 text-sm text-red-500">{errors.provider.message}</p>}
+                                        </div>
+                                        <div>
+                                            <input
+                                                {...register('mobile_number', { required: 'Mobile wallet number is required' })}
+                                                className="input text-sm font-mono"
+                                                placeholder="Mobile Wallet Number"
+                                            />
+                                            {errors.mobile_number && <p className="mt-1 text-sm text-red-500">{errors.mobile_number.message}</p>}
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             <div className="flex gap-3 pt-4">

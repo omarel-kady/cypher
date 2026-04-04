@@ -45,7 +45,7 @@ try:
     # low = 300
     # critical = 12500
     # Expected: (12500 + 300) / 2 = 6400
-    inv = _create_down_payment_invoice(db, p)
+    inv = _create_down_payment_invoice(db, p, None)
     print(f"Test 1 Value: {inv.total_bounty_amount}")
     assert inv.total_bounty_amount == 6400.0, f"Expected 6400.0, got {inv.total_bounty_amount}"
     print("Pass: Full Tier Midpoint calculation")
@@ -58,7 +58,7 @@ try:
     # high = 3250
     # crt = 12500
     # expected: (12500 + 3250) / 2 = 7875.0
-    inv = _create_down_payment_invoice(db, p)
+    inv = _create_down_payment_invoice(db, p, None)
     print(f"Test 2 Value: {inv.total_bounty_amount}")
     assert inv.total_bounty_amount == 7875.0
     print("Pass: Cascading bottom selection!")

@@ -47,6 +47,7 @@ import TriageReportDetail from './pages/triage/TriageReportDetail';
 // Financial & Review Pages
 import ResearcherWallet from './pages/researcher/wallet/Wallet';
 import OrgPayments from './pages/org/payments/Payments';
+import OrgWallet from './pages/org/wallet/Wallet';
 import ReviewsAndDisputes from './pages/shared/ReviewsAndDisputes';
 import Settings from './pages/shared/Settings';
 
@@ -135,6 +136,7 @@ function InitialRouter() {
               <Route path="programs/:id" element={<ProgramDetail />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports" element={<OrgReportReview />} />
+              <Route path="wallet" element={<OrgWallet />} />
               <Route path="payments" element={<OrgPayments />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />

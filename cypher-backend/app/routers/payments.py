@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, date
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+import re
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -19,7 +20,6 @@ from app.utils.audit import write_audit
 from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.services.vpn_service import generate_vpn_credentials
-from app.config import settings
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -39,6 +39,11 @@ class HoldEscrowRequest(BaseModel):
     invoice_id: str
     payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
     card_type: Optional[CardType] = None
+    cardholder_name: Optional[str] = None
+    card_number: Optional[str] = None
+    expiry_month: Optional[int] = None
+    expiry_year: Optional[int] = None
+    cvv: Optional[str] = None
 
 
 def _get_org(db: Session, user: User) -> Organization:
@@ -71,34 +76,52 @@ def get_pending_escrows(
 
     org = _get_org(db, current_user)
     
-    # Get all draft invoices without a report ID
-    invoices = db.query(Invoice).filter(
-        Invoice.organization_id == org.organization_id,
-        Invoice.status == InvoiceStatus.DRAFT,
-        Invoice.report_id == None
+    pending_prs = db.query(Program_Researcher).join(
+        Program,
+        Program.program_id == Program_Researcher.program_id,
+    ).filter(
+        Program.organization_id == org.organization_id,
+        Program_Researcher.status == ProgramResearcherStatus.PENDING_ESCROW,
     ).all()
-    
+
     result = []
-    for inv in invoices:
-        # Check if there is a researcher waiting
-        pr = db.query(Program_Researcher).filter(
-            Program_Researcher.program_id == inv.program_id,
-            Program_Researcher.status == ProgramResearcherStatus.PENDING_ESCROW
+    pending_prs.sort(
+        key=lambda row: (row.nda_signed_at or row.joined_at or datetime.min).replace(tzinfo=None),
+        reverse=True,
+    )
+
+    for pr in pending_prs:
+        invoice = db.query(Invoice).filter(
+            Invoice.organization_id == org.organization_id,
+            Invoice.program_id == pr.program_id,
+            Invoice.researcher_id == pr.researcher_id,
+            Invoice.status == InvoiceStatus.DRAFT,
+            Invoice.report_id == None,
+        ).order_by(Invoice.issued_at.desc()).first()
+        if not invoice:
+            continue
+
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == pr.researcher_id,
         ).first()
-        
-        if pr:
-            program = db.query(Program).filter(Program.program_id == inv.program_id).first()
-            user = db.query(User).filter(User.user_id == pr.researcher_id).first()
-            result.append({
-                "invoice_id": bin_to_uuid(inv.invoice_id),
-                "program_id": bin_to_uuid(inv.program_id),
-                "program_title": program.title,
-                "amount": inv.total_bounty_amount,
-                "researcher_username": user.username,
-                "researcher_id": bin_to_uuid(user.user_id),
-                "created_at": inv.issued_at
-            })
-            
+        if not researcher:
+            continue
+
+        user = db.query(User).filter(User.user_id == researcher.user_id).first()
+        program = db.query(Program).filter(Program.program_id == pr.program_id).first()
+        if not user or not program:
+            continue
+
+        result.append({
+            "invoice_id": bin_to_uuid(invoice.invoice_id),
+            "program_id": bin_to_uuid(pr.program_id),
+            "program_title": program.title,
+            "amount": invoice.total_bounty_amount,
+            "researcher_username": user.username,
+            "researcher_id": bin_to_uuid(user.user_id),
+            "created_at": invoice.issued_at,
+        })
+
     return result
 
 
@@ -170,6 +193,7 @@ def down_payment(
         invoice_id=generate_uuid_bin(),
         organization_id=org.organization_id,
         program_id=report.program_id,
+        researcher_id=report.researcher_id,
         report_id=report.report_id,
         total_bug_count=len(bugs),
         accepted_bug_count=len(accepted_bugs),
@@ -208,10 +232,88 @@ def down_payment(
     }
 
 
-def _mock_bank_authorize_hold(amount: float, card_type: Optional[str]) -> bool:
+def _digits_only(value: Optional[str]) -> str:
+    return "".join(ch for ch in (value or "") if ch.isdigit())
+
+
+def _is_luhn_valid(card_number: str) -> bool:
+    total = 0
+    reverse_digits = card_number[::-1]
+    for index, digit_char in enumerate(reverse_digits):
+        digit = int(digit_char)
+        if index % 2 == 1:
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        total += digit
+    return total % 10 == 0
+
+
+def _infer_card_type(card_number: str) -> Optional[CardType]:
+    if re.match(r"^(5[1-5]\d{14}|2(2[2-9]\d{12}|[3-6]\d{13}|7[01]\d{12}|720\d{12}))$", card_number):
+        return CardType.MASTERCARD
+    return None
+
+
+def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
+    if body.payment_method != PaymentMethod.CREDIT_CARD:
+        raise HTTPException(400, "Escrow funding only supports Mastercard")
+
+    if not all([body.cardholder_name, body.card_number, body.expiry_month, body.expiry_year, body.cvv]):
+        raise HTTPException(400, "Cardholder name, number, expiry, and CVV are required")
+
+    card_number = _digits_only(body.card_number)
+    cvv = _digits_only(body.cvv)
+    if len(card_number) < 13 or len(card_number) > 19:
+        raise HTTPException(400, "Card number is invalid")
+    if not _is_luhn_valid(card_number):
+        raise HTTPException(400, "Card number failed validation")
+
+    inferred_card_type = _infer_card_type(card_number)
+    if inferred_card_type != CardType.MASTERCARD:
+        raise HTTPException(400, "Only Mastercard is supported for escrow funding")
+    if body.card_type and body.card_type != CardType.MASTERCARD:
+        raise HTTPException(400, "Only Mastercard is supported for escrow funding")
+    body.card_type = CardType.MASTERCARD
+
+    current_utc = datetime.now(timezone.utc)
+    expiry_month = int(body.expiry_month)
+    expiry_year = int(body.expiry_year)
+    if expiry_year < 100:
+        expiry_year += 2000
+    if expiry_month < 1 or expiry_month > 12:
+        raise HTTPException(400, "Expiry month is invalid")
+    if (expiry_year, expiry_month) < (current_utc.year, current_utc.month):
+        raise HTTPException(400, "Card has expired")
+    if len(cvv) not in [3, 4]:
+        raise HTTPException(400, "CVV is invalid")
+
+    body.card_number = card_number
+    body.cvv = cvv
+    body.expiry_year = expiry_year
+    return f"{body.card_type.value} ****{card_number[-4:]}"
+
+
+def _notify_researcher_escrow_funded(email: str, program_title: str, amount: float) -> None:
+    try:
+        from app.services.email_service import send_email
+        formatted_amount = f"{amount:,.2f}"
+        send_email(
+            to=email,
+            subject=f"Escrow Funded: {program_title}",
+            body=(
+                f"Your engagement for '{program_title}' has been funded successfully.\n\n"
+                f"The organization has locked ${formatted_amount} into escrow for your work.\n"
+                f"You can now continue inside the Cypher platform and start testing."
+            ),
+        )
+    except Exception:
+        pass
+
+
+def _mock_bank_authorize_hold(amount: float, payment_method: PaymentMethod, instrument_hint: str) -> bool:
     """Mock bank API for holding funds."""
-    # Simulate rejecting anything > $5000 if not Visa (just an example of logic)
-    print(f"BANK_API_CALL: Attempting to hold ${amount} on {card_type}")
+    print(f"BANK_API_CALL: Attempting to hold ${amount} via {payment_method.value} on {instrument_hint}")
     return True
 
 
@@ -249,21 +351,32 @@ def hold_escrow(
     # Find the researcher waiting in limbo
     pr = db.query(Program_Researcher).filter(
         Program_Researcher.program_id == invoice.program_id,
+        Program_Researcher.researcher_id == invoice.researcher_id,
         Program_Researcher.status == ProgramResearcherStatus.PENDING_ESCROW
     ).first()
 
     if not pr:
-        raise HTTPException(400, "No researcher found waiting for escrow funding on this program")
+        raise HTTPException(400, "No researcher found waiting for escrow funding for this invoice")
+
+    program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+    researcher = db.query(ResearcherModel).filter(
+        ResearcherModel.researcher_id == invoice.researcher_id
+    ).first()
+    researcher_user = db.query(User).filter(
+        User.user_id == researcher.user_id
+    ).first() if researcher else None
 
     try:
         # Atomic Transaction - All or Nothing
+        instrument_hint = _validate_escrow_payment_details(body)
+        org_wallet = _get_org_wallet(db, org.organization_id)
         
         # 1. Bank Handshake
-        bank_success = _mock_bank_authorize_hold(float(invoice.total_bounty_amount), str(body.card_type))
+        bank_success = _mock_bank_authorize_hold(float(invoice.total_bounty_amount), body.payment_method, instrument_hint)
         if not bank_success:
             raise HTTPException(400, "Invalid payment details or insufficient limits")
             
-        bank_hold_ref = "HOLD-" + str(generate_uuid_bin().hex()[:8])
+        bank_hold_ref = f"HOLD-{generate_uuid_bin()[:8]}"
 
         # 2. Add Payment record
         payment = Payment(
@@ -280,8 +393,33 @@ def hold_escrow(
 
         # 3. Update Invoice
         invoice.status = InvoiceStatus.SENT 
+        duplicate_invoices = db.query(Invoice).filter(
+            Invoice.organization_id == org.organization_id,
+            Invoice.program_id == invoice.program_id,
+            Invoice.researcher_id == invoice.researcher_id,
+            Invoice.report_id == None,
+            Invoice.status == InvoiceStatus.DRAFT,
+            Invoice.invoice_id != invoice.invoice_id,
+        ).all()
+        for duplicate in duplicate_invoices:
+            duplicate.status = InvoiceStatus.CANCELLED
 
-        # 4. Flip Limbo to ACTIVE and Generate VPN
+        # 4. Credit the organization wallet with the funds now held in escrow
+        new_balance = float(org_wallet.current_balance or 0) + float(invoice.total_bounty_amount)
+        wallet_entry = Ledger_Entry(
+            ledger_id=generate_uuid_bin(),
+            wallet_id=org_wallet.wallet_id,
+            entry_type=LedgerEntryType.CREDIT,
+            amount=invoice.total_bounty_amount,
+            reference_type=LedgerReferenceType.DEPOSIT,
+            reference_id=bin_to_uuid(invoice.invoice_id),
+            balance_after=new_balance,
+        )
+        db.add(wallet_entry)
+        org_wallet.current_balance = new_balance
+        org_wallet.last_updated_at = datetime.now(timezone.utc)
+
+        # 5. Flip Limbo to ACTIVE and Generate VPN
         pr.status = ProgramResearcherStatus.ACTIVE
         creds = generate_vpn_credentials(
             bin_to_uuid(pr.researcher_id),
@@ -300,6 +438,13 @@ def hold_escrow(
                 target_entity="invoice", target_entity_id=bin_to_uuid(invoice.invoice_id),
                 new_payload={"amount": str(invoice.total_bounty_amount), "researcher": bin_to_uuid(pr.researcher_id)})
     db.commit()
+
+    if researcher_user and program:
+        _notify_researcher_escrow_funded(
+            email=researcher_user.email,
+            program_title=program.title,
+            amount=float(invoice.total_bounty_amount),
+        )
 
     return {
         "message": "Bounty Pool Secured. Engagement Started.",
@@ -453,6 +598,7 @@ def get_invoice(
         "invoice_id": invoice_id,
         "organization_id": bin_to_uuid(invoice.organization_id),
         "program_id": bin_to_uuid(invoice.program_id),
+        "researcher_id": bin_to_uuid(invoice.researcher_id),
         "report_id": bin_to_uuid(invoice.report_id),
         "total_bug_count": invoice.total_bug_count,
         "accepted_bug_count": invoice.accepted_bug_count,

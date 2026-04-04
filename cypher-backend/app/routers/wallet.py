@@ -5,8 +5,10 @@ from pydantic import BaseModel
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User, UserType
-from app.models.finance import Wallet, Ledger_Entry, LedgerEntryType, LedgerReferenceType
+from app.models.user import User, UserType, Researcher
+from app.models.finance import Wallet, Ledger_Entry, LedgerEntryType, LedgerReferenceType, Invoice, Payment, PaymentStatus
+from app.models.org import Organization, Organization_Member
+from app.models.program import Program
 from app.models.withdrawal import Withdrawal, Currency, WithdrawalStatus, WithdrawalMethod
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
@@ -21,17 +23,165 @@ class WithdrawalRequest(BaseModel):
     account_details: str  # IBAN or mobile number (will be encrypted in production)
 
 
+def _get_active_org_membership(db: Session, user_id: str) -> Organization_Member:
+    membership = db.query(Organization_Member).filter(
+        Organization_Member.user_id == user_id,
+        Organization_Member.is_active == True,
+    ).first()
+    if not membership:
+        raise HTTPException(404, "No active organization membership found")
+    return membership
+
+
+def _reconcile_org_wallet_ledger(db: Session, wallet: Wallet) -> None:
+    existing_refs = {
+        entry.reference_id
+        for entry in db.query(Ledger_Entry).filter(
+            Ledger_Entry.wallet_id == wallet.wallet_id,
+            Ledger_Entry.reference_type == LedgerReferenceType.DEPOSIT,
+        ).all()
+        if entry.reference_id
+    }
+
+    held_rows = db.query(Invoice, Payment).join(
+        Payment, Payment.invoice_id == Invoice.invoice_id
+    ).filter(
+        Invoice.organization_id == wallet.organization_id,
+        Invoice.report_id == None,
+        Payment.status == PaymentStatus.HELD,
+    ).order_by(Payment.created_at.asc()).all()
+
+    running_balance = float(wallet.current_balance or 0)
+    changed = False
+    for invoice, payment in held_rows:
+        ref_id = bin_to_uuid(invoice.invoice_id)
+        if ref_id in existing_refs:
+            continue
+        running_balance += float(payment.amount)
+        db.add(Ledger_Entry(
+            ledger_id=generate_uuid_bin(),
+            wallet_id=wallet.wallet_id,
+            entry_type=LedgerEntryType.CREDIT,
+            amount=payment.amount,
+            reference_type=LedgerReferenceType.DEPOSIT,
+            reference_id=ref_id,
+            balance_after=running_balance,
+            created_at=payment.created_at,
+        ))
+        existing_refs.add(ref_id)
+        changed = True
+
+    if changed:
+        wallet.current_balance = running_balance
+        wallet.last_updated_at = max((payment.created_at for _, payment in held_rows), default=wallet.last_updated_at)
+        db.commit()
+
+
+def _resolve_wallet_context(current_user: User, db: Session) -> dict:
+    if current_user.user_type == UserType.RESEARCHER:
+        wallet = db.query(Wallet).filter(
+            Wallet.user_id == current_user.user_id,
+            Wallet.is_active == True,
+        ).first()
+        if not wallet:
+            raise HTTPException(404, "Wallet not found")
+
+        researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+        total_earned = float(researcher.total_earnings or 0) if researcher else 0.0
+
+        return {
+            "wallet": wallet,
+            "owner_type": "RESEARCHER",
+            "owner_label": current_user.full_name or current_user.username,
+            "can_withdraw": True,
+            "current_balance": float(wallet.current_balance or 0),
+            "available_to_withdraw": float(wallet.current_balance or 0),
+            "held_balance": 0.0,
+            "total_earned": total_earned,
+            "active_escrow_holds": 0,
+        }
+
+    if current_user.user_type == UserType.ORG_MEMBER:
+        membership = _get_active_org_membership(db, current_user.user_id)
+        wallet = db.query(Wallet).filter(
+            Wallet.organization_id == membership.organization_id,
+            Wallet.is_active == True,
+        ).first()
+        if not wallet:
+            raise HTTPException(404, "Wallet not found")
+
+        _reconcile_org_wallet_ledger(db, wallet)
+
+        org = db.query(Organization).filter(
+            Organization.organization_id == membership.organization_id
+        ).first()
+        held_query = db.query(Payment).join(
+            Invoice, Invoice.invoice_id == Payment.invoice_id
+        ).filter(
+            Invoice.organization_id == membership.organization_id,
+            Invoice.report_id == None,
+            Payment.status == PaymentStatus.HELD,
+        )
+        held_rows = held_query.all()
+        held_balance = round(sum(float(payment.amount) for payment in held_rows), 2)
+
+        return {
+            "wallet": wallet,
+            "owner_type": "ORGANIZATION",
+            "owner_label": org.name if org else "Organization",
+            "can_withdraw": False,
+            "current_balance": float(wallet.current_balance or 0),
+            "available_to_withdraw": 0.0,
+            "held_balance": held_balance,
+            "total_earned": 0.0,
+            "active_escrow_holds": len(held_rows),
+        }
+
+    raise HTTPException(403, "Wallet is only available to researchers and organization members")
+
+
+def _describe_ledger_entry(db: Session, context: dict, entry: Ledger_Entry) -> str:
+    if entry.reference_type == LedgerReferenceType.WITHDRAWAL:
+        return "Withdrawal request"
+    if entry.reference_type == LedgerReferenceType.BOUNTY_PAYOUT:
+        return "Bounty payout credited"
+    if entry.reference_type == LedgerReferenceType.DEPOSIT and context["owner_type"] == "ORGANIZATION":
+        invoice = db.query(Invoice).filter(Invoice.invoice_id == uuid_to_bin(entry.reference_id)).first() if entry.reference_id else None
+        if invoice:
+            program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+            if invoice.researcher_id:
+                researcher = db.query(Researcher).filter(Researcher.researcher_id == invoice.researcher_id).first()
+                researcher_user = db.query(User).filter(User.user_id == researcher.user_id).first() if researcher else None
+                if program and researcher_user:
+                    return f"Escrow hold funded for {program.title} with @{researcher_user.username}"
+            if program:
+                return f"Escrow hold funded for {program.title}"
+        return "Escrow hold funded"
+    if entry.reference_type == LedgerReferenceType.DEPOSIT:
+        return "Wallet deposit"
+    if entry.reference_type == LedgerReferenceType.PLATFORM_FEE:
+        return "Platform fee"
+    if entry.reference_type:
+        return entry.reference_type.value.replace("_", " ").title()
+    return entry.entry_type.value.title()
+
+
 @router.get("")
 def get_wallet(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    wallet = db.query(Wallet).filter(
-        Wallet.user_id == current_user.user_id, Wallet.is_active == True
-    ).first()
-    if not wallet:
-        raise HTTPException(404, "Wallet not found")
+    context = _resolve_wallet_context(current_user, db)
+    wallet = context["wallet"]
 
     return {
         "wallet_id": bin_to_uuid(wallet.wallet_id),
+        "owner_type": context["owner_type"],
+        "owner_label": context["owner_label"],
+        "can_withdraw": context["can_withdraw"],
+        "balance": context["current_balance"],
         "current_balance": str(wallet.current_balance),
+        "available_to_withdraw": context["available_to_withdraw"],
+        "held_balance": context["held_balance"],
+        "total_earned": context["total_earned"],
+        "active_escrow_holds": context["active_escrow_holds"],
         "currency_code": wallet.currency_code,
         "last_updated_at": wallet.last_updated_at,
     }
@@ -44,11 +194,8 @@ def wallet_history(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    wallet = db.query(Wallet).filter(
-        Wallet.user_id == current_user.user_id, Wallet.is_active == True
-    ).first()
-    if not wallet:
-        raise HTTPException(404, "Wallet not found")
+    context = _resolve_wallet_context(current_user, db)
+    wallet = context["wallet"]
 
     query = db.query(Ledger_Entry).filter(
         Ledger_Entry.wallet_id == wallet.wallet_id
@@ -60,11 +207,15 @@ def wallet_history(
     return {
         "items": [
             {
+                "entry_id": bin_to_uuid(e.ledger_id),
                 "ledger_id": bin_to_uuid(e.ledger_id),
-                "entry_type": e.entry_type,
-                "amount": str(e.amount),
-                "reference_type": e.reference_type,
-                "balance_after": str(e.balance_after),
+                "entry_type": e.entry_type.value if e.entry_type else None,
+                "amount": float(e.amount) if e.entry_type == LedgerEntryType.CREDIT else -float(e.amount),
+                "reference_type": e.reference_type.value if e.reference_type else None,
+                "reference_id": e.reference_id,
+                "description": _describe_ledger_entry(db, context, e),
+                "balance_after": float(e.balance_after),
+                "running_balance": float(e.balance_after),
                 "created_at": e.created_at,
             }
             for e in entries
