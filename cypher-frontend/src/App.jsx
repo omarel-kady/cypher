@@ -24,6 +24,7 @@ import VerifyEmail from './pages/auth/VerifyEmail';
 
 // Org Pages
 import OrgDashboard from './pages/org/Dashboard';
+import OrgDocuments from './pages/org/Documents';
 import OrgProgramList from './pages/org/programs/ProgramList';
 import CreateProgram from './pages/org/programs/CreateProgram';
 import EditProgram from './pages/org/programs/EditProgram';
@@ -135,11 +136,12 @@ function InitialRouter() {
               <Route path="programs/:id/edit" element={<EditProgram />} />
               <Route path="programs/:id" element={<ProgramDetail />} />
               <Route path="applications" element={<OrgApplicationList />} />
-              <Route path="reports" element={<OrgReportReview />} />
-              <Route path="wallet" element={<OrgWallet />} />
-              <Route path="payments" element={<OrgPayments />} />
-              <Route path="reviews" element={<ReviewsAndDisputes />} />
-              <Route path="settings" element={<Settings />} />
+              <Route path="reports"      element={<OrgReportReview />} />
+              <Route path="documents"    element={<OrgDocuments />} />
+              <Route path="wallet"       element={<OrgWallet />} />
+              <Route path="payments"     element={<OrgPayments />} />
+              <Route path="reviews"      element={<ReviewsAndDisputes />} />
+              <Route path="settings"     element={<Settings />} />
             </Routes>
           </OrgLayout>
         </ProtectedRoute>

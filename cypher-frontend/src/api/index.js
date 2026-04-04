@@ -26,9 +26,12 @@ export const usersApi = {
     getMe: () => api.get('/users/me'),
     updateMe: (data) => api.patch('/users/me', data),
     getTopResearchers: (params) => api.get('/users/researchers/top', { params }),
-    uploadDocument: (type, file) => {
+    uploadDocument: (type, file, description) => {
         const form = new FormData();
         form.append('file', file);
+        if (description) {
+            form.append('description', description);
+        }
         return api.post(`/users/me/documents?document_type=${type}`, form, {
             headers: { 'Content-Type': 'multipart/form-data' },
         });

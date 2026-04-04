@@ -4,7 +4,7 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
-    LogOut, User, Shield, Bell, Settings, Users
+    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -99,12 +99,13 @@ export function ResearcherLayout({ children }) {
 
 export function OrgLayout({ children }) {
     const links = [
-        { to: '/org/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/org/programs', icon: Shield, label: 'Programs' },
-        { to: '/org/applications', icon: Users, label: 'Applications' },
-        { to: '/org/reports', icon: FileText, label: 'Reports' },
-        { to: '/org/wallet', icon: Wallet, label: 'Wallet' },
-        { to: '/org/payments', icon: CreditCard, label: 'Payments' },
+        { to: '/org/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/org/programs',    icon: Shield,           label: 'Programs' },
+        { to: '/org/applications',icon: Users,            label: 'Applications' },
+        { to: '/org/reports',     icon: FileText,         label: 'Reports' },
+        { to: '/org/documents',   icon: FolderOpen,       label: 'Documents' },
+        { to: '/org/wallet',      icon: Wallet,           label: 'Wallet' },
+        { to: '/org/payments',    icon: CreditCard,       label: 'Payments' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;
 }
@@ -119,7 +120,7 @@ export function TriageLayout({ children }) {
 export function AdminLayout({ children }) {
     const links = [
         { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/admin/documents', icon: FileText, label: 'Documents' },
+        { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
         { to: '/admin/users', icon: User, label: 'Users' },
         { to: '/admin/disputes', icon: Bell, label: 'Disputes' },
     ];

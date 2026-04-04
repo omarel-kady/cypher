@@ -63,6 +63,7 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
 
 @router.get("/documents")
 def list_pending_documents(
+    status: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -70,11 +71,17 @@ def list_pending_documents(
 ):
     _require_admin(current_user)
 
-    query = db.query(Verification_Document).filter(
-        Verification_Document.verification_status == VerificationStatus.PENDING
-    )
+    query = db.query(Verification_Document)
+    if status:
+        try:
+            query = query.filter(Verification_Document.verification_status == VerificationStatus(status))
+        except ValueError:
+            raise HTTPException(400, f"Invalid status: {status}")
+    else:
+        query = query.filter(Verification_Document.verification_status == VerificationStatus.PENDING)
+
     total = query.count()
-    docs = query.offset((page - 1) * page_size).limit(page_size).all()
+    docs = query.order_by(Verification_Document.submitted_at.asc()).offset((page - 1) * page_size).limit(page_size).all()
 
     return {
         "items": [
@@ -84,6 +91,9 @@ def list_pending_documents(
                 "document_type": d.document_type,
                 "submitted_at": d.submitted_at,
                 "file_path": d.file_path,
+                "user_description": d.user_description,
+                "ai_analysis_score": d.ai_analysis_score,
+                "ai_analysis_feedback": d.ai_analysis_feedback,
             }
             for d in docs
         ],
@@ -111,11 +121,6 @@ def review_document(
     doc.admin_feedback = body.admin_feedback
     doc.verified_at = datetime.now(timezone.utc)
     doc.verified_by_user_id = current_user.user_id
-
-    if body.approved:
-        owner = db.query(User).filter(User.user_id == doc.user_id).first()
-        if owner:
-            owner.is_verified = True
 
     db.commit()
     return {"message": "Document reviewed"}

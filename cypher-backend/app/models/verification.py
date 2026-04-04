@@ -37,6 +37,12 @@ class Verification_Document(Base):
     verified_by_user_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=True)
     verification_status = Column(Enum(VerificationStatus), default=VerificationStatus.PENDING, nullable=False)
     admin_feedback = Column(Text, nullable=True)
+    
+    # AI and User Description fields
+    user_description = Column(Text, nullable=True)
+    ai_analysis_score = Column(String(50), nullable=True)  # GOOD, MODERATE, BAD
+    ai_analysis_feedback = Column(Text, nullable=True)
+
     capture_method = Column(
         Enum(CaptureMethod),
         default=CaptureMethod.FILE_UPLOAD,

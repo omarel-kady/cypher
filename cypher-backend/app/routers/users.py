@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -112,6 +112,7 @@ def update_profile(
 async def upload_document(
     document_type: DocumentType,
     file: UploadFile = File(...),
+    description: Optional[str] = Form(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -140,9 +141,14 @@ async def upload_document(
         document_type=document_type,
         submitted_at=datetime.now(timezone.utc),
         verification_status=VerificationStatus.PENDING,
+        user_description=description,
     )
     db.add(doc)
     db.commit()
+    
+    # Trigger Gemini Document AI Task
+    from app.tasks.doc_tasks import process_org_document
+    process_org_document.delay(doc.document_id)
 
     return {"message": "Document submitted for verification", "document_id": bin_to_uuid(doc.document_id)}
 
@@ -186,14 +192,18 @@ async def upload_profile_picture(
 def get_my_documents(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     docs = db.query(Verification_Document).filter(
         Verification_Document.user_id == current_user.user_id
-    ).all()
+    ).order_by(Verification_Document.submitted_at.desc()).all()
     return [
         {
-            "document_id": bin_to_uuid(d.document_id),
-            "document_type": d.document_type,
-            "submitted_at": d.submitted_at,
+            "document_id":        bin_to_uuid(d.document_id),
+            "document_type":      d.document_type,
+            "submitted_at":       d.submitted_at,
             "verification_status": d.verification_status,
-            "admin_feedback": d.admin_feedback,
+            "admin_feedback":     d.admin_feedback,
+            "user_description":   d.user_description,
+            "ai_analysis_score":  d.ai_analysis_score,
+            "ai_analysis_feedback": d.ai_analysis_feedback,
+            "file_path":          d.file_path,
         }
         for d in docs
     ]

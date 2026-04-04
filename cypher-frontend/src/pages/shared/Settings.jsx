@@ -8,6 +8,7 @@ import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCh
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
+import OrgDocumentsSection from '../../components/kyc/OrgDocumentsSection';
 import { kycApi } from '../../api';
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
@@ -630,11 +631,14 @@ function KYCSection({ user }) {
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
-const TABS = ['Profile', 'Security', 'Verification'];
+const ALL_TABS = ['Profile', 'Security', 'Verification'];
 
 export default function Settings() {
     const { user } = useAuthStore();
     const [tab, setTab] = useState('Profile');
+
+    // All user types (including ORG_MEMBER) can access KYC identity verification
+    const TABS = ALL_TABS;
 
     return (
         <div className="space-y-6">
@@ -656,8 +660,8 @@ export default function Settings() {
                 ))}
             </div>
 
-            {tab === 'Profile' && <ProfileSection user={user} />}
-            {tab === 'Security' && <SecuritySection user={user} />}
+            {tab === 'Profile'      && <ProfileSection user={user} />}
+            {tab === 'Security'     && <SecuritySection user={user} />}
             {tab === 'Verification' && <KYCSection user={user} />}
         </div>
     );
