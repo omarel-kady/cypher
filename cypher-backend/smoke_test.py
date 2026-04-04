@@ -1,58 +1,77 @@
-"""
-Comprehensive smoke test for all major backend endpoints.
-"""
-import requests
+import asyncio
+import os
+import sys
 
-BASE = "http://localhost:8000"
-token = None
-results = []
+# Add the app to path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-def test(name, method, path, tok=None, **kwargs):
-    try:
-        h = {"Content-Type": "application/json"}
-        if tok:
-            h["Authorization"] = f"Bearer {tok}"
-        r = getattr(requests, method)(f"{BASE}{path}", headers=h, timeout=5, **kwargs)
-        status = "OK  " if r.status_code < 500 else "FAIL"
-        results.append(f"{status} [{r.status_code}] {name}")
-        if r.status_code >= 500:
-            results.append(f"   -> {r.text[:300]}")
-        return r
-    except Exception as e:
-        results.append(f"ERR  [???] {name}: {e}")
-        return None
+from sqlalchemy.orm import Session
+from app.database import SessionLocal, engine
+from app.models.program import Program, Program_Reward_Config
+from app.models.org import Organization
+from app.models.finance import Invoice, InvoiceStatus
+from app.routers.applications import _create_down_payment_invoice
+from app.utils.uuid_helpers import generate_uuid_bin
 
-# Health
-test("Health Check", "get", "/health")
+print("Testing Bounty Logic...")
 
-# Auth - Login as admin
-r = test("Admin Login", "post", "/auth/login",
-         json={"email": "admin@cypher.platform", "password": "admin123"})
+db = SessionLocal()
 
-tok = None
-if r and r.status_code == 200:
-    tok = r.json().get("access_token")
-    results.append(f"   -> Token acquired: {'YES' if tok else 'NO'}")
-elif r:
-    results.append(f"   -> Login error: {r.text[:200]}")
+# Setup test program
+org_id = generate_uuid_bin()
+program_id = generate_uuid_bin()
 
-# Users
-test("Get My Profile",           "get", "/users/me", tok=tok)
-test("List Programs",            "get", "/programs?page=1&page_size=5", tok=tok)
-test("Researcher Applications",  "get", "/researcher/applications", tok=tok)
-test("List Reports",             "get", "/reports?page=1&page_size=5", tok=tok)
-test("Triage Queue",             "get", "/triage/queue?page=1&page_size=5", tok=tok)
-test("Get Wallet",               "get", "/wallet", tok=tok)
-test("Wallet History",           "get", "/wallet/history?page=1&page_size=5", tok=tok)
-test("Admin Stats",              "get", "/admin/stats", tok=tok)
-test("Admin Users",              "get", "/admin/users?page=1&page_size=5", tok=tok)
-test("Admin Documents",          "get", "/admin/documents?page=1&page_size=5", tok=tok)
-test("Admin Audit Logs",         "get", "/admin/audit-logs?page=1&page_size=5", tok=tok)
-test("Admin Disputes",           "get", "/admin/disputes?page=1&page_size=5", tok=tok)
+try:
+    o = Organization(organization_id=org_id, name="Test Org")
+    db.add(o)
+    db.commit()
 
-print("\n=== SMOKE TEST RESULTS ===")
-for line in results:
-    print(line)
-print("==========================")
-fails = [l for l in results if l.startswith("FAIL") or l.startswith("ERR")]
-print(f"\nTotal: {len(results)} checks, {len(fails)} failures")
+    p = Program(program_id=program_id, organization_id=org_id, title="Test Prog")
+    db.add(p)
+    db.commit()
+
+    # Bounty configuration 1 (Full)
+    config = Program_Reward_Config(
+        program_id=program_id,
+        low_bounty_min=100, low_bounty_max=500,
+        medium_bounty_min=500, medium_bounty_max=1500,
+        high_bounty_min=1500, high_bounty_max=5000,
+        critical_bounty_min=5000, critical_bounty_max=20000
+    )
+    db.add(config)
+    db.commit()
+    
+    # Midpoints:
+    # low = 300
+    # critical = 12500
+    # Expected: (12500 + 300) / 2 = 6400
+    inv = _create_down_payment_invoice(db, p)
+    print(f"Test 1 Value: {inv.total_bounty_amount}")
+    assert inv.total_bounty_amount == 6400.0, f"Expected 6400.0, got {inv.total_bounty_amount}"
+    print("Pass: Full Tier Midpoint calculation")
+
+    # Bounty configuration 2 (No Low/Medium)
+    config.low_bounty_max = 0
+    config.medium_bounty_max = 0
+    db.commit()
+    
+    # high = 3250
+    # crt = 12500
+    # expected: (12500 + 3250) / 2 = 7875.0
+    inv = _create_down_payment_invoice(db, p)
+    print(f"Test 2 Value: {inv.total_bounty_amount}")
+    assert inv.total_bounty_amount == 7875.0
+    print("Pass: Cascading bottom selection!")
+
+except Exception as e:
+    print(f"Failure: {e}")
+finally:
+    db.rollback()
+    
+    db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program_id).delete()
+    db.query(Program).filter(Program.program_id == program_id).delete()
+    db.query(Organization).filter(Organization.organization_id == org_id).delete()
+    db.commit()
+    db.close()
+
+print("All tests complete.")

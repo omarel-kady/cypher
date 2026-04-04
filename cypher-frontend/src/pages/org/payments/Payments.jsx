@@ -8,8 +8,7 @@ import { toast } from 'react-toastify';
 export default function OrgPayments() {
     const [selectedProgram, setSelectedProgram] = useState('');
     const [showFundModal, setShowFundModal] = useState(false);
-    const [fundingProgram, setFundingProgram] = useState(null);
-    const [fundAmount, setFundAmount] = useState('');
+    const [fundingEscrow, setFundingEscrow] = useState(null); // The pending escrow objective
     const [isProcessing, setIsProcessing] = useState(false);
 
     // Fetch org programs
@@ -21,23 +20,30 @@ export default function OrgPayments() {
         }
     });
 
+    const { data: pendingEscrows, refetch: refetchEscrows } = useQuery({
+        queryKey: ['pendingEscrows'],
+        queryFn: async () => {
+            const res = await paymentsApi.pendingEscrows();
+            return res.data;
+        }
+    });
+
     const programs = programsData?.items || [];
 
     const handleFundPool = async (e) => {
         e.preventDefault();
         try {
             setIsProcessing(true);
-            // Create Down Payment request
-            await paymentsApi.downPayment({
-                program_id: fundingProgram.program_id,
-                amount: Number(fundAmount),
-                currency: 'USD'
+            await paymentsApi.holdEscrow({
+                invoice_id: fundingEscrow.invoice_id,
+                payment_method: 'credit_card',
+                card_type: 'visa'
             });
-            toast.success('Invoice generated. Funds will be held in escrow upon clearing.');
+            toast.success('Escrow Funds Secured! The researcher has been activated.');
             setShowFundModal(false);
-            // In a real app we'd refetch invoice lists here, but for this exercise we simply show success
+            refetchEscrows();
         } catch (err) {
-            toast.error(err.userMessage || 'Failed to generate invoice');
+            toast.error(err.response?.data?.detail || 'Failed to hold funds');
         } finally {
             setIsProcessing(false);
         }
@@ -73,8 +79,7 @@ export default function OrgPayments() {
                                     <tr>
                                         <th className="px-6 py-4 font-medium">Program</th>
                                         <th className="px-6 py-4 font-medium">Status</th>
-                                        <th className="px-6 py-4 font-medium text-right">Available Escrow (USD)</th>
-                                        <th className="px-6 py-4 font-medium text-right">Action</th>
+                                        <th className="px-6 py-4 font-medium text-right">Escrow Status</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-800">
@@ -83,15 +88,49 @@ export default function OrgPayments() {
                                             <td className="px-6 py-4 font-medium text-white">{prog.title}</td>
                                             <td className="px-6 py-4"><StatusBadge status={prog.status} /></td>
                                             <td className="px-6 py-4 text-right font-mono text-emerald-400 font-bold">
-                                                {/* Mocking the escrow balance for UX display; backend does not currently aggregate total escrow per program without querying all payments */}
-                                                $10,000.00
+                                                Locked via Escrow
                                             </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+
+                {/* Pending Escrows Table */}
+                <div className="card overflow-hidden">
+                    <div className="p-5 border-b border-indigo-900/50 bg-indigo-900/10 flex justify-between items-center">
+                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                            <Clock className="h-5 w-5 text-indigo-400" /> Pending Escrow Holds
+                        </h3>
+                    </div>
+
+                    {(!pendingEscrows || pendingEscrows.length === 0) ? (
+                        <EmptyState icon={CheckCircle} title="No pending escrows" description="No researchers are currently waiting for escrow funding." />
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm whitespace-nowrap">
+                                <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
+                                    <tr>
+                                        <th className="px-6 py-4 font-medium">Program</th>
+                                        <th className="px-6 py-4 font-medium">Researcher</th>
+                                        <th className="px-6 py-4 font-medium">Requirement</th>
+                                        <th className="px-6 py-4 font-medium text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-800">
+                                    {pendingEscrows.map((escrow) => (
+                                        <tr key={escrow.invoice_id} className="hover:bg-gray-800/20 transition-colors animate-pulse-slow">
+                                            <td className="px-6 py-4 text-white font-medium">{escrow.program_title}</td>
+                                            <td className="px-6 py-4 font-mono text-gray-300">@{escrow.researcher_username}</td>
+                                            <td className="px-6 py-4 text-indigo-400 font-bold">${escrow.amount.toFixed(2)} USD</td>
                                             <td className="px-6 py-4 text-right">
                                                 <button
-                                                    onClick={() => { setFundingProgram(prog); setShowFundModal(true); }}
-                                                    className="btn-primary py-1 px-3 text-xs"
+                                                    onClick={() => { setFundingEscrow(escrow); setShowFundModal(true); }}
+                                                    className="btn-primary py-1.5 px-4 text-xs bg-indigo-600 hover:bg-indigo-500 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
                                                 >
-                                                    Add Funds
+                                                    Secure Escrow
                                                 </button>
                                             </td>
                                         </tr>
@@ -127,34 +166,30 @@ export default function OrgPayments() {
 
                         <form onSubmit={handleFundPool} className="p-6 space-y-4">
                             <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                                You are adding funds to the bounty pool for <strong className="text-white">{fundingProgram?.title}</strong>.
-                                These funds are held securely matching Cypher's Escrow policies.
+                                You are securing funds for the engagement on <strong className="text-white">{fundingEscrow?.program_title}</strong> by researcher <strong className="text-white">@{fundingEscrow?.researcher_username}</strong>.
+                                These funds will be held securely matching Cypher's Escrow policies.
                             </p>
 
+                            <div className="p-4 bg-indigo-900/20 border border-indigo-500/30 rounded-lg mb-4 flex items-center justify-between">
+                                <span className="text-indigo-200 text-sm font-medium">Double-Average Bounty Value (Locked)</span>
+                                <span className="text-xl font-mono font-bold text-white">${fundingEscrow?.amount?.toFixed(2)}</span>
+                            </div>
+
                             <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-1">Deposit Amount (USD)</label>
-                                <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                                    <input
-                                        type="number"
-                                        step="1000"
-                                        required
-                                        min="1000"
-                                        value={fundAmount}
-                                        onChange={(e) => setFundAmount(e.target.value)}
-                                        className="input pl-8 font-mono text-lg"
-                                        placeholder="5000"
-                                    />
-                                </div>
+                                <label className="block text-sm font-medium text-gray-300 mb-1">Payment Method</label>
+                                <select className="input mb-2" defaultValue="credit_card">
+                                    <option value="credit_card">Credit Card (Visa/Mastercard)</option>
+                                    <option value="wire_transfer">Wire Transfer / IBAN</option>
+                                </select>
                                 <p className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-                                    <Clock className="h-3 w-3" /> Wire transfers generally clear in 1-2 business days.
+                                    <Clock className="h-3 w-3" /> Escrow holds are instantaneous via Card API.
                                 </p>
                             </div>
 
                             <div className="flex gap-3 pt-4 border-t border-gray-800 mt-6">
                                 <button type="button" onClick={() => setShowFundModal(false)} className="btn-secondary flex-1 justify-center">Cancel</button>
-                                <button type="submit" disabled={isProcessing || !fundAmount} className="btn-primary flex-1 justify-center bg-indigo-600">
-                                    {isProcessing ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Generate Invoice'}
+                                <button type="submit" disabled={isProcessing} className="btn-primary flex-1 justify-center bg-indigo-600 shadow-[0_0_15px_rgba(79,70,229,0.5)]">
+                                    {isProcessing ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Authorize Hold'}
                                 </button>
                             </div>
                         </form>

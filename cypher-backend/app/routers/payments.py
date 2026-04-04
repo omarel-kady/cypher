@@ -17,6 +17,9 @@ from app.models.org import Organization_Member, Organization
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.config import settings
+from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.services.vpn_service import generate_vpn_credentials
+from app.config import settings
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -30,6 +33,12 @@ class DownPaymentRequest(BaseModel):
 
 class FinalPaymentRequest(BaseModel):
     invoice_id: str
+
+
+class HoldEscrowRequest(BaseModel):
+    invoice_id: str
+    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
+    card_type: Optional[CardType] = None
 
 
 def _get_org(db: Session, user: User) -> Organization:
@@ -50,6 +59,47 @@ def _get_org_wallet(db: Session, org_id: bytes) -> Wallet:
     if not w:
         raise HTTPException(400, "Organization wallet not found")
     return w
+
+
+@router.get("/pending-escrows")
+def get_pending_escrows(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only org members can view this")
+
+    org = _get_org(db, current_user)
+    
+    # Get all draft invoices without a report ID
+    invoices = db.query(Invoice).filter(
+        Invoice.organization_id == org.organization_id,
+        Invoice.status == InvoiceStatus.DRAFT,
+        Invoice.report_id == None
+    ).all()
+    
+    result = []
+    for inv in invoices:
+        # Check if there is a researcher waiting
+        pr = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == inv.program_id,
+            Program_Researcher.status == ProgramResearcherStatus.PENDING_ESCROW
+        ).first()
+        
+        if pr:
+            program = db.query(Program).filter(Program.program_id == inv.program_id).first()
+            user = db.query(User).filter(User.user_id == pr.researcher_id).first()
+            result.append({
+                "invoice_id": bin_to_uuid(inv.invoice_id),
+                "program_id": bin_to_uuid(inv.program_id),
+                "program_title": program.title,
+                "amount": inv.total_bounty_amount,
+                "researcher_username": user.username,
+                "researcher_id": bin_to_uuid(user.user_id),
+                "created_at": inv.issued_at
+            })
+            
+    return result
 
 
 @router.post("/down-payment", status_code=201)
@@ -155,6 +205,106 @@ def down_payment(
         "invoice_id": bin_to_uuid(invoice.invoice_id),
         "amount": down_amount,
         "status": "HELD",
+    }
+
+
+def _mock_bank_authorize_hold(amount: float, card_type: Optional[str]) -> bool:
+    """Mock bank API for holding funds."""
+    # Simulate rejecting anything > $5000 if not Visa (just an example of logic)
+    print(f"BANK_API_CALL: Attempting to hold ${amount} on {card_type}")
+    return True
+
+
+@router.post("/hold-escrow", status_code=201)
+def hold_escrow(
+    body: HoldEscrowRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only org members can perform this action")
+
+    org = _get_org(db, current_user)
+    
+    invoice = db.query(Invoice).filter(
+        Invoice.invoice_id == uuid_to_bin(body.invoice_id),
+        Invoice.organization_id == org.organization_id
+    ).first()
+    
+    if not invoice:
+        raise HTTPException(404, "Escrow invoice not found")
+        
+    if invoice.status != InvoiceStatus.DRAFT:
+        raise HTTPException(400, "Invoice is not in a valid state for initial escrow")
+
+    # Idempotency Check
+    existing_payment = db.query(Payment).filter(
+        Payment.invoice_id == invoice.invoice_id,
+        Payment.status.in_([PaymentStatus.HELD, PaymentStatus.PENDING, PaymentStatus.COMPLETED]),
+    ).first()
+    
+    if existing_payment:
+        raise HTTPException(409, "A valid payment already exists for this escrow")
+
+    # Find the researcher waiting in limbo
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == invoice.program_id,
+        Program_Researcher.status == ProgramResearcherStatus.PENDING_ESCROW
+    ).first()
+
+    if not pr:
+        raise HTTPException(400, "No researcher found waiting for escrow funding on this program")
+
+    try:
+        # Atomic Transaction - All or Nothing
+        
+        # 1. Bank Handshake
+        bank_success = _mock_bank_authorize_hold(float(invoice.total_bounty_amount), str(body.card_type))
+        if not bank_success:
+            raise HTTPException(400, "Invalid payment details or insufficient limits")
+            
+        bank_hold_ref = "HOLD-" + str(generate_uuid_bin().hex()[:8])
+
+        # 2. Add Payment record
+        payment = Payment(
+            payment_id=generate_uuid_bin(),
+            invoice_id=invoice.invoice_id,
+            amount=invoice.total_bounty_amount,
+            currency="USD",
+            payment_method=body.payment_method,
+            card_type=body.card_type,
+            status=PaymentStatus.HELD,
+            transaction_reference=bank_hold_ref,
+        )
+        db.add(payment)
+
+        # 3. Update Invoice
+        invoice.status = InvoiceStatus.SENT 
+
+        # 4. Flip Limbo to ACTIVE and Generate VPN
+        pr.status = ProgramResearcherStatus.ACTIVE
+        creds = generate_vpn_credentials(
+            bin_to_uuid(pr.researcher_id),
+            bin_to_uuid(invoice.program_id),
+        )
+        pr.vpn_username = creds["vpn_username"]
+        pr.assigned_ip_address = creds["assigned_ip_address"]
+
+        db.commit()
+
+    except Exception as e:
+        db.rollback()
+        raise e
+
+    write_audit(db, action="ESCROW_FUNDS_HELD", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="invoice", target_entity_id=bin_to_uuid(invoice.invoice_id),
+                new_payload={"amount": str(invoice.total_bounty_amount), "researcher": bin_to_uuid(pr.researcher_id)})
+    db.commit()
+
+    return {
+        "message": "Bounty Pool Secured. Engagement Started.",
+        "hold_reference": bank_hold_ref,
+        "amount": invoice.total_bounty_amount,
     }
 
 

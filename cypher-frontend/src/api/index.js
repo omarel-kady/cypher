@@ -105,6 +105,10 @@ export const paymentsApi = {
     downPayment: (data) => api.post('/payments/down-payment', data),
     finalPayment: (data) => api.post('/payments/final-payment', data),
     getInvoice: (id) => api.get(`/payments/invoices/${id}`),
+    
+    // Escrow Flow
+    pendingEscrows: () => api.get('/payments/pending-escrows'),
+    holdEscrow: (data) => api.post('/payments/hold-escrow', data),
 };
 
 export const walletApi = {

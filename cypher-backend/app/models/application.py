@@ -17,6 +17,7 @@ class ApplicationStatus(str, enum.Enum):
 
 class ProgramResearcherStatus(str, enum.Enum):
     PENDING = "PENDING"
+    PENDING_ESCROW = "PENDING_ESCROW"
     ACTIVE = "ACTIVE"
     COMPLETED = "COMPLETED"
     SUSPENDED = "SUSPENDED"
@@ -60,3 +61,5 @@ class Program_Researcher(Base):
     testing_totp_secret = Column(String(64), nullable=True)
     mfa_confirmed = Column(Boolean, default=False, nullable=False)
     identity_revealed = Column(Boolean, default=False, nullable=False)
+    signer_ip = Column(String(45), nullable=True)
+    document_hash = Column(String(128), nullable=True)

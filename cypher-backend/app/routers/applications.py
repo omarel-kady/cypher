@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from sqlalchemy.orm import Session
+import hashlib
 from pydantic import BaseModel
 
 from app.database import get_db
@@ -561,6 +562,7 @@ def sign_nda(
     application_id: str,
     body: SignNDARequest,
     bg: BackgroundTasks,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -598,22 +600,21 @@ def sign_nda(
     pr.nda_status = NDAStatus.SIGNED
     pr.nda_signed_at = signed_at
     pr.nda_file_path = f"nda/{bin_to_uuid(app.program_id)}/{bin_to_uuid(researcher.researcher_id)}.signed"
-    pr.status = ProgramResearcherStatus.ACTIVE
+    pr.status = ProgramResearcherStatus.PENDING_ESCROW
+    
+    # Fetch program details early for document generation and notifications
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
 
-    # Generate VPN credentials for active testing
-    creds = generate_vpn_credentials(
-        bin_to_uuid(researcher.researcher_id),
-        bin_to_uuid(app.program_id),
-    )
-    pr.vpn_username = creds["vpn_username"]
-    pr.assigned_ip_address = creds["assigned_ip_address"]
+    # Store Legal Audit Trail metadata
+    pr.signer_ip = request.client.host if request and request.client else "unknown"
+    nda_text = _generate_nda_text(program.title)
+    pr.document_hash = hashlib.sha256(nda_text.encode('utf-8')).hexdigest()
 
     # 5.7 Unmask — flip the identity_revealed flag
     pr.identity_revealed = True
     db.flush()
 
     # Notify org with researcher's real identity
-    program = db.query(Program).filter(Program.program_id == app.program_id).first()
     org_user = _get_org_owner_user(db, program)
     if org_user:
         bg.add_task(
@@ -634,12 +635,79 @@ def sign_nda(
                 new_payload={"signed_at": signed_at.isoformat(), "invoice_id": bin_to_uuid(invoice.invoice_id)})
     db.commit()
 
+    # Inform Org Billing via Email (Mock)
+    if org_user:
+        bg.add_task(
+            _mock_billing_email,
+            org_user.email,
+            program.title,
+            invoice.total_bounty_amount
+        )
+
+    # Note: VPN credentials and ACTIVE state are deferred until payment holds
+
     return {
-        "message": "NDA signed. You are now an active researcher. VPN credentials are ready.",
-        "vpn_username": pr.vpn_username,
-        "assigned_ip": pr.assigned_ip_address,
+        "message": "NDA Signed Successfully! Your identity has been revealed to the Organization. We are now waiting for the Organization to secure the bounty escrow funds. Access to the environment will be granted automatically once funds are held.",
         "invoice_id": bin_to_uuid(invoice.invoice_id),
+        "status": "PENDING_ESCROW"
     }
+
+
+# ---------------------------------------------------------------------------
+# Back-out scenario: Org cancels escrow before paying
+# ---------------------------------------------------------------------------
+@router.post("/applications/{application_id}/cancel-escrow")
+def cancel_escrow(
+    application_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """3.0 The Back-out Scenario: If the Org refuses to pay after identity reveal, they can cancel."""
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    app = db.query(Application).filter(
+        Application.application_id == uuid_to_bin(application_id)
+    ).first()
+    if not app:
+        raise HTTPException(404, "Application not found")
+
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == app.researcher_id,
+    ).first()
+
+    if not pr or pr.status != ProgramResearcherStatus.PENDING_ESCROW:
+        raise HTTPException(400, "Application is not in PENDING_ESCROW state")
+
+    program = db.query(Program).filter(Program.program_id == app.program_id).first()
+    if current_user.user_type == UserType.ORG_MEMBER:
+        if not _user_owns_program(db, current_user, program):
+            raise HTTPException(403, "Access denied")
+
+    # Expire the pending escrow invoice
+    invoice = db.query(Invoice).filter(
+        Invoice.program_id == app.program_id,
+        Invoice.organization_id == program.organization_id,
+        Invoice.status == InvoiceStatus.DRAFT,
+        Invoice.report_id == None
+    ).first()
+    
+    if invoice:
+        invoice.status = InvoiceStatus.CANCELLED
+        
+    # Reset application and PR state
+    app.status = ApplicationStatus.WITHDRAWN # Or REJECTED
+    pr.status = ProgramResearcherStatus.SUSPENDED
+    
+    db.commit()
+
+    write_audit(db, action="ESCROW_CANCELLED_BY_ORG", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="application", target_entity_id=application_id)
+    db.commit()
+
+    return {"message": "Escrow hold cancelled and application withdrawn."}
+
 
 
 # ---------------------------------------------------------------------------
@@ -708,11 +776,17 @@ def my_applications(
             Program_Researcher.program_id == a.program_id,
             Program_Researcher.researcher_id == researcher.researcher_id,
         ).first()
+        
+        # Merge application status and program_researcher status for the frontend
+        rendered_status = a.status
+        if pr and a.status == ApplicationStatus.ACCEPTED:
+            rendered_status = pr.status
+            
         result.append({
             "application_id": bin_to_uuid(a.application_id),
             "program_id": bin_to_uuid(a.program_id),
             "program_title": program.title if program else None,
-            "status": a.status,
+            "status": rendered_status,
             "cover_letter": a.cover_letter,
             "created_at": a.created_at,
             "reviewed_at": a.reviewed_at,
@@ -748,32 +822,54 @@ def _create_down_payment_invoice(db: Session, program: Program) -> Invoice:
         Program_Reward_Config.program_id == program.program_id
     ).first()
 
-    if reward_config:
-        tier_midpoints = [
-            (float(reward_config.low_bounty_min) + float(reward_config.low_bounty_max)) / 2,
-            (float(reward_config.medium_bounty_min) + float(reward_config.medium_bounty_max)) / 2,
-            (float(reward_config.high_bounty_min) + float(reward_config.high_bounty_max)) / 2,
-            (float(reward_config.critical_bounty_min) + float(reward_config.critical_bounty_max)) / 2,
-        ]
-        avg_bounty = sum(tier_midpoints) / len(tier_midpoints)
-    else:
-        avg_bounty = 200.0
+    down_amount = 0.0
 
-    down_amount = round(avg_bounty * 0.20, 2)
+    if reward_config:
+        midpoints = {}
+        if reward_config.low_bounty_max and reward_config.low_bounty_max > 0:
+            midpoints["low"] = (float(reward_config.low_bounty_min) + float(reward_config.low_bounty_max)) / 2
+        if reward_config.medium_bounty_max and reward_config.medium_bounty_max > 0:
+            midpoints["medium"] = (float(reward_config.medium_bounty_min) + float(reward_config.medium_bounty_max)) / 2
+        if reward_config.high_bounty_max and reward_config.high_bounty_max > 0:
+            midpoints["high"] = (float(reward_config.high_bounty_min) + float(reward_config.high_bounty_max)) / 2
+        if reward_config.critical_bounty_max and reward_config.critical_bounty_max > 0:
+            midpoints["critical"] = (float(reward_config.critical_bounty_min) + float(reward_config.critical_bounty_max)) / 2
+
+        critical_midpoint = midpoints.get("critical", 0.0)
+        
+        # Cascading Bottom Selection
+        if "low" in midpoints:
+            bottom_midpoint = midpoints["low"]
+        elif "medium" in midpoints:
+            bottom_midpoint = midpoints["medium"]
+        elif "high" in midpoints:
+            bottom_midpoint = midpoints["high"]
+        else:
+            bottom_midpoint = critical_midpoint
+            
+        down_amount = (critical_midpoint + bottom_midpoint) / 2
+    else:
+        down_amount = 200.0  # Fallback
+
+    down_amount = round(down_amount, 2)
 
     return Invoice(
         invoice_id=generate_uuid_bin(),
         organization_id=program.organization_id,
         program_id=program.program_id,
-        report_id=None,  # Pre-engagement — no report yet
+        report_id=None,  # Pre-engagement
         total_bug_count=0,
         accepted_bug_count=0,
         total_bounty_amount=down_amount,
-        researcher_bounty_amount=round(down_amount * (1 - settings.PLATFORM_FEE_PERCENT / 100), 2),
+        researcher_bounty_amount=down_amount, # No platform fees
         currency="USD",
         status=InvoiceStatus.DRAFT,
         issued_at=datetime.now(timezone.utc),
     )
+
+def _mock_billing_email(email: str, program_title: str, amount: float):
+    print(f"EMAIL SENT TO {email}: Escrow Funding Required for '{program_title}' - Amount: ${amount}. Please proceed to InitialPayment.jsx to secure funds.")
+
 
 
 def _generate_nda_text(program_title: str) -> str:

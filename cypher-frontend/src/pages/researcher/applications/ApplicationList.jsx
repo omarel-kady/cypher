@@ -99,8 +99,12 @@ function NDASignModal({ appId, ndaData, onSigned, onClose }) {
         if (!agreed) return;
         setSigning(true);
         try {
-            await applicationsApi.signNda(appId);
-            toast.success('NDA signed! VPN credentials are now ready.');
+            const res = await applicationsApi.signNda(appId);
+            if (res.data?.status === 'PENDING_ESCROW') {
+                toast.success('NDA Signed! Awaiting escrow funding from organization.');
+            } else {
+                toast.success('NDA signed! VPN credentials are now ready.');
+            }
             onSigned();
         } catch (err) {
             toast.error(err.response?.data?.detail || 'Failed to sign NDA');
@@ -277,6 +281,15 @@ export default function ResearcherApplicationList() {
                 title="My Applications"
                 subtitle="Track program applications and complete NDA signatures"
             />
+            
+            {applications?.some(app => app.status === 'PENDING_ESCROW') && (
+                <div className="mb-6 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-indigo-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-indigo-200">
+                        <strong>NDA Signed Successfully!</strong> Your identity has been revealed to the Organization. We are now waiting for the Organization to secure the bounty escrow funds. Access to the environment will be granted automatically once funds are held.
+                    </p>
+                </div>
+            )}
 
             {/* Modals */}
             {selectionModal && (
@@ -371,6 +384,12 @@ function ActionCell({ app, onReviewSelection, onSignNda }) {
             return (
                 <span className="inline-flex items-center text-emerald-400 text-xs font-medium gap-1">
                     <CheckCircle className="h-4 w-4" /> Active — NDA Signed
+                </span>
+            );
+        case 'PENDING_ESCROW':
+            return (
+                <span className="inline-flex items-center text-indigo-400 text-xs font-medium gap-1 animate-pulse">
+                    <AlertCircle className="h-4 w-4" /> Awaiting Escrow
                 </span>
             );
         case 'WITHDRAWN':
