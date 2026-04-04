@@ -124,6 +124,12 @@
 | `abuse_score` | User abuse tracking | `id`, `user_id` (FK→user), `reason`, `score_delta`, `recorded_at` |
 | `verification_document` | KYC docs for orgs | `id`, `org_id` (FK→organization), `doc_type`, `file_path`, `status` (PENDING/APPROVED/REJECTED), `reviewed_by` (FK→admin), `reviewed_at` |
 
+### Researcher KYC Identity Verification
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `kyc_verification_report` | Researcher identity KYC | `report_id`, `user_id` (FK→user), `id_front_path`, `id_back_path`, `selfie_path`, `ocr_extracted_data` (JSON), `face_match_confidence` (float 0–100), `validation_results` (JSON), `overall_status` (PROCESSING/PENDING_ADMIN_REVIEW/APPROVED/REJECTED), `submitted_at`, `reviewed_at`, `reviewed_by_user_id` (FK→user), `admin_feedback`, `admin_override_reason` |
+
 ---
 
 ## 4. State Machines
@@ -181,6 +187,12 @@ PENDING → PROCESSING → COMPLETED
 ```
 PENDING → UNDER_REVIEW → RESOLVED
                        → CLOSED
+```
+
+### `kyc_verification_report.overall_status`
+```
+PROCESSING → PENDING_ADMIN_REVIEW → APPROVED
+                                  → REJECTED
 ```
 
 ---

@@ -85,10 +85,23 @@
 
 ---
 
+## Phase 8: Researcher KYC Identity Verification ✅ Complete
+
+- [x] Multi-step KYC wizard in frontend (ID front, ID back, live selfie capture)
+- [x] Base64 image upload and server-side storage under `uploads/kyc/{user_id}/`
+- [x] OCR extraction of ID document fields (name, DOB, ID number, nationality, expiry)
+- [x] Face liveness detection and face-match confidence scoring
+- [x] Cross-validation of OCR data against stored researcher profile fields
+- [x] `kyc_verification_report` table with PROCESSING → PENDING_ADMIN_REVIEW → APPROVED/REJECTED lifecycle
+- [x] Admin KYC review panel: validation table, face confidence, admin override with reason
+- [x] Celery task pipeline for asynchronous OCR + face matching processing
+- [x] `user.kyc_status` column updated on admin approve/reject
+
+---
+
 ## In Progress
 
-- Program edit UX improvements (cleaner editing flow for org members)
-- General enhancement pass across the platform
+- General enhancement and polish pass across the platform
 
 ---
 

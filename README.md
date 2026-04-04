@@ -9,7 +9,7 @@ A full-stack web application connecting organizations running bug bounty program
 | Layer | Technology |
 |---|---|
 | **Backend** | FastAPI, SQLAlchemy 2.0, Pydantic 2, Alembic |
-| **Database** | PostgreSQL (Supabase) |
+| **Database** | PostgreSQL (local/XAMPP or configurable) |
 | **Task Queue** | Celery + Redis |
 | **Auth** | JWT, bcrypt, TOTP (pyotp), Twilio (SMS/WhatsApp) |
 | **Frontend** | React 19, Vite, React Router 6 |
@@ -273,7 +273,7 @@ npm run stop
 
 ## Database
 
-PostgreSQL hosted on Supabase. Migrations managed with Alembic.
+PostgreSQL (local via XAMPP in development, or any PostgreSQL instance via `DATABASE_URL`). Migrations managed with Alembic.
 
 Key domains:
 
@@ -299,7 +299,8 @@ python seed_egyptian_data.py
 - **JWT** access tokens (30 min) + refresh tokens (7 days)
 - **MFA** via TOTP (authenticator app), SMS, Email, or WhatsApp
 - **Password reset** via email link
-- **Document verification** (KYC) for researcher accounts
+- **KYC identity verification** for researchers (ID document OCR, face liveness match, admin review)
+- **Document verification** (KYC) for organizations
 - **Audit logging** on all sensitive operations
 - **Abuse scoring** and rate limiting on API endpoints
 - **CORS** restricted to frontend origin

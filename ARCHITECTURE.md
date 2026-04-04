@@ -52,19 +52,19 @@ External Services:
 Single-page application built with React 19 and Vite. Routing is handled by React Router 6 with role-based protection via `ProtectedRoute.jsx`. Pages are organized by role (`researcher/`, `org/`, `triage/`, `admin/`, `auth/`, `public/`). Server state is managed by TanStack Query with an Axios client (`axiosClient.js`) that automatically attaches JWT tokens and handles 401 refresh. Zustand manages client-side auth state (current user, tokens). Forms use React Hook Form + Zod validation. UI uses Tailwind CSS with Headless UI for accessible components and Lucide for icons.
 
 ### FastAPI Backend (`cypher-backend/`)
-Async Python API built with FastAPI and Uvicorn. Organized in a layered pattern: routers handle HTTP concerns (request parsing, response serialization), services contain all business logic, models define the database schema via SQLAlchemy ORM. The `dependencies.py` file provides `get_current_user` which all protected routes depend on. Request/response contracts are defined with Pydantic v2 schemas. CORS is configured to accept requests from the frontend origin only.
+Async Python API built with FastAPI and Uvicorn. Organized in a layered pattern: routers handle HTTP concerns (request parsing, response serialization), services contain all business logic, models define the database schema via SQLAlchemy ORM. The `dependencies.py` file provides `get_current_user` which all protected routes depend on. Request/response contracts are defined with Pydantic v2 schemas. CORS is configured to accept requests from the frontend origin only. KYC-specific services include `kyc_service.py` (cross-validation engine), `ocr_service.py` (ID document text extraction via EasyOCR), and `face_service.py` (face liveness and match confidence via face_recognition/DeepFace).
 
 ### SQLAlchemy ORM + Alembic
 All database interaction goes through SQLAlchemy 2.0 sessions. Raw SQL is not used in application code. Schema changes are managed exclusively through Alembic migration scripts. The session factory is in `database.py` and injected into routes via FastAPI's dependency injection.
 
 ### Celery Workers
-Heavy operations run asynchronously in Celery workers connected to Redis as both broker and result backend. Two task modules exist: `email_tasks.py` (verification emails, password resets, MFA code delivery, selection notifications) and `finance_tasks.py` (AI duplicate detection, CVSS scoring, reputation recalculation, withdrawal processing). Workers run as a separate process from the API server.
+Heavy operations run asynchronously in Celery workers connected to Redis as both broker and result backend. Three task modules exist: `email_tasks.py` (verification emails, password resets, MFA code delivery, selection notifications), `finance_tasks.py` (AI duplicate detection, CVSS scoring, reputation recalculation, withdrawal processing), and `kyc_tasks.py` (OCR extraction, face liveness detection, cross-validation, KYC status update). Workers run as a separate process from the API server.
 
 ### Redis
 Serves dual purpose: Celery message broker (task queues) and Celery result backend (task state tracking). Not used for application caching currently.
 
 ### Local File Storage
-User-uploaded files land in `uploads/documents/` (KYC docs, signed NDAs) and `uploads/attachments/` (report proofs, screenshots). Files are served via FastAPI's `StaticFiles` mount at `/static`. File type validation uses `python-magic`.
+User-uploaded files land in `uploads/documents/` (org KYC docs, signed NDAs), `uploads/attachments/` (report proofs, screenshots), and `uploads/kyc/{user_id}/` (researcher identity KYC images: ID front, ID back, selfie). Files are served via FastAPI's `StaticFiles` mount at `/static`. File type validation uses `python-magic`.
 
 ---
 

@@ -78,21 +78,22 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 **Working:**
 - Full authentication (registration, login, MFA via TOTP/Email/SMS/WhatsApp, password reset, email verification)
 - Program lifecycle (DRAFT → PUBLISHED → CLOSED → ARCHIVED)
+- Program edit UX (org members can edit published/draft programs)
 - Researcher application workflow (apply, select, 3-way handshake, NDA, VPN credential generation)
+- Cancel-selecting-researcher workflow (org can rescind selection before acceptance)
 - Vulnerability report submission with multi-bug support and file attachments
 - AI-powered triage (TF-IDF similarity, CVSS keyword scoring) via Celery
 - Complete financial system (wallets, ledger, invoices, bounty payouts)
 - Withdrawal request flow (PENDING → PROCESSING → COMPLETED/FAILED/CANCELLED)
 - Reviews, ratings, and dispute resolution
 - Audit logging on all critical operations
-- Organization and user KYC verification
+- Organization KYC document verification (admin-reviewed)
+- Researcher identity KYC pipeline (ID document OCR, face liveness match, cross-validation, admin review)
 - Admin dashboard (users, documents, disputes)
 - Full React frontend with role-based routing
 
 **In Progress:**
-- Program edit UX improvements
-- Cancel-selecting-researcher workflow
-- General enhancement pass (recent commits)
+- General enhancement and polish pass
 
 **Planned (Not Started):**
 - Real VPN integration (WireGuard/OpenVPN)
