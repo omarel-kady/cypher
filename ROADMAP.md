@@ -71,6 +71,11 @@
 - [x] Researcher withdrawal requests (PENDING → PROCESSING → COMPLETED)
 - [x] Multiple withdrawal methods (bank transfer, mobile wallet)
 - [x] Encrypted withdrawal account details
+- [x] Escrow payment system: org funds a bounty pool before researcher starts testing
+  - `POST /payments/hold-escrow` — Mastercard hold with Luhn validation
+  - `POST /payments/down-payment` — 20% down payment on accepted reports
+  - `POST /payments/final-payment` — releases bounties to researcher wallet on confirmed bugs
+  - `GET /payments/pending-escrows` — lists researchers awaiting escrow funding
 
 ---
 
@@ -96,6 +101,10 @@
 - [x] Admin KYC review panel: validation table, face confidence, admin override with reason
 - [x] Celery task pipeline for asynchronous OCR + face matching processing
 - [x] `user.kyc_status` column updated on admin approve/reject
+- [x] Gemini AI (`gemini-2.0-flash`) visual analysis for organization verification documents
+  - Async `doc_tasks.process_org_document` Celery task
+  - Returns GOOD / MODERATE / BAD score + feedback stored on `verification_document` table
+  - Graceful fallback to MODERATE when `GEMINI_API_KEY` is absent
 
 ---
 

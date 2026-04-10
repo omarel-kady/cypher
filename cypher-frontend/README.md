@@ -23,7 +23,7 @@ React 19 + Vite single-page application for the Cypher Bug Bounty Platform.
 src/
 ├── App.jsx                  # Client-side router, all route definitions
 ├── api/
-│   ├── axiosClient.js       # Axios instance with JWT attach + 401 refresh
+│   ├── axios.js       # Axios instance with JWT attach + 401 refresh
 │   └── index.js             # Per-domain API functions (auth, programs, reports…)
 ├── components/
 │   ├── kyc/                 # KYC wizard components (CameraCapture, KYCWizard, steps)
@@ -60,7 +60,7 @@ src/
 
 1. Login → `POST /auth/token` → receives `access_token` + `refresh_token`.
 2. Tokens stored in Zustand (`authStore`) and `localStorage`.
-3. `axiosClient.js` attaches `Authorization: Bearer <token>` on every request.
+3. `axios.js` attaches `Authorization: Bearer <token>` on every request.
 4. On 401, the interceptor calls `POST /auth/token/refresh` and retries the original request.
 5. On refresh failure, user is logged out and redirected to `/login`.
 

@@ -13,7 +13,7 @@
 - Folders: `camelCase` for grouping, `snake_case` never used
 - Page components: `PascalCase.jsx` — `ProgramList.jsx`, `ReportDetail.jsx`
 - Non-page components: `PascalCase.jsx` — `ProtectedRoute.jsx`, `NavBar.jsx`
-- API files: `camelCase.js` — `axiosClient.js`; grouped by domain under `api/`
+- API files: `camelCase.js` — `axios.js`; grouped by domain under `api/`
 - Store files: `camelCase` + `Store` suffix — `authStore.js`, `uiStore.js`
 
 ---
@@ -66,7 +66,7 @@
 - Use Zod schemas on all form inputs — validate before submission
 - Use TanStack Query's `onError` callbacks to surface API errors
 - Use `react-toastify` for user-facing error and success notifications
-- Axios interceptor in `axiosClient.js` handles 401 (token refresh) and 403 (redirect to login) globally — do not duplicate this logic in individual API functions
+- Axios interceptor in `axios.js` handles 401 (token refresh) and 403 (redirect to login) globally — do not duplicate this logic in individual API functions
 
 ---
 

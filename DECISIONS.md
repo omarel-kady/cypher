@@ -2,11 +2,11 @@
 
 ---
 
-## Binary UUIDs for Primary Keys
+## UUID Primary Keys
 Date: early 2025
-Decision: All primary keys use `BINARY(16)` storing UUID bytes, not `VARCHAR(36)` UUID strings.
-Reason: BINARY(16) is half the storage size of VARCHAR(36) and significantly faster for B-tree index operations at scale. PostgreSQL UUID comparisons on raw bytes are also faster than string comparison.
-Trade-offs: Requires `uuid_helpers.py` conversion at every API boundary (`uuid_to_bin` / `bin_to_uuid`). Raw DB queries and logs show binary blobs, not human-readable UUIDs. Developers must remember to convert when writing raw queries or test data.
+Decision: All primary keys use the `UUIDType` TypeDecorator from `uuid_helpers.py`, backed by PostgreSQL's native `uuid` column type.
+Reason: Native UUIDs are efficient on PostgreSQL (stored as 16 bytes internally), produce human-readable values in DB tools, and eliminate the binary-blob conversion complexity of `BINARY(16)`. `uuid_to_bin()` and `bin_to_uuid()` are pass-throughs on PostgreSQL, preserving the same API surface for future portability.
+Trade-offs: Developers must still call `bin_to_uuid()` when returning IDs to the frontend and use `UUIDType` for all PK/FK columns — skipping these causes subtle bugs. Note: earlier design documents referenced `BINARY(16)` (from a prior MySQL design); the live PostgreSQL schema uses native `uuid`.
 
 ---
 

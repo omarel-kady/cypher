@@ -32,8 +32,9 @@ cypher/
 │   │   ├── dependencies.py  # Auth dependency injection
 │   │   ├── models/          # ORM models (user, org, program, report, finance…)
 │   │   ├── routers/         # API route handlers (one file per domain)
-│   │   ├── services/        # Business logic (auth, email, AI scoring, VPN)
-│   │   ├── tasks/           # Celery async tasks (email, finance)
+│   │   ├── schemas/         # Pydantic request/response schemas (e.g. kyc.py)
+│   │   ├── services/        # Business logic (auth, email, AI scoring, KYC, Gemini, VPN)
+│   │   ├── tasks/           # Celery async tasks (email, finance, kyc, doc)
 │   │   └── utils/           # Security helpers, audit logging, UUID utils
 │   ├── alembic/             # Database migrations
 │   ├── uploads/             # Uploaded files (documents, attachments)
@@ -97,8 +98,9 @@ Key route groups:
 | `/applications` | Researcher applications, NDA signing, selection |
 | `/reports` | Vulnerability report submission, review, comments, attachments |
 | `/triage` | Triage queue, severity decisions |
-| `/payments` | Bounty payouts, invoices |
+| `/payments` | Escrow funding, down payments, final bounty payouts, invoices |
 | `/wallet` | Researcher wallet, withdrawals |
+| `/kyc` | Researcher identity KYC submission and status |
 | `/reviews` | Reviews and disputes |
 | `/admin` | Admin-only operations |
 
@@ -171,6 +173,14 @@ TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
 TWILIO_FROM_NUMBER=
 TWILIO_VERIFY_SERVICE_SID=
+
+# KYC settings
+KYC_MAX_SUBMISSIONS_PER_DAY=3
+KYC_FACE_MATCH_THRESHOLD=85.0
+KYC_ENABLE_REAL_OCR=false
+
+# Gemini AI (org document analysis — optional, falls back to MODERATE score if absent)
+GEMINI_API_KEY=
 ```
 
 ### 3. Run Database Migrations
@@ -291,6 +301,21 @@ To seed test data:
 cd cypher-backend && venv\Scripts\activate
 python seed_egyptian_data.py
 ```
+
+---
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System design, component breakdown, data flow, auth, external integrations |
+| [DATABASE.md](DATABASE.md) | Full table reference, state machines, design patterns |
+| [API.md](API.md) | Endpoint reference (all routes, auth requirements, error codes) |
+| [UML.md](UML.md) | ER diagram, component diagram, sequence diagrams, state diagrams |
+| [DECISIONS.md](DECISIONS.md) | Architecture Decision Records |
+| [CONVENTIONS.md](CONVENTIONS.md) | Naming, error handling, commit format, code review checklist |
+| [CONTEXT.md](CONTEXT.md) | Business rules, out-of-scope, known gotchas |
+| [ROADMAP.md](ROADMAP.md) | Phase completion status and planned work |
 
 ---
 

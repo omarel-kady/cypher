@@ -17,11 +17,13 @@
 │  │ (HTTP)   │  │(biz logic│  │ (ORM)    │  │  Session     │   │
 │  └──────────┘  └──────────┘  └──────────┘  └──────┬───────┘   │
 │                                                     │           │
-│  ┌──────────────────────────────────────────────────┤           │
-│  │  Celery Worker (async tasks)                     │           │
-│  │  - email_tasks.py (email/SMS/WhatsApp delivery)  │           │
-│  │  - finance_tasks.py (AI analysis, reputation)    │           │
-│  └──────────────────────────────────────────────────┘           │
+│  ┌──────────────────────────────────────────────────────────┤       │
+│  │  Celery Worker (async tasks)                             │       │
+│  │  - email_tasks.py  (email/SMS/WhatsApp delivery)        │       │
+│  │  - finance_tasks.py (AI analysis, reputation, payouts)  │       │
+│  │  - kyc_tasks.py    (OCR, face match, cross-validation)  │       │
+│  │  - doc_tasks.py    (Gemini AI org document analysis)    │       │
+│  └──────────────────────────────────────────────────────────┘       │
 └──────────────┬────────────────────┬────────────────────────────┘
                │                    │
                ▼                    ▼
@@ -49,7 +51,7 @@ External Services:
 ## 2. Component Breakdown
 
 ### React Frontend (`cypher-frontend/`)
-Single-page application built with React 19 and Vite. Routing is handled by React Router 6 with role-based protection via `ProtectedRoute.jsx`. Pages are organized by role (`researcher/`, `org/`, `triage/`, `admin/`, `auth/`, `public/`). Server state is managed by TanStack Query with an Axios client (`axiosClient.js`) that automatically attaches JWT tokens and handles 401 refresh. Zustand manages client-side auth state (current user, tokens). Forms use React Hook Form + Zod validation. UI uses Tailwind CSS with Headless UI for accessible components and Lucide for icons.
+Single-page application built with React 19 and Vite. Routing is handled by React Router 6 with role-based protection via `ProtectedRoute.jsx`. Pages are organized by role (`researcher/`, `org/`, `triage/`, `admin/`, `auth/`, `public/`). Server state is managed by TanStack Query with an Axios client (`src/api/axios.js`) that automatically attaches JWT tokens and handles 401 refresh. Zustand manages client-side auth state (current user, tokens). Forms use React Hook Form + Zod validation. UI uses Tailwind CSS with Headless UI for accessible components and Lucide for icons.
 
 ### FastAPI Backend (`cypher-backend/`)
 Async Python API built with FastAPI and Uvicorn. Organized in a layered pattern: routers handle HTTP concerns (request parsing, response serialization), services contain all business logic, models define the database schema via SQLAlchemy ORM. The `dependencies.py` file provides `get_current_user` which all protected routes depend on. Request/response contracts are defined with Pydantic v2 schemas. CORS is configured to accept requests from the frontend origin only. KYC-specific services include `kyc_service.py` (cross-validation engine), `ocr_service.py` (ID document text extraction via EasyOCR), and `face_service.py` (face liveness and match confidence via face_recognition/DeepFace).
@@ -58,7 +60,7 @@ Async Python API built with FastAPI and Uvicorn. Organized in a layered pattern:
 All database interaction goes through SQLAlchemy 2.0 sessions. Raw SQL is not used in application code. Schema changes are managed exclusively through Alembic migration scripts. The session factory is in `database.py` and injected into routes via FastAPI's dependency injection.
 
 ### Celery Workers
-Heavy operations run asynchronously in Celery workers connected to Redis as both broker and result backend. Three task modules exist: `email_tasks.py` (verification emails, password resets, MFA code delivery, selection notifications), `finance_tasks.py` (AI duplicate detection, CVSS scoring, reputation recalculation, withdrawal processing), and `kyc_tasks.py` (OCR extraction, face liveness detection, cross-validation, KYC status update). Workers run as a separate process from the API server.
+Heavy operations run asynchronously in Celery workers connected to Redis as both broker and result backend. Four task modules exist: `email_tasks.py` (verification emails, password resets, MFA code delivery, selection notifications), `finance_tasks.py` (AI duplicate detection, CVSS scoring, reputation recalculation, withdrawal processing), `kyc_tasks.py` (OCR extraction, face liveness detection, cross-validation, KYC status update), and `doc_tasks.py` (Gemini AI analysis for organization verification documents). Workers run as a separate process from the API server.
 
 ### Redis
 Serves dual purpose: Celery message broker (task queues) and Celery result backend (task state tracking). Not used for application caching currently.
@@ -106,7 +108,7 @@ User-uploaded files land in `uploads/documents/` (org KYC docs, signed NDAs), `u
 - **ORM**: SQLAlchemy 2.0 (async-compatible declarative models)
 - **Migrations**: Alembic — every schema change requires a new migration script; never modify tables manually
 - **Connection**: psycopg2-binary driver; connection URL from `DATABASE_URL` env var
-- **IDs**: Binary UUID (BINARY(16)) on all tables; `uuid_helpers.py` converts to/from string for API responses
+- **IDs**: Native PostgreSQL `uuid` type via the `UUIDType` TypeDecorator in `uuid_helpers.py`; `bin_to_uuid()` is a pass-through on PostgreSQL and converts to string for API responses
 - **Transactions**: SQLAlchemy session manages transactions; services commit after successful writes
 
 ---
@@ -119,6 +121,7 @@ User-uploaded files land in `uploads/documents/` (org KYC docs, signed NDAs), `u
 | SMTP (Gmail/custom) | Email verification, password reset, notifications | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` |
 | Redis | Celery task broker and result backend | `REDIS_URL` |
 | Local filesystem | File uploads (documents, attachments) | `UPLOAD_DIR`, `UPLOAD_BASE_URL`, `MAX_UPLOAD_SIZE_MB` |
+| Google Gemini AI | Organization document visual analysis (KYC/KYB) | `GEMINI_API_KEY` (graceful fallback to MODERATE score if absent) |
 
 All external calls are wrapped with try/except and fall back to console logging if credentials are missing.
 

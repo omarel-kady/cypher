@@ -13,7 +13,7 @@
 
 ## 2. Design Decisions
 
-- **Binary UUIDs**: All primary keys use `BINARY(16)` for storage efficiency and B-tree index performance. `uuid_helpers.py` provides `uuid_to_bin()` and `bin_to_uuid()` for conversion at API boundaries.
+- **UUIDs**: All primary keys use the `UUIDType` TypeDecorator from `uuid_helpers.py`. On PostgreSQL this maps to the native `uuid` type; `bin_to_uuid()` is a pass-through. Always use `UUIDType` for PK/FK columns and `bin_to_uuid()` when returning IDs in Pydantic schemas.
 - **Double-entry ledger**: All financial movements are recorded as `ledger_entry` rows (CREDIT + DEBIT pairs). Wallet balances are derived from ledger sums, not stored directly.
 - **Soft deletes**: Not universally applied; hard deletes are used for most resources. Audit log captures the old state before deletion.
 - **Audit trail**: `audit_log` table records every sensitive mutation with `user_id`, `action`, `ip_address`, `old_payload`, `new_payload`, `timestamp`.
@@ -122,7 +122,7 @@
 | `audit_log` | Event audit trail | `id`, `user_id` (FK→user, nullable), `action`, `resource_type`, `resource_id`, `ip_address`, `user_agent`, `old_payload` (JSON), `new_payload` (JSON), `created_at` |
 | `rate_limit` | Per-action rate tracking | `id`, `user_id`, `action`, `count`, `window_start`, `window_end` |
 | `abuse_score` | User abuse tracking | `id`, `user_id` (FK→user), `reason`, `score_delta`, `recorded_at` |
-| `verification_document` | KYC docs for orgs | `id`, `org_id` (FK→organization), `doc_type`, `file_path`, `status` (PENDING/APPROVED/REJECTED), `reviewed_by` (FK→admin), `reviewed_at` |
+| `verification_document` | KYC docs for orgs | `document_id`, `user_id` (FK→user), `file_path`, `document_type` (PASSPORT/NATIONAL_ID/BUSINESS_REG/OTHER), `verification_status` (PENDING/APPROVED/REJECTED), `verified_by_user_id` (FK→user), `verified_at`, `admin_feedback`, `user_description`, `ai_analysis_score` (GOOD/MODERATE/BAD), `ai_analysis_feedback`, `capture_method` (FILE_UPLOAD/GUIDED_CAMERA), `kyc_report_id` (FK→kyc_verification_report) |
 
 ### Researcher KYC Identity Verification
 
