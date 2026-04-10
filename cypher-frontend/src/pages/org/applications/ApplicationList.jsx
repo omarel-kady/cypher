@@ -324,8 +324,18 @@ export default function OrgApplicationList() {
         enabled: !!selectedProgram
     });
 
-    const invalidateApps = () =>
-        queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] });
+    const STATUS_MAP = { select: 'SELECTED', reject: 'REJECTED', cancelSelection: 'PENDING' };
+
+    const applyOptimisticUpdate = (appId, action) => {
+        const newStatus = STATUS_MAP[action];
+        if (!newStatus) return;
+        queryClient.setQueryData(['orgApplications', selectedProgram], (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map(app =>
+                app.application_id === appId ? { ...app, status: newStatus } : app
+            );
+        });
+    };
 
     const handleAction = async (appId, action) => {
         try {
@@ -339,7 +349,9 @@ export default function OrgApplicationList() {
                 await applicationsApi.cancelSelection(appId);
                 toast.success('Selection cancelled. Application returned to pending.');
             }
-            invalidateApps();
+            // Instantly update the UI, then sync from server in background
+            applyOptimisticUpdate(appId, action);
+            queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] });
         } catch (err) {
             toast.error(err.response?.data?.detail || err.userMessage || `Failed to ${action} application`);
         }
@@ -455,7 +467,7 @@ export default function OrgApplicationList() {
                     programId={selectedProgram}
                     existingApplications={applications || []}
                     onClose={() => setShowBrowser(false)}
-                    onInvited={() => invalidateApps()}
+                    onInvited={() => queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] })}
                 />
             )}
         </div>

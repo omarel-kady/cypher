@@ -263,8 +263,13 @@ export default function ResearcherApplicationList() {
         }
     });
 
-    const invalidateApps = () =>
+    const patchApp = (appId, patch) => {
+        queryClient.setQueryData(['myApplications'], (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.map(app => app.application_id === appId ? { ...app, ...patch } : app);
+        });
         queryClient.invalidateQueries({ queryKey: ['myApplications'] });
+    };
 
     const handleOpenNdaForAccepted = async (app) => {
         try {
@@ -300,11 +305,14 @@ export default function ResearcherApplicationList() {
                 <SelectionDecisionModal
                     app={selectionModal}
                     onAccepted={(ndaData) => {
+                        patchApp(selectionModal.application_id, { status: 'ACCEPTED' });
                         setSelectionModal(null);
                         setNdaModal({ appId: selectionModal.application_id, ndaData });
-                        invalidateApps();
                     }}
-                    onDeclined={() => { setSelectionModal(null); invalidateApps(); }}
+                    onDeclined={() => {
+                        patchApp(selectionModal.application_id, { status: 'WITHDRAWN' });
+                        setSelectionModal(null);
+                    }}
                     onClose={() => setSelectionModal(null)}
                 />
             )}
@@ -312,7 +320,10 @@ export default function ResearcherApplicationList() {
                 <NDASignModal
                     appId={ndaModal.appId}
                     ndaData={ndaModal.ndaData}
-                    onSigned={() => { setNdaModal(null); invalidateApps(); }}
+                    onSigned={() => {
+                        patchApp(ndaModal.appId, { status: 'PENDING_ESCROW' });
+                        setNdaModal(null);
+                    }}
                     onClose={() => setNdaModal(null)}
                 />
             )}
