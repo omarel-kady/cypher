@@ -25,6 +25,8 @@ export const authApi = {
 export const usersApi = {
     getMe: () => api.get('/users/me'),
     updateMe: (data) => api.patch('/users/me', data),
+    getMySkillsInterests: () => api.get('/users/me/skills-interests'),
+    updateMySkillsInterests: (data) => api.patch('/users/me/skills-interests', data),
     getTopResearchers: (params) => api.get('/users/researchers/top', { params }),
     uploadDocument: (type, file, description) => {
         const form = new FormData();
@@ -41,6 +43,11 @@ export const usersApi = {
         const form = new FormData();
         form.append('file', file);
         return api.post('/users/me/profile-picture', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
+    uploadCertificateFile: (file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.post('/users/me/certifications/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } });
     },
     getUserProfile: (userId) => api.get(`/users/${userId}/profile`),
 };

@@ -52,9 +52,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Static files for uploads
-    if os.path.exists(settings.UPLOAD_DIR):
-        app.mount("/static", StaticFiles(directory=settings.UPLOAD_DIR), name="static")
+    # Static files for uploads — mount at /uploads to match UPLOAD_BASE_URL
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
     # Include routers
     app.include_router(auth.router)

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey, Date
+    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey, Date, JSON
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -87,6 +87,15 @@ class Researcher(Base):
     country = Column(String(100), nullable=True)
     profile_pic_url = Column(String(500), nullable=True)
     expertise_area = Column(String(500), nullable=True)
+    hacking_activity_frequency = Column(String(50), nullable=True)
+    experience_level = Column(String(50), nullable=True)
+    opportunity_types = Column(JSON, nullable=True)
+    skills_json = Column(JSON, nullable=True)
+    skills_bio = Column(Text, nullable=True)
+    technology_skills = Column(JSON, nullable=True)
+    asset_types = Column(JSON, nullable=True)
+    vulnerability_types = Column(JSON, nullable=True)
+    certifications = Column(JSON, nullable=True)
     reputation_score = Column(Integer, default=0, nullable=False)
     total_earnings = Column(String(20), default="0.00", nullable=False)  # stored as string for DECIMAL
     # KYC fields

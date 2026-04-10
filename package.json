@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "build": "cd cypher-frontend && npm run build",
     "dev": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold\" --names \"CELERY ,BACKEND,FRONTEND\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\celery -A app.tasks.celery_app worker --loglevel=info --pool=solo\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload\" \"cd cypher-frontend && npm run dev\"",
     "stop": "taskkill /F /IM python.exe /T 2>nul & taskkill /F /IM python3.13.exe /T 2>nul & taskkill /F /IM node.exe /T 2>nul & echo All services stopped."
   },

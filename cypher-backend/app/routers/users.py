@@ -1,9 +1,11 @@
 import os
+import re
 from datetime import datetime, timezone
 from typing import Optional
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -30,8 +32,253 @@ class UpdateProfileRequest(BaseModel):
     # NOTE: password changes are handled by POST /auth/change-password
 
 
-@router.get("/me")
-def get_my_profile(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+HACKING_ACTIVITY_OPTIONS = {"Full-time", "Part-time", "Occasionally"}
+EXPERIENCE_LEVEL_OPTIONS = {"Novice", "Starter", "Advanced", "Expert", "Legend"}
+OPPORTUNITY_TYPE_OPTIONS = {
+    "Capture the Flag (CTF)",
+    "Vulnerability Disclosure Program (VDP)",
+    "Bug Bounty Programs (BBP)",
+    "Challenge",
+    "Pentest",
+    "Code Audit",
+    "Reconnaissance",
+}
+GENERAL_SKILL_OPTIONS = {
+    "Web Security",
+    "API Security",
+    "Mobile Security",
+    "Network Security",
+    "Cloud Security",
+    "Cryptography",
+    "Pentesting",
+    "Reverse Engineering",
+    "Reconnaissance",
+    "Code Audit",
+    "Smart Contracts",
+    "AI Security",
+}
+TECHNOLOGY_SKILL_OPTIONS = {
+    "HTML",
+    "JavaScript",
+    "React",
+    "Angular",
+    "Vue",
+    "PHP",
+    "Laravel",
+    "Node.js",
+    "Django",
+    "ASP.NET",
+    "REST API",
+    "GraphQL",
+    "Android",
+    "iOS",
+    "APK",
+    "IPA",
+    "C",
+    "C++",
+    "Assembly",
+    "Reverse Engineering",
+    "AWS",
+    "Azure",
+    "GCP",
+    "Docker",
+    "Kubernetes",
+    "Web Security",
+    "Network Security",
+    "Cryptography",
+    "Pentesting",
+    "Smart Contracts",
+    "Solidity",
+    "AI Models",
+    "Machine Learning",
+}
+PROFICIENCY_OPTIONS = {"Beginner", "Novice", "Intermediate", "Expert"}
+ASSET_TYPE_OPTIONS = {
+    "Web Application",
+    "Mobile Application",
+    "API",
+    "Source Code",
+    "Executable",
+    "IoT Device",
+    "Smart Contract",
+    "AI Model",
+    "AWS Account",
+    "Azure Account",
+    "Windows Application",
+    "Linux System",
+    "Wildcard",
+}
+VULNERABILITY_TYPE_OPTIONS = {
+    "XSS",
+    "SQL Injection",
+    "CSRF",
+    "SSRF",
+    "RCE",
+    "File Inclusion",
+    "IDOR",
+    "Privilege Escalation",
+    "Broken Auth",
+    "Race Condition",
+    "Deserialization",
+    "Buffer Overflow",
+    "Misconfigured S3",
+    "IAM Issues",
+    "Reentrancy",
+    "Integer Overflow",
+}
+MONTH_VALUE_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def _normalize_string_list(items: list[str]) -> list[str]:
+    normalized = []
+    seen = set()
+    for item in items:
+        trimmed = item.strip()
+        if trimmed and trimmed not in seen:
+            normalized.append(trimmed)
+            seen.add(trimmed)
+    return normalized
+
+
+def _validate_allowed_list(items: list[str], allowed: set[str], field_name: str) -> list[str]:
+    normalized = _normalize_string_list(items)
+    invalid = [item for item in normalized if item not in allowed]
+    if invalid:
+        raise ValueError(f"Invalid {field_name}: {', '.join(invalid)}")
+    return normalized
+
+
+def _validate_optional_month(value: Optional[str]) -> Optional[str]:
+    if value in (None, ""):
+        return ""
+    if not MONTH_VALUE_PATTERN.match(value):
+        raise ValueError("Month values must use YYYY-MM format")
+    return value
+
+
+class SkillsInterestsGeneralRequest(BaseModel):
+    hackingActivityFrequency: Optional[str] = ""
+    experienceLevel: Optional[str] = ""
+    opportunityTypes: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    bio: Optional[str] = ""
+
+    @field_validator("hackingActivityFrequency")
+    @classmethod
+    def validate_hacking_activity_frequency(cls, value: Optional[str]):
+        if value in (None, ""):
+            return ""
+        if value not in HACKING_ACTIVITY_OPTIONS:
+            raise ValueError("Invalid hacking activity frequency")
+        return value
+
+    @field_validator("experienceLevel")
+    @classmethod
+    def validate_experience_level(cls, value: Optional[str]):
+        if value in (None, ""):
+            return ""
+        if value not in EXPERIENCE_LEVEL_OPTIONS:
+            raise ValueError("Invalid experience level")
+        return value
+
+    @field_validator("opportunityTypes")
+    @classmethod
+    def validate_opportunity_types(cls, value: list[str]):
+        normalized = _validate_allowed_list(value, OPPORTUNITY_TYPE_OPTIONS, "opportunity type")
+        if len(normalized) > 3:
+            raise ValueError("You can select up to 3 opportunity types")
+        return normalized
+
+    @field_validator("skills")
+    @classmethod
+    def validate_general_skills(cls, value: list[str]):
+        return _validate_allowed_list(value, GENERAL_SKILL_OPTIONS, "skill")
+
+
+class TechnologySkillItem(BaseModel):
+    name: str
+    proficiency: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str):
+        trimmed = value.strip()
+        if trimmed not in TECHNOLOGY_SKILL_OPTIONS:
+            raise ValueError("Invalid technology skill")
+        return trimmed
+
+    @field_validator("proficiency")
+    @classmethod
+    def validate_proficiency(cls, value: str):
+        if value not in PROFICIENCY_OPTIONS:
+            raise ValueError("Invalid proficiency level")
+        return value
+
+
+class SkillsInterestsExperienceRequest(BaseModel):
+    technologySkills: list[TechnologySkillItem] = Field(default_factory=list)
+    assetTypes: list[str] = Field(default_factory=list)
+    vulnerabilityTypes: list[str] = Field(default_factory=list)
+
+    @field_validator("technologySkills")
+    @classmethod
+    def validate_technology_skills(cls, value: list[TechnologySkillItem]):
+        seen = set()
+        for item in value:
+            if item.name in seen:
+                raise ValueError(f"Duplicate technology skill: {item.name}")
+            seen.add(item.name)
+        return value
+
+    @field_validator("assetTypes")
+    @classmethod
+    def validate_asset_types(cls, value: list[str]):
+        return _validate_allowed_list(value, ASSET_TYPE_OPTIONS, "asset type")
+
+    @field_validator("vulnerabilityTypes")
+    @classmethod
+    def validate_vulnerability_types(cls, value: list[str]):
+        return _validate_allowed_list(value, VULNERABILITY_TYPE_OPTIONS, "vulnerability type")
+
+
+class CertificationItem(BaseModel):
+    id: Optional[str] = None
+    name: str
+    organization: str
+    issueDate: str
+    expirationDate: Optional[str] = ""
+    certificationId: Optional[str] = ""
+    certificationUrl: Optional[str] = ""
+    fileUrl: Optional[str] = ""
+
+    @field_validator("name", "organization")
+    @classmethod
+    def validate_required_text(cls, value: str):
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("This field is required")
+        return trimmed
+
+    @field_validator("issueDate")
+    @classmethod
+    def validate_issue_month(cls, value: str):
+        if not MONTH_VALUE_PATTERN.match(value):
+            raise ValueError("Issue Month + Year must use YYYY-MM format")
+        return value
+
+    @field_validator("expirationDate")
+    @classmethod
+    def validate_expiration_month(cls, value: Optional[str]):
+        return _validate_optional_month(value)
+
+
+class SkillsInterestsUpdateRequest(BaseModel):
+    general: SkillsInterestsGeneralRequest = Field(default_factory=SkillsInterestsGeneralRequest)
+    experience: SkillsInterestsExperienceRequest = Field(default_factory=SkillsInterestsExperienceRequest)
+    certifications: list[CertificationItem] = Field(default_factory=list)
+
+
+def _build_profile_response(current_user: User, db: Session):
     user_uuid = bin_to_uuid(current_user.user_id)
     profile = {
         "user_id": user_uuid,
@@ -62,6 +309,62 @@ def get_my_profile(current_user: User = Depends(get_current_user), db: Session =
                 "total_earnings": str(researcher.total_earnings),
             }
     return profile
+
+
+def _get_researcher_or_404(current_user: User, db: Session) -> Researcher:
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Skills & interests are only available for researchers")
+
+    researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher profile not found")
+    return researcher
+
+
+def _build_skills_interests_response(researcher: Researcher):
+    technology_skills = researcher.technology_skills or []
+    certifications = []
+    for cert in researcher.certifications or []:
+        if not isinstance(cert, dict):
+            continue
+        certifications.append({
+            "id": cert.get("id") or str(uuid4()),
+            "name": cert.get("name", ""),
+            "organization": cert.get("organization", ""),
+            "issueDate": cert.get("issueDate", ""),
+            "expirationDate": cert.get("expirationDate", "") or "",
+            "certificationId": cert.get("certificationId", "") or "",
+            "certificationUrl": cert.get("certificationUrl", "") or "",
+            "fileUrl": cert.get("fileUrl", "") or "",
+        })
+
+    return {
+        "general": {
+            "hackingActivityFrequency": researcher.hacking_activity_frequency or "",
+            "experienceLevel": researcher.experience_level or "",
+            "opportunityTypes": _normalize_string_list(researcher.opportunity_types or []),
+            "skills": _normalize_string_list(researcher.skills_json or []),
+            "bio": researcher.skills_bio or "",
+        },
+        "experience": {
+            "technologySkills": [
+                {
+                    "name": item.get("name", ""),
+                    "proficiency": item.get("proficiency", "Beginner"),
+                }
+                for item in technology_skills
+                if isinstance(item, dict) and item.get("name")
+            ],
+            "assetTypes": _normalize_string_list(researcher.asset_types or []),
+            "vulnerabilityTypes": _normalize_string_list(researcher.vulnerability_types or []),
+        },
+        "certifications": certifications,
+    }
+
+
+@router.get("/me")
+def get_my_profile(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _build_profile_response(current_user, db)
 
 
 @router.patch("/me")
@@ -105,7 +408,66 @@ def update_profile(
                 target_entity="user", target_entity_id=user_uuid,
                 old_payload=old, new_payload={"full_name": current_user.full_name})
     db.commit()
-    return {"message": "Profile updated successfully"}
+    return {
+        "message": "Settings updated successfully",
+        "user": _build_profile_response(current_user, db),
+    }
+
+
+@router.get("/me/skills-interests")
+def get_my_skills_interests(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    researcher = _get_researcher_or_404(current_user, db)
+    return _build_skills_interests_response(researcher)
+
+
+@router.patch("/me/skills-interests")
+def update_my_skills_interests(
+    body: SkillsInterestsUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    researcher = _get_researcher_or_404(current_user, db)
+    old_payload = _build_skills_interests_response(researcher)
+
+    researcher.hacking_activity_frequency = body.general.hackingActivityFrequency or None
+    researcher.experience_level = body.general.experienceLevel or None
+    researcher.opportunity_types = body.general.opportunityTypes
+    researcher.skills_json = body.general.skills
+    researcher.skills_bio = body.general.bio or None
+    researcher.technology_skills = [item.model_dump() for item in body.experience.technologySkills]
+    researcher.asset_types = body.experience.assetTypes
+    researcher.vulnerability_types = body.experience.vulnerabilityTypes
+    researcher.certifications = [
+        {
+            **item.model_dump(),
+            "id": item.id or str(uuid4()),
+        }
+        for item in body.certifications
+    ]
+
+    current_user.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    new_payload = _build_skills_interests_response(researcher)
+    user_uuid = bin_to_uuid(current_user.user_id)
+    write_audit(
+        db,
+        action="RESEARCHER_SKILLS_INTERESTS_UPDATED",
+        user_id=user_uuid,
+        target_entity="researcher",
+        target_entity_id=bin_to_uuid(researcher.researcher_id),
+        old_payload=old_payload,
+        new_payload=new_payload,
+    )
+    db.commit()
+
+    return {
+        "message": "Skills & interests updated successfully",
+        "data": new_payload,
+    }
 
 
 @router.post("/me/documents", status_code=201)
@@ -186,6 +548,36 @@ async def upload_profile_picture(
             db.commit()
 
     return {"profile_pic_url": pic_url}
+
+
+@router.post("/me/certifications/upload")
+async def upload_certification_file(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can upload certificate files")
+
+    allowed_types = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(400, "Only JPEG, PNG, WebP images and PDF files are allowed")
+
+    contents = await file.read()
+    if len(contents) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+        raise HTTPException(400, f"File too large. Maximum size is {settings.MAX_UPLOAD_SIZE_MB} MB")
+
+    upload_dir = os.path.join(settings.UPLOAD_DIR, "certificates")
+    os.makedirs(upload_dir, exist_ok=True)
+    file_id = bin_to_uuid(generate_uuid_bin())
+    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "bin"
+    file_name = f"{file_id}.{ext}"
+    file_path = os.path.join(upload_dir, file_name)
+
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    file_url = f"{settings.UPLOAD_BASE_URL}/certificates/{file_name}"
+    return {"file_url": file_url}
 
 
 @router.get("/me/documents")
