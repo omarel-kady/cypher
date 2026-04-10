@@ -155,6 +155,23 @@ export const kycApi = {
 };
 
 export const testingApi = {
+    // Phase 1 — provision & credentials
     setupTesting: (programId) => api.post(`/programs/${programId}/testing/setup`),
     getCredentials: (programId) => api.get(`/programs/${programId}/testing/credentials`),
+    // Phase 2 — MFA confirmation
+    confirmMfa: (programId, otpCode) => api.post(`/programs/${programId}/testing/confirm-mfa`, { otp_code: otpCode }),
+    // Phase 3 — device compliance
+    submitCompliance: (programId, posture) => api.post(`/programs/${programId}/testing/compliance`, posture),
+    // Phase 5 — session lifecycle
+    sessionConnect: (programId, data) => api.post(`/programs/${programId}/testing/session/connect`, data),
+    sessionDisconnect: (programId, data) => api.post(`/programs/${programId}/testing/session/disconnect`, data),
 };
+
+export const adminVpnApi = {
+    // Phase 4 — RBAC access matrix
+    getRbacMatrix: () => api.get('/admin/vpn/rbac'),
+    // Phase 5 — session list & access review
+    getSessions: (params) => api.get('/admin/vpn/sessions', { params }),
+    getAccessReview: () => api.get('/admin/vpn/access-review'),
+};
+

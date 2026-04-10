@@ -4,7 +4,7 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
-    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck
+    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -93,6 +93,7 @@ export function ResearcherLayout({ children }) {
         { to: '/researcher/applications', icon: Send, label: 'Applications' },
         { to: '/researcher/reports', icon: FileText, label: 'Reports' },
         { to: '/researcher/wallet', icon: Wallet, label: 'Wallet' },
+        { to: '/researcher/vpn', icon: Wifi, label: 'VPN Access' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Researcher" settingsPath="/researcher/settings" />}>{children}</MainLayout>;
 }
@@ -123,6 +124,7 @@ export function AdminLayout({ children }) {
         { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
         { to: '/admin/users', icon: User, label: 'Users' },
         { to: '/admin/disputes', icon: Bell, label: 'Disputes' },
+        { to: '/admin/vpn', icon: Wifi, label: 'VPN Security' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Admin" settingsPath="/admin/settings" />}>{children}</MainLayout>;
 }

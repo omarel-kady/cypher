@@ -32,9 +32,22 @@ class Settings(BaseSettings):
     # AI Config
     GEMINI_API_KEY: str = ""
 
+    # ── Phase 1 · VPN Server Configuration ──────────────────────────────
+    # Override these in .env when deploying a real WireGuard server.
+    VPN_SERVER_ENDPOINT: str = "vpn.cypher.io:51820"
+    VPN_SERVER_PUBLIC_KEY: str = "<SERVER_PUBLIC_KEY>"  # wg pubkey < server_private.key
+    VPN_CLIENT_IP_POOL: str = "10.100.0.0/16"          # Task 1.7 — IP address pool
+    VPN_DNS_SERVERS: str = "10.100.0.1, 1.1.1.1"       # Task 1.8 — split-tunnel DNS
+
+    # ── Phase 5 · Anomaly Detection Thresholds ───────────────────────────
+    VPN_BUSINESS_HOURS_START: int = 8    # 08:00 UTC — Task 5.3c
+    VPN_BUSINESS_HOURS_END: int = 20     # 20:00 UTC — Task 5.3c
+    VPN_HIGH_TRANSFER_BYTES: int = 1_073_741_824  # 1 GB — Task 5.3d
+
     class Config:
         env_file = ".env"
         extra = "ignore"
+
 
 
 @lru_cache()
