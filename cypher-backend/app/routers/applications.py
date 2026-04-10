@@ -226,6 +226,7 @@ def list_applications(
                 # Only populated after NDA is signed:
                 "real_name": researcher_user.full_name if researcher_user else None,
                 "real_email": researcher_user.email if researcher_user else None,
+                "profile_pic_url": researcher.profile_pic_url if identity_revealed else None,
             } if researcher else None,
         })
     return result

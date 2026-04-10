@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { applicationsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
 import { Send, FileText, CheckCircle, XCircle, AlertCircle, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
@@ -253,14 +253,18 @@ function NDASignModal({ appId, ndaData, onSigned, onClose }) {
 export default function ResearcherApplicationList() {
     const [selectionModal, setSelectionModal] = useState(null); // app object
     const [ndaModal, setNdaModal] = useState(null);             // { appId, ndaData }
+    const queryClient = useQueryClient();
 
-    const { data: applications, isLoading, refetch } = useQuery({
+    const { data: applications, isLoading } = useQuery({
         queryKey: ['myApplications'],
         queryFn: async () => {
             const res = await applicationsApi.myApplications();
             return res.data;
         }
     });
+
+    const invalidateApps = () =>
+        queryClient.invalidateQueries({ queryKey: ['myApplications'] });
 
     const handleOpenNdaForAccepted = async (app) => {
         try {
@@ -298,9 +302,9 @@ export default function ResearcherApplicationList() {
                     onAccepted={(ndaData) => {
                         setSelectionModal(null);
                         setNdaModal({ appId: selectionModal.application_id, ndaData });
-                        refetch();
+                        invalidateApps();
                     }}
-                    onDeclined={() => { setSelectionModal(null); refetch(); }}
+                    onDeclined={() => { setSelectionModal(null); invalidateApps(); }}
                     onClose={() => setSelectionModal(null)}
                 />
             )}
@@ -308,7 +312,7 @@ export default function ResearcherApplicationList() {
                 <NDASignModal
                     appId={ndaModal.appId}
                     ndaData={ndaModal.ndaData}
-                    onSigned={() => { setNdaModal(null); refetch(); }}
+                    onSigned={() => { setNdaModal(null); invalidateApps(); }}
                     onClose={() => setNdaModal(null)}
                 />
             )}

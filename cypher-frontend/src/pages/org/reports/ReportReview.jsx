@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi } from '../../../api';
 import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner, EmptyState } from '../../../components/common';
 import { FileText, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
@@ -9,8 +9,9 @@ import { format } from 'date-fns';
 export default function OrgReportReview() {
     const [rejectingId, setRejectingId] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
+    const queryClient = useQueryClient();
 
-    const { data, isLoading, refetch } = useQuery({
+    const { data, isLoading } = useQuery({
         queryKey: ['orgReports'],
         queryFn: async () => {
             const res = await reportsApi.list({ page: 1, page_size: 100 });
@@ -25,7 +26,7 @@ export default function OrgReportReview() {
         try {
             await reportsApi.orgReview(reportId, { decision: 'ACCEPT' });
             toast.success('Report accepted. Status updated to Resolved.');
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['orgReports'] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to accept report');
         }
@@ -41,7 +42,7 @@ export default function OrgReportReview() {
             toast.success('Report rejected. Escalated for dispute review.');
             setRejectingId(null);
             setRejectionReason('');
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['orgReports'] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to reject report');
         }

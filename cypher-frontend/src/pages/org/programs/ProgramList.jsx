@@ -53,7 +53,7 @@ export default function OrgProgramList() {
                 : 'Program permanently deleted'
             );
             setDeleteTarget(null);
-            queryClient.invalidateQueries(['orgPrograms']);
+            queryClient.invalidateQueries({ queryKey: ['orgPrograms'] });
         } catch (err) {
             const detail = err.response?.data?.detail || '';
             if (err.response?.status === 409) {

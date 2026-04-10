@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { programsApi, applicationsApi, usersApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
@@ -25,9 +25,17 @@ function ResearcherCard({ app, onSelect, onReject, onCancelSelection }) {
             {/* Anonymous alias / revealed identity */}
             <td className="px-6 py-4">
                 <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-600/40 to-purple-600/40 border border-indigo-700/40 flex items-center justify-center text-sm font-bold text-indigo-300 shrink-0">
-                        {revealed ? (r.real_name?.[0] ?? '?') : '🛡'}
-                    </div>
+                    {revealed && r.profile_pic_url ? (
+                        <img
+                            src={r.profile_pic_url}
+                            alt={r.real_name}
+                            className="h-9 w-9 rounded-full object-cover border border-indigo-700/40 shrink-0"
+                        />
+                    ) : (
+                        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-600/40 to-purple-600/40 border border-indigo-700/40 flex items-center justify-center text-sm font-bold text-indigo-300 shrink-0">
+                            {revealed ? (r.real_name?.[0] ?? '?') : '🛡'}
+                        </div>
+                    )}
                     <div>
                         {revealed ? (
                             <>
@@ -287,6 +295,7 @@ export default function OrgApplicationList() {
     const programParam = searchParams.get('program');
     const [selectedProgram, setSelectedProgram] = useState(programParam || '');
     const [showBrowser, setShowBrowser] = useState(false);
+    const queryClient = useQueryClient();
 
     const { data: programsData, isLoading: isProgramsLoading } = useQuery({
         queryKey: ['orgPrograms', 1],
@@ -305,7 +314,7 @@ export default function OrgApplicationList() {
         }
     }, [programs, selectedProgram, programParam]);
 
-    const { data: applications, isLoading: isAppsLoading, refetch } = useQuery({
+    const { data: applications, isLoading: isAppsLoading } = useQuery({
         queryKey: ['orgApplications', selectedProgram],
         queryFn: async () => {
             if (!selectedProgram) return [];
@@ -314,6 +323,9 @@ export default function OrgApplicationList() {
         },
         enabled: !!selectedProgram
     });
+
+    const invalidateApps = () =>
+        queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] });
 
     const handleAction = async (appId, action) => {
         try {
@@ -327,7 +339,7 @@ export default function OrgApplicationList() {
                 await applicationsApi.cancelSelection(appId);
                 toast.success('Selection cancelled. Application returned to pending.');
             }
-            refetch();
+            invalidateApps();
         } catch (err) {
             toast.error(err.response?.data?.detail || err.userMessage || `Failed to ${action} application`);
         }
@@ -443,7 +455,7 @@ export default function OrgApplicationList() {
                     programId={selectedProgram}
                     existingApplications={applications || []}
                     onClose={() => setShowBrowser(false)}
-                    onInvited={() => refetch()}
+                    onInvited={() => invalidateApps()}
                 />
             )}
         </div>

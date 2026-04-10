@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common.jsx';
 import { Flag, AlertTriangle, CheckCircle } from 'lucide-react';
@@ -7,13 +7,12 @@ import { toast } from 'react-toastify';
 
 export default function Disputes() {
     const [isProcessing, setIsProcessing] = useState(false);
+    const queryClient = useQueryClient();
 
     // Fetch open disputes
-    const { data: disputesData, isLoading, refetch } = useQuery({
+    const { data: disputesData, isLoading } = useQuery({
         queryKey: ['adminDisputes'],
         queryFn: async () => {
-            // API currently returns all reviews, but for MVP we mock filtering locally if endpoint doesn't support it direct,
-            // but adminApi.listDisputes is mapped to /admin/disputes
             const res = await adminApi.listDisputes({ page: 1, page_size: 50 });
             return res.data;
         }
@@ -27,7 +26,7 @@ export default function Disputes() {
                 resolution_note: note || `Resolved by admin: ${admin_verdict}`,
             });
             toast.success(`Dispute resolved: ${admin_verdict.replace('_', ' ').toLowerCase()}`);
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['adminDisputes'] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to resolve dispute');
         } finally {

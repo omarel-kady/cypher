@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { testingApi, applicationsApi } from '../../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
 import { Shield, Key, Download, AlertCircle, Copy, CheckCircle } from 'lucide-react';
@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 export default function ResearcherVPN() {
     const [selectedProgram, setSelectedProgram] = useState('');
     const [copied, setCopied] = useState(false);
+    const queryClient = useQueryClient();
 
     // Fetch approved applications to know which programs have VPN access
     const { data: applications, isLoading: isAppsLoading } = useQuery({
@@ -18,7 +19,7 @@ export default function ResearcherVPN() {
         }
     });
 
-    const { data: vpnData, isLoading: isVpnLoading, refetch: refetchVpn } = useQuery({
+    const { data: vpnData, isLoading: isVpnLoading } = useQuery({
         queryKey: ['vpnCreds', selectedProgram],
         queryFn: async () => {
             if (!selectedProgram) return null;
@@ -37,7 +38,7 @@ export default function ResearcherVPN() {
         try {
             await testingApi.setupTesting(selectedProgram);
             toast.success('VPN credentials generated successfully.');
-            refetchVpn();
+            queryClient.invalidateQueries({ queryKey: ['vpnCreds', selectedProgram] });
         } catch (err) {
             toast.error('Failed to generate VPN credentials.');
         }

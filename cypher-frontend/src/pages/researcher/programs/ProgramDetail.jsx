@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, applicationsApi } from '../../../api';
 import { PageHeader, LoadingSpinner, EmptyState, StatusBadge } from '../../../components/common';
 import { Shield, CheckCircle, ShieldAlert, Loader2, Mail, Lock } from 'lucide-react';
@@ -10,8 +10,9 @@ import { useAuthStore } from '../../../store/authStore';
 function InvitationsPanel({ programId }) {
     const [email, setEmail] = useState('');
     const [isSending, setIsSending] = useState(false);
+    const queryClient = useQueryClient();
 
-    const { data: invitations = [], refetch } = useQuery({
+    const { data: invitations = [] } = useQuery({
         queryKey: ['programInvitations', programId],
         queryFn: async () => {
             const res = await programsApi.listInvitations(programId);
@@ -26,7 +27,7 @@ function InvitationsPanel({ programId }) {
             await programsApi.sendInvitation(programId, { researcher_email: email });
             toast.success(`Invitation sent to ${email}`);
             setEmail('');
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['programInvitations', programId] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to send invitation');
         } finally {

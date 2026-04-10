@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
 import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle } from 'lucide-react';
@@ -11,9 +11,10 @@ export default function TriageReportDetail() {
     const navigate = useNavigate();
     const [activeBug, setActiveBug] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const queryClient = useQueryClient();
 
     // Fetch Full Report
-    const { data: report, isLoading, refetch } = useQuery({
+    const { data: report, isLoading } = useQuery({
         queryKey: ['report', id],
         queryFn: async () => {
             const res = await reportsApi.get(id);
@@ -52,7 +53,8 @@ export default function TriageReportDetail() {
                 internal_notes: `Status changed to ${newStatus}`
             });
             toast.success(`Report marked as ${newStatus}`);
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
+            queryClient.invalidateQueries({ queryKey: ['triageQueue'] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to update status');
         } finally {
@@ -69,7 +71,7 @@ export default function TriageReportDetail() {
                 cvss_score: cvss
             });
             toast.success('Bug severity updated');
-            refetch();
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
         } catch (err) {
             toast.error(err.userMessage || 'Failed to update severity');
         } finally {
