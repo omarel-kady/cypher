@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+    baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000',
     withCredentials: true, // Send HttpOnly refresh_token cookie
     headers: {
         'Content-Type': 'application/json',
@@ -55,7 +55,7 @@ api.interceptors.response.use(
 
             try {
                 const { data } = await axios.post(
-                    `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/auth/refresh`,
+                    `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/auth/refresh`,
                     {},
                     { withCredentials: true }
                 );
@@ -76,7 +76,7 @@ api.interceptors.response.use(
 
         // No response at all = backend is down / unreachable
         if (!error.response) {
-            error.userMessage = 'Cannot reach the server. Make sure the backend is running on port 8000.';
+            error.userMessage = 'Cannot reach the server. Make sure the backend is running on 127.0.0.1:8000.';
             return Promise.reject(error);
         }
 

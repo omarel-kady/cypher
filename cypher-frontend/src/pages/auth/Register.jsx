@@ -4,21 +4,26 @@ import { authApi } from '../../api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Shield, Loader2, Lock, KeyRound, Building2, UserRound } from 'lucide-react';
+import { Shield, Loader2, Lock, KeyRound, Building2, UserRound, AlertCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 
+// ── Schema ──────────────────────────────────────────────────────────────────
+// invitation_token is included in the schema so the refine can see it
 const registerSchema = z.object({
     email: z.string().email('Invalid email'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     full_name: z.string().min(2, 'Full name is required'),
     username: z.string().min(3, 'Username must be at least 3 characters'),
     user_type: z.enum(['RESEARCHER', 'ORG_MEMBER']),
+    alias: z.string().optional(),
     org_name: z.string().optional(),
     invitation_code: z.string().optional(),
+    invitation_token: z.string().optional(),   // magic link token from URL
     tos_accepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms of Service' }) }),
 }).refine((data) => {
     if (data.user_type === 'ORG_MEMBER') {
-        return !!data.org_name || !!data.invitation_code;
+        // any one of these is enough to satisfy the org requirement
+        return !!data.org_name || !!data.invitation_code || !!data.invitation_token;
     }
     return true;
 }, {
@@ -26,76 +31,82 @@ const registerSchema = z.object({
     path: ['org_name'],
 });
 
+// ── Component ────────────────────────────────────────────────────────────────
 export default function Register() {
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
-    // Read magic link token and hex code from URL
-    const urlToken = searchParams.get('token');
-    const urlCode = searchParams.get('code');
-    const urlEmail = searchParams.get('email');
+    // Read magic-link token and pre-filled hints from URL
+    const urlToken = searchParams.get('token') || '';
+    const urlCode  = searchParams.get('code')  || '';
+    const urlEmail = searchParams.get('email') || '';
 
     const hasInviteFromUrl = !!(urlToken || urlCode);
 
-    const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
+    const {
+        register,
+        handleSubmit,
+        watch,
+        setValue,
+        formState: { errors },
+    } = useForm({
         resolver: zodResolver(registerSchema),
         defaultValues: {
-            user_type: hasInviteFromUrl ? 'ORG_MEMBER' : 'RESEARCHER',
-            email: urlEmail || '',
-            invitation_code: urlCode || '',
-        }
+            user_type:        hasInviteFromUrl ? 'ORG_MEMBER' : 'RESEARCHER',
+            email:            urlEmail,
+            invitation_code:  urlCode,
+            invitation_token: urlToken,
+        },
     });
 
-    const watchUserType = watch('user_type');
-    const watchOrgName = watch('org_name');
-    const watchInvCode = watch('invitation_code');
-
-    // Lock org type and pre-fill if coming from magic link
+    // Keep hidden field in sync if URL params are available on first render
     useEffect(() => {
-        if (hasInviteFromUrl) {
-            setValue('user_type', 'ORG_MEMBER');
-        }
-        if (urlEmail) setValue('email', urlEmail);
-        if (urlCode) setValue('invitation_code', urlCode);
-    }, [hasInviteFromUrl, urlEmail, urlCode, setValue]);
+        if (urlToken) setValue('invitation_token', urlToken);
+        if (urlCode)  setValue('invitation_code',  urlCode);
+        if (urlEmail) setValue('email',             urlEmail);
+        if (hasInviteFromUrl) setValue('user_type', 'ORG_MEMBER');
+    }, [urlToken, urlCode, urlEmail, hasInviteFromUrl, setValue]);
+
+    const watchUserType  = watch('user_type');
+    const watchOrgName   = watch('org_name');
+    const watchInvCode   = watch('invitation_code');
 
     const onSubmit = async (data) => {
-        // If we have a magic-link token attach it separately
-        if (urlToken) data.invitation_token = urlToken;
-
-        if (!data.org_name) delete data.org_name;
-        if (!data.invitation_code) delete data.invitation_code;
+        // Remove empty optionals so they don't confuse the backend
+        if (!data.org_name)         delete data.org_name;
+        if (!data.invitation_code)  delete data.invitation_code;
+        if (!data.invitation_token) delete data.invitation_token;
+        if (!data.alias)            delete data.alias;
 
         try {
             setIsLoading(true);
             await authApi.register(data);
             navigate('/verify-email', { state: { email: data.email, pending: true } });
         } catch (err) {
-            toast.error(err.userMessage || 'Registration failed');
+            toast.error(err.userMessage || 'Registration failed. Please try again.');
         } finally {
             setIsLoading(false);
         }
     };
 
-    const isOrgMode = watchUserType === 'ORG_MEMBER';
-    const isJoiningMode = isOrgMode && (watchInvCode || hasInviteFromUrl);
-    const isCreatingMode = isOrgMode && watchOrgName && !watchInvCode;
-
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="max-w-xl w-full space-y-8 card p-8">
+
+                {/* Header */}
                 <div className="text-center">
                     <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                         <Shield className="h-6 w-6 text-white" />
                     </div>
                     <h2 className="text-3xl font-extrabold text-white">Join Cypher</h2>
                     <p className="mt-2 text-sm text-gray-400">
-                        Already have an account? <Link to="/login" className="text-indigo-400 hover:text-indigo-300">Sign in</Link>
+                        Already have an account?{' '}
+                        <Link to="/login" className="text-indigo-400 hover:text-indigo-300">Sign in</Link>
                     </p>
                 </div>
 
-                {/* Magic link banner */}
+                {/* Invitation banner */}
                 {hasInviteFromUrl && (
                     <div className="flex items-center gap-3 p-4 rounded-lg bg-teal-500/10 border border-teal-500/30 text-sm">
                         <KeyRound className="h-5 w-5 text-teal-400 shrink-0" />
@@ -107,7 +118,10 @@ export default function Register() {
 
                 <form className="mt-4 space-y-6" onSubmit={handleSubmit(onSubmit)}>
 
-                    {/* Account Type selector — disabled if invited via URL */}
+                    {/* Hidden field so Zod sees invitation_token */}
+                    <input type="hidden" {...register('invitation_token')} />
+
+                    {/* Account Type selector — hidden when invited via URL */}
                     {!hasInviteFromUrl && (
                         <div className="grid grid-cols-2 gap-4">
                             <label className={`cursor-pointer border rounded-lg p-4 flex flex-col items-center gap-2 transition-all ${watchUserType === 'RESEARCHER' ? 'border-indigo-500 bg-indigo-500/10 text-white' : 'border-gray-700 bg-gray-800 text-gray-400'}`}>
@@ -167,34 +181,31 @@ export default function Register() {
                     {watchUserType === 'RESEARCHER' && (
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">
-                                Hacker Alias <span className="text-gray-500">(optional — defaults to username)</span>
+                                Hacker Alias <span className="text-gray-500">(optional)</span>
                             </label>
                             <input {...register('alias')} className="input" placeholder="Your public hacker handle" />
                         </div>
                     )}
 
                     {/* Organization section */}
-                    {isOrgMode && (
+                    {watchUserType === 'ORG_MEMBER' && (
                         <div className="p-5 bg-gray-800/50 rounded-xl space-y-4 border border-gray-700">
                             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
                                 <Building2 className="h-4 w-4 text-indigo-400" />
                                 Organization Details
                             </h4>
 
-                            {/* Magic link auto-filled */}
-                            {urlToken && (
+                            {/* Magic link — no manual entry needed */}
+                            {urlToken ? (
                                 <div className="flex items-center gap-2 text-xs text-teal-400 bg-teal-900/20 rounded-lg px-3 py-2">
-                                    <KeyRound className="h-3.5 w-3.5" />
+                                    <KeyRound className="h-3.5 w-3.5 shrink-0" />
                                     Joining via invitation link — no extra details needed.
                                 </div>
-                            )}
-
-                            {/* Only show manual fields if no magic link token */}
-                            {!urlToken && (
+                            ) : (
                                 <>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-300 mb-1">
-                                            Organization Name <span className="text-gray-500">(Create a new org)</span>
+                                            Organization Name <span className="text-gray-500">(Create new)</span>
                                         </label>
                                         <input
                                             {...register('org_name')}
@@ -202,7 +213,12 @@ export default function Register() {
                                             placeholder="Acme Corp"
                                             disabled={!!watchInvCode}
                                         />
-                                        {errors.org_name && <p className="mt-1 text-sm text-red-500">{errors.org_name.message}</p>}
+                                        {errors.org_name && (
+                                            <p className="mt-1 text-sm text-red-500 flex items-center gap-1">
+                                                <AlertCircle className="h-3.5 w-3.5" />
+                                                {errors.org_name.message}
+                                            </p>
+                                        )}
                                     </div>
 
                                     <div className="flex items-center">
@@ -218,12 +234,14 @@ export default function Register() {
                                         </label>
                                         <input
                                             {...register('invitation_code')}
-                                            className="input font-mono tracking-widest uppercase"
+                                            className="input font-mono tracking-widest"
                                             placeholder="e.g. A3BX9K2FPQ"
                                             disabled={!!watchOrgName}
+                                            style={{ textTransform: 'uppercase' }}
+                                            onChange={(e) => setValue('invitation_code', e.target.value.toUpperCase())}
                                         />
                                         <p className="mt-1 text-xs text-gray-500">
-                                            Paste the code shared by your team in Slack / Teams / email.
+                                            Paste the code shared by your team.
                                         </p>
                                     </div>
                                 </>
