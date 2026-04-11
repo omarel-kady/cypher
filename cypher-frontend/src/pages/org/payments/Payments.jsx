@@ -16,6 +16,7 @@ const DEFAULT_FUNDING_FORM = {
 
 function detectCardType(cardNumber) {
     const digits = String(cardNumber || '').replace(/\D/g, '');
+    if (/^4/.test(digits)) return 'VISA';
     if (/^(5[1-5]\d{14}|2(2[2-9]\d{12}|[3-6]\d{13}|7[01]\d{12}|720\d{12}))$/.test(digits)) return 'MASTERCARD';
     return null;
 }
@@ -73,15 +74,15 @@ export default function OrgPayments() {
 
             const cardType = detectCardType(fundingForm.card_number);
             if (!cardType) {
-                toast.error('Enter a valid Mastercard number.');
+                toast.error('Enter a valid Visa or Mastercard number.');
                 return;
             }
             if (!fundingForm.cardholder_name || !fundingForm.card_number || !fundingForm.expiry_month || !fundingForm.expiry_year || !fundingForm.cvv) {
-                toast.error('Complete all Mastercard details before authorizing the hold.');
+                toast.error('Complete all card details before authorizing the hold.');
                 return;
             }
             Object.assign(payload, {
-                card_type: 'MASTERCARD',
+                card_type: cardType,
                 cardholder_name: fundingForm.cardholder_name.trim(),
                 card_number: fundingForm.card_number,
                 expiry_month: Number(fundingForm.expiry_month),
@@ -250,19 +251,36 @@ export default function OrgPayments() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-1">Payment Method</label>
+                                <div className="flex justify-between items-center mb-1">
+                                    <label className="block text-sm font-medium text-gray-300">Payment Method</label>
+                                    {import.meta.env.DEV && (
+                                        <button 
+                                            type="button"
+                                            onClick={() => setFundingForm({
+                                                cardholder_name: 'Test Account',
+                                                card_number: '4242 4242 4242 4242',
+                                                expiry_month: '12',
+                                                expiry_year: '2028',
+                                                cvv: '123'
+                                            })}
+                                            className="text-[10px] text-indigo-400 hover:text-indigo-300 font-bold uppercase tracking-widest bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20"
+                                        >
+                                            Use Test Card
+                                        </button>
+                                    )}
+                                </div>
                                 <div className="input mb-2 flex items-center gap-2 text-sm text-white">
                                     <CreditCard className="h-4 w-4 text-indigo-300" />
-                                    Mastercard
+                                    Visa / Mastercard
                                 </div>
                                 <p className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-                                    <Clock className="h-3 w-3" /> Escrow holds are processed instantly through the Mastercard flow.
+                                    <Clock className="h-3 w-3" /> Escrow holds are processed instantly.
                                 </p>
                             </div>
 
                             <div className="space-y-3 pt-3 border-t border-gray-800">
                                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                    <CreditCard className="h-3.5 w-3.5" /> Mastercard Details
+                                    <CreditCard className="h-3.5 w-3.5" /> Card Details
                                 </div>
                                 <input
                                     className="input text-sm"
@@ -272,7 +290,7 @@ export default function OrgPayments() {
                                 />
                                 <input
                                     className="input text-sm font-mono"
-                                    placeholder="Mastercard Number"
+                                    placeholder="Card Number"
                                     inputMode="numeric"
                                     value={fundingForm.card_number}
                                     onChange={(e) => updateFundingForm('card_number', e.target.value)}
