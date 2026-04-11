@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { testingApi, applicationsApi } from '../../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
 import {
     Shield, Key, Download, AlertCircle, Copy, CheckCircle,
     Wifi, WifiOff, ShieldCheck, ShieldAlert, MonitorSmartphone,
-    RotateCcw, Lock, Unlock, Activity,
+    RotateCcw, Lock, Unlock, Activity, ShieldOff,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useAuthStore } from '../../../store/authStore';
 
 // ─── Compliance check labels ────────────────────────────────────────────────
 const COMPLIANCE_LABELS = {
@@ -19,6 +21,10 @@ const COMPLIANCE_LABELS = {
 
 export default function ResearcherVPN() {
     const qc = useQueryClient();
+    const navigate = useNavigate();
+    const currentUser = useAuthStore((s) => s.user);
+    const isVerified = currentUser?.is_verified ?? false;
+
     const [selectedProgram, setSelectedProgram] = useState('');
     const [copied, setCopied] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -156,6 +162,25 @@ export default function ResearcherVPN() {
                 subtitle="Manage WireGuard VPN access, device compliance, and MFA for your authorized programs."
             />
 
+            {/* G5 — KYC Required Banner */}
+            {!isVerified && (
+                <div className="mb-6 flex items-start gap-4 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
+                    <ShieldOff className="h-6 w-6 shrink-0 text-yellow-400 mt-0.5" />
+                    <div className="flex-1">
+                        <p className="font-semibold text-yellow-300">Identity Verification Required</p>
+                        <p className="mt-0.5 text-sm text-yellow-200/70">
+                            Your identity has not been verified yet. Complete the KYC process to unlock VPN access.
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => navigate('/researcher/kyc')}
+                        className="btn btn-sm border border-yellow-500/40 text-yellow-300 hover:bg-yellow-500/20 shrink-0"
+                    >
+                        Go to Verification →
+                    </button>
+                </div>
+            )}
+
             {activePrograms.length === 0 ? (
                 <div className="card p-8 text-center mt-8">
                     <Shield className="h-12 w-12 text-gray-600 mx-auto mb-4" />
@@ -195,8 +220,9 @@ export default function ResearcherVPN() {
                                 </p>
                                 <button
                                     onClick={() => generateMutation.mutate()}
-                                    disabled={generateMutation.isPending}
-                                    className="btn-primary"
+                                    disabled={generateMutation.isPending || !isVerified}
+                                    title={!isVerified ? 'Complete Identity Verification to access the testing environment' : undefined}
+                                    className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <Key className="h-4 w-4 mr-2" />
                                     {generateMutation.isPending ? 'Generating…' : 'Generate Credentials'}

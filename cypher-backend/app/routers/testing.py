@@ -1,6 +1,6 @@
 """
 testing.py — VPN & Secure Testing Environment Router
-Implements the VPN Secure Access Plan (5 phases):
+Implements the VPN Secure Access Plan (5 phases + Gap resolutions):
 
   POST   /programs/{id}/testing/setup            Phase 1  Provision VPN creds for all active researchers
   GET    /programs/{id}/testing/credentials      Phase 1  Researcher fetches WireGuard config + creds
@@ -11,6 +11,8 @@ Implements the VPN Secure Access Plan (5 phases):
   POST   /programs/{id}/testing/session/disconnect Phase 5 Log session end, record bytes + duration
   GET    /admin/vpn/sessions                     Phase 5  Admin: list VPN sessions with anomaly filter
   GET    /admin/vpn/access-review                Phase 5  Monthly access review: VPN-eligible accounts
+  GET    /triage/reports/{id}/vpn-activity       G3       Triage: VPN sessions around report submission
+  GET    /programs/{id}/activity-summary         G6       Org: anonymized daily activity heatmap
 """
 
 import secrets
@@ -26,16 +28,20 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.meta import VPN_Session_Log, VPN_Device_Compliance
+from app.models.program import Program
+from app.models.org import Organization, Organization_Member
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import (
     generate_vpn_credentials,
     generate_wireguard_config,
+    get_program_allowed_ips,
     generate_totp_secret,
     get_totp_uri,
     verify_totp,
     evaluate_device_compliance,
     detect_anomalies,
+    revoke_access,
     ROLE_ALLOWED_IPS,
 )
 
@@ -88,6 +94,16 @@ def setup_testing(
     """
     if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
         raise HTTPException(403, "Access denied")
+
+    # G5 — KYC gate: researchers must be identity-verified before VPN is provisioned
+    if current_user.user_type == UserType.RESEARCHER and not current_user.is_verified:
+        raise HTTPException(
+            403,
+            detail={
+                "code": "KYC_REQUIRED",
+                "userMessage": "Identity verification must be approved before accessing the testing environment.",
+            },
+        )
 
     # Collect all already-used IPs in the pool to avoid collisions (Task 1.7)
     used_ips = [
@@ -149,6 +165,16 @@ def get_testing_credentials(
     if current_user.user_type != UserType.RESEARCHER:
         raise HTTPException(403, "Only researchers can access testing credentials")
 
+    # G5 — KYC gate: block credential download if identity not yet verified
+    if not current_user.is_verified:
+        raise HTTPException(
+            403,
+            detail={
+                "code": "KYC_REQUIRED",
+                "userMessage": "Identity verification must be approved before accessing the testing environment.",
+            },
+        )
+
     researcher = db.query(ResearcherModel).filter(
         ResearcherModel.user_id == current_user.user_id
     ).first()
@@ -169,10 +195,14 @@ def get_testing_credentials(
             "Testing environment not yet configured. Contact the program organizer.",
         )
 
+    # G2 — resolve program-specific scope CIDRs; fall back to role-global if none defined
+    program_allowed_ips = get_program_allowed_ips(program_id, db)
+
     # Phase 1 Task 1.8 — full WireGuard config with split-tunnel AllowedIPs
     vpn_config = generate_wireguard_config(
         assigned_ip=pr.assigned_ip_address,
         user_type=current_user.user_type.value,
+        program_allowed_ips=program_allowed_ips,
     ) if pr.assigned_ip_address else None
 
     # Phase 2 — TOTP provisioning URI for authenticator app enrolment
@@ -676,4 +706,171 @@ def vpn_access_review(
         "stale_count": sum(1 for r in result if r["stale"]),
         "review_date": datetime.now(timezone.utc).isoformat(),
         "accounts": result,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# G3 · Triage — VPN activity sidebar for report review
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/triage/reports/{report_id}/vpn-activity")
+def get_report_vpn_activity(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    G3 — Return the VPN sessions logged for a report's researcher in a ±2-hour
+    window around the report's submission timestamp.
+
+    Allows triage reviewers to verify "was this researcher connected to the
+    correct program subnet when they claim to have found the bug?"
+    """
+    if current_user.user_type not in [UserType.STAFF, UserType.ADMIN]:
+        raise HTTPException(403, "Triage staff and admins only")
+
+    from app.models.report import Vulnerability_Report
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    # Use submitted_at if available, otherwise fall back to created_at
+    reference_time = report.submitted_at or report.created_at
+    if not reference_time:
+        return {"report_id": report_id, "sessions": [], "window_hours": 2, "note": "No timestamp on report"}
+
+    reference_time = reference_time.replace(tzinfo=timezone.utc)
+    window_start = reference_time - timedelta(hours=2)
+    window_end = reference_time + timedelta(hours=2)
+
+    # Get the researcher's user_id from their researcher profile
+    researcher = db.query(ResearcherModel).filter(
+        ResearcherModel.researcher_id == report.researcher_id
+    ).first()
+    if not researcher:
+        return {"report_id": report_id, "sessions": [], "window_hours": 2, "note": "Researcher profile not found"}
+
+    sessions = (
+        db.query(VPN_Session_Log)
+        .filter(
+            VPN_Session_Log.user_id == researcher.user_id,
+            VPN_Session_Log.connected_at >= window_start,
+            VPN_Session_Log.connected_at <= window_end,
+        )
+        .order_by(VPN_Session_Log.connected_at.asc())
+        .all()
+    )
+
+    return {
+        "report_id": report_id,
+        "reference_time": reference_time.isoformat(),
+        "window_start": window_start.isoformat(),
+        "window_end": window_end.isoformat(),
+        "window_hours": 2,
+        "sessions": [
+            {
+                "session_id": bin_to_uuid(s.session_id),
+                "connected_at": s.connected_at.isoformat() if s.connected_at else None,
+                "disconnected_at": s.disconnected_at.isoformat() if s.disconnected_at else None,
+                "duration_seconds": s.duration_seconds,
+                "assigned_vpn_ip": s.assigned_vpn_ip,
+                "bytes_transferred": s.bytes_transferred,
+                "mfa_verified": s.mfa_verified,
+                "compliance_status": s.compliance_status,
+                "anomaly_flags": s.anomaly_flags or [],
+            }
+            for s in sessions
+        ],
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# G6 · Org — anonymized researcher activity heatmap
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/programs/{program_id}/activity-summary")
+def get_program_activity_summary(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    G6 — Return an anonymized daily activity summary for an organization's program.
+
+    Shows total active hours and session count per day for the last 14 days,
+    without exposing researcher identities, source IPs, or activity details.
+    Orgs use this to confirm that hired researchers are actively working.
+    """
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Organization members and admins only")
+
+    program = db.query(Program).filter(
+        Program.program_id == uuid_to_bin(program_id)
+    ).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+
+    # Verify the org member owns this program
+    if current_user.user_type == UserType.ORG_MEMBER:
+        membership = db.query(Organization_Member).filter(
+            Organization_Member.user_id == current_user.user_id,
+        ).first()
+        if not membership or membership.organization_id != program.organization_id:
+            raise HTTPException(403, "Access denied: program belongs to a different organization")
+
+    # Collect all program_researcher IDs for this program
+    pr_ids = [
+        pr.program_researcher_id
+        for pr in db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == uuid_to_bin(program_id)
+        ).all()
+    ]
+
+    if not pr_ids:
+        return {
+            "program_id": program_id,
+            "days": [],
+            "total_hours_last_14_days": 0.0,
+        }
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=14)
+    sessions = (
+        db.query(VPN_Session_Log)
+        .filter(
+            VPN_Session_Log.program_researcher_id.in_(pr_ids),
+            VPN_Session_Log.connected_at >= cutoff,
+            VPN_Session_Log.duration_seconds.isnot(None),
+        )
+        .all()
+    )
+
+    # Bucket by calendar date (UTC)
+    from collections import defaultdict
+    daily: dict = defaultdict(lambda: {"total_seconds": 0, "session_count": 0})
+    for s in sessions:
+        day_key = s.connected_at.strftime("%Y-%m-%d")
+        daily[day_key]["total_seconds"] += s.duration_seconds or 0
+        daily[day_key]["session_count"] += 1
+
+    days_list = sorted(
+        [
+            {
+                "date": day,
+                "total_active_hours": round(vals["total_seconds"] / 3600, 2),
+                "session_count": vals["session_count"],
+            }
+            for day, vals in daily.items()
+        ],
+        key=lambda x: x["date"],
+    )
+
+    total_hours = round(sum(d["total_active_hours"] for d in days_list), 2)
+
+    return {
+        "program_id": program_id,
+        "days": days_list,
+        "total_hours_last_14_days": total_hours,
     }

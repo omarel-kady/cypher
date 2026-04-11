@@ -15,7 +15,7 @@ from app.models.report import Vulnerability_Report, Bug, BugStatus
 from app.models.finance import Invoice, InvoiceStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
-from app.services.vpn_service import generate_vpn_credentials
+from app.services.vpn_service import generate_vpn_credentials, revoke_access
 from app.config import settings
 
 router = APIRouter(tags=["Applications"])
@@ -488,6 +488,22 @@ def reject_application(
         app.reviewed_by_user_id = current_user.user_id
     else:
         raise HTTPException(403, "Access denied")
+
+    # G4 — revoke VPN access when researcher withdraws or is rejected
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == app.program_id,
+        Program_Researcher.researcher_id == app.researcher_id,
+    ).first()
+    if pr and pr.vpn_username:
+        revoke_result = revoke_access(bin_to_uuid(pr.program_researcher_id), db)
+        write_audit(
+            db,
+            action="VPN_ACCESS_REVOKED",
+            user_id=bin_to_uuid(current_user.user_id),
+            target_entity="program_researcher",
+            target_entity_id=bin_to_uuid(pr.program_researcher_id),
+            new_payload=revoke_result,
+        )
 
     db.commit()
     return {"message": "Application rejected"}

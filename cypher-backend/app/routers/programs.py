@@ -16,6 +16,7 @@ from app.models.org import Organization, Organization_Member, InvitationStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.services.vpn_service import revoke_access
 
 router = APIRouter(prefix="/programs", tags=["Programs"])
 
@@ -354,6 +355,24 @@ def transition_program_status(
     program.status = body.status
     program.updated_at = datetime.now(timezone.utc)
     db.commit()
+
+    # G4 — revoke VPN access for all researchers when program is CLOSED or ARCHIVED
+    if body.status in (ProgramStatus.CLOSED, ProgramStatus.ARCHIVED):
+        active_prs = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == uuid_to_bin(program_id),
+            Program_Researcher.vpn_username.isnot(None),
+        ).all()
+        for pr in active_prs:
+            revoke_result = revoke_access(bin_to_uuid(pr.program_researcher_id), db)
+            write_audit(
+                db,
+                action="VPN_ACCESS_REVOKED",
+                user_id=bin_to_uuid(current_user.user_id),
+                target_entity="program_researcher",
+                target_entity_id=bin_to_uuid(pr.program_researcher_id),
+                new_payload={**revoke_result, "reason": f"program_{body.status.value.lower()}"},
+            )
+        db.commit()
 
     write_audit(db, action="PROGRAM_STATUS_CHANGED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="program", target_entity_id=program_id,

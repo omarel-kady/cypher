@@ -102,6 +102,8 @@ export const triageApi = {
     review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
     setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
     getSimilar: (reportId) => api.get(`/triage/${reportId}/similar`),
+    // G3 — VPN activity sidebar
+    getVpnActivity: (reportId) => api.get(`/triage/reports/${reportId}/vpn-activity`),
 };
 
 export const paymentsApi = {
@@ -165,6 +167,8 @@ export const testingApi = {
     // Phase 5 — session lifecycle
     sessionConnect: (programId, data) => api.post(`/programs/${programId}/testing/session/connect`, data),
     sessionDisconnect: (programId, data) => api.post(`/programs/${programId}/testing/session/disconnect`, data),
+    // G6 — org activity summary
+    getProgramActivity: (programId) => api.get(`/programs/${programId}/activity-summary`),
 };
 
 export const adminVpnApi = {

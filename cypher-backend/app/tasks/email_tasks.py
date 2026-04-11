@@ -134,3 +134,36 @@ def send_report_status_notification(email: str, report_title: str, new_status: s
         )
     except Exception as e:
         logger.error(f"Failed to send report status notification: {e}")
+
+
+@celery_app.task(name="send_vpn_ready_email")
+def send_vpn_ready_email(
+    researcher_email: str,
+    researcher_name: str,
+    program_title: str,
+    vpn_username: str,
+    dashboard_url: str,
+):
+    """
+    G1 — Notify a researcher that their VPN credentials are ready after the
+    organization's initial down payment has been held in escrow.
+    """
+    logger.info(f"[EMAIL] Sending VPN-ready notification to {researcher_email} for program '{program_title}'")
+    try:
+        from app.services.email_service import send_email
+        send_email(
+            to=researcher_email,
+            subject=f"Your VPN access is ready — {program_title}",
+            body=(
+                f"Hi {researcher_name or 'Researcher'},\n\n"
+                f"Great news! The payment for your engagement on '{program_title}' has been "
+                f"secured in escrow and your VPN credentials are now ready.\n\n"
+                f"VPN Username: {vpn_username}\n\n"
+                f"Log in to your dashboard to download your WireGuard configuration file, "
+                f"complete MFA setup, and run a device compliance check before connecting:\n"
+                f"{dashboard_url}\n\n"
+                f"— The Cypher Platform Team"
+            ),
+        )
+    except Exception as e:
+        logger.error(f"Failed to send VPN-ready email to {researcher_email}: {e}")

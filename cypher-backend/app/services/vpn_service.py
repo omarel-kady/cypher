@@ -15,9 +15,12 @@ import random
 import secrets
 import hashlib
 from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, TYPE_CHECKING
 
 import pyotp
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
@@ -81,15 +84,24 @@ def generate_wireguard_config(
     assigned_ip: str,
     user_type: str = "RESEARCHER",
     dns: str = VPN_DNS_SERVERS,
+    program_allowed_ips: Optional[str] = None,
 ) -> str:
     """
     Phase 1 Task 1.8 — Build a complete WireGuard client .conf file.
     The client private key placeholder must be replaced by the client on first use.
 
-    Split-tunnel: only corporate traffic (ROLE_ALLOWED_IPS) goes through the tunnel;
-    all other internet traffic exits locally (Phase 4 Task 4.4).
+    Split-tunnel: only corporate traffic goes through the tunnel; all other
+    internet traffic exits locally (Phase 4 Task 4.4).
+
+    G2 — If program_allowed_ips is provided (CIDRs from the Scope table), it
+    takes precedence over the role-global RBAC mapping, scoping the tunnel
+    to only the specific IPs defined for that program.
     """
-    allowed_ips = ROLE_ALLOWED_IPS.get(user_type, ROLE_ALLOWED_IPS["DEFAULT"])
+    if program_allowed_ips:
+        allowed_ips = program_allowed_ips
+    else:
+        allowed_ips = ROLE_ALLOWED_IPS.get(user_type, ROLE_ALLOWED_IPS["DEFAULT"])
+
     config = (
         f"[Interface]\n"
         f"# Replace <YOUR_PRIVATE_KEY> with the private key generated on YOUR device.\n"
@@ -101,11 +113,56 @@ def generate_wireguard_config(
         f"[Peer]\n"
         f"PublicKey = {VPN_SERVER_PUBLIC_KEY}\n"
         f"Endpoint = {VPN_SERVER_ENDPOINT}\n"
-        f"# Split-tunnel: only corporate traffic routes through VPN (Phase 4 – Task 4.4)\n"
+        f"# Split-tunnel: only program-scoped IPs route through VPN (G2 / Phase 4 Task 4.4)\n"
         f"AllowedIPs = {allowed_ips}\n"
         f"PersistentKeepalive = 25\n"
     )
     return config
+
+
+def get_program_allowed_ips(program_id: str, db: "Session") -> Optional[str]:
+    """
+    G2 — Query the Scope table for a program's in-scope asset CIDRs/IPs and
+    return them as a comma-separated AllowedIPs string for WireGuard.
+
+    Only entries whose asset_identifier looks like a CIDR (e.g. 192.168.10.0/24)
+    or a plain IP are included. Non-IP entries (hostnames, URLs) are skipped.
+    Falls back to None if no valid CIDRs are found, so the caller can use the
+    role-global RBAC mapping instead.
+    """
+    import re
+    from app.utils.uuid_helpers import uuid_to_bin
+
+    # Import here to avoid circular deps at module load time
+    from app.models.program import Scope
+
+    cidr_pattern = re.compile(
+        r"^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$"
+    )
+
+    scopes = db.query(Scope).filter(
+        Scope.program_id == uuid_to_bin(program_id),
+        Scope.is_in_scope == True,
+    ).all()
+
+    valid_cidrs: List[str] = []
+    for scope in scopes:
+        identifier = (scope.asset_identifier or "").strip()
+        if cidr_pattern.match(identifier):
+            # Validate it's actually a legal network
+            try:
+                ipaddress.ip_network(identifier, strict=False)
+                valid_cidrs.append(identifier)
+            except ValueError:
+                pass
+
+    if not valid_cidrs:
+        logger.debug("[VPN] No CIDR scopes found for program %s — using role-global AllowedIPs", program_id)
+        return None
+
+    result = ", ".join(valid_cidrs)
+    logger.info("[VPN] Program %s scoped AllowedIPs: %s", program_id, result)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -186,6 +243,71 @@ def evaluate_device_compliance(posture: Dict[str, Any]) -> Dict[str, Any]:
         "failed_checks": failed_checks,
         "remediation": remediation,
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# G4 · Access Revocation — clear VPN credentials and close open sessions
+# ---------------------------------------------------------------------------
+
+def revoke_access(program_researcher_id: str, db: "Session") -> dict:
+    """
+    G4 — Revoke VPN access for a Program_Researcher record.
+
+    Clears all credential fields and closes any open VPN sessions.
+    Call this when:
+      - A program is CLOSED or ARCHIVED
+      - A Program_Researcher status moves to REJECTED or WITHDRAWN
+      - An admin manually deprovisions a researcher
+
+    In production: also call the WireGuard management API to remove the peer key.
+    """
+    from app.models.application import Program_Researcher
+    from app.models.meta import VPN_Session_Log
+    from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
+
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_researcher_id == uuid_to_bin(program_researcher_id)
+    ).first()
+
+    if not pr:
+        logger.warning("[VPN] revoke_access: program_researcher %s not found", program_researcher_id)
+        return {"revoked": False, "reason": "not_found"}
+
+    had_credentials = bool(pr.vpn_username)
+
+    # Close any open sessions for this researcher on this program
+    open_sessions = db.query(VPN_Session_Log).filter(
+        VPN_Session_Log.program_researcher_id == pr.program_researcher_id,
+        VPN_Session_Log.disconnected_at.is_(None),
+    ).all()
+
+    now = datetime.now(timezone.utc)
+    for session in open_sessions:
+        session.disconnected_at = now
+        if session.connected_at:
+            delta = now - session.connected_at.replace(tzinfo=timezone.utc)
+            session.duration_seconds = int(delta.total_seconds())
+
+    # Clear all VPN credential fields
+    pr.vpn_username = None
+    pr.vpn_password = None
+    pr.assigned_ip_address = None
+    pr.testing_totp_secret = None
+    pr.mfa_confirmed = False
+
+    logger.info(
+        "[VPN] Revoked access for program_researcher=%s (had_credentials=%s, sessions_closed=%d)",
+        program_researcher_id,
+        had_credentials,
+        len(open_sessions),
+    )
+
+    return {
+        "revoked": True,
+        "had_credentials": had_credentials,
+        "sessions_closed": len(open_sessions),
+        "program_researcher_id": program_researcher_id,
     }
 
 
