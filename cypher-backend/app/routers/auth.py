@@ -10,7 +10,7 @@ from pydantic import BaseModel, EmailStr, field_validator
 
 from app.database import get_db
 from app.models.user import User, UserType, Researcher, MFAMethod
-from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus
+from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus, OrgVerifiedStatus
 from app.models.finance import Wallet
 from app.models.withdrawal import Currency
 from app.utils.security import (
@@ -44,7 +44,8 @@ class RegisterRequest(BaseModel):
     user_type: UserType
     phone_number: Optional[str] = None
     org_name: Optional[str] = None
-    invitation_code: Optional[str] = None
+    invitation_code: Optional[str] = None   # hex code for joining an org
+    invitation_token: Optional[str] = None  # magic link token from email
     alias: Optional[str] = None
     tos_accepted: bool = False
 
@@ -229,11 +230,40 @@ def register(
         _create_wallet(db, user_id=user.user_id)
 
     elif body.user_type == UserType.ORG_MEMBER:
-        if body.invitation_code:
+        # --- Path 1: email magic link token ---
+        if body.invitation_token:
             inv = (
                 db.query(Org_Invitation)
                 .filter(
-                    Org_Invitation.invitation_code == body.invitation_code,
+                    Org_Invitation.token == body.invitation_token,
+                    Org_Invitation.status == InvitationStatus.PENDING,
+                )
+                .first()
+            )
+            if not inv:
+                raise HTTPException(400, "Invalid or expired invitation link")
+            if inv.expires_at < datetime.now(timezone.utc):
+                inv.status = InvitationStatus.EXPIRED
+                db.commit()
+                raise HTTPException(400, "Invitation link has expired")
+            # email on record must match what user registered with
+            if inv.recipient_email and inv.recipient_email.lower() != body.email.lower():
+                raise HTTPException(400, "This invitation link is for a different email address")
+            member = Organization_Member(
+                organization_id=inv.organization_id,
+                user_id=user.user_id,
+                is_owner=False,
+                is_active=True,
+            )
+            db.add(member)
+            inv.status = InvitationStatus.ACCEPTED
+
+        # --- Path 2: shared hex code ---
+        elif body.invitation_code:
+            inv = (
+                db.query(Org_Invitation)
+                .filter(
+                    Org_Invitation.hex_code == body.invitation_code,
                     Org_Invitation.status == InvitationStatus.PENDING,
                 )
                 .first()
@@ -252,11 +282,15 @@ def register(
             )
             db.add(member)
             inv.status = InvitationStatus.ACCEPTED
+
+        # --- Path 3: brand-new org ---
         elif body.org_name:
             org = Organization(
                 organization_id=generate_uuid_bin(),
                 owner_id=user.user_id,
                 name=body.org_name,
+                onboarding_completed=False,
+                verified_status=OrgVerifiedStatus.PENDING,
             )
             db.add(org)
             db.flush()

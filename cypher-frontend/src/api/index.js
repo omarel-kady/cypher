@@ -54,13 +54,32 @@ export const usersApi = {
 
 export const orgsApi = {
     create: (data) => api.post('/organizations', data),
+    getMy: () => api.get('/organizations/my'),
     get: (orgId) => api.get(`/organizations/${orgId}`),
     update: (orgId, data) => api.patch(`/organizations/${orgId}`, data),
-    invite: (orgId, recipientEmail) => api.post(`/organizations/${orgId}/invite`, { recipient_email: recipientEmail }),
+    completeOnboarding: (orgId, data) => api.patch(`/organizations/${orgId}/onboarding`, data),
+    submitDocuments: (orgId, file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return api.post(`/organizations/${orgId}/verify-documents`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+    // Invitation engine
+    inviteByEmail: (orgId, data) => api.post(`/organizations/${orgId}/invite/email`, data),
+    generateHexCode: (orgId, data) => api.post(`/organizations/${orgId}/invite/code`, data),
+    listInvitations: (orgId) => api.get(`/organizations/${orgId}/invitations`),
+    revokeInvitation: (orgId, invitationId) => api.delete(`/organizations/${orgId}/invitations/${invitationId}`),
     join: (invitationCode) => api.post('/organizations/join', { invitation_code: invitationCode }),
+    // Members
     getMembers: (orgId) => api.get(`/organizations/${orgId}/members`),
+    removeMember: (orgId, userId) => api.delete(`/organizations/${orgId}/members/${userId}`),
     getStats: () => api.get('/organizations/stats'),
+    // Admin
+    getPendingVerifications: () => api.get('/organizations/admin/pending-verification'),
+    adminVerify: (orgId, data) => api.post(`/organizations/admin/${orgId}/verify`, data),
 };
+
 
 export const programsApi = {
     create: (data) => api.post('/programs', data),
