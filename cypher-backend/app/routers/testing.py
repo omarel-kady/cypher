@@ -89,10 +89,11 @@ def setup_testing(
 ):
     """
     Phase 1 Task 1.5 — Org owner (or admin) triggers VPN/MFA setup for all
-    active researchers in a program.  Allocates unique IPs from pool, avoids
-    collisions by querying existing assignments.
+    active researchers in a program.  Researchers may also call this to
+    self-provision their own credentials when their status is ACTIVE.
+    Allocates unique IPs from pool, avoids collisions by querying existing assignments.
     """
-    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN, UserType.RESEARCHER]:
         raise HTTPException(403, "Access denied")
 
     # G5 — KYC gate: researchers must be identity-verified before VPN is provisioned
@@ -112,10 +113,26 @@ def setup_testing(
         if pr.assigned_ip_address
     ]
 
-    active_researchers = db.query(Program_Researcher).filter(
-        Program_Researcher.program_id == uuid_to_bin(program_id),
-        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
-    ).all()
+    if current_user.user_type == UserType.RESEARCHER:
+        # Self-provisioning: scope to this researcher's own record only
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.user_id == current_user.user_id
+        ).first()
+        if not researcher:
+            raise HTTPException(404, "Researcher profile not found")
+        active_researchers = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == uuid_to_bin(program_id),
+            Program_Researcher.researcher_id == researcher.researcher_id,
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).all()
+        if not active_researchers:
+            raise HTTPException(403, "You are not an active researcher in this program")
+    else:
+        # Org / admin path: provision all active researchers in the program
+        active_researchers = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == uuid_to_bin(program_id),
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).all()
 
     provisioned = 0
     for pr in active_researchers:
