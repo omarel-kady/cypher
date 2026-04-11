@@ -123,7 +123,7 @@ export default function AdminVPN() {
 
                     {sessLoading ? (
                         <div className="flex justify-center py-10"><LoadingSpinner /></div>
-                    ) : sessionsData?.length === 0 ? (
+                    ) : !sessionsData || sessionsData.length === 0 ? (
                         <div className="card p-8 text-center text-gray-500">No sessions found.</div>
                     ) : (
                         sessionsData.map(s => (
