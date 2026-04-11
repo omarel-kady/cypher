@@ -103,6 +103,10 @@ class Researcher(Base):
     nationality = Column(String(100), nullable=True)
     kyc_address = Column(String(500), nullable=True)
     id_number = Column(String(255), nullable=True)  # stored encrypted
+    
+    # Onboarding
+    onboarding_completed = Column(Boolean, default=False, nullable=False)
+    open_to_collaboration = Column(Boolean, nullable=True)
 
 
 class Staff(Base):

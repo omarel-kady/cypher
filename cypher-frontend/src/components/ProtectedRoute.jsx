@@ -1,8 +1,9 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
 export function ProtectedRoute({ children, allowedRoles }) {
     const { user, token } = useAuthStore();
+    const location = useLocation();
 
     if (!token) {
         return <Navigate to="/login" replace />;
@@ -21,6 +22,13 @@ export function ProtectedRoute({ children, allowedRoles }) {
 
     if (allowedRoles && !allowedRoles.includes(user.user_type)) {
         return <Navigate to={dashboardMap[user.user_type] || '/login'} replace />;
+    }
+
+    // Force onboarding for researchers
+    if (user.user_type === 'RESEARCHER' && user.researcher && !user.researcher.onboarding_completed) {
+        if (!location.pathname.startsWith('/researcher/onboarding') && !location.pathname.startsWith('/api') && location.pathname !== '/logout') {
+            return <Navigate to="/researcher/onboarding" replace />;
+        }
     }
 
     // If no children are provided (e.g., catch-all route /*), redirect to dashboard

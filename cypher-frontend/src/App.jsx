@@ -40,6 +40,7 @@ import SubmitReport from './pages/researcher/reports/SubmitReport';
 import ReportList from './pages/researcher/reports/ReportList';
 import ResearcherReportDetail from './pages/researcher/reports/ReportDetail';
 import VPNEnvironment from './pages/researcher/testing/VPNEnvironment';
+import Onboarding from './pages/researcher/Onboarding';
 
 // Triage Pages
 import TriageQueue from './pages/triage/TriageQueue';
@@ -108,6 +109,11 @@ function InitialRouter() {
       <Route path="/verify-email" element={<VerifyEmail />} />
 
       {/* Researcher Router */}
+      <Route path="/researcher/onboarding" element={
+        <ProtectedRoute allowedRoles={['RESEARCHER']}>
+          <Onboarding />
+        </ProtectedRoute>
+      } />
       <Route path="/researcher/*" element={
         <ProtectedRoute allowedRoles={['RESEARCHER']}>
           <ResearcherLayout>

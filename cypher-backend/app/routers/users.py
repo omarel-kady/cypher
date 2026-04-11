@@ -29,6 +29,7 @@ class UpdateProfileRequest(BaseModel):
     expertise_area: Optional[str] = None
     profile_pic_url: Optional[str] = None
     notification_preference: Optional[str] = None
+    onboarding_completed: Optional[bool] = None
     # NOTE: password changes are handled by POST /auth/change-password
 
 
@@ -107,6 +108,19 @@ ASSET_TYPE_OPTIONS = {
     "Windows Application",
     "Linux System",
     "Wildcard",
+    "Domain",
+    "URL",
+    "IP Address",
+    "CIDR",
+    "iOS: App Store",
+    "iOS: Testflight",
+    "iOS: .ipa",
+    "Android: Play Store",
+    "Android: .apk",
+    "Windows: Microsoft Store",
+    "Source code",
+    "Hardware/IoT",
+    "Smart contract",
 }
 VULNERABILITY_TYPE_OPTIONS = {
     "XSS",
@@ -162,6 +176,7 @@ class SkillsInterestsGeneralRequest(BaseModel):
     opportunityTypes: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
     bio: Optional[str] = ""
+    openToCollaboration: Optional[bool] = None
 
     @field_validator("hackingActivityFrequency")
     @classmethod
@@ -307,6 +322,7 @@ def _build_profile_response(current_user: User, db: Session):
                 "expertise_area": researcher.expertise_area,
                 "reputation_score": researcher.reputation_score,
                 "total_earnings": str(researcher.total_earnings),
+                "onboarding_completed": researcher.onboarding_completed,
             }
     return profile
 
@@ -345,6 +361,7 @@ def _build_skills_interests_response(researcher: Researcher):
             "opportunityTypes": _normalize_string_list(researcher.opportunity_types or []),
             "skills": _normalize_string_list(researcher.skills_json or []),
             "bio": researcher.skills_bio or "",
+            "openToCollaboration": researcher.open_to_collaboration,
         },
         "experience": {
             "technologySkills": [
@@ -399,6 +416,8 @@ def update_profile(
                 researcher.expertise_area = body.expertise_area
             if body.profile_pic_url is not None:
                 researcher.profile_pic_url = body.profile_pic_url
+            if body.onboarding_completed is not None:
+                researcher.onboarding_completed = body.onboarding_completed
 
     current_user.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -437,6 +456,8 @@ def update_my_skills_interests(
     researcher.opportunity_types = body.general.opportunityTypes
     researcher.skills_json = body.general.skills
     researcher.skills_bio = body.general.bio or None
+    if body.general.openToCollaboration is not None:
+        researcher.open_to_collaboration = body.general.openToCollaboration
     researcher.technology_skills = [item.model_dump() for item in body.experience.technologySkills]
     researcher.asset_types = body.experience.assetTypes
     researcher.vulnerability_types = body.experience.vulnerabilityTypes

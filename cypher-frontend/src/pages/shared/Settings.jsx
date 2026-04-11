@@ -109,6 +109,19 @@ const ASSET_TYPE_OPTIONS = [
     'Windows Application',
     'Linux System',
     'Wildcard',
+    'Domain',
+    'URL',
+    'IP Address',
+    'CIDR',
+    'iOS: App Store',
+    'iOS: Testflight',
+    'iOS: .ipa',
+    'Android: Play Store',
+    'Android: .apk',
+    'Windows: Microsoft Store',
+    'Source code',
+    'Hardware/IoT',
+    'Smart contract',
 ];
 const VULNERABILITY_TYPE_OPTIONS = [
     'XSS',
@@ -158,6 +171,7 @@ const DEFAULT_SKILLS_INTERESTS_STATE = {
         opportunityTypes: [],
         skills: [],
         bio: '',
+        openToCollaboration: null,
     },
     experience: {
         technologySkills: [],
@@ -174,6 +188,7 @@ function mergeSkillsInterestsState(rawState = {}) {
             ...(rawState.general || {}),
             opportunityTypes: Array.isArray(rawState.general?.opportunityTypes) ? rawState.general.opportunityTypes : [],
             skills: Array.isArray(rawState.general?.skills) ? rawState.general.skills : [],
+            openToCollaboration: rawState.general?.openToCollaboration ?? null,
         },
         experience: {
             ...DEFAULT_SKILLS_INTERESTS_STATE.experience,
@@ -790,7 +805,7 @@ function KYCSection({ user }) {
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
-function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperienceLevelChange, onToggleOpportunityType, onToggleSkill, onBioChange, onBioBlur }) {
+function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperienceLevelChange, onCollaborationChange, onToggleOpportunityType, onToggleSkill, onBioChange, onBioBlur }) {
     return (
         <div className="card p-6 space-y-6">
             <div>
@@ -906,6 +921,35 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                             </button>
                         );
                     })}
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                <label className="block text-sm font-medium text-gray-300">Open to Collaboration?</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                        { value: true, label: 'Sure!' },
+                        { value: false, label: 'No, not now' },
+                        { value: null, label: 'I don\'t know' }
+                    ].map((opt) => (
+                        <label
+                            key={String(opt.value)}
+                            className={`rounded-lg border px-4 py-3 text-sm cursor-pointer transition-colors ${
+                                data.openToCollaboration === opt.value
+                                    ? 'border-indigo-500 bg-indigo-500/10 text-white'
+                                    : 'border-gray-700 text-gray-400 hover:border-gray-600'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="open_to_collaboration"
+                                checked={data.openToCollaboration === opt.value}
+                                onChange={() => onCollaborationChange(opt.value)}
+                                className="sr-only"
+                            />
+                            {opt.label}
+                        </label>
+                    ))}
                 </div>
             </div>
 
@@ -1735,6 +1779,7 @@ function SkillsInterestsSection({ user }) {
                     bioDraft={bioDraft}
                     onActivityChange={(value) => updateGeneralField('hackingActivityFrequency', value, 'Hacking activity frequency updated successfully.')}
                     onExperienceLevelChange={(value) => updateGeneralField('experienceLevel', value, 'Experience level updated successfully.')}
+                    onCollaborationChange={(value) => updateGeneralField('openToCollaboration', value, 'Collaboration preference updated successfully.')}
                     onToggleOpportunityType={toggleOpportunityType}
                     onToggleSkill={toggleGeneralSkill}
                     onBioChange={setBioDraft}
