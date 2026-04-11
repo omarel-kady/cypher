@@ -100,16 +100,18 @@ export function ResearcherLayout({ children }) {
 
 export function OrgLayout({ children }) {
     const links = [
-        { to: '/org/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/org/programs',    icon: Shield,           label: 'Programs' },
-        { to: '/org/applications',icon: Users,            label: 'Applications' },
-        { to: '/org/reports',     icon: FileText,         label: 'Reports' },
-        { to: '/org/documents',   icon: FolderOpen,       label: 'Documents' },
-        { to: '/org/wallet',      icon: Wallet,           label: 'Wallet' },
-        { to: '/org/payments',    icon: CreditCard,       label: 'Payments' },
+        { to: '/org/dashboard',    icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/org/programs',     icon: Shield,           label: 'Programs' },
+        { to: '/org/applications', icon: Send,             label: 'Applications' },
+        { to: '/org/reports',      icon: FileText,         label: 'Reports' },
+        { to: '/org/team',         icon: Users,            label: 'Team' },
+        { to: '/org/documents',    icon: FolderOpen,       label: 'Documents' },
+        { to: '/org/wallet',       icon: Wallet,           label: 'Wallet' },
+        { to: '/org/payments',     icon: CreditCard,       label: 'Payments' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;
 }
+
 
 export function TriageLayout({ children }) {
     const links = [

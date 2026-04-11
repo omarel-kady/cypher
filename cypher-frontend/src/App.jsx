@@ -25,6 +25,8 @@ import VerifyEmail from './pages/auth/VerifyEmail';
 // Org Pages
 import OrgDashboard from './pages/org/Dashboard';
 import OrgDocuments from './pages/org/Documents';
+import OrgOnboarding from './pages/org/OrgOnboarding';
+import TeamManagement from './pages/org/TeamManagement';
 import OrgProgramList from './pages/org/programs/ProgramList';
 import CreateProgram from './pages/org/programs/CreateProgram';
 import EditProgram from './pages/org/programs/EditProgram';
@@ -134,12 +136,20 @@ function InitialRouter() {
         </ProtectedRoute>
       } />
 
+      {/* Org Onboarding (outside the layout guard) */}
+      <Route path="/org/onboarding" element={
+        <ProtectedRoute allowedRoles={['ORG_MEMBER']}>
+          <OrgOnboarding />
+        </ProtectedRoute>
+      } />
+
       {/* Org Router */}
       <Route path="/org/*" element={
         <ProtectedRoute allowedRoles={['ORG_MEMBER']}>
           <OrgLayout>
             <Routes>
               <Route path="dashboard" element={<OrgDashboard />} />
+              <Route path="team" element={<TeamManagement />} />
               <Route path="programs" element={<OrgProgramList />} />
               <Route path="programs/create" element={<CreateProgram />} />
               <Route path="programs/:id/edit" element={<EditProgram />} />
