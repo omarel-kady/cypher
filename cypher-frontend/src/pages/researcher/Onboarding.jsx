@@ -36,6 +36,12 @@ const ASSET_TYPES = [
     'AWS Account', 'Azure Account'
 ];
 
+const VULNERABILITY_TYPES = [
+    'XSS', 'SQL Injection', 'CSRF', 'SSRF', 'RCE', 'File Inclusion', 'IDOR',
+    'Privilege Escalation', 'Broken Auth', 'Race Condition', 'Deserialization',
+    'Buffer Overflow', 'Misconfigured S3', 'IAM Issues', 'Reentrancy', 'Integer Overflow'
+];
+
 export default function Onboarding() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -45,9 +51,11 @@ export default function Onboarding() {
     // Form state
     const [experience, setExperience] = useState(null);
     const [frequency, setFrequency] = useState(null);
-    const [collaboration, setCollaboration] = useState(null);
+    const [collaboration, setCollaboration] = useState(undefined);
     const [assets, setAssets] = useState([]);
     const [noPreferences, setNoPreferences] = useState(false);
+    const [vulnerabilities, setVulnerabilities] = useState([]);
+    const [noVulnPreferences, setNoVulnPreferences] = useState(false);
 
     // Completes the whole onboarding process by updating backend flags and navigating away.
     const finishMutation = useMutation({
@@ -61,6 +69,7 @@ export default function Onboarding() {
                 },
                 experience: {
                     assetTypes: noPreferences ? [] : assets,
+                    vulnerabilityTypes: noVulnPreferences ? [] : vulnerabilities,
                 }
             });
             // Then update the profile flag to mark onboarding as complete
@@ -85,6 +94,11 @@ export default function Onboarding() {
         setAssets(prev => prev.includes(asset) ? prev.filter(a => a !== asset) : [...prev, asset]);
     };
 
+    const toggleVulnerability = (vuln) => {
+        if (noVulnPreferences) setNoVulnPreferences(false);
+        setVulnerabilities(prev => prev.includes(vuln) ? prev.filter(a => a !== vuln) : [...prev, vuln]);
+    };
+
     const handleSkipToDashboard = () => finishMutation.mutate();
 
     // The animation variants for step transitions
@@ -100,7 +114,7 @@ export default function Onboarding() {
                 
                 {/* Header Progress indicator */}
                 <div className="flex justify-center mb-10 gap-2">
-                    {[1,2,3,4,5,6].map(st => (
+                    {[1,2,3,4,5,6,7].map(st => (
                         <div key={st} className={`h-1.5 rounded-full transition-all duration-300 ${step === st ? 'w-12 bg-indigo-500' : step > st ? 'w-8 bg-indigo-500/50' : 'w-8 bg-slate-700'}`} />
                     ))}
                 </div>
@@ -193,7 +207,7 @@ export default function Onboarding() {
                             </div>
                             <div className="flex justify-between items-center mt-12 bg-slate-900 border-t border-slate-800 p-4 fixed bottom-0 left-0 right-0 z-10 w-full px-[10%] shrink-0">
                                 <button className="text-slate-400 hover:text-white px-4 py-2" onClick={prevStep}>Back</button>
-                                <button onClick={nextStep} disabled={collaboration === null} className="btn-primary px-8 py-2.5 rounded-lg font-medium flex items-center gap-2 bg-teal-600 hover:bg-teal-700 outline-teal-500">
+                                <button onClick={nextStep} disabled={collaboration === undefined} className="btn-primary px-8 py-2.5 rounded-lg font-medium flex items-center gap-2 bg-teal-600 hover:bg-teal-700 outline-teal-500">
                                     Next
                                 </button>
                             </div>
@@ -253,9 +267,62 @@ export default function Onboarding() {
                         </motion.div>
                     )}
 
-                    {/* STEP 5: MFA Verification */}
+                    {/* STEP 5: Vulnerability Types */}
                     {step === 5 && (
-                        <motion.div key="step5" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8 max-w-3xl mx-auto">
+                        <motion.div key="step5" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8 max-w-4xl mx-auto">
+                            <div className="text-center space-y-3">
+                                <h1 className="text-3xl font-bold">Choose the vulnerability types</h1>
+                                <p className="text-gray-400">Which vulnerability types are you most interested in hunting?</p>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-3 justify-center items-center py-6">
+                                {VULNERABILITY_TYPES.map(vuln => {
+                                    const selected = vulnerabilities.includes(vuln) && !noVulnPreferences;
+                                    return (
+                                        <button
+                                            key={vuln}
+                                            onClick={() => toggleVulnerability(vuln)}
+                                            className={`px-5 py-2.5 rounded-full border text-sm transition-all shadow-sm ${
+                                                selected 
+                                                ? 'bg-indigo-400 border-indigo-400 text-white font-semibold shadow-indigo-500/20 shadow-lg' 
+                                                : 'bg-transparent border-slate-500 text-slate-300 hover:border-slate-300'
+                                            }`}
+                                        >
+                                            {vuln}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex items-center gap-2 mt-4 ml-2">
+                                <input 
+                                    type="checkbox" 
+                                    id="no-vuln-prefs" 
+                                    className="h-4 w-4 bg-slate-800 border-slate-700 rounded text-indigo-500 focus:ring-indigo-500"
+                                    checked={noVulnPreferences}
+                                    onChange={(e) => {
+                                        setNoVulnPreferences(e.target.checked);
+                                        if (e.target.checked) setVulnerabilities([]);
+                                    }}
+                                />
+                                <label htmlFor="no-vuln-prefs" className="text-slate-400 cursor-pointer text-sm">I don't have any preferences</label>
+                            </div>
+                            
+                            <div className="flex justify-between items-center mt-12 bg-slate-900 border-t border-slate-800 p-4 fixed bottom-0 left-0 right-0 z-10 w-full px-[10%] shrink-0">
+                                <button className="text-slate-400 hover:text-white px-4 py-2" onClick={prevStep}>Back</button>
+                                <div className="flex items-center gap-4">
+                                    <button className="text-slate-400 hover:text-white text-sm" onClick={nextStep}>Skip</button>
+                                    <button onClick={nextStep} disabled={vulnerabilities.length === 0 && !noVulnPreferences} className="btn-primary px-8 py-2.5 rounded-lg font-medium flex items-center gap-2">
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    )}
+
+                    {/* STEP 6: MFA Verification */}
+                    {step === 6 && (
+                        <motion.div key="step6" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8 max-w-3xl mx-auto">
                             <div className="text-center space-y-3 mb-8">
                                 <h1 className="text-3xl font-bold">Secure your account</h1>
                                 <p className="text-gray-400">Set up Extra Security. It is highly recommended to protect your earnings.</p>
@@ -290,9 +357,9 @@ export default function Onboarding() {
                         </motion.div>
                     )}
 
-                    {/* STEP 6: KYC Verification */}
-                    {step === 6 && (
-                        <motion.div key="step6" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8 max-w-4xl mx-auto pb-24">
+                    {/* STEP 7: KYC Verification */}
+                    {step === 7 && (
+                        <motion.div key="step7" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="space-y-8 max-w-4xl mx-auto pb-24">
                             <div className="text-center space-y-3 mb-8">
                                 <h1 className="text-3xl font-bold">Identity Verification (Optional)</h1>
                                 <p className="text-gray-400">Verify your identity to unlock paid bug bounty programs immediately, or do it later.</p>
