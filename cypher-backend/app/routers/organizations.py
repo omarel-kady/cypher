@@ -605,13 +605,17 @@ def join_organization(
     if current_user.user_type != UserType.ORG_MEMBER:
         raise HTTPException(403, "Only ORG_MEMBER users can join organizations")
 
+    code_lookup = body.invitation_code.strip().upper()
     inv = db.query(Org_Invitation).filter(
-        Org_Invitation.hex_code == body.invitation_code,
+        Org_Invitation.hex_code == code_lookup,
         Org_Invitation.status == InvitationStatus.PENDING,
     ).first()
     if not inv:
         raise HTTPException(400, "Invalid or expired invitation code")
-    if inv.expires_at < datetime.now(timezone.utc):
+    expires_at = inv.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
         inv.status = InvitationStatus.EXPIRED
         db.commit()
         raise HTTPException(400, "Invitation has expired")
@@ -630,6 +634,7 @@ def join_organization(
     inv.status = InvitationStatus.ACCEPTED
     db.commit()
     return {"message": "Joined organization", "organization_id": bin_to_uuid(inv.organization_id)}
+
 
 
 # ── Member Management ──────────────────────────────────────────────────────────

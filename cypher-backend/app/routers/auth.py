@@ -242,7 +242,11 @@ def register(
             )
             if not inv:
                 raise HTTPException(400, "Invalid or expired invitation link")
-            if inv.expires_at < datetime.now(timezone.utc):
+            # Normalise timezone before comparison
+            expires_at = inv.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at < datetime.now(timezone.utc):
                 inv.status = InvitationStatus.EXPIRED
                 db.commit()
                 raise HTTPException(400, "Invitation link has expired")
@@ -260,17 +264,23 @@ def register(
 
         # --- Path 2: shared hex code ---
         elif body.invitation_code:
+            # Normalize to uppercase so UI CSS transform doesn't break matching
+            code_lookup = body.invitation_code.strip().upper()
             inv = (
                 db.query(Org_Invitation)
                 .filter(
-                    Org_Invitation.hex_code == body.invitation_code,
+                    Org_Invitation.hex_code == code_lookup,
                     Org_Invitation.status == InvitationStatus.PENDING,
                 )
                 .first()
             )
             if not inv:
                 raise HTTPException(400, "Invalid or expired invitation code")
-            if inv.expires_at < datetime.now(timezone.utc):
+            # Normalise timezone before comparison
+            expires_at = inv.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if expires_at < datetime.now(timezone.utc):
                 inv.status = InvitationStatus.EXPIRED
                 db.commit()
                 raise HTTPException(400, "Invitation has expired")
