@@ -30,6 +30,7 @@ import CreateProgram from './pages/org/programs/CreateProgram';
 import EditProgram from './pages/org/programs/EditProgram';
 import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
+import ProgramActivity from './pages/org/programs/ProgramActivity';
 
 // Researcher Pages
 import ResearcherDashboard from './pages/researcher/Dashboard';
@@ -57,6 +58,7 @@ import Settings from './pages/shared/Settings';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminDocuments from './pages/admin/Documents';
 import AdminDisputes from './pages/admin/Disputes';
+import AdminVPNDashboard from './pages/admin/VPNDashboard';
 
 // Role-aware wrappers so the layout is determined after user data loads,
 // avoiding the stale-null user?.user_type race during async hydration.
@@ -124,6 +126,7 @@ function InitialRouter() {
               <Route path="reports/new" element={<SubmitReport />} />
               <Route path="reports/:id" element={<ResearcherReportDetail />} />
               <Route path="wallet" element={<ResearcherWallet />} />
+              <Route path="vpn" element={<VPNEnvironment />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />
             </Routes>
@@ -140,6 +143,7 @@ function InitialRouter() {
               <Route path="programs" element={<OrgProgramList />} />
               <Route path="programs/create" element={<CreateProgram />} />
               <Route path="programs/:id/edit" element={<EditProgram />} />
+              <Route path="programs/:id/activity" element={<ProgramActivity />} />
               <Route path="programs/:id" element={<ProgramDetail />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports"      element={<OrgReportReview />} />
@@ -179,6 +183,7 @@ function InitialRouter() {
               <Route path="documents" element={<AdminDocuments />} />
               <Route path="users" element={<AdminDashboard />} /> {/* Using dashboard users tab for now */}
               <Route path="disputes" element={<AdminDisputes />} />
+              <Route path="vpn" element={<AdminVPNDashboard />} />
               <Route path="settings" element={<Settings />} />
             </Routes>
           </AdminLayout>

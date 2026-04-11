@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
-import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle, Wifi, WifiOff, Activity, TriangleAlert } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function TriageReportDetail() {
@@ -20,6 +20,20 @@ export default function TriageReportDetail() {
             const res = await reportsApi.get(id);
             return res.data;
         }
+    });
+
+    // G3 — Fetch VPN activity around report submission time
+    const { data: vpnActivity, isLoading: isVpnLoading } = useQuery({
+        queryKey: ['reportVpnActivity', id],
+        queryFn: async () => {
+            try {
+                const res = await triageApi.getVpnActivity(id);
+                return res.data;
+            } catch {
+                return null;
+            }
+        },
+        enabled: !!report,
     });
 
     // Fetch Similar Bugs (AI output)
@@ -248,8 +262,8 @@ export default function TriageReportDetail() {
                     </div>
                 )}
 
-                {/* AI Similar Bugs Detction */}
-                <div className="card p-5 space-y-4 flex-1">
+                {/* AI Similar Bugs Detection */}
+                <div className="card p-5 space-y-4">
                     <h3 className="font-bold text-white flex items-center gap-2 border-b border-gray-800 pb-2">
                         <Sparkles className="h-4 w-4 text-indigo-400" />
                         Duplicate Detection
@@ -277,6 +291,85 @@ export default function TriageReportDetail() {
                         <div className="text-sm text-gray-400 text-center py-8">
                             No similar bugs detected in this program using TF-IDF analysis.
                         </div>
+                    )}
+                </div>
+
+                {/* G3 — VPN Activity at Time of Report */}
+                <div className="card p-5 space-y-3">
+                    <h3 className="font-bold text-white flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <Activity className="h-4 w-4 text-cyan-400" />
+                        VPN Activity at Submission
+                    </h3>
+
+                    {isVpnLoading ? (
+                        <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div>
+                    ) : !vpnActivity ? (
+                        <p className="text-sm text-gray-500 text-center py-4">Could not load VPN data.</p>
+                    ) : vpnActivity.sessions.length === 0 ? (
+                        <div className="flex items-start gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3">
+                            <TriangleAlert className="h-4 w-4 text-yellow-400 mt-0.5 shrink-0" />
+                            <div>
+                                <p className="text-sm font-medium text-yellow-300">No VPN sessions found</p>
+                                <p className="text-xs text-yellow-200/60 mt-0.5">
+                                    No sessions recorded in a ±2 hr window around{' '}
+                                    {new Date(vpnActivity.reference_time).toLocaleString()}.
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <ul className="space-y-2">
+                            {vpnActivity.sessions.map((s) => {
+                                const hasAnomalies = s.anomaly_flags?.length > 0;
+                                const duration = s.duration_seconds
+                                    ? `${Math.floor(s.duration_seconds / 60)}m ${s.duration_seconds % 60}s`
+                                    : s.disconnected_at ? '—' : 'Active';
+                                return (
+                                    <li
+                                        key={s.session_id}
+                                        className={`rounded-lg border p-3 text-xs space-y-1.5 ${
+                                            hasAnomalies
+                                                ? 'border-red-500/30 bg-red-500/10'
+                                                : 'border-gray-700/50 bg-gray-800/40'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-1.5 font-medium text-gray-200">
+                                                {s.disconnected_at
+                                                    ? <WifiOff className="h-3.5 w-3.5 text-gray-500" />
+                                                    : <Wifi className="h-3.5 w-3.5 text-emerald-400" />
+                                                }
+                                                <span className="font-mono text-cyan-300">{s.assigned_vpn_ip}</span>
+                                            </div>
+                                            {hasAnomalies && (
+                                                <span className="flex items-center gap-1 text-red-400 font-semibold">
+                                                    <ShieldAlert className="h-3.5 w-3.5" />
+                                                    {s.anomaly_flags.length} anomal{s.anomaly_flags.length === 1 ? 'y' : 'ies'}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="text-gray-400 space-y-0.5">
+                                            <div>Connected: <span className="text-gray-300">{new Date(s.connected_at).toLocaleTimeString()}</span></div>
+                                            <div>Duration: <span className="text-gray-300">{duration}</span></div>
+                                            {s.bytes_transferred > 0 && (
+                                                <div>Transferred: <span className="text-gray-300">{(s.bytes_transferred / 1024).toFixed(1)} KB</span></div>
+                                            )}
+                                            <div>MFA: <span className={s.mfa_verified ? 'text-emerald-400' : 'text-red-400'}>{s.mfa_verified ? 'Verified' : 'Not verified'}</span></div>
+                                        </div>
+                                        {hasAnomalies && (
+                                            <ul className="mt-1 space-y-0.5">
+                                                {s.anomaly_flags.map((f, i) => (
+                                                    <li key={i} className="flex items-center gap-1 text-red-300">
+                                                        <AlertCircle className="h-3 w-3 shrink-0" />
+                                                        <span className="font-mono">{f.rule}</span>
+                                                        <span className="text-red-400/60">({f.severity})</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     )}
                 </div>
             </div>

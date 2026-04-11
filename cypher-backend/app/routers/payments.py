@@ -20,6 +20,7 @@ from app.utils.audit import write_audit
 from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.services.vpn_service import generate_vpn_credentials
+from app.tasks.email_tasks import send_vpn_ready_email
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -444,6 +445,16 @@ def hold_escrow(
             email=researcher_user.email,
             program_title=program.title,
             amount=float(invoice.total_bounty_amount),
+        )
+
+    # G1 — notify researcher that VPN credentials are now ready (async via Celery)
+    if researcher_user and program and pr.vpn_username:
+        send_vpn_ready_email.delay(
+            researcher_email=researcher_user.email,
+            researcher_name=getattr(researcher_user, "full_name", None) or researcher_user.email,
+            program_title=program.title,
+            vpn_username=pr.vpn_username,
+            dashboard_url=f"{settings.FRONTEND_URL}/researcher/testing",
         )
 
     return {

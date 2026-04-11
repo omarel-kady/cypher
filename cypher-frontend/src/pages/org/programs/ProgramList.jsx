@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Plus, Shield, Users, Trash2, Pencil } from 'lucide-react';
+import { Plus, Shield, Users, Trash2, Pencil, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
@@ -140,6 +140,13 @@ export default function OrgProgramList() {
                                                     className="text-indigo-400 hover:text-indigo-300 font-medium text-sm"
                                                 >
                                                     Details
+                                                </Link>
+                                                <Link
+                                                    to={`/org/programs/${prog.program_id}/activity`}
+                                                    className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-medium text-sm transition-colors"
+                                                    title="View researcher activity heatmap"
+                                                >
+                                                    <Activity className="h-3.5 w-3.5" /> Activity
                                                 </Link>
                                                 <button
                                                     onClick={() => setDeleteTarget(prog)}
