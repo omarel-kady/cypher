@@ -9,8 +9,9 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType
 from app.models.verification import Verification_Document, VerificationStatus
 from app.models.meta import Audit_Log, Abuse_Score
-from app.models.report import Vulnerability_Report, ReportStatus
-from app.models.review import Dispute, DisputeStatus
+from app.models.report import Vulnerability_Report, ReportStatus, Bug
+from app.models.review import Dispute, DisputeStatus, Review
+from app.models.triage import Triage
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from sqlalchemy import func
 
@@ -215,20 +216,51 @@ def list_disputes(
     total = query.count()
     disputes = query.offset((page - 1) * page_size).limit(page_size).all()
 
+    items = []
+    for d in disputes:
+        review_detail = None
+        if d.review_id:
+            review = db.query(Review).filter(Review.review_id == d.review_id).first()
+            if review:
+                review_detail = {
+                    "rating": review.rating,
+                    "comment": review.comment,
+                    "reviewer_user_id": bin_to_uuid(review.reviewer_user_id),
+                }
+
+        report_detail = None
+        if d.report_id:
+            report = db.query(Vulnerability_Report).filter(
+                Vulnerability_Report.report_id == d.report_id
+            ).first()
+            if report:
+                triage = db.query(Triage).join(
+                    Bug, Triage.bug_id == Bug.bug_id
+                ).filter(Bug.report_id == report.report_id).first()
+                report_detail = {
+                    "title": report.title,
+                    "overview": report.overview,
+                    "status": report.status,
+                    "rejection_reason": d.reason,
+                    "ai_cvss": triage.ai_cvss if triage else None,
+                    "ai_summary": triage.ai_summary if triage else None,
+                }
+
+        items.append({
+            "dispute_id": bin_to_uuid(d.dispute_id),
+            "created_by_user_id": bin_to_uuid(d.created_by_user_id),
+            "report_id": bin_to_uuid(d.report_id) if d.report_id else None,
+            "review_id": bin_to_uuid(d.review_id) if d.review_id else None,
+            "reason": d.reason,
+            "status": d.status,
+            "admin_verdict": d.admin_verdict,
+            "created_at": d.created_at,
+            "review_detail": review_detail,
+            "report_detail": report_detail,
+        })
+
     return {
-        "items": [
-            {
-                "dispute_id": bin_to_uuid(d.dispute_id),
-                "created_by_user_id": bin_to_uuid(d.created_by_user_id),
-                "report_id": bin_to_uuid(d.report_id) if d.report_id else None,
-                "review_id": bin_to_uuid(d.review_id) if d.review_id else None,
-                "reason": d.reason,
-                "status": d.status,
-                "admin_verdict": d.admin_verdict,
-                "created_at": d.created_at,
-            }
-            for d in disputes
-        ],
+        "items": items,
         "total": total, "page": page, "page_size": page_size,
         "pages": (total + page_size - 1) // page_size,
     }

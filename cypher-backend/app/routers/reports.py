@@ -210,6 +210,14 @@ def get_report(
         include_technical = invoice is not None
 
     result = _report_to_dict(report, include_technical)
+    result["payment_unlocked"] = include_technical
+
+    if not include_technical and current_user.user_type == UserType.ORG_MEMBER:
+        from app.models.triage import Triage
+        triage = db.query(Triage).join(
+            Bug, Triage.bug_id == Bug.bug_id
+        ).filter(Bug.report_id == report.report_id).first()
+        result["preview_summary"] = triage.ai_summary if triage else None
 
     # Include bugs
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()

@@ -41,7 +41,7 @@ def recalculate_reputation(target_id: str, target_type: str, database_url: str):
     db = SessionLocal()
 
     try:
-        from app.services.payment_service import recalculate_entity_reputation
+        from app.services.reputation_service import recalculate_entity_reputation
         recalculate_entity_reputation(db, target_id, target_type)
         logger.info(f"[REPUTATION] Recalculated {target_type} {target_id}")
     except Exception as e:

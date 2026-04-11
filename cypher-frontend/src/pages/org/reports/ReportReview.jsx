@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi } from '../../../api';
 import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { FileText, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 
@@ -84,12 +84,31 @@ export default function OrgReportReview() {
                                 <StatusBadge status={report.status} />
                             </div>
 
-                            {report._note && (
+                            {report.payment_unlocked === false ? (
+                                <div className="border border-amber-500/30 rounded-lg overflow-hidden">
+                                    <div className="flex items-center gap-3 px-4 py-3 bg-amber-900/20 border-b border-amber-500/20">
+                                        <Lock className="h-4 w-4 text-amber-400 shrink-0" />
+                                        <span className="text-sm font-semibold text-amber-300">Technical Details Locked</span>
+                                        <span className="text-xs text-amber-500 ml-auto">Complete payment to unlock full exploit details</span>
+                                    </div>
+                                    {report.preview_summary && (
+                                        <div className="px-4 py-3 bg-gray-900/40">
+                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">AI Non-Technical Summary</p>
+                                            <p className="text-sm text-gray-300">{report.preview_summary}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : report.payment_unlocked === true ? (
+                                <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 rounded-lg px-3 py-2">
+                                    <Unlock className="h-3.5 w-3.5 shrink-0" />
+                                    Full technical details unlocked
+                                </div>
+                            ) : report._note ? (
                                 <div className="flex items-center gap-2 text-sm text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-4 py-3">
                                     <AlertTriangle className="h-4 w-4 shrink-0" />
                                     {report._note}
                                 </div>
-                            )}
+                            ) : null}
 
                             {report.bugs && report.bugs.length > 0 && (
                                 <div className="border border-gray-700 rounded-lg overflow-hidden">

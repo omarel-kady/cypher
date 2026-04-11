@@ -1,10 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { applicationsApi, reportsApi, walletApi } from '../../api';
+import { useAuthStore } from '../../store/authStore';
 import { PageHeader, StatCard, StatusBadge, EmptyState, LoadingSpinner } from '../../components/common.jsx';
-import { Send, FileText, Wallet, ShieldAlert, AlertTriangle, Plus, Search } from 'lucide-react';
+import { Send, FileText, Wallet, ShieldAlert, AlertTriangle, Plus, Search, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function ResearcherDashboard() {
+    const currentUser = useAuthStore((s) => s.user);
+    const reputationScore = currentUser?.researcher?.reputation_score ?? 0;
+
     const { data: applications, isLoading: appsLoading } = useQuery({
         queryKey: ['myApplications'],
         queryFn: async () => {
@@ -53,11 +57,12 @@ export default function ResearcherDashboard() {
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
                 <StatCard title="Total Applications" value={appsList.length} icon={Send} color="indigo" />
                 <StatCard title="Action Required" value={actionRequiredCount} icon={AlertTriangle} color="yellow" />
                 <StatCard title="Reports Submitted" value={reportsData?.total ?? 0} icon={ShieldAlert} color="blue" />
                 <StatCard title="Wallet Balance" value={`$${Number(walletBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Wallet} color="green" />
+                <StatCard title="Reputation Score" value={`${reputationScore}/5`} icon={Star} color="yellow" />
             </div>
 
             {selectedApps.length > 0 && (
