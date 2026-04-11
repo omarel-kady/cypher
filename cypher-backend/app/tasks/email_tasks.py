@@ -167,3 +167,31 @@ def send_vpn_ready_email(
         )
     except Exception as e:
         logger.error(f"Failed to send VPN-ready email to {researcher_email}: {e}")
+
+
+@celery_app.task(name="send_org_invitation_email")
+def send_org_invitation_email(
+    recipient_email: str,
+    org_name: str,
+    inviter_name: str,
+    role: str,
+    magic_link: str,
+):
+    """Send an organization team invitation email with a magic sign-up link."""
+    logger.info(f"[EMAIL] Sending org invitation to {recipient_email} for org '{org_name}'")
+    try:
+        from app.services.email_service import send_email
+        subject = f"You've been invited to join {org_name} on Cypher"
+        body = (
+            f"Hi,\n\n"
+            f"{inviter_name} has invited you to join {org_name} as a {role} on the Cypher security platform.\n\n"
+            f"Click the link below to create your account and accept the invitation:\n"
+            f"{magic_link}\n\n"
+            f"This invitation link expires in 7 days.\n\n"
+            f"If you did not expect this invitation, you can safely ignore this email.\n\n"
+            f"— The Cypher Platform Team"
+        )
+        send_email(to=recipient_email, subject=subject, body=body)
+    except Exception as e:
+        logger.error(f"Failed to send org invitation email to {recipient_email}: {e}")
+

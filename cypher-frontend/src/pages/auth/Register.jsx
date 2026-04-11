@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { authApi } from '../../api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Shield, Loader2 } from 'lucide-react';
+import { Shield, Loader2, Lock, KeyRound, Building2, UserRound } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 const registerSchema = z.object({
@@ -17,30 +17,53 @@ const registerSchema = z.object({
     invitation_code: z.string().optional(),
     tos_accepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms of Service' }) }),
 }).refine((data) => {
-    // If org member, must provide either org_name OR invitation_code (but not both logic simplified for UI)
     if (data.user_type === 'ORG_MEMBER') {
         return !!data.org_name || !!data.invitation_code;
     }
     return true;
 }, {
-    message: "Organization name or Invitation code is required",
+    message: 'Organization name or Invitation code is required',
     path: ['org_name'],
 });
 
 export default function Register() {
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
-    const [userType, setUserType] = useState('RESEARCHER');
+    const [searchParams] = useSearchParams();
 
-    const { register, handleSubmit, watch, formState: { errors } } = useForm({
+    // Read magic link token and hex code from URL
+    const urlToken = searchParams.get('token');
+    const urlCode = searchParams.get('code');
+    const urlEmail = searchParams.get('email');
+
+    const hasInviteFromUrl = !!(urlToken || urlCode);
+
+    const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
         resolver: zodResolver(registerSchema),
-        defaultValues: { user_type: 'RESEARCHER' }
+        defaultValues: {
+            user_type: hasInviteFromUrl ? 'ORG_MEMBER' : 'RESEARCHER',
+            email: urlEmail || '',
+            invitation_code: urlCode || '',
+        }
     });
 
     const watchUserType = watch('user_type');
+    const watchOrgName = watch('org_name');
+    const watchInvCode = watch('invitation_code');
+
+    // Lock org type and pre-fill if coming from magic link
+    useEffect(() => {
+        if (hasInviteFromUrl) {
+            setValue('user_type', 'ORG_MEMBER');
+        }
+        if (urlEmail) setValue('email', urlEmail);
+        if (urlCode) setValue('invitation_code', urlCode);
+    }, [hasInviteFromUrl, urlEmail, urlCode, setValue]);
 
     const onSubmit = async (data) => {
-        // Clean up empty optional fields
+        // If we have a magic-link token attach it separately
+        if (urlToken) data.invitation_token = urlToken;
+
         if (!data.org_name) delete data.org_name;
         if (!data.invitation_code) delete data.invitation_code;
 
@@ -55,6 +78,10 @@ export default function Register() {
         }
     };
 
+    const isOrgMode = watchUserType === 'ORG_MEMBER';
+    const isJoiningMode = isOrgMode && (watchInvCode || hasInviteFromUrl);
+    const isCreatingMode = isOrgMode && watchOrgName && !watchInvCode;
+
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="max-w-xl w-full space-y-8 card p-8">
@@ -68,23 +95,37 @@ export default function Register() {
                     </p>
                 </div>
 
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <label className={`cursor-pointer border rounded-lg p-4 flex flex-col items-center gap-2 transition-all ${watchUserType === 'RESEARCHER' ? 'border-indigo-500 bg-indigo-500/10 text-white' : 'border-gray-700 bg-gray-800 text-gray-400'
-                            }`}>
-                            <input type="radio" value="RESEARCHER" {...register('user_type')} className="sr-only" onClick={() => setUserType('RESEARCHER')} />
-                            <Shield className="h-6 w-6" />
-                            <span className="font-medium">Researcher</span>
-                        </label>
-                        <label className={`cursor-pointer border rounded-lg p-4 flex flex-col items-center gap-2 transition-all ${watchUserType === 'ORG_MEMBER' ? 'border-indigo-500 bg-indigo-500/10 text-white' : 'border-gray-700 bg-gray-800 text-gray-400'
-                            }`}>
-                            <input type="radio" value="ORG_MEMBER" {...register('user_type')} className="sr-only" onClick={() => setUserType('ORG_MEMBER')} />
-                            <div className="h-6 w-6 flex items-center justify-center">🏢</div>
-                            <span className="font-medium">Organization</span>
-                        </label>
+                {/* Magic link banner */}
+                {hasInviteFromUrl && (
+                    <div className="flex items-center gap-3 p-4 rounded-lg bg-teal-500/10 border border-teal-500/30 text-sm">
+                        <KeyRound className="h-5 w-5 text-teal-400 shrink-0" />
+                        <p className="text-teal-300">
+                            You've been invited to join an organization. Complete registration below to accept.
+                        </p>
                     </div>
+                )}
 
+                <form className="mt-4 space-y-6" onSubmit={handleSubmit(onSubmit)}>
+
+                    {/* Account Type selector — disabled if invited via URL */}
+                    {!hasInviteFromUrl && (
+                        <div className="grid grid-cols-2 gap-4">
+                            <label className={`cursor-pointer border rounded-lg p-4 flex flex-col items-center gap-2 transition-all ${watchUserType === 'RESEARCHER' ? 'border-indigo-500 bg-indigo-500/10 text-white' : 'border-gray-700 bg-gray-800 text-gray-400'}`}>
+                                <input type="radio" value="RESEARCHER" {...register('user_type')} className="sr-only" />
+                                <UserRound className="h-6 w-6" />
+                                <span className="font-medium">Researcher</span>
+                                <span className="text-xs text-center opacity-70">Hunt bugs, earn bounties</span>
+                            </label>
+                            <label className={`cursor-pointer border rounded-lg p-4 flex flex-col items-center gap-2 transition-all ${watchUserType === 'ORG_MEMBER' ? 'border-indigo-500 bg-indigo-500/10 text-white' : 'border-gray-700 bg-gray-800 text-gray-400'}`}>
+                                <input type="radio" value="ORG_MEMBER" {...register('user_type')} className="sr-only" />
+                                <Building2 className="h-6 w-6" />
+                                <span className="font-medium">Organization</span>
+                                <span className="text-xs text-center opacity-70">Host programs, manage security</span>
+                            </label>
+                        </div>
+                    )}
+
+                    {/* Personal Info */}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
@@ -101,7 +142,18 @@ export default function Register() {
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
-                            <input {...register('email')} type="email" className="input" placeholder="you@example.com" />
+                            <div className="relative">
+                                <input
+                                    {...register('email')}
+                                    type="email"
+                                    className={`input ${urlEmail ? 'pr-8 opacity-80 cursor-not-allowed' : ''}`}
+                                    placeholder="you@example.com"
+                                    readOnly={!!urlEmail}
+                                />
+                                {urlEmail && (
+                                    <Lock className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                                )}
+                            </div>
                             {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email.message}</p>}
                         </div>
                         <div>
@@ -111,26 +163,75 @@ export default function Register() {
                         </div>
                     </div>
 
-                    {watchUserType === 'ORG_MEMBER' && (
-                        <div className="p-4 bg-gray-800/50 rounded-lg space-y-4 border border-gray-700">
-                            <h4 className="text-sm font-medium text-white mb-2">Organization Details</h4>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-1">Organization Name (Create New)</label>
-                                <input {...register('org_name')} className="input" placeholder="Acme Corp" />
-                                {errors.org_name && <p className="mt-1 text-sm text-red-500">{errors.org_name.message}</p>}
-                            </div>
-                            <div className="flex items-center">
-                                <div className="flex-1 border-t border-gray-700"></div>
-                                <span className="px-3 text-sm text-gray-500">OR</span>
-                                <div className="flex-1 border-t border-gray-700"></div>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-1">Invitation Code (Join Existing)</label>
-                                <input {...register('invitation_code')} className="input" placeholder="hex code" />
-                            </div>
+                    {/* Researcher alias */}
+                    {watchUserType === 'RESEARCHER' && (
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">
+                                Hacker Alias <span className="text-gray-500">(optional — defaults to username)</span>
+                            </label>
+                            <input {...register('alias')} className="input" placeholder="Your public hacker handle" />
                         </div>
                     )}
 
+                    {/* Organization section */}
+                    {isOrgMode && (
+                        <div className="p-5 bg-gray-800/50 rounded-xl space-y-4 border border-gray-700">
+                            <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                                <Building2 className="h-4 w-4 text-indigo-400" />
+                                Organization Details
+                            </h4>
+
+                            {/* Magic link auto-filled */}
+                            {urlToken && (
+                                <div className="flex items-center gap-2 text-xs text-teal-400 bg-teal-900/20 rounded-lg px-3 py-2">
+                                    <KeyRound className="h-3.5 w-3.5" />
+                                    Joining via invitation link — no extra details needed.
+                                </div>
+                            )}
+
+                            {/* Only show manual fields if no magic link token */}
+                            {!urlToken && (
+                                <>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-300 mb-1">
+                                            Organization Name <span className="text-gray-500">(Create a new org)</span>
+                                        </label>
+                                        <input
+                                            {...register('org_name')}
+                                            className="input"
+                                            placeholder="Acme Corp"
+                                            disabled={!!watchInvCode}
+                                        />
+                                        {errors.org_name && <p className="mt-1 text-sm text-red-500">{errors.org_name.message}</p>}
+                                    </div>
+
+                                    <div className="flex items-center">
+                                        <div className="flex-1 border-t border-gray-700" />
+                                        <span className="px-3 text-xs text-gray-500 font-medium">OR JOIN EXISTING</span>
+                                        <div className="flex-1 border-t border-gray-700" />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-300 mb-1 flex items-center gap-1.5">
+                                            <KeyRound className="h-3.5 w-3.5 text-teal-400" />
+                                            Invitation Code
+                                        </label>
+                                        <input
+                                            {...register('invitation_code')}
+                                            className="input font-mono tracking-widest uppercase"
+                                            placeholder="e.g. A3BX9K2FPQ"
+                                            disabled={!!watchOrgName}
+                                        />
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            Paste the code shared by your team in Slack / Teams / email.
+                                        </p>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    {/* ToS */}
                     <div className="flex items-start gap-3">
                         <input
                             type="checkbox"

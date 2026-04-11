@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_role
+from app.config import settings
 from app.models.user import User, UserType
 from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus, OrgVerifiedStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
@@ -447,6 +448,30 @@ def invite_by_email(
     if not _is_org_owner(db, uuid_to_bin(org_id), current_user.user_id):
         raise HTTPException(403, "Only the org owner can send invitations")
 
+    # Block inviting emails that are already registered on the platform
+    existing_user = db.query(User).filter(User.email == body.recipient_email).first()
+    if existing_user:
+        raise HTTPException(
+            400,
+            "This email address already has a Cypher account. "
+            "Share an invite code instead so they can join your organization directly."
+        )
+
+    # Block duplicate pending invitations to the same email
+    existing_invite = db.query(Org_Invitation).filter(
+        Org_Invitation.organization_id == uuid_to_bin(org_id),
+        Org_Invitation.recipient_email == body.recipient_email,
+        Org_Invitation.status == InvitationStatus.PENDING,
+    ).first()
+    if existing_invite:
+        raise HTTPException(400, "A pending invitation already exists for this email address.")
+
+    org = db.query(Organization).filter(
+        Organization.organization_id == uuid_to_bin(org_id),
+    ).first()
+    if not org:
+        raise HTTPException(404, "Organization not found")
+
     token = secrets.token_hex(32)
     inv = Org_Invitation(
         invitation_id=generate_uuid_bin(),
@@ -461,12 +486,28 @@ def invite_by_email(
     db.add(inv)
     db.commit()
 
-    magic_link = f"/join?token={token}"
+    magic_link = f"{settings.FRONTEND_URL}/register?token={token}&email={body.recipient_email}"
+
+    # Fire invitation email via Celery (non-blocking)
+    try:
+        from app.tasks.email_tasks import send_org_invitation_email
+        send_org_invitation_email.delay(
+            recipient_email=body.recipient_email,
+            org_name=org.name,
+            inviter_name=current_user.full_name or current_user.username,
+            role=body.role,
+            magic_link=magic_link,
+        )
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Could not queue invitation email: {e}")
+
     return {
         "message": "Invitation sent",
         "magic_link": magic_link,
         "expires_in_days": 7,
     }
+
 
 
 @router.post("/{org_id}/invite/code", status_code=201)
