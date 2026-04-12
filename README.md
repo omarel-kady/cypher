@@ -322,6 +322,8 @@ python seed_egyptian_data.py
 | [TESTING.md](TESTING.md) | How to run tests, test file descriptions, adding new tests |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Local setup, env variables, migrations, production checklist |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, commit format, code review checklist |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common issues: admin login, Alembic errors, ENUM fixes, Redis/Celery, CORS |
+| [GLOSSARY.md](GLOSSARY.md) | Domain terms: 3-way handshake, escrow, KYC, triage, double-entry ledger |
 | [DECISIONS.md](DECISIONS.md) | Architecture Decision Records |
 | [CONVENTIONS.md](CONVENTIONS.md) | Naming, error handling, commit format, always/never rules |
 | [CONTEXT.md](CONTEXT.md) | Business rules, out-of-scope, known gotchas |
