@@ -251,6 +251,8 @@ def _is_luhn_valid(card_number: str) -> bool:
 
 
 def _infer_card_type(card_number: str) -> Optional[CardType]:
+    if re.match(r"^4\d{12}(\d{3})?$", card_number):
+        return CardType.VISA
     if re.match(r"^(5[1-5]\d{14}|2(2[2-9]\d{12}|[3-6]\d{13}|7[01]\d{12}|720\d{12}))$", card_number):
         return CardType.MASTERCARD
     return None
@@ -258,7 +260,7 @@ def _infer_card_type(card_number: str) -> Optional[CardType]:
 
 def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
     if body.payment_method != PaymentMethod.CREDIT_CARD:
-        raise HTTPException(400, "Escrow funding only supports Mastercard")
+        raise HTTPException(400, "Escrow funding current supports Credit Card only")
 
     if not all([body.cardholder_name, body.card_number, body.expiry_month, body.expiry_year, body.cvv]):
         raise HTTPException(400, "Cardholder name, number, expiry, and CVV are required")
@@ -271,11 +273,14 @@ def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
         raise HTTPException(400, "Card number failed validation")
 
     inferred_card_type = _infer_card_type(card_number)
-    if inferred_card_type != CardType.MASTERCARD:
-        raise HTTPException(400, "Only Mastercard is supported for escrow funding")
-    if body.card_type and body.card_type != CardType.MASTERCARD:
-        raise HTTPException(400, "Only Mastercard is supported for escrow funding")
-    body.card_type = CardType.MASTERCARD
+    if not inferred_card_type:
+        raise HTTPException(400, "Only Visa and Mastercard are supported for escrow funding")
+    
+    if body.card_type and body.card_type != inferred_card_type:
+        # Fallback to inferred if provided type is wrong or missing
+        body.card_type = inferred_card_type
+    
+    body.card_type = inferred_card_type
 
     current_utc = datetime.now(timezone.utc)
     expiry_month = int(body.expiry_month)
