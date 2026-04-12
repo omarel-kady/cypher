@@ -28,12 +28,12 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `user` | Core user entity | `id` (BINARY 16), `email`, `password_hash`, `full_name`, `username`, `user_type` (RESEARCHER/ORG_MEMBER/STAFF/ADMIN), `is_verified`, `is_active`, `mfa_enabled`, `mfa_method`, `totp_secret`, `otp_code`, `otp_expiry`, `otp_attempts`, `lockout_until`, `abuse_score` |
-| `researcher` | Researcher profile | `user_id` (FK→user), `alias`, `bio`, `reputation_score`, `total_earnings`, `skills`, `is_identity_revealed` |
-| `staff` | Staff members | `user_id` (FK→user), `staff_type` (TRIAGE/SUPPORT/MODERATOR), `department` |
-| `admin` | Admin accounts | `user_id` (FK→user), `admin_level` (SUPER_ADMIN/ADMIN/MODERATOR) |
+| `user` | Core user entity | `user_id` (uuid PK), `email`, `password_hash`, `full_name`, `username`, `user_type` (RESEARCHER/ORG_MEMBER/STAFF/ADMIN), `is_verified`, `is_active`, `mfa_enabled`, `mfa_method`, `totp_secret`, `email_otp_code`, `email_otp_expires_at`, `phone_otp_code`, `phone_otp_expires_at`, `mfa_otp_attempts`, `mfa_otp_locked_until`, `abuse_score`, `deleted_at` |
+| `researcher` | Researcher profile | `researcher_id` (PK), `user_id` (FK→user), `alias`, `bio`, `country`, `reputation_score`, `total_earnings`, `skills_json`, `technology_skills`, `vulnerability_types`, `certifications`, `onboarding_completed`, `open_to_collaboration`, `date_of_birth`, `nationality`, `kyc_address`, `id_number` (encrypted) |
+| `staff` | Staff members | `staff_id` (PK), `user_id` (FK→user), `staff_type` (TRIAGE/SUPPORT/MODERATOR), `hire_date`, `is_active` |
+| `admin` | Admin accounts | `admin_id` (PK), `user_id` (FK→user), `admin_level` (SUPER_ADMIN/ADMIN/MODERATOR) |
 
-**Relationships**: `user` is the root entity. `researcher`, `staff`, `admin` each have a 1:1 FK to `user.id` based on `user_type`.
+**Relationships**: `user` is the root entity. `researcher`, `staff`, `admin` each have a 1:1 FK to `user.user_id` based on `user_type`.
 
 ---
 
@@ -41,9 +41,9 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `organization` | Company running bounty programs | `id`, `name`, `description`, `website`, `is_verified`, `verification_status`, `owner_id` (FK→user) |
-| `organization_member` | Users belonging to an org | `org_id` (FK→organization), `user_id` (FK→user), `role` (OWNER/ADMIN/MEMBER), `joined_at` |
-| `org_invitation` | Pending org membership invites | `id`, `org_id`, `email`, `token`, `status` (PENDING/ACCEPTED/REJECTED/EXPIRED), `expires_at` |
+| `organization` | Company running bounty programs | `organization_id` (PK), `owner_id` (FK→user), `name`, `description`, `website`, `industry`, `country`, `verified_status` (PENDING/SUBMITTED/VERIFIED/REJECTED), `reputation_score`, `onboarding_completed`, `legal_company_name`, `billing_contact_email`, `tax_id`, `logo_url` |
+| `organization_member` | Users belonging to an org | `member_id` (int PK), `organization_id` (FK→organization), `user_id` (FK→user), `is_owner` (bool), `is_active`, `joined_at` |
+| `org_invitation` | Pending org membership invites | `invitation_id` (PK), `organization_id` (FK→organization), `recipient_email`, `hex_code` (unique), `token` (unique), `role_assigned`, `status` (PENDING/ACCEPTED/EXPIRED/REVOKED), `expires_at`, `created_by` (FK→user) |
 
 ---
 
@@ -51,11 +51,11 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `program` | Bug bounty program | `id`, `org_id` (FK→organization), `title`, `description`, `status` (DRAFT/PUBLISHED/CLOSED/ARCHIVED), `visibility` (PUBLIC/PRIVATE), `created_at` |
-| `program_setting` | Program-level policy flags | `program_id` (FK→program, 1:1), `disclosure_policy`, `max_reward`, `duplicate_handling`, `testing_limitations`, `allow_public_disclosure` |
-| `program_reward_config` | Tiered bounty ranges | `program_id` (FK→program), `severity` (LOW/MEDIUM/HIGH/CRITICAL), `min_reward`, `max_reward` |
-| `scope` | In/out-of-scope assets | `program_id` (FK→program), `asset_type`, `asset_value`, `is_in_scope`, `instructions` |
-| `program_invitation` | Direct researcher invitations | `id`, `program_id`, `researcher_id` (FK→researcher), `token`, `status` (PENDING/ACCEPTED/REJECTED/EXPIRED), `expires_at` |
+| `program` | Bug bounty program | `program_id` (PK), `organization_id` (FK→organization), `title`, `description`, `start_date`, `end_date`, `status` (DRAFT/PUBLISHED/CLOSED/ARCHIVED), `visibility` (PUBLIC/PRIVATE) |
+| `program_setting` | Program-level policy flags | `setting_id` (PK), `program_id` (FK→program, unique), `reward_range`, `disclosure_policy`, `testing_limitation`, `allow_duplicates`, `allow_public_disclosure` |
+| `program_reward_config` | Tiered bounty ranges | `config_id` (PK), `program_id` (FK→program, unique), `low_bounty_min`, `low_bounty_max`, `medium_bounty_min`, `medium_bounty_max`, `high_bounty_min`, `high_bounty_max`, `critical_bounty_min`, `critical_bounty_max` |
+| `scope` | In/out-of-scope assets | `scope_id` (PK), `program_id` (FK→program), `asset_identifier`, `instruction_notes`, `is_in_scope` |
+| `program_invitation` | Direct researcher invitations | `invitation_id` (PK), `program_id`, `invited_researcher_id` (FK→researcher, nullable), `invited_email`, `invitation_token` (unique), `status` (PENDING/ACCEPTED/EXPIRED/REVOKED), `expires_at` |
 
 ---
 
@@ -63,10 +63,10 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `application` | Researcher program application | `id`, `program_id` (FK→program), `researcher_id` (FK→researcher), `cover_letter`, `status` (PENDING/SELECTED/ACCEPTED/ACTIVE/REJECTED/CANCELLED/WITHDRAWN), `applied_at` |
-| `program_researcher` | Active program participants | `program_id`, `researcher_id`, `nda_status` (NOT_SENT/SENT/SIGNED/DECLINED), `nda_file_path`, `vpn_ip`, `vpn_totp_secret`, `joined_at`, `is_identity_revealed` |
+| `application` | Researcher program application | `application_id` (PK), `program_id` (FK→program), `researcher_id` (FK→researcher), `cover_letter`, `status` (PENDING/SELECTED/ACCEPTED/REJECTED/WITHDRAWN), `created_at`, `reviewed_at`, `reviewed_by_user_id` (FK→user), `notes` |
+| `program_researcher` | Active program participants | `program_researcher_id` (PK), `program_id`, `researcher_id`, `status` (PENDING/PENDING_ESCROW/ACTIVE/COMPLETED/SUSPENDED), `nda_status` (NOT_SENT/SENT/SIGNED/DECLINED), `nda_file_path`, `nda_signed_at`, `vpn_username`, `assigned_ip_address`, `vpn_password`, `testing_totp_secret`, `mfa_confirmed`, `identity_revealed`, `signer_ip`, `document_hash` |
 
-**Note**: `program_researcher` is created only after NDA is signed. It holds VPN credentials (currently mock-generated).
+**Note**: `program_researcher` is created when a researcher accepts selection. It holds VPN credentials (currently mock-generated by `vpn_service.py`). Status becomes `ACTIVE` after NDA is signed and escrow is funded.
 
 ---
 
@@ -74,10 +74,10 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `vulnerability_report` | Report container | `id`, `program_id`, `researcher_id`, `title`, `status` (DRAFT/SUBMITTED/IN_REVIEW/ACCEPTED/REJECTED/RESOLVED/DISPUTED), `submitted_at` |
-| `bug` | Individual vulnerability | `id`, `report_id` (FK→vulnerability_report), `title`, `bug_type`, `severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `cvss_score`, `description`, `steps_to_reproduce`, `component`, `account_details` (encrypted) |
-| `attachment` | Report file uploads | `id`, `report_id`, `bug_id` (nullable), `file_path`, `file_name`, `file_type`, `file_size`, `uploaded_at` |
-| `report_comment` | Comments on reports | `id`, `report_id`, `author_id` (FK→user), `content`, `is_internal`, `created_at` |
+| `vulnerability_report` | Report container | `report_id` (PK), `researcher_id` (FK→researcher), `program_id` (FK→program), `title`, `overview`, `total_bugs_submitted`, `account_details` (AES-256 encrypted), `status` (DRAFT/SUBMITTED/IN_REVIEW/NEEDS_INFO/ACCEPTED/REJECTED/RESOLVED/DISPUTED), `submitted_at` |
+| `bug` | Individual vulnerability | `bug_id` (PK), `report_id` (FK→vulnerability_report), `bug_title`, `bug_type`, `bug_description`, `affected_component`, `reproduction_steps`, `reported_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `final_severity`, `final_cvss_score`, `status` (NEW/IN_REVIEW/CONFIRMED/FIXED/WONT_FIX/DUPLICATE), `finalized_at` |
+| `attachment` | Report file uploads | `attachment_id` (PK), `report_id` (FK→vulnerability_report), `file_name`, `file_path`, `file_size`, `file_type`, `uploaded_at` |
+| `report_comment` | Comments on reports | `comment_id` (PK), `report_id` (FK→vulnerability_report), `triage_team_id` (FK→triage_team, nullable), `comment_text`, `audience` (PUBLIC/INTERNAL), `created_at` |
 
 ---
 
@@ -85,10 +85,10 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `triage` | AI analysis + staff decision | `id`, `report_id` (FK→vulnerability_report, 1:1), `ai_severity`, `ai_cvss_score`, `ai_similarity_score`, `suggested_severity`, `final_severity`, `decision` (PENDING/ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO), `triage_note`, `triaged_by` (FK→staff), `triaged_at` |
-| `triage_team` | Team groupings | `id`, `name`, `lead_id` (FK→staff) |
-| `similar_bug` | Duplicate/similar bug links | `report_id`, `similar_report_id`, `similarity_score` |
-| `internal_team` | Internal staff departments | `id`, `name`, `department` |
+| `triage` | AI analysis + staff decision per bug | `triage_id` (PK), `bug_id` (FK→bug, unique), `triage_team_id` (FK→triage_team, nullable), `ai_similarity` (float), `ai_cvss`, `ai_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `ai_summary`, `triage_comment`, `triage_decision` (ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO), `similar_bug_ids` (JSON), `review_status` (PENDING/COMPLETED), `reviewed_at` |
+| `triage_team` | Team groupings | `triage_team_id` (PK), `team_name` |
+| `similar_bug` | Duplicate/similar bug links | `id` (PK), `triage_id` (FK→triage), `similar_bug_id` (FK→bug), `similarity_score` |
+| `internal_team` | Internal staff departments | `internal_team_id` (PK), `team_name`, `department` |
 
 ---
 
@@ -96,13 +96,13 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `wallet` | Balance ledger per entity | `id`, `owner_id` (FK→user), `owner_type` (RESEARCHER/ORGANIZATION), `currency_id`, `balance` (derived from ledger) |
-| `ledger_entry` | Double-entry transaction log | `id`, `wallet_id` (FK→wallet), `entry_type` (CREDIT/DEBIT), `amount`, `reference_type`, `reference_id`, `description`, `created_at` |
-| `invoice` | Aggregated billing per program | `id`, `program_id`, `org_id`, `bug_count`, `total_bounty`, `platform_fee`, `status` (DRAFT/SENT/PAID/OVERDUE/CANCELLED), `due_date` |
-| `payment` | Payment records | `id`, `invoice_id` (FK→invoice), `amount`, `method` (CREDIT_CARD/BANK_TRANSFER/IBAN), `reference_number`, `status` (PENDING/COMPLETED/FAILED), `paid_at` |
-| `bounty_payout` | Per-bug bounty allocation | `id`, `bug_id` (FK→bug), `invoice_id`, `researcher_id`, `gross_amount`, `platform_fee`, `net_amount`, `status` (PENDING/PAID) |
-| `withdrawal` | Researcher withdrawal requests | `id`, `researcher_id`, `wallet_id`, `amount`, `method` (BANK_TRANSFER/MOBILE_WALLET), `account_details` (encrypted), `status` (PENDING/PROCESSING/COMPLETED/FAILED/CANCELLED), `requested_at` |
-| `currency` | Currency reference | `id`, `code` (e.g. USD), `symbol` |
+| `wallet` | Balance ledger per entity | `wallet_id` (PK), `user_id` (FK→user, nullable), `organization_id` (FK→organization, nullable), `current_balance` (DECIMAL 15,2), `currency_code` (FK→currency), `is_active` |
+| `ledger_entry` | Double-entry transaction log | `ledger_id` (PK), `wallet_id` (FK→wallet), `entry_type` (CREDIT/DEBIT), `amount`, `reference_type` (BOUNTY_PAYOUT/WITHDRAWAL/PLATFORM_FEE/DEPOSIT), `reference_id`, `balance_after`, `created_at` |
+| `invoice` | Aggregated billing per report/program | `invoice_id` (PK), `organization_id`, `program_id`, `researcher_id` (FK→researcher, nullable), `report_id` (FK→vulnerability_report, nullable), `total_bug_count`, `accepted_bug_count`, `total_bounty_amount`, `researcher_bounty_amount`, `currency`, `status` (DRAFT/SENT/PAID/OVERDUE/CANCELLED), `issued_at`, `paid_at` |
+| `payment` | Payment records | `payment_id` (PK), `invoice_id` (FK→invoice), `amount`, `currency`, `payment_method` (CREDIT_CARD/BANK_TRANSFER/IBAN), `card_type` (VISA/MASTERCARD/AMEX), `status` (PENDING/HELD/COMPLETED/FAILED/REFUNDED), `transaction_reference`, `due_date` |
+| `bounty_payout` | Per-bug bounty allocation | `payout_id` (PK), `bug_id` (FK→bug), `invoice_id`, `researcher_id`, `researcher_amount`, `platform_fee`, `currency` |
+| `withdrawal` | Researcher withdrawal requests | `withdrawal_id` (PK), `wallet_id` (FK→wallet), `amount`, `currency`, `method` (BANK_TRANSFER/MOBILE_WALLET), `account_details` (encrypted JSON), `status` (PENDING/PROCESSING/COMPLETED/FAILED/CANCELLED), `created_at`, `processed_at` |
+| `currency` | Currency reference | `currency_code` (PK, e.g. USD), `name`, `symbol` |
 
 ---
 
@@ -110,8 +110,8 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `review` | Ratings/reviews | `id`, `reviewer_id` (FK→user), `reviewee_id` (FK→user), `report_id`, `review_type` (RESEARCHER_REVIEWED/ORGANIZATION_REVIEWED), `rating` (1-5), `comment`, `created_at` |
-| `dispute` | Escalation records | `id`, `raised_by` (FK→user), `against` (FK→user), `subject_type` (REVIEW/PAYMENT), `subject_id`, `reason`, `status` (PENDING/UNDER_REVIEW/RESOLVED/CLOSED), `admin_verdict` (RESOLVED_RESEARCHER/RESOLVED_ORGANIZATION/CLOSED), `resolved_by` (FK→admin), `resolved_at` |
+| `review` | Ratings/reviews | `review_id` (PK), `report_id` (FK→vulnerability_report), `reviewer_user_id` (FK→user), `rating` (1-5), `comment`, `review_type` (RESEARCHER_REVIEWED/ORGANIZATION_REVIEWED), `is_disputed`, `dispute_resolved` |
+| `dispute` | Escalation records | `dispute_id` (PK), `created_by_user_id` (FK→user), `report_id` (FK→vulnerability_report, nullable), `review_id` (FK→review, nullable), `reason`, `status` (PENDING/UNDER_REVIEW/RESOLVED/CLOSED), `admin_verdict` (RESOLVED_RESEARCHER/RESOLVED_ORGANIZATION/CLOSED), `resolution_note`, `resolved_by_admin_id` (FK→admin), `resolved_at` |
 
 ---
 
@@ -142,10 +142,16 @@ DRAFT → PUBLISHED → CLOSED → ARCHIVED
 
 ### `application.status`
 ```
-PENDING → SELECTED → ACCEPTED → ACTIVE
+PENDING → SELECTED → ACCEPTED
        → REJECTED
-PENDING → CANCELLED  (researcher withdraws)
-SELECTED → WITHDRAWN (researcher declines)
+PENDING → WITHDRAWN  (researcher withdraws before selection)
+SELECTED → WITHDRAWN (researcher declines selection)
+```
+
+### `program_researcher.status`
+```
+PENDING → PENDING_ESCROW (NDA signed) → ACTIVE (escrow funded) → COMPLETED
+                                                                → SUSPENDED
 ```
 
 ### `program_researcher.nda_status`
@@ -205,9 +211,13 @@ Every financial movement creates two `ledger_entry` rows: one DEBIT (source) and
 ### RBAC via user_type + role columns
 Access control uses two layers:
 1. `user.user_type` — broad role (RESEARCHER, ORG_MEMBER, STAFF, ADMIN)
-2. Role-specific columns: `staff.staff_type`, `admin.admin_level`, `organization_member.role`
+2. Role-specific columns: `staff.staff_type`, `admin.admin_level`, `organization_member.is_owner`
 
 Route-level guards check `user_type`; fine-grained logic checks the sub-role.
 
 ### Audit Trail
 Every sensitive write operation calls `audit.py` helpers which insert an `audit_log` row capturing the before/after state as JSON. This enables full forensic reconstruction of any record's history.
+
+---
+
+*Last updated: 2026-04-12 — auto-generated by md-sync.*

@@ -29,7 +29,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 ## 4. Decisions Already Made — Do Not Change
 
 - **Auth**: JWT HS256, 30-minute access tokens, 7-day refresh tokens, bcrypt password hashing.
-- **IDs**: Binary UUIDs (BINARY(16)) throughout all tables for index and storage efficiency.
+- **IDs**: Native PostgreSQL `uuid` type via `UUIDType` TypeDecorator in `uuid_helpers.py`. `bin_to_uuid()` is a pass-through on PostgreSQL. Use `UUIDType` for all PK/FK columns and call `bin_to_uuid()` when returning IDs to the frontend. (Earlier design docs referenced `BINARY(16)` from a prior MySQL design — the live schema uses native `uuid`.)
 - **Duplicate detection**: TF-IDF via scikit-learn (local, no external ML API).
 - **Async tasks**: Celery + Redis — email delivery, AI analysis, reputation recalculation, withdrawal processing.
 - **ORM**: SQLAlchemy 2.0 with Alembic migrations — raw SQL is not used in application code.
@@ -67,7 +67,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - **Twilio credentials required** for SMS/WhatsApp MFA — without them, OTP delivery falls back to console logging.
 - **SMTP credentials required** for email — without them, email tasks fall back to console logging (no crash).
 - **AI analysis is not deep learning** — TF-IDF + keyword matching; it suggests severity, but staff always have final say.
-- **Binary UUID handling** — `uuid_helpers.py` provides `bin_to_uuid()` and `uuid_to_bin()` helpers; always use these when returning IDs to the frontend (never return raw bytes).
+- **UUID handling** — `uuid_helpers.py` provides `bin_to_uuid()` and `uuid_to_bin()` helpers which are pass-throughs on PostgreSQL but must always be used at API boundaries for portability and to ensure IDs are serialized as strings (never raw bytes).
 - **Reputation is eventually consistent** — recalculated via async Celery task; it may lag slightly after a new review.
 - The `.env` file must be present and correctly configured; missing env vars will cause startup failures, not graceful degradation.
 
@@ -85,17 +85,21 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - AI-powered triage (TF-IDF similarity, CVSS keyword scoring) via Celery
 - Complete financial system (wallets, ledger, invoices, bounty payouts)
 - Withdrawal request flow (PENDING → PROCESSING → COMPLETED/FAILED/CANCELLED)
+- Escrow payment system (hold-escrow → down-payment → final-payment)
 - Reviews, ratings, and dispute resolution
 - Audit logging on all critical operations
-- Organization KYC document verification (admin-reviewed)
+- Organization KYC document verification (Gemini AI analysis + admin review)
 - Researcher identity KYC pipeline (ID document OCR, face liveness match, cross-validation, admin review)
-- Admin dashboard (users, documents, disputes)
-- Full React frontend with role-based routing
+- Admin dashboard (users, documents, disputes, audit logs, VPN session monitoring)
+- VPN session logging, RBAC access matrix, device compliance tracking (stub credentials)
+- Researcher onboarding wizard (multi-step skills and preference collection)
+- Organization onboarding (legal info, team management, invitations by email or hex code)
+- Full React frontend with role-based routing for all four user roles
 
 **In Progress:**
 - General enhancement and polish pass
 
 **Planned (Not Started):**
-- Real VPN integration (WireGuard/OpenVPN)
-- External payment gateway
+- Real VPN integration (WireGuard/OpenVPN) — `vpn_service.py` still generates mock credentials
+- External payment gateway (Stripe/PayPal)
 - In-app notification center
