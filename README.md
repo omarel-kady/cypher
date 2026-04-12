@@ -318,8 +318,12 @@ python seed_egyptian_data.py
 | [DATABASE.md](DATABASE.md) | Full table reference, state machines, design patterns |
 | [API.md](API.md) | Endpoint reference (all routes, auth requirements, error codes) |
 | [UML.md](UML.md) | ER diagram, component diagram, sequence diagrams, state diagrams |
+| [SECURITY.md](SECURITY.md) | JWT, MFA, RBAC, audit logging, encrypted fields, upload security |
+| [TESTING.md](TESTING.md) | How to run tests, test file descriptions, adding new tests |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Local setup, env variables, migrations, production checklist |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, commit format, code review checklist |
 | [DECISIONS.md](DECISIONS.md) | Architecture Decision Records |
-| [CONVENTIONS.md](CONVENTIONS.md) | Naming, error handling, commit format, code review checklist |
+| [CONVENTIONS.md](CONVENTIONS.md) | Naming, error handling, commit format, always/never rules |
 | [CONTEXT.md](CONTEXT.md) | Business rules, out-of-scope, known gotchas |
 | [ROADMAP.md](ROADMAP.md) | Phase completion status and planned work |
 
