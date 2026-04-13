@@ -345,7 +345,6 @@ function ProfileSection({ user }) {
 // ── Phone Verification Sub-component ─────────────────────────────────────────
 function PhoneVerificationSection({ user }) {
     const { setUser } = useAuthStore();
-    const [channel, setChannel] = useState('sms');
     const [codeSent, setCodeSent] = useState(false);
     const [otp, setOtp] = useState('');
     const [sending, setSending] = useState(false);
@@ -355,11 +354,12 @@ function PhoneVerificationSection({ user }) {
     const sendCode = async () => {
         try {
             setSending(true);
-            await authApi.phoneVerifySend(channel);
+            const { sendPhoneOTP } = await import('../../utils/phoneAuth');
+            await sendPhoneOTP(user.phone_number, 'recaptcha-container-settings');
             setCodeSent(true);
-            toast.info(`Verification code sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`);
+            toast.info('Verification code sent via SMS');
         } catch (err) {
-            toast.error(err.userMessage || 'Failed to send code');
+            toast.error(err.message || 'Failed to send code');
         } finally {
             setSending(false);
         }
@@ -369,16 +369,17 @@ function PhoneVerificationSection({ user }) {
         if (otp.length !== 6) { toast.error('Enter the 6-digit code'); return; }
         try {
             setChecking(true);
-            await authApi.phoneVerifyCheck(otp);
+            const { confirmPhoneOTP } = await import('../../utils/phoneAuth');
+            const firebaseToken = await confirmPhoneOTP(otp);
+            await authApi.phoneVerifyCheck(firebaseToken);
             setVerified(true);
             setCodeSent(false);
             setOtp('');
-            // Refresh user data to get phone_verified = true
             const res = await import('../../api').then(m => m.usersApi.getMe());
             setUser(res.data);
             toast.success('Phone number verified!');
         } catch (err) {
-            toast.error(err.userMessage || 'Invalid or expired code');
+            toast.error(err.message || err.userMessage || 'Invalid or expired code');
         } finally {
             setChecking(false);
         }
@@ -388,6 +389,9 @@ function PhoneVerificationSection({ user }) {
 
     return (
         <div className="card p-6 space-y-4">
+            {/* Invisible reCAPTCHA container */}
+            <div id="recaptcha-container-settings" />
+
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                     <Phone className="h-5 w-5 text-indigo-400" />
@@ -406,31 +410,6 @@ function PhoneVerificationSection({ user }) {
 
             {!verified && (
                 <>
-                    {/* Channel selection */}
-                    <div className="flex gap-3">
-                        {['sms', 'whatsapp'].map((ch) => (
-                            <label
-                                key={ch}
-                                className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
-                                    channel === ch
-                                        ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                        : 'border-gray-700 text-gray-400 hover:border-gray-600'
-                                }`}
-                            >
-                                <input
-                                    type="radio"
-                                    name="phone_channel"
-                                    value={ch}
-                                    checked={channel === ch}
-                                    onChange={() => setChannel(ch)}
-                                    className="sr-only"
-                                />
-                                <MessageCircle className="h-4 w-4" />
-                                {ch === 'whatsapp' ? 'WhatsApp' : 'SMS'}
-                            </label>
-                        ))}
-                    </div>
-
                     {!codeSent ? (
                         <button onClick={sendCode} disabled={sending} className="btn-primary px-4 py-2 flex items-center gap-2">
                             {sending && <Loader2 className="animate-spin h-4 w-4" />}

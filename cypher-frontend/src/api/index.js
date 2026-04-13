@@ -5,7 +5,7 @@ export const authApi = {
     verifyEmail: (token) => api.post('/auth/verify-email', { token }),
     resendVerification: (email) => api.post('/auth/resend-verification', { email }),
     login: (data) => api.post('/auth/login', data),
-    login2fa: (data) => api.post('/auth/login/2fa', data),
+    login2fa: (data) => api.post('/auth/login/2fa', data), // data: { session_token, otp_code?, firebase_token? }
     refresh: () => api.post('/auth/refresh'),
     logout: () => api.post('/auth/logout'),
     forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
@@ -19,7 +19,7 @@ export const authApi = {
     enableMfaWhatsapp: () => api.post('/auth/enable-mfa/whatsapp'),
     disableMfa: () => api.post('/auth/disable-mfa'),
     phoneVerifySend: (channel) => api.post('/auth/phone-verify/send', { channel }),
-    phoneVerifyCheck: (otp_code) => api.post('/auth/phone-verify/check', { otp_code }),
+    phoneVerifyCheck: (firebase_token) => api.post('/auth/phone-verify/check', { firebase_token }),
 };
 
 export const usersApi = {

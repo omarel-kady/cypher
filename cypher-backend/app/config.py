@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Resend email API
     RESEND_API_KEY: str = ""
 
+    # Firebase Admin SDK (JSON string of service account)
+    FIREBASE_SERVICE_ACCOUNT_JSON: str = ""
+
     # AI Config
     GEMINI_API_KEY: str = ""
 

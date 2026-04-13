@@ -35,7 +35,7 @@ export default function Login() {
             setIsLoading(true);
             const res = await authApi.login(data);
             if (res.data.mfa_required) {
-                navigate('/mfa', { state: { sessionToken: res.data.session_token, mfaMethod: res.data.mfa_method || 'TOTP' } });
+                navigate('/mfa', { state: { sessionToken: res.data.session_token, mfaMethod: res.data.mfa_method || 'TOTP', phoneNumber: res.data.phone_number || null } });
             } else {
                 setToken(res.data.access_token);
                 const userRes = await usersApi.getMe();

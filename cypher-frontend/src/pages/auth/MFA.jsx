@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
-import { Shield, Loader2, MessageCircle } from 'lucide-react';
+import { Shield, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { sendPhoneOTP, confirmPhoneOTP } from '../../utils/phoneAuth';
 
-// Methods that use phone delivery (can choose SMS or WhatsApp)
 const PHONE_METHODS = ['SMS', 'WHATSAPP'];
 
 export default function MFA() {
@@ -18,20 +18,16 @@ export default function MFA() {
 
     const sessionToken = location.state?.sessionToken;
     const mfaMethod = location.state?.mfaMethod || 'TOTP';
+    const phoneNumber = location.state?.phoneNumber || null;
 
-    const isEmailOrPhone = mfaMethod === 'EMAIL' || PHONE_METHODS.includes(mfaMethod);
+    const isEmailMethod = mfaMethod === 'EMAIL';
+    const isPhoneMethod = PHONE_METHODS.includes(mfaMethod);
+    const isEmailOrPhone = isEmailMethod || isPhoneMethod;
 
-    // For phone methods the user can switch delivery channel
-    const [phoneChannel, setPhoneChannel] = useState(
-        mfaMethod === 'WHATSAPP' ? 'whatsapp' : 'sms'
-    );
     const codeSentRef = useRef(false);
 
     useEffect(() => {
-        if (!sessionToken) {
-            navigate('/login');
-            return;
-        }
+        if (!sessionToken) { navigate('/login'); return; }
         if (isEmailOrPhone && !codeSentRef.current) {
             codeSentRef.current = true;
             sendCode();
@@ -41,11 +37,16 @@ export default function MFA() {
     const sendCode = async () => {
         try {
             setIsSendingCode(true);
-            await authApi.sendMfaCode({ session_token: sessionToken });
-            const label = mfaMethod === 'EMAIL' ? 'email' : phoneChannel;
-            toast.info(`Code sent to your ${label}`);
+            if (isPhoneMethod) {
+                if (!phoneNumber) throw new Error('Phone number not available');
+                await sendPhoneOTP(phoneNumber, 'recaptcha-container');
+                toast.info('Verification code sent via SMS');
+            } else {
+                await authApi.sendMfaCode({ session_token: sessionToken });
+                toast.info('Code sent to your email');
+            }
         } catch (err) {
-            toast.error(err.userMessage || 'Failed to send code');
+            toast.error(err.message || err.userMessage || 'Failed to send code');
         } finally {
             setIsSendingCode(false);
         }
@@ -53,17 +54,23 @@ export default function MFA() {
 
     const onSubmit = async (e) => {
         e.preventDefault();
-        if (otpCode.length !== 6) {
-            toast.error('OTP code must be 6 digits');
-            return;
-        }
+        if (otpCode.length !== 6) { toast.error('OTP code must be 6 digits'); return; }
         try {
             setIsLoading(true);
-            const res = await authApi.login2fa({ session_token: sessionToken, otp_code: otpCode });
+            let payload = { session_token: sessionToken };
+
+            if (isPhoneMethod) {
+                const firebaseToken = await confirmPhoneOTP(otpCode);
+                payload.firebase_token = firebaseToken;
+            } else {
+                payload.otp_code = otpCode;
+            }
+
+            const res = await authApi.login2fa(payload);
             setToken(res.data.access_token);
             navigate('/');
         } catch (err) {
-            toast.error(err.userMessage || 'Invalid MFA code');
+            toast.error(err.message || err.userMessage || 'Invalid MFA code');
         } finally {
             setIsLoading(false);
         }
@@ -71,11 +78,14 @@ export default function MFA() {
 
     const methodLabel =
         mfaMethod === 'EMAIL' ? 'your email'
-        : PHONE_METHODS.includes(mfaMethod) ? `your phone (${phoneChannel})`
+        : isPhoneMethod ? 'your phone (SMS)'
         : 'your authenticator app';
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            {/* Invisible reCAPTCHA container for Firebase */}
+            <div id="recaptcha-container" />
+
             <div className="max-w-md w-full space-y-8 card p-8 text-center">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                     <Shield className="h-6 w-6 text-white" />
@@ -85,39 +95,16 @@ export default function MFA() {
                     Enter the 6-digit code from {methodLabel}.
                 </p>
 
-                {/* Phone delivery channel switcher */}
-                {PHONE_METHODS.includes(mfaMethod) && (
-                    <div className="flex justify-center gap-3">
-                        {['sms', 'whatsapp'].map((ch) => (
-                            <button
-                                key={ch}
-                                type="button"
-                                onClick={() => setPhoneChannel(ch)}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
-                                    phoneChannel === ch
-                                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
-                                        : 'border-gray-700 text-gray-500 hover:border-gray-600'
-                                }`}
-                            >
-                                <MessageCircle className="h-3.5 w-3.5" />
-                                {ch === 'whatsapp' ? 'WhatsApp' : 'SMS'}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
                 <form className="mt-8 space-y-6" onSubmit={onSubmit}>
-                    <div>
-                        <input
-                            type="text"
-                            maxLength={6}
-                            value={otpCode}
-                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                            className="input text-center text-3xl tracking-widest py-3"
-                            placeholder="000000"
-                            autoFocus
-                        />
-                    </div>
+                    <input
+                        type="text"
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                        className="input text-center text-3xl tracking-widest py-3"
+                        placeholder="000000"
+                        autoFocus
+                    />
 
                     <button
                         type="submit"

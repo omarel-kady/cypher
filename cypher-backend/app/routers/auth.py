@@ -69,7 +69,8 @@ class LoginRequest(BaseModel):
 
 class MFALoginRequest(BaseModel):
     session_token: str
-    otp_code: str
+    otp_code: Optional[str] = None
+    firebase_token: Optional[str] = None
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -119,7 +120,7 @@ class PhoneVerifyRequest(BaseModel):
 
 
 class PhoneVerifyCheckRequest(BaseModel):
-    otp_code: str
+    firebase_token: str
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -403,6 +404,7 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
             "mfa_required": True,
             "session_token": session_token,
             "mfa_method": (user.mfa_method or MFAMethod.TOTP).value,
+            "phone_number": user.phone_number if user.mfa_method in (MFAMethod.SMS, MFAMethod.WHATSAPP) else None,
         }
 
     return _set_tokens(response, user_uuid)
@@ -434,12 +436,13 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
             raise HTTPException(401, "Invalid OTP code")
 
     elif method in (MFAMethod.SMS, MFAMethod.WHATSAPP):
-        if not user.phone_number:
-            raise HTTPException(401, "No phone number configured for phone 2FA")
-        from app.services.email_service import twilio_verify_check
-        if not twilio_verify_check(user.phone_number, body.otp_code):
+        if not body.firebase_token:
+            raise HTTPException(401, "Firebase phone token required")
+        from app.services.firebase_service import verify_firebase_phone_token
+        verified_phone = verify_firebase_phone_token(body.firebase_token)
+        if not verified_phone or verified_phone != user.phone_number:
             _record_failed_otp(user, db)
-            raise HTTPException(401, "Invalid or expired code")
+            raise HTTPException(401, "Invalid or expired phone verification")
 
     else:  # EMAIL
         if not user.email_otp_code or not user.email_otp_expires_at:
@@ -695,28 +698,10 @@ def phone_verify_send(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Send an OTP to the user's phone number to verify ownership. channel: 'sms' or 'whatsapp'."""
+    """Phone verification is handled client-side via Firebase Phone Auth."""
     if not current_user.phone_number:
         raise HTTPException(400, "No phone number on your profile. Add one in Settings first.")
-
-    channel = body.channel.lower()
-    if channel not in ("sms", "whatsapp"):
-        raise HTTPException(400, "channel must be 'sms' or 'whatsapp'")
-
-    try:
-        from app.services.email_service import twilio_verify_send
-        twilio_verify_send(current_user.phone_number, channel=channel)
-    except RuntimeError as e:
-        raise HTTPException(503, str(e))
-    except Exception as e:
-        logger.error(f"phone_verify_send error: {e}")
-        raise HTTPException(503, "Could not send verification code. Please try again.")
-
-    write_audit(db, action="PHONE_VERIFY_SENT", user_id=bin_to_uuid(current_user.user_id),
-                target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id),
-                new_payload={"channel": channel})
-    db.commit()
-    return {"message": f"Verification code sent to your phone via {channel}"}
+    return {"method": "firebase", "phone_number": current_user.phone_number}
 
 
 @router.post("/phone-verify/check")
@@ -725,19 +710,17 @@ def phone_verify_check(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Verify the OTP sent to the user's phone and mark phone_verified = True."""
+    """Verify phone via Firebase ID token and mark phone_verified = True."""
     if not current_user.phone_number:
         raise HTTPException(400, "No phone number on your profile.")
 
-    _check_otp_lockout(current_user)
-
-    from app.services.email_service import twilio_verify_check
-    if not twilio_verify_check(current_user.phone_number, body.otp_code):
-        _record_failed_otp(current_user, db)
-        raise HTTPException(400, "Invalid or expired verification code")
+    from app.services.firebase_service import verify_firebase_phone_token
+    verified_phone = verify_firebase_phone_token(body.firebase_token)
+    if not verified_phone or verified_phone != current_user.phone_number:
+        raise HTTPException(400, "Invalid or expired phone verification")
 
     current_user.phone_verified = True
-    _reset_otp_attempts(current_user, db)
+    db.commit()
 
     write_audit(db, action="PHONE_VERIFIED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
