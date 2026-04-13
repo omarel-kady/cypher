@@ -98,6 +98,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 
 **In Progress:**
 - General enhancement and polish pass
+- Railway cloud deployment (backend deployed; Redis SSL enabled; production domain `cypherplatfrom.me`)
 
 **Planned (Not Started):**
 - Real VPN integration (WireGuard/OpenVPN) — `vpn_service.py` still generates mock credentials

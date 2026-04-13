@@ -138,6 +138,7 @@
 ## In Progress
 
 - General enhancement and polish pass across the platform
+- Railway cloud deployment (backend live; Redis SSL enabled)
 
 ---
 
