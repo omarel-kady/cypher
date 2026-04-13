@@ -42,6 +42,9 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=[
             settings.FRONTEND_URL,
+            settings.FRONTEND_URL.rstrip("/"),
+            "https://www.cypherplatfrom.me",
+            "https://cypherplatfrom.me",
             "http://localhost:5173",
             "http://127.0.0.1:5173",
             "http://localhost:5174",
