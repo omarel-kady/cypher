@@ -40,7 +40,7 @@ export default function MFA() {
             if (isPhoneMethod) {
                 if (!phoneNumber) throw new Error('Phone number not available');
                 await sendPhoneOTP(phoneNumber, 'recaptcha-container');
-                toast.info('Verification code sent via SMS');
+                toast.info(`Verification code sent via ${mfaMethod === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}`);
             } else {
                 await authApi.sendMfaCode({ session_token: sessionToken });
                 toast.info('Code sent to your email');

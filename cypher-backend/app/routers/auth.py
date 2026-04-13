@@ -663,18 +663,8 @@ def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
         raise HTTPException(400, "Use your authenticator app for TOTP — no code to send")
 
     if method in (MFAMethod.SMS, MFAMethod.WHATSAPP):
-        if not user.phone_number:
-            raise HTTPException(400, "No phone number configured. Switch to Email 2FA in Settings.")
-        channel = "whatsapp" if method == MFAMethod.WHATSAPP else "sms"
-        try:
-            from app.services.email_service import twilio_verify_send
-            twilio_verify_send(user.phone_number, channel=channel)
-        except RuntimeError as e:
-            raise HTTPException(503, str(e))
-        except Exception as e:
-            logger.error(f"send_mfa_code twilio error: {e}")
-            raise HTTPException(503, "Could not send verification code. Please try again.")
-        return {"message": f"Code sent via {channel}"}
+        # Phone OTP is sent client-side via Firebase Phone Auth — nothing to do here
+        return {"message": "firebase", "phone_number": user.phone_number}
 
     else:  # EMAIL
         otp_code = _generate_otp()
