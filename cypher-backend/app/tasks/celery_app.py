@@ -1,9 +1,7 @@
-import ssl
 from celery import Celery
 from app.config import settings
 
 _is_rediss = settings.REDIS_URL.startswith("rediss://")
-_ssl_opts = {"ssl_cert_reqs": ssl.CERT_NONE} if _is_rediss else {}
 
 celery_app = Celery(
     "cypher",
@@ -24,6 +22,6 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     task_track_started=True,
-    broker_use_ssl=_ssl_opts if _is_rediss else None,
-    redis_backend_use_ssl=_ssl_opts if _is_rediss else None,
+    broker_use_ssl={"ssl_cert_reqs": "none"} if _is_rediss else None,
+    redis_backend_use_ssl={"ssl_cert_reqs": "none"} if _is_rediss else None,
 )
