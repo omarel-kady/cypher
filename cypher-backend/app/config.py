@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     KYC_FACE_MATCH_THRESHOLD: float = 85.0
     KYC_ENABLE_REAL_OCR: bool = False
     
+    # Resend email API
+    RESEND_API_KEY: str = ""
+
     # AI Config
     GEMINI_API_KEY: str = ""
 

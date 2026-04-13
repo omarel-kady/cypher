@@ -1,8 +1,4 @@
-import smtplib
 import logging
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.utils import formatdate, make_msgid
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -74,39 +70,31 @@ def twilio_verify_check(phone_number: str, code: str) -> bool:
 
 
 def send_email(to: str, subject: str, body: str, html: str = None) -> bool:
-    """Send an email. Falls back to logging if SMTP credentials are not configured."""
-    if not settings.MAIL_USERNAME or not settings.MAIL_PASSWORD:
+    """Send an email via Resend API. Falls back to logging if API key is not configured."""
+    if not settings.RESEND_API_KEY:
         logger.info(f"[EMAIL STUB] To: {to} | Subject: {subject} | Body: {body}")
         return True
 
     try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = settings.MAIL_FROM
-        msg["To"] = to
-        # Required by RFC 5322 — Outlook/Hotmail rejects mail without these
-        msg["Date"] = formatdate(localtime=True)
-        msg["Message-ID"] = make_msgid(domain=settings.MAIL_FROM.split("@")[-1])
-        msg["MIME-Version"] = "1.0"
+        import resend
+        resend.api_key = settings.RESEND_API_KEY
 
-        msg.attach(MIMEText(body, "plain"))
-        # Always include an HTML part — Microsoft spam filters heavily penalise plain-text-only mail
         html_body = html or f"""<!DOCTYPE html>
 <html><body style="font-family:Arial,sans-serif;color:#222;padding:24px;">
 <p>{body.replace(chr(10), '<br>')}</p>
 <hr style="border:none;border-top:1px solid #eee;margin-top:32px;">
 <p style="font-size:12px;color:#888;">Cypher Security Platform · This is an automated message.</p>
 </body></html>"""
-        msg.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP(settings.MAIL_SERVER, settings.MAIL_PORT) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()   # Required again after STARTTLS upgrade
-            server.login(settings.MAIL_USERNAME, settings.MAIL_PASSWORD)
-            server.send_message(msg)  # Handles envelope correctly, unlike sendmail()
-
+        resend.Emails.send({
+            "from": f"Cypher Platform <{settings.MAIL_FROM}>",
+            "to": [to],
+            "subject": subject,
+            "text": body,
+            "html": html_body,
+        })
+        logger.info(f"[EMAIL] Sent to {to} via Resend")
         return True
     except Exception as e:
-        logger.error(f"SMTP error sending to {to}: {e}")
+        logger.error(f"Resend error sending to {to}: {e}")
         return False
