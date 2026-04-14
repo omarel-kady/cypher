@@ -110,21 +110,23 @@ async def submit_kyc_verification(
             "Please wait for the admin to review your current submission.",
         )
 
-    # Save images to disk
-    front_path, back_path, selfie_path = decode_and_save_images(
+    # Save images to disk and retain clean b64 for Celery worker access
+    front_path, back_path, selfie_path, front_b64, back_b64 = decode_and_save_images(
         user_id=user_id,
         id_front_b64=body.id_front_b64,
         id_back_b64=body.id_back_b64,
         selfie_b64=body.selfie_b64,
     )
 
-    # Create report record
+    # Create report record (b64 stored so separate Celery service can run OCR)
     report = create_initial_report(
         db=db,
         user_id=current_user.user_id,
         front_path=front_path,
         back_path=back_path,
         selfie_path=selfie_path,
+        front_b64=front_b64,
+        back_b64=back_b64,
     )
     report_id = bin_to_uuid(report.report_id)
 

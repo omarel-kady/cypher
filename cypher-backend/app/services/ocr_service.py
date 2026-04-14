@@ -1,9 +1,11 @@
 """
 OCR service — extracts identity data from ID card images using Gemini Vision API.
-Falls back to mock data if Gemini is not configured or extraction fails.
+Falls back to empty fields if Gemini is not configured or extraction fails.
+
+Accepts base64-encoded image data directly so the Celery worker (a separate
+Railway service with its own filesystem) doesn't need shared disk access.
 """
 
-import base64
 import json
 import logging
 from typing import Dict, Any
@@ -11,26 +13,17 @@ from typing import Dict, Any
 logger = logging.getLogger(__name__)
 
 
-def _image_to_base64(image_path: str) -> str:
-    with open(image_path, "rb") as f:
-        return base64.b64encode(f.read()).decode("utf-8")
-
-
-def _extract_with_gemini(image_path: str, side: str) -> Dict[str, Any] | None:
+def _extract_with_gemini(image_b64: str, side: str) -> Dict[str, Any] | None:
     try:
         from app.config import settings
         import google.generativeai as genai
 
         if not settings.GEMINI_API_KEY:
+            logger.warning("GEMINI_API_KEY not set — skipping Gemini OCR")
             return None
 
         genai.configure(api_key=settings.GEMINI_API_KEY)
         model = genai.GenerativeModel("gemini-1.5-flash")
-
-        image_data = _image_to_base64(image_path)
-        mime_type = "image/jpeg"
-        if image_path.lower().endswith(".png"):
-            mime_type = "image/png"
 
         if side == "front":
             prompt = """Extract the following fields from this ID card image and return ONLY valid JSON with no markdown or explanation:
@@ -57,7 +50,7 @@ def _extract_with_gemini(image_path: str, side: str) -> Dict[str, Any] | None:
 }"""
 
         response = model.generate_content([
-            {"mime_type": mime_type, "data": image_data},
+            {"mime_type": "image/jpeg", "data": image_b64},
             prompt,
         ])
 
@@ -70,11 +63,11 @@ def _extract_with_gemini(image_path: str, side: str) -> Dict[str, Any] | None:
         text = text.strip()
 
         result = json.loads(text)
-        logger.info("Gemini OCR extracted %d fields from %s [side=%s]", len(result), image_path, side)
+        logger.info("Gemini OCR extracted %d fields [side=%s]", len(result), side)
         return result
 
     except Exception as e:
-        logger.error("Gemini OCR failed for %s [side=%s]: %s", image_path, side, e)
+        logger.error("Gemini OCR failed [side=%s]: %s", side, e)
         return None
 
 
@@ -101,15 +94,24 @@ def _mock_data(side: str) -> Dict[str, Any]:
     }
 
 
-def extract_id_data(image_path: str, side: str = "front") -> Dict[str, Any]:
+def extract_id_data(image_b64: str, side: str = "front") -> Dict[str, Any]:
     """
     Extract identity fields from an ID card image using Gemini Vision.
+
+    Args:
+        image_b64: Raw base64-encoded JPEG image (no data URL prefix).
+        side: "front" or "back".
+
     Falls back to empty fields if extraction fails.
     """
-    logger.info("OCR extraction for %s [side=%s]", image_path, side)
-    result = _extract_with_gemini(image_path, side)
+    if not image_b64:
+        logger.warning("No image data provided for OCR [side=%s] — using empty fallback", side)
+        return _mock_data(side)
+
+    logger.info("OCR extraction [side=%s] — calling Gemini Vision API", side)
+    result = _extract_with_gemini(image_b64, side)
     if result is None:
-        logger.warning("Gemini OCR unavailable — using empty fallback for %s", image_path)
+        logger.warning("Gemini OCR unavailable — using empty fallback [side=%s]", side)
         return _mock_data(side)
     return result
 

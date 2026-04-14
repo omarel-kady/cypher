@@ -25,6 +25,11 @@ class KYCVerificationReport(Base):
     id_back_path = Column(String(500), nullable=True)
     selfie_path = Column(String(500), nullable=True)
 
+    # Base64 image data — stored so the Celery worker (separate Railway service)
+    # can access images without needing shared filesystem access
+    id_front_b64 = Column(Text, nullable=True)
+    id_back_b64 = Column(Text, nullable=True)
+
     # AI/OCR results (stored as JSON)
     ocr_extracted_data = Column(JSON, nullable=True)       # OCRExtractedData dict
     face_match_confidence = Column(Float, nullable=True)   # 0.0–100.0

@@ -56,14 +56,16 @@ def process_kyc_verification(self, report_id: str) -> dict:
 
         # ------------------------------------------------------------------
         # Step 1: OCR extraction
+        # Use base64 data from DB — the Celery worker runs as a separate
+        # Railway service and cannot access the web service's filesystem.
         # ------------------------------------------------------------------
         logger.info("[KYC %s] Running OCR on ID front and back", report_id)
-        ocr_front = extract_id_data(report.id_front_path, side="front")
-        ocr_back = extract_id_data(report.id_back_path, side="back")
+        ocr_front = extract_id_data(report.id_front_b64 or "", side="front")
+        ocr_back = extract_id_data(report.id_back_b64 or "", side="back")
         ocr_merged = merge_front_back_ocr(ocr_front, ocr_back)
 
         # ------------------------------------------------------------------
-        # Step 2: Face comparison
+        # Step 2: Face comparison (mock — paths used only for logging)
         # ------------------------------------------------------------------
         logger.info("[KYC %s] Running face comparison", report_id)
         face_confidence = compare_faces(report.id_front_path, report.selfie_path)
