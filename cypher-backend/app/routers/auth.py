@@ -25,6 +25,7 @@ from app.services.auth_service import (
 )
 from app.utils.audit import write_audit
 from app.dependencies import get_current_user
+from app.utils.phone import normalize_phone, compare_phones
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -210,7 +211,7 @@ def register(
         password_hash=hash_password(body.password),
         full_name=body.full_name,
         username=body.username,
-        phone_number=body.phone_number,
+        phone_number=normalize_phone(body.phone_number) if body.phone_number else None,
         user_type=body.user_type,
         is_active=False,    # Must verify email before logging in
         is_verified=False,
@@ -440,7 +441,7 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
             raise HTTPException(401, "Firebase phone token required")
         from app.services.firebase_service import verify_firebase_phone_token
         verified_phone = verify_firebase_phone_token(body.firebase_token)
-        if not verified_phone or verified_phone != user.phone_number:
+        if not verified_phone or not compare_phones(verified_phone, user.phone_number):
             _record_failed_otp(user, db)
             raise HTTPException(401, "Invalid or expired phone verification")
 
@@ -709,7 +710,7 @@ def phone_verify_check(
 
     from app.services.firebase_service import verify_firebase_phone_token
     verified_phone = verify_firebase_phone_token(body.firebase_token)
-    if not verified_phone or verified_phone != current_user.phone_number:
+    if not verified_phone or not compare_phones(verified_phone, current_user.phone_number):
         raise HTTPException(400, "Invalid or expired phone verification")
 
     current_user.phone_verified = True

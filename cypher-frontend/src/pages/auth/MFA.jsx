@@ -12,6 +12,8 @@ export default function MFA() {
     const [otpCode, setOtpCode] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isSendingCode, setIsSendingCode] = useState(false);
+    const isSendingRef = useRef(false);
+    const [recaptchaKey, setRecaptchaKey] = useState(0);
     const navigate = useNavigate();
     const location = useLocation();
     const setToken = useAuthStore((s) => s.setToken);
@@ -32,14 +34,31 @@ export default function MFA() {
             codeSentRef.current = true;
             sendCode();
         }
-    }, [sessionToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+        // Cleanup reCAPTCHA on unmount
+        return () => {
+            if (isPhoneMethod) {
+                import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {});
+            }
+        };
+    }, [sessionToken, isPhoneMethod]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const sendCode = async () => {
+        if (isSendingRef.current) return;
         try {
             setIsSendingCode(true);
+            isSendingRef.current = true;
+            
             if (isPhoneMethod) {
                 if (!phoneNumber) throw new Error('Phone number not available');
-                await sendPhoneOTP(phoneNumber, 'recaptcha-container');
+                
+                // Force remount of reCAPTCHA container
+                setRecaptchaKey(prev => prev + 1);
+                // Wait a tick for React to replace the element
+                await new Promise(r => setTimeout(r, 0));
+
+                const container = document.getElementById('recaptcha-container');
+                await sendPhoneOTP(phoneNumber, container);
                 toast.info(`Verification code sent via ${mfaMethod === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}`);
             } else {
                 await authApi.sendMfaCode({ session_token: sessionToken });
@@ -49,6 +68,7 @@ export default function MFA() {
             toast.error(err.message || err.userMessage || 'Failed to send code');
         } finally {
             setIsSendingCode(false);
+            isSendingRef.current = false;
         }
     };
 
@@ -84,7 +104,7 @@ export default function MFA() {
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             {/* Invisible reCAPTCHA container for Firebase */}
-            <div id="recaptcha-container" />
+            <div key={recaptchaKey} id="recaptcha-container" />
 
             <div className="max-w-md w-full space-y-8 card p-8 text-center">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">

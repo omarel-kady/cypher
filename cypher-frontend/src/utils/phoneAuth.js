@@ -13,19 +13,29 @@ export function destroyRecaptcha() {
     }
 }
 
-function ensureRecaptcha(containerId) {
-    // Reuse existing verifier if same container and still valid
-    if (_recaptchaVerifier && _recaptchaContainerId === containerId) {
-        return _recaptchaVerifier;
+function ensureRecaptcha(containerOrId) {
+    let container = containerOrId;
+    if (typeof containerOrId === 'string') {
+        container = document.getElementById(containerOrId);
     }
-    destroyRecaptcha();
+    if (!container) throw new Error(`reCAPTCHA container not found`);
 
-    const container = document.getElementById(containerId);
-    if (!container) throw new Error(`reCAPTCHA container #${containerId} not found`);
-    container.innerHTML = '';
+    // If already initialized for this container, reuse it
+    if (_recaptchaVerifier && _recaptchaContainerId === container.id) {
+        if (container.querySelector('div')) {
+            return _recaptchaVerifier;
+        }
+    }
+
+    destroyRecaptcha();
+    
+    // Crucial: Clear all children before creating new one
+    while (container.firstChild) {
+        container.removeChild(container.firstChild);
+    }
 
     _recaptchaVerifier = new RecaptchaVerifier(firebaseAuth, container, { size: 'invisible' });
-    _recaptchaContainerId = containerId;
+    _recaptchaContainerId = container.id;
     return _recaptchaVerifier;
 }
 

@@ -14,6 +14,7 @@ from app.models.verification import Verification_Document, DocumentType, Verific
 from app.models.report import Vulnerability_Report
 from app.models.report import Bug, BugStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
+from app.utils.phone import normalize_phone
 from app.utils.audit import write_audit
 from app.config import settings
 
@@ -401,8 +402,9 @@ def update_profile(
             raise HTTPException(400, "Username already taken")
         current_user.username = body.username
     if body.phone_number is not None:
-        if body.phone_number != current_user.phone_number:
-            current_user.phone_number = body.phone_number
+        normalized_phone = normalize_phone(body.phone_number)
+        if normalized_phone != current_user.phone_number:
+            current_user.phone_number = normalized_phone
             current_user.phone_verified = False  # re-verify on number change
     if body.notification_preference:
         current_user.notification_preference = body.notification_preference

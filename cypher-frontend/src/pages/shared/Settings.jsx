@@ -410,6 +410,8 @@ function PhoneVerificationSection({ user }) {
     const [codeSent, setCodeSent] = useState(false);
     const [otp, setOtp] = useState('');
     const [sending, setSending] = useState(false);
+    const isSendingRef = useRef(false);
+    const [recaptchaKey, setRecaptchaKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [verified, setVerified] = useState(user?.phone_verified || false);
 
@@ -419,7 +421,16 @@ function PhoneVerificationSection({ user }) {
     useEffect(() => {
         const handler = (e) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setShowDropdown(false); };
         document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
+        return () => {
+            document.removeEventListener('mousedown', handler);
+        };
+    }, []);
+
+    // Cleanup reCAPTCHA on unmount
+    useEffect(() => {
+        return () => {
+            import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {});
+        };
     }, []);
 
     const filteredCountries = COUNTRIES.filter(c =>
@@ -451,18 +462,30 @@ function PhoneVerificationSection({ user }) {
     };
 
     const sendCode = async () => {
+        if (isSendingRef.current) return;
         const phone = user?.phone_number || fullNumber;
         try {
             setSending(true);
+            isSendingRef.current = true;
+            
+            // Force remount of reCAPTCHA container
+            setRecaptchaKey(prev => prev + 1);
+            // Wait a tick for React to replace the element
+            await new Promise(r => setTimeout(r, 0));
+
             const { sendPhoneOTP, destroyRecaptcha } = await import('../../utils/phoneAuth');
             destroyRecaptcha();
-            await sendPhoneOTP(phone, 'recaptcha-container-settings');
+            
+            const container = document.getElementById('recaptcha-container-settings');
+            await sendPhoneOTP(phone, container);
+            
             setCodeSent(true);
             toast.info('Verification code sent via SMS');
         } catch (err) {
             toast.error(err.message || 'Failed to send code');
         } finally {
             setSending(false);
+            isSendingRef.current = false;
         }
     };
 
@@ -489,7 +512,7 @@ function PhoneVerificationSection({ user }) {
 
     return (
         <div className="card p-6 space-y-4">
-            <div id="recaptcha-container-settings" />
+            <div key={recaptchaKey} id="recaptcha-container-settings" />
 
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white flex items-center gap-2">
