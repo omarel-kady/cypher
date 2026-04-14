@@ -135,9 +135,9 @@ export default function PublicLayout({ children }) {
             <div>
               <h4 className="text-sm font-semibold text-gray-300 mb-4 uppercase tracking-wider">Legal</h4>
               <ul className="space-y-2">
-                {['Privacy Policy', 'Terms of Service', 'Cookie Policy', 'Responsible Disclosure'].map(item => (
-                  <li key={item}><a href="#" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">{item}</a></li>
-                ))}
+                <li><Link to="/privacy" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Privacy Policy</Link></li>
+                <li><Link to="/terms" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Terms of Service</Link></li>
+                <li><a href="#" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Responsible Disclosure</a></li>
               </ul>
             </div>
           </div>
