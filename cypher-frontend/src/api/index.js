@@ -167,6 +167,7 @@ export const adminApi = {
     // alias used by legacy Documents.jsx (fix: was verifyDocument)
     verifyDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
     getUsers: (params) => api.get('/admin/users', { params }),
+    setUserStatus: (userId, data) => api.patch(`/admin/users/${userId}/status`, data),
     getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
     getDisputes: (params) => api.get('/admin/disputes', { params }),
     listDisputes: (params) => api.get('/admin/disputes', { params }),
@@ -175,6 +176,7 @@ export const adminApi = {
     getKYCQueue: (params) => api.get('/kyc/admin/queue', { params }),
     getKYCReport: (reportId) => api.get(`/kyc/admin/${reportId}`),
     reviewKYCReport: (reportId, data) => api.patch(`/kyc/admin/${reportId}/review`, data),
+    getAnalytics: (period = 30) => api.get('/admin/analytics', { params: { period } }),
 };
 
 export const kycApi = {

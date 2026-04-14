@@ -60,6 +60,8 @@ import Settings from './pages/shared/Settings';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/Dashboard';
+import AdminCommandCenter from './pages/admin/CommandCenter';
+import AdminUsers from './pages/admin/Users';
 import AdminDocuments from './pages/admin/Documents';
 import AdminDisputes from './pages/admin/Disputes';
 import AdminVPNDashboard from './pages/admin/VPNDashboard';
@@ -192,8 +194,9 @@ function InitialRouter() {
           <AdminLayout>
             <Routes>
               <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="command-center" element={<AdminCommandCenter />} />
               <Route path="documents" element={<AdminDocuments />} />
-              <Route path="users" element={<AdminDashboard />} /> {/* Using dashboard users tab for now */}
+              <Route path="users" element={<AdminUsers />} />
               <Route path="disputes" element={<AdminDisputes />} />
               <Route path="vpn" element={<AdminVPNDashboard />} />
               <Route path="settings" element={<Settings />} />

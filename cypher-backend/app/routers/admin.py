@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from app.models.report import Vulnerability_Report, ReportStatus, Bug
 from app.models.review import Dispute, DisputeStatus, Review
 from app.models.triage import Triage
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
-from sqlalchemy import func
+from sqlalchemy import func, cast, Date
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -132,6 +132,8 @@ def list_users(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     user_type: Optional[UserType] = None,
+    search: Optional[str] = Query(None, max_length=100),
+    status: Optional[str] = Query(None),  # "active" | "banned"
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -140,7 +142,17 @@ def list_users(
     query = db.query(User).filter(User.deleted_at == None)
     if user_type:
         query = query.filter(User.user_type == user_type)
+    if search:
+        like = f"%{search}%"
+        query = query.filter(
+            (User.email.ilike(like)) | (User.username.ilike(like)) | (User.full_name.ilike(like))
+        )
+    if status == "active":
+        query = query.filter(User.is_active == True)
+    elif status == "banned":
+        query = query.filter(User.is_active == False)
 
+    query = query.order_by(User.created_at.desc())
     total = query.count()
     users = query.offset((page - 1) * page_size).limit(page_size).all()
 
@@ -154,6 +166,8 @@ def list_users(
                 "user_type": u.user_type,
                 "is_active": u.is_active,
                 "is_verified": u.is_verified,
+                "phone_verified": u.phone_verified,
+                "mfa_enabled": u.mfa_enabled,
                 "abuse_score": u.abuse_score,
                 "created_at": u.created_at,
                 "last_login": u.last_login,
@@ -163,6 +177,42 @@ def list_users(
         "total": total, "page": page, "page_size": page_size,
         "pages": (total + page_size - 1) // page_size,
     }
+
+
+class UserStatusRequest(BaseModel):
+    is_active: bool
+    reason: Optional[str] = None
+
+
+@router.patch("/users/{user_id}/status")
+def set_user_status(
+    user_id: str,
+    body: UserStatusRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.utils.audit import log_event
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id),
+        User.deleted_at == None,
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot change your own status")
+
+    old_status = target.is_active
+    target.is_active = body.is_active
+    db.commit()
+
+    action = "USER_ACTIVATED" if body.is_active else "USER_BANNED"
+    log_event(db, current_user.user_id, action, "user", target.user_id,
+              old_payload={"is_active": old_status},
+              new_payload={"is_active": body.is_active, "reason": body.reason})
+
+    return {"message": "User status updated", "is_active": target.is_active}
 
 
 @router.get("/audit-logs")
@@ -263,4 +313,161 @@ def list_disputes(
         "items": items,
         "total": total, "page": page, "page_size": page_size,
         "pages": (total + page_size - 1) // page_size,
+    }
+
+
+@router.get("/analytics")
+def admin_analytics(
+    period: int = Query(30, ge=7, le=365),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.models.program import Program
+    from app.models.finance import Invoice, InvoiceStatus, Ledger_Entry
+    from app.models.withdrawal import Withdrawal, WithdrawalStatus
+
+    since = datetime.now(timezone.utc) - timedelta(days=period)
+
+    # ── Time-series: reports submitted ──────────────────────────────────
+    reports_over_time = (
+        db.query(
+            cast(Vulnerability_Report.created_at, Date).label("date"),
+            func.count().label("count"),
+        )
+        .filter(Vulnerability_Report.created_at >= since)
+        .group_by(cast(Vulnerability_Report.created_at, Date))
+        .order_by(cast(Vulnerability_Report.created_at, Date))
+        .all()
+    )
+
+    # ── Bug severity distribution ─────────────────────────────────────
+    severity_dist = (
+        db.query(
+            Bug.final_severity.label("severity"),
+            func.count().label("count"),
+        )
+        .filter(Bug.final_severity != None)
+        .group_by(Bug.final_severity)
+        .all()
+    )
+
+    # ── Time-series: user registrations ──────────────────────────────
+    user_reg_trend = (
+        db.query(
+            cast(User.created_at, Date).label("date"),
+            func.count().label("count"),
+        )
+        .filter(User.created_at >= since, User.deleted_at == None)
+        .group_by(cast(User.created_at, Date))
+        .order_by(cast(User.created_at, Date))
+        .all()
+    )
+
+    # ── Time-series: bounty payouts ───────────────────────────────────
+    bounty_trend = (
+        db.query(
+            cast(Invoice.issued_at, Date).label("date"),
+            func.sum(Invoice.total_bounty_amount).label("amount"),
+        )
+        .filter(Invoice.status == InvoiceStatus.PAID, Invoice.issued_at >= since)
+        .group_by(cast(Invoice.issued_at, Date))
+        .order_by(cast(Invoice.issued_at, Date))
+        .all()
+    )
+
+    # ── User type distribution ────────────────────────────────────────
+    user_type_dist = (
+        db.query(User.user_type.label("user_type"), func.count().label("count"))
+        .filter(User.deleted_at == None)
+        .group_by(User.user_type)
+        .all()
+    )
+
+    # ── Program status distribution ───────────────────────────────────
+    prog_status_dist = (
+        db.query(Program.status.label("status"), func.count().label("count"))
+        .group_by(Program.status)
+        .all()
+    )
+
+    # ── Active users with their latest audit action ───────────────────
+    latest_log_sub = (
+        db.query(
+            Audit_Log.user_id,
+            func.max(Audit_Log.timestamp).label("latest_ts"),
+        )
+        .group_by(Audit_Log.user_id)
+        .subquery()
+    )
+    active_users_q = (
+        db.query(User, Audit_Log.action, Audit_Log.timestamp)
+        .outerjoin(latest_log_sub, latest_log_sub.c.user_id == User.user_id)
+        .outerjoin(
+            Audit_Log,
+            (Audit_Log.user_id == User.user_id)
+            & (Audit_Log.timestamp == latest_log_sub.c.latest_ts),
+        )
+        .filter(User.last_login >= since, User.deleted_at == None)
+        .order_by(User.last_login.desc())
+        .limit(50)
+        .all()
+    )
+
+    # ── Financial summary ─────────────────────────────────────────────
+    total_paid = (
+        db.query(func.sum(Invoice.total_bounty_amount))
+        .filter(Invoice.status == InvoiceStatus.PAID)
+        .scalar() or 0
+    )
+    platform_fees = (
+        db.query(func.sum(Ledger_Entry.amount))
+        .filter(Ledger_Entry.reference_type == "PLATFORM_FEE")
+        .scalar() or 0
+    )
+    pending_w = (
+        db.query(func.count())
+        .select_from(Withdrawal)
+        .filter(Withdrawal.status == WithdrawalStatus.PENDING)
+        .scalar() or 0
+    )
+
+    return {
+        "reports_over_time": [
+            {"date": str(r.date), "count": r.count} for r in reports_over_time
+        ],
+        "bug_severity_distribution": [
+            {"severity": str(r.severity), "count": r.count} for r in severity_dist
+        ],
+        "user_registration_trend": [
+            {"date": str(r.date), "count": r.count} for r in user_reg_trend
+        ],
+        "bounty_trend": [
+            {"date": str(r.date), "amount": float(r.amount or 0)} for r in bounty_trend
+        ],
+        "user_type_distribution": [
+            {"user_type": str(r.user_type), "count": r.count} for r in user_type_dist
+        ],
+        "program_status_distribution": [
+            {"status": str(r.status), "count": r.count} for r in prog_status_dist
+        ],
+        "active_users": [
+            {
+                "user_id": bin_to_uuid(u.user_id),
+                "full_name": u.full_name,
+                "email": u.email,
+                "user_type": str(u.user_type),
+                "last_login": u.last_login,
+                "last_action": action,
+                "last_action_at": ts,
+                "abuse_score": u.abuse_score,
+                "is_active": u.is_active,
+            }
+            for u, action, ts in active_users_q
+        ],
+        "financial_summary": {
+            "total_bounties_paid": float(total_paid),
+            "platform_fees_collected": float(platform_fees),
+            "pending_withdrawals_count": pending_w,
+        },
     }

@@ -4,7 +4,7 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
-    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi
+    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -123,6 +123,7 @@ export function TriageLayout({ children }) {
 export function AdminLayout({ children }) {
     const links = [
         { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/admin/command-center', icon: BarChart2, label: 'Command Center' },
         { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
         { to: '/admin/users', icon: User, label: 'Users' },
         { to: '/admin/disputes', icon: Bell, label: 'Disputes' },
