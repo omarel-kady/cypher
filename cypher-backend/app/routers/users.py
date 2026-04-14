@@ -400,7 +400,9 @@ def update_profile(
             raise HTTPException(400, "Username already taken")
         current_user.username = body.username
     if body.phone_number is not None:
-        current_user.phone_number = body.phone_number
+        if body.phone_number != current_user.phone_number:
+            current_user.phone_number = body.phone_number
+            current_user.phone_verified = False  # re-verify on number change
     if body.notification_preference:
         current_user.notification_preference = body.notification_preference
 

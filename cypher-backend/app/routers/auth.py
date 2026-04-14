@@ -600,7 +600,9 @@ def enable_mfa_email(current_user: User = Depends(get_current_user), db: Session
 @router.post("/enable-mfa/sms")
 def enable_mfa_sms(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not current_user.phone_number:
-        raise HTTPException(400, "A phone number must be set on your profile before enabling SMS MFA")
+        raise HTTPException(400, "Add a phone number to your profile before enabling SMS 2FA.")
+    if not current_user.phone_verified:
+        raise HTTPException(400, "Verify your phone number before enabling SMS 2FA.")
     current_user.mfa_method = MFAMethod.SMS
     current_user.mfa_enabled = True
     db.commit()
@@ -612,9 +614,10 @@ def enable_mfa_sms(current_user: User = Depends(get_current_user), db: Session =
 
 @router.post("/enable-mfa/whatsapp")
 def enable_mfa_whatsapp(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Enable WhatsApp OTP as the MFA delivery channel."""
     if not current_user.phone_number:
-        raise HTTPException(400, "A phone number must be set on your profile before enabling WhatsApp MFA")
+        raise HTTPException(400, "Add a phone number to your profile before enabling WhatsApp 2FA.")
+    if not current_user.phone_verified:
+        raise HTTPException(400, "Verify your phone number before enabling WhatsApp 2FA.")
     current_user.mfa_method = MFAMethod.WHATSAPP
     current_user.mfa_enabled = True
     db.commit()

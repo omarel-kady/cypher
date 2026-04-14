@@ -15,7 +15,6 @@ import { kycApi } from '../../api';
 const profileSchema = z.object({
     full_name: z.string().min(1, 'Name is required'),
     username: z.string().min(3, 'Username must be at least 3 characters'),
-    phone_number: z.string().optional(),
     bio: z.string().optional(),
     notification_preference: z.enum(['EMAIL', 'SMS', 'BOTH', 'NONE']).optional(),
 });
@@ -222,7 +221,6 @@ function ProfileSection({ user }) {
         defaultValues: {
             full_name: user?.full_name || '',
             username: user?.username || '',
-            phone_number: user?.phone_number || '',
             bio: user?.researcher?.bio || '',
             notification_preference: user?.notification_preference || 'EMAIL',
         },
@@ -308,11 +306,6 @@ function ProfileSection({ user }) {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-1">Phone number</label>
-                    <input {...register('phone_number')} className="input" placeholder="+1 555 000 0000" />
-                    <p className="mt-1 text-xs text-gray-500">Include country code (e.g. +1, +44). After saving, verify your number below.</p>
-                </div>
-                <div>
                     <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
                     <input value={user?.email || ''} disabled className="input opacity-50 cursor-not-allowed" />
                 </div>
@@ -342,20 +335,128 @@ function ProfileSection({ user }) {
     );
 }
 
+// ── Country list ──────────────────────────────────────────────────────────────
+const COUNTRIES = [
+    { code: 'EG', name: 'Egypt', dial: '+20', flag: '🇪🇬' },
+    { code: 'SA', name: 'Saudi Arabia', dial: '+966', flag: '🇸🇦' },
+    { code: 'AE', name: 'UAE', dial: '+971', flag: '🇦🇪' },
+    { code: 'US', name: 'United States', dial: '+1', flag: '🇺🇸' },
+    { code: 'GB', name: 'United Kingdom', dial: '+44', flag: '🇬🇧' },
+    { code: 'DE', name: 'Germany', dial: '+49', flag: '🇩🇪' },
+    { code: 'FR', name: 'France', dial: '+33', flag: '🇫🇷' },
+    { code: 'TR', name: 'Turkey', dial: '+90', flag: '🇹🇷' },
+    { code: 'JO', name: 'Jordan', dial: '+962', flag: '🇯🇴' },
+    { code: 'KW', name: 'Kuwait', dial: '+965', flag: '🇰🇼' },
+    { code: 'QA', name: 'Qatar', dial: '+974', flag: '🇶🇦' },
+    { code: 'BH', name: 'Bahrain', dial: '+973', flag: '🇧🇭' },
+    { code: 'OM', name: 'Oman', dial: '+968', flag: '🇴🇲' },
+    { code: 'LB', name: 'Lebanon', dial: '+961', flag: '🇱🇧' },
+    { code: 'IQ', name: 'Iraq', dial: '+964', flag: '🇮🇶' },
+    { code: 'MA', name: 'Morocco', dial: '+212', flag: '🇲🇦' },
+    { code: 'TN', name: 'Tunisia', dial: '+216', flag: '🇹🇳' },
+    { code: 'DZ', name: 'Algeria', dial: '+213', flag: '🇩🇿' },
+    { code: 'LY', name: 'Libya', dial: '+218', flag: '🇱🇾' },
+    { code: 'SD', name: 'Sudan', dial: '+249', flag: '🇸🇩' },
+    { code: 'IN', name: 'India', dial: '+91', flag: '🇮🇳' },
+    { code: 'PK', name: 'Pakistan', dial: '+92', flag: '🇵🇰' },
+    { code: 'NG', name: 'Nigeria', dial: '+234', flag: '🇳🇬' },
+    { code: 'ZA', name: 'South Africa', dial: '+27', flag: '🇿🇦' },
+    { code: 'KE', name: 'Kenya', dial: '+254', flag: '🇰🇪' },
+    { code: 'CA', name: 'Canada', dial: '+1', flag: '🇨🇦' },
+    { code: 'AU', name: 'Australia', dial: '+61', flag: '🇦🇺' },
+    { code: 'NL', name: 'Netherlands', dial: '+31', flag: '🇳🇱' },
+    { code: 'IT', name: 'Italy', dial: '+39', flag: '🇮🇹' },
+    { code: 'ES', name: 'Spain', dial: '+34', flag: '🇪🇸' },
+    { code: 'RU', name: 'Russia', dial: '+7', flag: '🇷🇺' },
+    { code: 'BR', name: 'Brazil', dial: '+55', flag: '🇧🇷' },
+    { code: 'MX', name: 'Mexico', dial: '+52', flag: '🇲🇽' },
+    { code: 'PL', name: 'Poland', dial: '+48', flag: '🇵🇱' },
+    { code: 'SE', name: 'Sweden', dial: '+46', flag: '🇸🇪' },
+    { code: 'NO', name: 'Norway', dial: '+47', flag: '🇳🇴' },
+    { code: 'CH', name: 'Switzerland', dial: '+41', flag: '🇨🇭' },
+    { code: 'SG', name: 'Singapore', dial: '+65', flag: '🇸🇬' },
+    { code: 'MY', name: 'Malaysia', dial: '+60', flag: '🇲🇾' },
+    { code: 'ID', name: 'Indonesia', dial: '+62', flag: '🇮🇩' },
+    { code: 'PH', name: 'Philippines', dial: '+63', flag: '🇵🇭' },
+    { code: 'BD', name: 'Bangladesh', dial: '+880', flag: '🇧🇩' },
+    { code: 'UA', name: 'Ukraine', dial: '+380', flag: '🇺🇦' },
+    { code: 'GH', name: 'Ghana', dial: '+233', flag: '🇬🇭' },
+    { code: 'ET', name: 'Ethiopia', dial: '+251', flag: '🇪🇹' },
+];
+
+function validatePhone(dialCode, localNumber) {
+    const digits = localNumber.replace(/\D/g, '');
+    const full = dialCode + digits;
+    // E.164: 7–15 digits total (excluding the +)
+    const totalDigits = full.replace('+', '').length;
+    if (totalDigits < 7 || totalDigits > 15) return false;
+    if (digits.length < 4) return false;
+    return true;
+}
+
 // ── Phone Verification Sub-component ─────────────────────────────────────────
 function PhoneVerificationSection({ user }) {
     const { setUser } = useAuthStore();
+
+    // editing state
+    const [editing, setEditing] = useState(!user?.phone_number);
+    const [country, setCountry] = useState(COUNTRIES[0]);
+    const [localNumber, setLocalNumber] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [countrySearch, setCountrySearch] = useState('');
+    const [showDropdown, setShowDropdown] = useState(false);
+
+    // OTP state
     const [codeSent, setCodeSent] = useState(false);
     const [otp, setOtp] = useState('');
     const [sending, setSending] = useState(false);
     const [checking, setChecking] = useState(false);
     const [verified, setVerified] = useState(user?.phone_verified || false);
 
+    const dropdownRef = useRef(null);
+
+    // Close dropdown on outside click
+    useEffect(() => {
+        const handler = (e) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setShowDropdown(false); };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    const filteredCountries = COUNTRIES.filter(c =>
+        c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        c.dial.includes(countrySearch)
+    );
+
+    const fullNumber = country.dial + localNumber.replace(/\D/g, '');
+
+    const saveNumber = async () => {
+        if (!validatePhone(country.dial, localNumber)) {
+            toast.error('Enter a valid phone number for the selected country');
+            return;
+        }
+        try {
+            setSaving(true);
+            const res = await usersApi.updateMe({ phone_number: fullNumber });
+            if (res.data?.user) setUser(res.data.user);
+            setEditing(false);
+            setVerified(false);
+            setCodeSent(false);
+            setOtp('');
+            toast.success('Phone number saved. Now verify it below.');
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to save phone number');
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const sendCode = async () => {
+        const phone = user?.phone_number || fullNumber;
         try {
             setSending(true);
-            const { sendPhoneOTP } = await import('../../utils/phoneAuth');
-            await sendPhoneOTP(user.phone_number, 'recaptcha-container-settings');
+            const { sendPhoneOTP, destroyRecaptcha } = await import('../../utils/phoneAuth');
+            destroyRecaptcha();
+            await sendPhoneOTP(phone, 'recaptcha-container-settings');
             setCodeSent(true);
             toast.info('Verification code sent via SMS');
         } catch (err) {
@@ -375,7 +476,8 @@ function PhoneVerificationSection({ user }) {
             setVerified(true);
             setCodeSent(false);
             setOtp('');
-            const res = await import('../../api').then(m => m.usersApi.getMe());
+            const { usersApi: api } = await import('../../api');
+            const res = await api.getMe();
             setUser(res.data);
             toast.success('Phone number verified!');
         } catch (err) {
@@ -385,56 +487,152 @@ function PhoneVerificationSection({ user }) {
         }
     };
 
-    if (!user?.phone_number) return null;
-
     return (
         <div className="card p-6 space-y-4">
-            {/* Invisible reCAPTCHA container */}
             <div id="recaptcha-container-settings" />
 
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                     <Phone className="h-5 w-5 text-indigo-400" />
-                    Phone Verification
+                    Phone Number
                 </h3>
-                {verified && (
-                    <span className="flex items-center gap-1 text-green-400 text-sm">
+                {verified && !editing && (
+                    <span className="flex items-center gap-1 text-green-400 text-sm font-medium">
                         <CheckCircle className="h-4 w-4" /> Verified
                     </span>
                 )}
             </div>
 
-            <p className="text-sm text-gray-400">
-                Verify <span className="text-white font-medium">{user.phone_number}</span> to use it for two-factor authentication.
-            </p>
+            {/* Current number display */}
+            {user?.phone_number && !editing && (
+                <div className="flex items-center justify-between bg-gray-800/50 rounded-lg px-4 py-3">
+                    <div>
+                        <p className="text-white font-medium">{user.phone_number}</p>
+                        {!verified && (
+                            <p className="text-xs text-amber-400 mt-0.5">Not verified — verify to use for 2FA</p>
+                        )}
+                    </div>
+                    <button
+                        onClick={() => { setEditing(true); setCodeSent(false); setOtp(''); }}
+                        className="text-xs text-indigo-400 hover:text-indigo-300"
+                    >
+                        Change
+                    </button>
+                </div>
+            )}
 
-            {!verified && (
-                <>
+            {/* Number entry / editing */}
+            {editing && (
+                <div className="space-y-3">
+                    <p className="text-sm text-gray-400">Select your country and enter your phone number.</p>
+
+                    {/* Country picker + number input */}
+                    <div className="flex gap-2">
+                        {/* Country dropdown */}
+                        <div className="relative" ref={dropdownRef}>
+                            <button
+                                type="button"
+                                onClick={() => setShowDropdown(v => !v)}
+                                className="input flex items-center gap-2 min-w-[130px] pr-2"
+                            >
+                                <span>{country.flag}</span>
+                                <span className="text-gray-300">{country.dial}</span>
+                                <span className="ml-auto text-gray-500">▾</span>
+                            </button>
+                            {showDropdown && (
+                                <div className="absolute z-50 top-full mt-1 w-64 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden">
+                                    <div className="p-2 border-b border-gray-700">
+                                        <input
+                                            autoFocus
+                                            type="text"
+                                            placeholder="Search country..."
+                                            value={countrySearch}
+                                            onChange={e => setCountrySearch(e.target.value)}
+                                            className="w-full bg-gray-800 text-white text-sm px-3 py-1.5 rounded border border-gray-600 outline-none"
+                                        />
+                                    </div>
+                                    <div className="max-h-52 overflow-y-auto">
+                                        {filteredCountries.map(c => (
+                                            <button
+                                                key={c.code}
+                                                type="button"
+                                                onClick={() => { setCountry(c); setShowDropdown(false); setCountrySearch(''); }}
+                                                className="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 text-left text-sm"
+                                            >
+                                                <span>{c.flag}</span>
+                                                <span className="text-white flex-1">{c.name}</span>
+                                                <span className="text-gray-500">{c.dial}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Local number input */}
+                        <input
+                            type="tel"
+                            value={localNumber}
+                            onChange={e => setLocalNumber(e.target.value.replace(/[^\d\s\-()]/g, ''))}
+                            placeholder="1234567890"
+                            className="input flex-1"
+                        />
+                    </div>
+
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            onClick={saveNumber}
+                            disabled={saving || !localNumber}
+                            className="btn-primary px-4 py-2 flex items-center gap-2 text-sm"
+                        >
+                            {saving && <Loader2 className="animate-spin h-4 w-4" />}
+                            Save number
+                        </button>
+                        {user?.phone_number && (
+                            <button
+                                type="button"
+                                onClick={() => { setEditing(false); setLocalNumber(''); }}
+                                className="px-4 py-2 text-sm text-gray-500 hover:text-gray-300"
+                            >
+                                Cancel
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* OTP verification — shown after number is saved and not yet verified */}
+            {!editing && user?.phone_number && !verified && (
+                <div className="space-y-3 pt-1">
                     {!codeSent ? (
-                        <button onClick={sendCode} disabled={sending} className="btn-primary px-4 py-2 flex items-center gap-2">
-                            {sending && <Loader2 className="animate-spin h-4 w-4" />}
-                            Send verification code
+                        <button onClick={sendCode} disabled={sending} className="btn-primary px-4 py-2 flex items-center gap-2 text-sm">
+                            {sending ? <Loader2 className="animate-spin h-4 w-4" /> : <Phone className="h-4 w-4" />}
+                            Send verification code (SMS)
                         </button>
                     ) : (
-                        <div className="flex gap-3 items-center">
-                            <input
-                                type="text"
-                                maxLength={6}
-                                value={otp}
-                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                                placeholder="000000"
-                                className="input w-36 text-center tracking-widest text-lg"
-                            />
-                            <button onClick={checkCode} disabled={checking || otp.length !== 6} className="btn-primary px-4 py-2 flex items-center gap-2">
-                                {checking && <Loader2 className="animate-spin h-4 w-4" />}
-                                Verify
-                            </button>
-                            <button onClick={sendCode} disabled={sending} className="text-sm text-indigo-400 hover:text-indigo-300 disabled:opacity-50">
-                                Resend
-                            </button>
+                        <div className="space-y-3">
+                            <p className="text-sm text-gray-400">Enter the 6-digit code sent to {user.phone_number}</p>
+                            <div className="flex gap-3 items-center flex-wrap">
+                                <input
+                                    type="text"
+                                    maxLength={6}
+                                    value={otp}
+                                    onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+                                    placeholder="000000"
+                                    className="input w-36 text-center tracking-widest text-lg"
+                                />
+                                <button onClick={checkCode} disabled={checking || otp.length !== 6} className="btn-primary px-4 py-2 flex items-center gap-2 text-sm">
+                                    {checking && <Loader2 className="animate-spin h-4 w-4" />}
+                                    Verify
+                                </button>
+                                <button onClick={sendCode} disabled={sending} className="text-sm text-indigo-400 hover:text-indigo-300 disabled:opacity-50">
+                                    Resend
+                                </button>
+                            </div>
                         </div>
                     )}
-                </>
+                </div>
             )}
         </div>
     );
@@ -509,14 +707,14 @@ function SecuritySection({ user }) {
         } else if (selectedMethod === 'EMAIL') {
             enableEmailMutation.mutate();
         } else if (selectedMethod === 'SMS') {
-            if (!user?.phone_number) {
-                toast.warning('Add and verify a phone number before enabling SMS 2FA');
+            if (!user?.phone_verified) {
+                toast.warning('Verify your phone number first before enabling SMS 2FA');
                 return;
             }
             enableSmsMutation.mutate();
         } else if (selectedMethod === 'WHATSAPP') {
-            if (!user?.phone_number) {
-                toast.warning('Add and verify a phone number before enabling WhatsApp 2FA');
+            if (!user?.phone_verified) {
+                toast.warning('Verify your phone number first before enabling WhatsApp 2FA');
                 return;
             }
             enableWhatsAppMutation.mutate();
@@ -628,12 +826,14 @@ function SecuritySection({ user }) {
                         <div className="space-y-2">
                             {MFA_METHODS.map((method) => {
                                 const needsPhone = method.value === 'SMS' || method.value === 'WHATSAPP';
-                                const phoneMissing = needsPhone && !user?.phone_number;
+                                const phoneUnverified = needsPhone && !user?.phone_verified;
+                                const noPhone = needsPhone && !user?.phone_number;
+                                const blocked = phoneUnverified;
                                 return (
                                     <label
                                         key={method.value}
                                         className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
-                                            phoneMissing
+                                            blocked
                                                 ? 'border-gray-800 opacity-50 cursor-not-allowed'
                                                 : selectedMethod === method.value
                                                 ? 'border-indigo-500 bg-indigo-500/10 cursor-pointer'
@@ -645,14 +845,18 @@ function SecuritySection({ user }) {
                                             name="mfa_method"
                                             value={method.value}
                                             checked={selectedMethod === method.value}
-                                            onChange={() => !phoneMissing && setSelectedMethod(method.value)}
-                                            disabled={phoneMissing}
+                                            onChange={() => !blocked && setSelectedMethod(method.value)}
+                                            disabled={blocked}
                                             className="mt-0.5"
                                         />
                                         <div>
                                             <p className="text-sm font-medium text-white">{method.label}</p>
                                             <p className="text-xs text-gray-500">
-                                                {phoneMissing ? 'Add a phone number first' : method.description}
+                                                {noPhone
+                                                    ? 'Add and verify a phone number first'
+                                                    : phoneUnverified
+                                                    ? 'Verify your phone number first'
+                                                    : method.description}
                                             </p>
                                         </div>
                                     </label>
