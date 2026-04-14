@@ -48,17 +48,9 @@ export default function MFA() {
         try {
             setIsSendingCode(true);
             isSendingRef.current = true;
-            
             if (isPhoneMethod) {
                 if (!phoneNumber) throw new Error('Phone number not available');
-                
-                // Force remount of reCAPTCHA container
-                setRecaptchaKey(prev => prev + 1);
-                // Wait a tick for React to replace the element
-                await new Promise(r => setTimeout(r, 0));
-
-                const container = document.getElementById('recaptcha-container');
-                await sendPhoneOTP(phoneNumber, container);
+                await sendPhoneOTP(phoneNumber);
                 toast.info(`Verification code sent via ${mfaMethod === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}`);
             } else {
                 await authApi.sendMfaCode({ session_token: sessionToken });
@@ -103,8 +95,6 @@ export default function MFA() {
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-            {/* Invisible reCAPTCHA container for Firebase */}
-            <div key={recaptchaKey} id="recaptcha-container" />
 
             <div className="max-w-md w-full space-y-8 card p-8 text-center">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">

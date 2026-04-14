@@ -337,112 +337,178 @@ function ProfileSection({ user }) {
 
 // ── Country list ──────────────────────────────────────────────────────────────
 const COUNTRIES = [
-    { code: 'EG', name: 'Egypt', dial: '+20', flag: '🇪🇬' },
-    { code: 'SA', name: 'Saudi Arabia', dial: '+966', flag: '🇸🇦' },
-    { code: 'AE', name: 'UAE', dial: '+971', flag: '🇦🇪' },
-    { code: 'US', name: 'United States', dial: '+1', flag: '🇺🇸' },
-    { code: 'GB', name: 'United Kingdom', dial: '+44', flag: '🇬🇧' },
-    { code: 'DE', name: 'Germany', dial: '+49', flag: '🇩🇪' },
-    { code: 'FR', name: 'France', dial: '+33', flag: '🇫🇷' },
-    { code: 'TR', name: 'Turkey', dial: '+90', flag: '🇹🇷' },
-    { code: 'JO', name: 'Jordan', dial: '+962', flag: '🇯🇴' },
-    { code: 'KW', name: 'Kuwait', dial: '+965', flag: '🇰🇼' },
-    { code: 'QA', name: 'Qatar', dial: '+974', flag: '🇶🇦' },
-    { code: 'BH', name: 'Bahrain', dial: '+973', flag: '🇧🇭' },
-    { code: 'OM', name: 'Oman', dial: '+968', flag: '🇴🇲' },
-    { code: 'LB', name: 'Lebanon', dial: '+961', flag: '🇱🇧' },
-    { code: 'IQ', name: 'Iraq', dial: '+964', flag: '🇮🇶' },
-    { code: 'MA', name: 'Morocco', dial: '+212', flag: '🇲🇦' },
-    { code: 'TN', name: 'Tunisia', dial: '+216', flag: '🇹🇳' },
-    { code: 'DZ', name: 'Algeria', dial: '+213', flag: '🇩🇿' },
-    { code: 'LY', name: 'Libya', dial: '+218', flag: '🇱🇾' },
-    { code: 'SD', name: 'Sudan', dial: '+249', flag: '🇸🇩' },
-    { code: 'IN', name: 'India', dial: '+91', flag: '🇮🇳' },
-    { code: 'PK', name: 'Pakistan', dial: '+92', flag: '🇵🇰' },
-    { code: 'NG', name: 'Nigeria', dial: '+234', flag: '🇳🇬' },
-    { code: 'ZA', name: 'South Africa', dial: '+27', flag: '🇿🇦' },
-    { code: 'KE', name: 'Kenya', dial: '+254', flag: '🇰🇪' },
-    { code: 'CA', name: 'Canada', dial: '+1', flag: '🇨🇦' },
-    { code: 'AU', name: 'Australia', dial: '+61', flag: '🇦🇺' },
-    { code: 'NL', name: 'Netherlands', dial: '+31', flag: '🇳🇱' },
-    { code: 'IT', name: 'Italy', dial: '+39', flag: '🇮🇹' },
-    { code: 'ES', name: 'Spain', dial: '+34', flag: '🇪🇸' },
-    { code: 'RU', name: 'Russia', dial: '+7', flag: '🇷🇺' },
-    { code: 'BR', name: 'Brazil', dial: '+55', flag: '🇧🇷' },
-    { code: 'MX', name: 'Mexico', dial: '+52', flag: '🇲🇽' },
-    { code: 'PL', name: 'Poland', dial: '+48', flag: '🇵🇱' },
-    { code: 'SE', name: 'Sweden', dial: '+46', flag: '🇸🇪' },
-    { code: 'NO', name: 'Norway', dial: '+47', flag: '🇳🇴' },
-    { code: 'CH', name: 'Switzerland', dial: '+41', flag: '🇨🇭' },
-    { code: 'SG', name: 'Singapore', dial: '+65', flag: '🇸🇬' },
-    { code: 'MY', name: 'Malaysia', dial: '+60', flag: '🇲🇾' },
-    { code: 'ID', name: 'Indonesia', dial: '+62', flag: '🇮🇩' },
-    { code: 'PH', name: 'Philippines', dial: '+63', flag: '🇵🇭' },
-    { code: 'BD', name: 'Bangladesh', dial: '+880', flag: '🇧🇩' },
-    { code: 'UA', name: 'Ukraine', dial: '+380', flag: '🇺🇦' },
-    { code: 'GH', name: 'Ghana', dial: '+233', flag: '🇬🇭' },
-    { code: 'ET', name: 'Ethiopia', dial: '+251', flag: '🇪🇹' },
+    { code: 'EG', name: 'Egypt',           dial: '+20',  flag: '🇪🇬', digits: 10 },
+    { code: 'SA', name: 'Saudi Arabia',   dial: '+966', flag: '🇸🇦', digits: 9  },
+    { code: 'AE', name: 'UAE',            dial: '+971', flag: '🇦🇪', digits: 9  },
+    { code: 'US', name: 'United States',  dial: '+1',   flag: '🇺🇸', digits: 10 },
+    { code: 'GB', name: 'United Kingdom', dial: '+44',  flag: '🇬🇧', digits: 10 },
+    { code: 'DE', name: 'Germany',        dial: '+49',  flag: '🇩🇪', digits: 10 },
+    { code: 'FR', name: 'France',         dial: '+33',  flag: '🇫🇷', digits: 9  },
+    { code: 'TR', name: 'Turkey',         dial: '+90',  flag: '🇹🇷', digits: 10 },
+    { code: 'JO', name: 'Jordan',         dial: '+962', flag: '🇯🇴', digits: 9  },
+    { code: 'KW', name: 'Kuwait',         dial: '+965', flag: '🇰🇼', digits: 8  },
+    { code: 'QA', name: 'Qatar',          dial: '+974', flag: '🇶🇦', digits: 8  },
+    { code: 'BH', name: 'Bahrain',        dial: '+973', flag: '🇧🇭', digits: 8  },
+    { code: 'OM', name: 'Oman',           dial: '+968', flag: '🇴🇲', digits: 8  },
+    { code: 'LB', name: 'Lebanon',        dial: '+961', flag: '🇱🇧', digits: 8  },
+    { code: 'IQ', name: 'Iraq',           dial: '+964', flag: '🇮🇶', digits: 10 },
+    { code: 'MA', name: 'Morocco',        dial: '+212', flag: '🇲🇦', digits: 9  },
+    { code: 'TN', name: 'Tunisia',        dial: '+216', flag: '🇹🇳', digits: 8  },
+    { code: 'DZ', name: 'Algeria',        dial: '+213', flag: '🇩🇿', digits: 9  },
+    { code: 'LY', name: 'Libya',          dial: '+218', flag: '🇱🇾', digits: 9  },
+    { code: 'SD', name: 'Sudan',          dial: '+249', flag: '🇸🇩', digits: 9  },
+    { code: 'IN', name: 'India',          dial: '+91',  flag: '🇮🇳', digits: 10 },
+    { code: 'PK', name: 'Pakistan',       dial: '+92',  flag: '🇵🇰', digits: 10 },
+    { code: 'NG', name: 'Nigeria',        dial: '+234', flag: '🇳🇬', digits: 10 },
+    { code: 'ZA', name: 'South Africa',   dial: '+27',  flag: '🇿🇦', digits: 9  },
+    { code: 'KE', name: 'Kenya',          dial: '+254', flag: '🇰🇪', digits: 9  },
+    { code: 'CA', name: 'Canada',         dial: '+1',   flag: '🇨🇦', digits: 10 },
+    { code: 'AU', name: 'Australia',      dial: '+61',  flag: '🇦🇺', digits: 9  },
+    { code: 'NL', name: 'Netherlands',    dial: '+31',  flag: '🇳🇱', digits: 9  },
+    { code: 'IT', name: 'Italy',          dial: '+39',  flag: '🇮🇹', digits: 10 },
+    { code: 'ES', name: 'Spain',          dial: '+34',  flag: '🇪🇸', digits: 9  },
+    { code: 'RU', name: 'Russia',         dial: '+7',   flag: '🇷🇺', digits: 10 },
+    { code: 'BR', name: 'Brazil',         dial: '+55',  flag: '🇧🇷', digits: 11 },
+    { code: 'MX', name: 'Mexico',         dial: '+52',  flag: '🇲🇽', digits: 10 },
+    { code: 'PL', name: 'Poland',         dial: '+48',  flag: '🇵🇱', digits: 9  },
+    { code: 'SE', name: 'Sweden',         dial: '+46',  flag: '🇸🇪', digits: 9  },
+    { code: 'NO', name: 'Norway',         dial: '+47',  flag: '🇳🇴', digits: 8  },
+    { code: 'CH', name: 'Switzerland',    dial: '+41',  flag: '🇨🇭', digits: 9  },
+    { code: 'SG', name: 'Singapore',      dial: '+65',  flag: '🇸🇬', digits: 8  },
+    { code: 'MY', name: 'Malaysia',       dial: '+60',  flag: '🇲🇾', digits: 9  },
+    { code: 'ID', name: 'Indonesia',      dial: '+62',  flag: '🇮🇩', digits: 10 },
+    { code: 'PH', name: 'Philippines',    dial: '+63',  flag: '🇵🇭', digits: 10 },
+    { code: 'BD', name: 'Bangladesh',     dial: '+880', flag: '🇧🇩', digits: 10 },
+    { code: 'UA', name: 'Ukraine',        dial: '+380', flag: '🇺🇦', digits: 9  },
+    { code: 'GH', name: 'Ghana',          dial: '+233', flag: '🇬🇭', digits: 9  },
+    { code: 'ET', name: 'Ethiopia',       dial: '+251', flag: '🇪🇹', digits: 9  },
 ];
 
-function validatePhone(dialCode, localNumber) {
-    const digits = localNumber.replace(/\D/g, '');
-    const full = dialCode + digits;
-    // E.164: 7–15 digits total (excluding the +)
-    const totalDigits = full.replace('+', '').length;
-    if (totalDigits < 7 || totalDigits > 15) return false;
-    if (digits.length < 4) return false;
-    return true;
+function validatePhone(dialCode, digits, requiredDigits) {
+    if (digits.filter(Boolean).length !== requiredDigits) return false;
+    const full = dialCode.replace('+', '') + digits.join('');
+    return full.length >= 7 && full.length <= 15;
+}
+
+// ── Digit-box phone input ─────────────────────────────────────────────────────
+function PhoneDigitInput({ count, value, onChange }) {
+    const inputRefs = useRef([]);
+    const handleKey = (e, idx) => {
+        if (e.key === 'Backspace') {
+            e.preventDefault();
+            const next = [...value];
+            if (next[idx]) { next[idx] = ''; onChange(next); }
+            else if (idx > 0) { next[idx - 1] = ''; onChange(next); inputRefs.current[idx - 1]?.focus(); }
+        } else if (e.key === 'ArrowLeft' && idx > 0) { inputRefs.current[idx - 1]?.focus(); }
+        else if (e.key === 'ArrowRight' && idx < count - 1) { inputRefs.current[idx + 1]?.focus(); }
+    };
+    const handleChange = (e, idx) => {
+        const raw = e.target.value.replace(/\D/g, '');
+        if (!raw) return;
+        if (raw.length > 1) {
+            const next = [...value]; let pos = idx;
+            for (let i = 0; i < raw.length && pos < count; i++, pos++) next[pos] = raw[i];
+            onChange(next); inputRefs.current[Math.min(idx + raw.length, count - 1)]?.focus(); return;
+        }
+        const next = [...value]; next[idx] = raw; onChange(next);
+        if (idx < count - 1) inputRefs.current[idx + 1]?.focus();
+    };
+    return (
+        <div className="flex gap-1.5 flex-wrap">
+            {Array.from({ length: count }).map((_, idx) => (
+                <input key={idx} ref={el => inputRefs.current[idx] = el}
+                    type="text" inputMode="numeric" maxLength={1}
+                    value={value[idx] || ''}
+                    onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
+                    onFocus={e => e.target.select()}
+                    className={['w-9 h-10 text-center text-white font-mono text-base rounded-lg border outline-none transition-all bg-gray-800/80',
+                        value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.3)]'
+                                   : 'border-gray-600 focus:border-indigo-500 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
+                />
+            ))}
+        </div>
+    );
+}
+
+// ── OTP 6-box input ───────────────────────────────────────────────────────────
+function OtpBoxInput({ value, onChange }) {
+    const inputRefs = useRef([]);
+    const handleKey = (e, idx) => {
+        if (e.key === 'Backspace') {
+            e.preventDefault();
+            const arr = value.split('');
+            if (arr[idx]) { arr[idx] = ''; onChange(arr.join('')); }
+            else if (idx > 0) { arr[idx - 1] = ''; onChange(arr.join('')); inputRefs.current[idx - 1]?.focus(); }
+        } else if (e.key === 'ArrowLeft' && idx > 0) { inputRefs.current[idx - 1]?.focus(); }
+        else if (e.key === 'ArrowRight' && idx < 5) { inputRefs.current[idx + 1]?.focus(); }
+    };
+    const handleChange = (e, idx) => {
+        const raw = e.target.value.replace(/\D/g, '');
+        if (!raw) return;
+        if (raw.length > 1) {
+            const next = value.split(''); let pos = idx;
+            for (let i = 0; i < raw.length && pos < 6; i++, pos++) next[pos] = raw[i];
+            onChange(next.join('')); inputRefs.current[Math.min(idx + raw.length, 5)]?.focus(); return;
+        }
+        const next = value.split(''); next[idx] = raw; onChange(next.join(''));
+        if (idx < 5) inputRefs.current[idx + 1]?.focus();
+    };
+    return (
+        <div className="flex gap-2">
+            {Array.from({ length: 6 }).map((_, idx) => (
+                <input key={idx} ref={el => inputRefs.current[idx] = el}
+                    type="text" inputMode="numeric" maxLength={1}
+                    value={value[idx] || ''}
+                    onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
+                    onFocus={e => e.target.select()}
+                    className={['w-10 h-12 text-center text-white font-mono text-lg rounded-xl border outline-none transition-all bg-gray-800/80',
+                        value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.4)]'
+                                   : 'border-gray-600 focus:border-indigo-400 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
+                />
+            ))}
+        </div>
+    );
 }
 
 // ── Phone Verification Sub-component ─────────────────────────────────────────
 function PhoneVerificationSection({ user }) {
     const { setUser } = useAuthStore();
 
-    // editing state
     const [editing, setEditing] = useState(!user?.phone_number);
     const [country, setCountry] = useState(COUNTRIES[0]);
-    const [localNumber, setLocalNumber] = useState('');
+    const [phoneDigits, setPhoneDigits] = useState([]);
     const [saving, setSaving] = useState(false);
     const [countrySearch, setCountrySearch] = useState('');
     const [showDropdown, setShowDropdown] = useState(false);
 
-    // OTP state
     const [codeSent, setCodeSent] = useState(false);
     const [otp, setOtp] = useState('');
     const [sending, setSending] = useState(false);
     const isSendingRef = useRef(false);
-    const [recaptchaKey, setRecaptchaKey] = useState(0);
     const [checking, setChecking] = useState(false);
     const [verified, setVerified] = useState(user?.phone_verified || false);
 
     const dropdownRef = useRef(null);
 
-    // Close dropdown on outside click
     useEffect(() => {
         const handler = (e) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setShowDropdown(false); };
         document.addEventListener('mousedown', handler);
-        return () => {
-            document.removeEventListener('mousedown', handler);
-        };
+        return () => document.removeEventListener('mousedown', handler);
     }, []);
 
-    // Cleanup reCAPTCHA on unmount
     useEffect(() => {
-        return () => {
-            import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {});
-        };
+        return () => { import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {}); };
     }, []);
 
     const filteredCountries = COUNTRIES.filter(c =>
-        c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-        c.dial.includes(countrySearch)
+        c.name.toLowerCase().includes(countrySearch.toLowerCase()) || c.dial.includes(countrySearch)
     );
 
-    const fullNumber = country.dial + localNumber.replace(/\D/g, '');
+    const fullNumber = country.dial + phoneDigits.join('');
 
     const saveNumber = async () => {
-        if (!validatePhone(country.dial, localNumber)) {
-            toast.error('Enter a valid phone number for the selected country');
+        if (!validatePhone(country.dial, phoneDigits, country.digits)) {
+            toast.error(`Enter all ${country.digits} digits for ${country.name}`);
             return;
         }
         try {
@@ -467,18 +533,8 @@ function PhoneVerificationSection({ user }) {
         try {
             setSending(true);
             isSendingRef.current = true;
-            
-            // Force remount of reCAPTCHA container
-            setRecaptchaKey(prev => prev + 1);
-            // Wait a tick for React to replace the element
-            await new Promise(r => setTimeout(r, 0));
-
-            const { sendPhoneOTP, destroyRecaptcha } = await import('../../utils/phoneAuth');
-            destroyRecaptcha();
-            
-            const container = document.getElementById('recaptcha-container-settings');
-            await sendPhoneOTP(phone, container);
-            
+            const { sendPhoneOTP } = await import('../../utils/phoneAuth');
+            await sendPhoneOTP(phone);
             setCodeSent(true);
             toast.info('Verification code sent via SMS');
         } catch (err) {
@@ -512,8 +568,6 @@ function PhoneVerificationSection({ user }) {
 
     return (
         <div className="card p-6 space-y-4">
-            <div key={recaptchaKey} id="recaptcha-container-settings" />
-
             <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                     <Phone className="h-5 w-5 text-indigo-400" />
@@ -536,7 +590,7 @@ function PhoneVerificationSection({ user }) {
                         )}
                     </div>
                     <button
-                        onClick={() => { setEditing(true); setCodeSent(false); setOtp(''); }}
+                        onClick={() => { setEditing(true); setCodeSent(false); setOtp(''); setPhoneDigits([]); }}
                         className="text-xs text-indigo-400 hover:text-indigo-300"
                     >
                         Change
@@ -546,67 +600,67 @@ function PhoneVerificationSection({ user }) {
 
             {/* Number entry / editing */}
             {editing && (
-                <div className="space-y-3">
-                    <p className="text-sm text-gray-400">Select your country and enter your phone number.</p>
+                <div className="space-y-4">
+                    <p className="text-sm text-gray-400">Select your country, then enter your number digit by digit.</p>
 
-                    {/* Country picker + number input */}
-                    <div className="flex gap-2">
-                        {/* Country dropdown */}
-                        <div className="relative" ref={dropdownRef}>
-                            <button
-                                type="button"
-                                onClick={() => setShowDropdown(v => !v)}
-                                className="input flex items-center gap-2 min-w-[130px] pr-2"
-                            >
-                                <span>{country.flag}</span>
-                                <span className="text-gray-300">{country.dial}</span>
-                                <span className="ml-auto text-gray-500">▾</span>
-                            </button>
-                            {showDropdown && (
-                                <div className="absolute z-50 top-full mt-1 w-64 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden">
-                                    <div className="p-2 border-b border-gray-700">
-                                        <input
-                                            autoFocus
-                                            type="text"
-                                            placeholder="Search country..."
-                                            value={countrySearch}
-                                            onChange={e => setCountrySearch(e.target.value)}
-                                            className="w-full bg-gray-800 text-white text-sm px-3 py-1.5 rounded border border-gray-600 outline-none"
-                                        />
-                                    </div>
-                                    <div className="max-h-52 overflow-y-auto">
-                                        {filteredCountries.map(c => (
-                                            <button
-                                                key={c.code}
-                                                type="button"
-                                                onClick={() => { setCountry(c); setShowDropdown(false); setCountrySearch(''); }}
-                                                className="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 text-left text-sm"
-                                            >
-                                                <span>{c.flag}</span>
-                                                <span className="text-white flex-1">{c.name}</span>
-                                                <span className="text-gray-500">{c.dial}</span>
-                                            </button>
-                                        ))}
-                                    </div>
+                    {/* Country dropdown */}
+                    <div className="relative" ref={dropdownRef}>
+                        <button
+                            type="button"
+                            onClick={() => setShowDropdown(v => !v)}
+                            className="input flex items-center gap-2 w-full sm:w-auto sm:min-w-[220px] pr-2"
+                        >
+                            <span>{country.flag}</span>
+                            <span className="text-white flex-1 text-left">{country.name}</span>
+                            <span className="text-gray-400 text-sm">{country.dial}</span>
+                            <span className="ml-2 text-gray-500">▾</span>
+                        </button>
+                        {showDropdown && (
+                            <div className="absolute z-50 top-full mt-1 w-72 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden">
+                                <div className="p-2 border-b border-gray-700">
+                                    <input
+                                        autoFocus
+                                        type="text"
+                                        placeholder="Search country..."
+                                        value={countrySearch}
+                                        onChange={e => setCountrySearch(e.target.value)}
+                                        className="w-full bg-gray-800 text-white text-sm px-3 py-1.5 rounded border border-gray-600 outline-none"
+                                    />
                                 </div>
-                            )}
-                        </div>
+                                <div className="max-h-52 overflow-y-auto">
+                                    {filteredCountries.map(c => (
+                                        <button
+                                            key={c.code}
+                                            type="button"
+                                            onClick={() => { setCountry(c); setPhoneDigits([]); setShowDropdown(false); setCountrySearch(''); }}
+                                            className="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 text-left text-sm"
+                                        >
+                                            <span>{c.flag}</span>
+                                            <span className="text-white flex-1">{c.name}</span>
+                                            <span className="text-gray-500">{c.dial}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
-                        {/* Local number input */}
-                        <input
-                            type="tel"
-                            value={localNumber}
-                            onChange={e => setLocalNumber(e.target.value.replace(/[^\d\s\-()]/g, ''))}
-                            placeholder="1234567890"
-                            className="input flex-1"
-                        />
+                    {/* Digit boxes */}
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-3 flex-wrap">
+                            <span className="text-gray-400 text-sm font-mono bg-gray-800 px-2 py-1 rounded">{country.dial}</span>
+                            <PhoneDigitInput count={country.digits} value={phoneDigits} onChange={setPhoneDigits} />
+                        </div>
+                        <p className="text-xs text-gray-500">
+                            {phoneDigits.filter(Boolean).length} / {country.digits} digits entered
+                        </p>
                     </div>
 
                     <div className="flex gap-2">
                         <button
                             type="button"
                             onClick={saveNumber}
-                            disabled={saving || !localNumber}
+                            disabled={saving || phoneDigits.filter(Boolean).length !== country.digits}
                             className="btn-primary px-4 py-2 flex items-center gap-2 text-sm"
                         >
                             {saving && <Loader2 className="animate-spin h-4 w-4" />}
@@ -615,7 +669,7 @@ function PhoneVerificationSection({ user }) {
                         {user?.phone_number && (
                             <button
                                 type="button"
-                                onClick={() => { setEditing(false); setLocalNumber(''); }}
+                                onClick={() => { setEditing(false); setPhoneDigits([]); }}
                                 className="px-4 py-2 text-sm text-gray-500 hover:text-gray-300"
                             >
                                 Cancel
@@ -625,7 +679,7 @@ function PhoneVerificationSection({ user }) {
                 </div>
             )}
 
-            {/* OTP verification — shown after number is saved and not yet verified */}
+            {/* OTP verification */}
             {!editing && user?.phone_number && !verified && (
                 <div className="space-y-3 pt-1">
                     {!codeSent ? (
@@ -634,17 +688,12 @@ function PhoneVerificationSection({ user }) {
                             Send verification code (SMS)
                         </button>
                     ) : (
-                        <div className="space-y-3">
-                            <p className="text-sm text-gray-400">Enter the 6-digit code sent to {user.phone_number}</p>
-                            <div className="flex gap-3 items-center flex-wrap">
-                                <input
-                                    type="text"
-                                    maxLength={6}
-                                    value={otp}
-                                    onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                                    placeholder="000000"
-                                    className="input w-36 text-center tracking-widest text-lg"
-                                />
+                        <div className="space-y-4">
+                            <p className="text-sm text-gray-400">
+                                Enter the 6-digit code sent to <span className="text-white font-medium">{user.phone_number}</span>
+                            </p>
+                            <OtpBoxInput value={otp} onChange={setOtp} />
+                            <div className="flex gap-3 items-center">
                                 <button onClick={checkCode} disabled={checking || otp.length !== 6} className="btn-primary px-4 py-2 flex items-center gap-2 text-sm">
                                     {checking && <Loader2 className="animate-spin h-4 w-4" />}
                                     Verify

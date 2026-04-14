@@ -3,52 +3,56 @@ import { firebaseAuth } from './firebase';
 
 let _confirmationResult = null;
 let _recaptchaVerifier = null;
-let _recaptchaContainerId = null;
+let _recaptchaContainer = null;
 
 export function destroyRecaptcha() {
     if (_recaptchaVerifier) {
         try { _recaptchaVerifier.clear(); } catch (_) {}
         _recaptchaVerifier = null;
-        _recaptchaContainerId = null;
+    }
+    if (_recaptchaContainer && _recaptchaContainer.parentNode) {
+        _recaptchaContainer.parentNode.removeChild(_recaptchaContainer);
+        _recaptchaContainer = null;
     }
 }
 
-function ensureRecaptcha(containerOrId) {
-    let container = containerOrId;
-    if (typeof containerOrId === 'string') {
-        container = document.getElementById(containerOrId);
-    }
-    if (!container) throw new Error(`reCAPTCHA container not found`);
-
-    // If already initialized for this container, reuse it
-    if (_recaptchaVerifier && _recaptchaContainerId === container.id) {
-        if (container.querySelector('div')) {
-            return _recaptchaVerifier;
-        }
-    }
-
+function createFreshVerifier() {
+    // Always destroy any existing verifier first
     destroyRecaptcha();
-    
-    // Crucial: Clear all children before creating new one
-    while (container.firstChild) {
-        container.removeChild(container.firstChild);
-    }
 
-    _recaptchaVerifier = new RecaptchaVerifier(firebaseAuth, container, { size: 'invisible' });
-    _recaptchaContainerId = container.id;
+    // Create a completely new DOM element and append directly to body
+    // This completely bypasses any React rendering issues
+    const container = document.createElement('div');
+    container.id = `recaptcha-container-${Date.now()}`;
+    container.style.display = 'none';
+    document.body.appendChild(container);
+    _recaptchaContainer = container;
+
+    _recaptchaVerifier = new RecaptchaVerifier(firebaseAuth, container, {
+        size: 'invisible',
+        callback: () => {},
+        'expired-callback': () => { destroyRecaptcha(); },
+    });
+
     return _recaptchaVerifier;
 }
 
 export function formatPhoneNumber(phone) {
-    if (phone.startsWith('+')) return phone;
-    return `+${phone.replace(/\D/g, '')}`;
+    const trimmed = phone.trim();
+    if (trimmed.startsWith('+')) return trimmed;
+    return `+${trimmed.replace(/\D/g, '')}`;
 }
 
-export async function sendPhoneOTP(phoneNumber, containerId = 'recaptcha-container') {
+export async function sendPhoneOTP(phoneNumber) {
     const formatted = formatPhoneNumber(phoneNumber);
-    const verifier = ensureRecaptcha(containerId);
-    _confirmationResult = await signInWithPhoneNumber(firebaseAuth, formatted, verifier);
-    return _confirmationResult;
+    const verifier = createFreshVerifier();
+    try {
+        _confirmationResult = await signInWithPhoneNumber(firebaseAuth, formatted, verifier);
+        return _confirmationResult;
+    } catch (err) {
+        destroyRecaptcha();
+        throw err;
+    }
 }
 
 export async function confirmPhoneOTP(otp) {
