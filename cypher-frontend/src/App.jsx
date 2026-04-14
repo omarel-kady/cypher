@@ -10,6 +10,8 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import Home from './pages/public/Home';
 import AboutUs from './pages/public/AboutUs';
 import FAQ from './pages/public/FAQ';
+import Privacy from './pages/public/Privacy';
+import Terms from './pages/public/Terms';
 
 // Layouts
 import { ResearcherLayout, OrgLayout, TriageLayout, AdminLayout } from './layouts/DashboardLayout';
@@ -204,6 +206,8 @@ function InitialRouter() {
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<AboutUs />} />
       <Route path="/faq" element={<FAQ />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />
