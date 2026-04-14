@@ -301,6 +301,7 @@ def _build_profile_response(current_user: User, db: Session):
         "full_name": current_user.full_name,
         "username": current_user.username,
         "phone_number": current_user.phone_number,
+        "phone_verified": current_user.phone_verified,
         "user_type": current_user.user_type,
         "mfa_enabled": current_user.mfa_enabled,
         "notification_preference": current_user.notification_preference,
