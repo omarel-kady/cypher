@@ -4,7 +4,8 @@ import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
-    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2
+    LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
+    Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy
 } from 'lucide-react';
 
 function SidebarLink({ to, icon: Icon, label }) {
@@ -122,12 +123,18 @@ export function TriageLayout({ children }) {
 
 export function AdminLayout({ children }) {
     const links = [
-        { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/admin/command-center', icon: BarChart2, label: 'Command Center' },
-        { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
-        { to: '/admin/users', icon: User, label: 'Users' },
-        { to: '/admin/disputes', icon: Bell, label: 'Disputes' },
-        { to: '/admin/vpn', icon: Wifi, label: 'VPN Security' },
+        { to: '/admin/dashboard',      icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/admin/command-center', icon: BarChart2,        label: 'Command Center' },
+        { to: '/admin/reports',        icon: FileText,         label: 'Reports' },
+        { to: '/admin/organizations',  icon: Building2,        label: 'Organizations' },
+        { to: '/admin/finance',        icon: DollarSign,       label: 'Finance' },
+        { to: '/admin/documents',      icon: ShieldCheck,      label: 'Validation' },
+        { to: '/admin/users',          icon: User,             label: 'Users' },
+        { to: '/admin/disputes',       icon: AlertCircle,      label: 'Disputes' },
+        { to: '/admin/notifications',  icon: Bell,             label: 'Notifications' },
+        { to: '/admin/audit-logs',     icon: ScrollText,       label: 'Audit Logs' },
+        { to: '/admin/support',        icon: LifeBuoy,         label: 'Support' },
+        { to: '/admin/vpn',            icon: Wifi,             label: 'VPN Security' },
     ];
     return <MainLayout sidebar={<Sidebar links={links} title="Admin" settingsPath="/admin/settings" />}>{children}</MainLayout>;
 }

@@ -59,6 +59,7 @@ class Vulnerability_Report(Base):
         nullable=False,
     )
     status = Column(Enum(ReportStatus), default=ReportStatus.DRAFT, nullable=False)
+    is_locked = Column(Boolean, default=False, nullable=False)
 
 
 class Bug(Base):
@@ -77,6 +78,9 @@ class Bug(Base):
     status = Column(Enum(BugStatus), default=BugStatus.NEW, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     finalized_at = Column(DateTime, nullable=True)
+    cwe_type = Column(String(100), nullable=True)
+    endpoint_url = Column(String(500), nullable=True)
+    contributed_to_training = Column(Boolean, default=False, nullable=False)
 
 
 class Attachment(Base):

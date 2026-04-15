@@ -7,6 +7,27 @@ from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
 import enum
 
 
+class EditPermissionStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class AIVerificationStatus(str, enum.Enum):
+    PENDING_ADMIN_APPROVAL = "PENDING_ADMIN_APPROVAL"
+    APPROVED = "APPROVED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    REJECTED = "REJECTED"
+
+
+class AIVerificationResult(str, enum.Enum):
+    VERIFIED = "VERIFIED"
+    FAILED = "FAILED"
+    ERROR = "ERROR"
+
+
 class TriageDecision(str, enum.Enum):
     ACCEPTED = "ACCEPTED"
     REJECTED = "REJECTED"
@@ -68,3 +89,33 @@ class Similar_Bug(Base):
     similar_bug_id = Column(UUIDType, ForeignKey("bug.bug_id"), nullable=False)
     similarity_score = Column(Float, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class EditPermissionRequest(Base):
+    __tablename__ = "edit_permission_request"
+
+    request_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=False)
+    researcher_id = Column(UUIDType, ForeignKey("researcher.researcher_id"), nullable=False)
+    status = Column(Enum(EditPermissionStatus), default=EditPermissionStatus.PENDING, nullable=False)
+    reason = Column(Text, nullable=False)
+    admin_note = Column(Text, nullable=True)
+    reviewed_by = Column(UUIDType, ForeignKey("user.user_id"), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    reviewed_at = Column(DateTime, nullable=True)
+
+
+class CypherAIVerification(Base):
+    __tablename__ = "cypher_ai_verification"
+
+    verification_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    bug_id = Column(UUIDType, ForeignKey("bug.bug_id"), nullable=False)
+    requested_by_staff_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=False)
+    approved_by_admin_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=True)
+    status = Column(Enum(AIVerificationStatus), default=AIVerificationStatus.PENDING_ADMIN_APPROVAL, nullable=False)
+    result = Column(Enum(AIVerificationResult), nullable=True)
+    result_response_snippet = Column(Text, nullable=True)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    approved_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)

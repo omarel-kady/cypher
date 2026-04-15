@@ -115,6 +115,28 @@ def run_ai_analysis(db: Session, report_id: str):
             except Exception as e:
                 logger.error(f"[AI] TF-IDF failed for bug {bug.bug_id}: {e}")
 
+        # NLP model enhancement (SentenceTransformer-based)
+        nlp_note = ""
+        try:
+            from ML_Cypher.advanced_severity_classifier import predict_severity
+            nlp_severity, confidence = predict_severity(
+                bug.bug_description or "",
+                getattr(bug, 'cwe_type', '') or '',
+                bug.bug_type or '',
+            )
+            if nlp_severity and confidence:
+                nlp_note = f"NLP Model: {nlp_severity} ({int(confidence * 100)}% confidence). "
+                if confidence > 0.80:
+                    ai_severity = nlp_severity
+        except Exception:
+            pass  # fallback to legacy TF-IDF result
+
+        ai_summary_text = (
+            nlp_note +
+            f"AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})." +
+            (f" {len(similar_bug_ids)} similar bug(s) found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else "")
+        )
+
         # Create or update Triage record
         existing_triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
         if not existing_triage:
@@ -124,8 +146,7 @@ def run_ai_analysis(db: Session, report_id: str):
                 ai_similarity=ai_similarity if ai_similarity > 0 else None,
                 ai_cvss=str(ai_cvss),
                 ai_severity=ai_severity,
-                ai_summary=f"AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})."
-                + (f" {len(similar_bug_ids)} similar bug(s) found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else ""),
+                ai_summary=ai_summary_text,
                 similar_bug_ids=similar_bug_ids if similar_bug_ids else None,
                 review_status=TriageReviewStatus.PENDING,
             )
@@ -144,7 +165,7 @@ def run_ai_analysis(db: Session, report_id: str):
             existing_triage.ai_similarity = ai_similarity if ai_similarity > 0 else None
             existing_triage.ai_cvss = str(ai_cvss)
             existing_triage.ai_severity = ai_severity
-            existing_triage.ai_summary = f"Re-analyzed: CVSS {ai_cvss} ({ai_severity})."
+            existing_triage.ai_summary = "Re-analyzed: " + ai_summary_text
             existing_triage.similar_bug_ids = similar_bug_ids if similar_bug_ids else None
 
     db.commit()

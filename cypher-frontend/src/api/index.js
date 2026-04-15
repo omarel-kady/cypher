@@ -107,6 +107,17 @@ export const applicationsApi = {
     directInvite: (programId, researcherId) => api.post(`/programs/${programId}/direct-invite`, { researcher_id: researcherId }),
 };
 
+export const triageApi = {
+    getQueue: (params) => api.get('/triage/queue', { params }),
+    review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
+    setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
+    getSimilar: (reportId) => api.get(`/triage/${reportId}/similar`),
+    getVpnActivity: (reportId) => api.get(`/triage/reports/${reportId}/vpn-activity`),
+    // B3
+    deployAiVerify: (reportId, data) => api.post(`/triage/${reportId}/deploy-ai-verify`, data),
+    getAiVerificationForBug: (bugId) => api.get(`/triage/bugs/${bugId}/ai-verification`),
+};
+
 export const reportsApi = {
     create: (data) => api.post('/reports', data),
     list: (params) => api.get('/reports', { params }),
@@ -121,22 +132,15 @@ export const reportsApi = {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
     },
-};
-
-export const triageApi = {
-    getQueue: (params) => api.get('/triage/queue', { params }),
-    review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
-    setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
-    getSimilar: (reportId) => api.get(`/triage/${reportId}/similar`),
-    // G3 — VPN activity sidebar
-    getVpnActivity: (reportId) => api.get(`/triage/reports/${reportId}/vpn-activity`),
+    // B1
+    requestEdit: (id, data) => api.post(`/reports/${id}/request-edit`, data),
 };
 
 export const paymentsApi = {
     downPayment: (data) => api.post('/payments/down-payment', data),
     finalPayment: (data) => api.post('/payments/final-payment', data),
     getInvoice: (id) => api.get(`/payments/invoices/${id}`),
-    
+
     // Escrow Flow
     pendingEscrows: () => api.get('/payments/pending-escrows'),
     holdEscrow: (data) => api.post('/payments/hold-escrow', data),
@@ -161,10 +165,8 @@ export const disputesApi = {
 export const adminApi = {
     getStats: () => api.get('/admin/stats'),
     getDocuments: (params) => api.get('/admin/documents', { params }),
-    // alias used by legacy Documents.jsx (fix: was listDocuments)
     listDocuments: (params) => api.get('/admin/documents', { params }),
     reviewDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
-    // alias used by legacy Documents.jsx (fix: was verifyDocument)
     verifyDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
     getUsers: (params) => api.get('/admin/users', { params }),
     setUserStatus: (userId, data) => api.patch(`/admin/users/${userId}/status`, data),
@@ -172,11 +174,34 @@ export const adminApi = {
     getDisputes: (params) => api.get('/admin/disputes', { params }),
     listDisputes: (params) => api.get('/admin/disputes', { params }),
     resolveDispute: (disputeId, data) => api.patch(`/disputes/${disputeId}/resolve`, data),
-    // KYC admin endpoints
     getKYCQueue: (params) => api.get('/kyc/admin/queue', { params }),
     getKYCReport: (reportId) => api.get(`/kyc/admin/${reportId}`),
     reviewKYCReport: (reportId, data) => api.patch(`/kyc/admin/${reportId}/review`, data),
     getAnalytics: (period = 30) => api.get('/admin/analytics', { params: { period } }),
+    // A1
+    getReports: (params) => api.get('/admin/reports', { params }),
+    setReportStatus: (id, data) => api.patch(`/admin/reports/${id}/status`, data),
+    // A2
+    getOrganizations: (params) => api.get('/admin/organizations', { params }),
+    // A3
+    getFinance: (params) => api.get('/admin/finance', { params }),
+    setWithdrawalStatus: (id, data) => api.patch(`/admin/withdrawals/${id}/status`, data),
+    // A5
+    sendNotification: (data) => api.post('/admin/notify', data),
+    // A8
+    getHighRiskUsers: (params) => api.get('/admin/users/high-risk', { params }),
+    adjustAbuseScore: (id, data) => api.patch(`/admin/users/${id}/abuse-score`, data),
+    // B1
+    getEditRequests: (params) => api.get('/admin/edit-requests', { params }),
+    reviewEditRequest: (id, data) => api.patch(`/admin/edit-requests/${id}`, data),
+    // B3
+    getAiVerifications: (params) => api.get('/admin/ai-verifications', { params }),
+    reviewAiVerification: (id, data) => api.patch(`/admin/ai-verifications/${id}`, data),
+    // Support
+    getUserDetail: (id) => api.get(`/admin/users/${id}/detail`),
+    sendPasswordReset: (id) => api.post(`/admin/users/${id}/send-password-reset`),
+    verifyEmail: (id) => api.post(`/admin/users/${id}/verify-email`),
+    changeEmail: (id, data) => api.patch(`/admin/users/${id}/email`, data),
 };
 
 export const kycApi = {

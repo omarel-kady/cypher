@@ -26,6 +26,12 @@ class BugRequest(BaseModel):
     affected_component: Optional[str] = None
     reproduction_steps: Optional[str] = None
     reported_severity: Optional[Severity] = None
+    cwe_type: Optional[str] = None
+    endpoint_url: Optional[str] = None
+
+
+class EditPermissionRequestBody(BaseModel):
+    reason: str
 
 
 class CreateReportRequest(BaseModel):
@@ -72,6 +78,7 @@ def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True
         "overview": report.overview,
         "total_bugs_submitted": report.total_bugs_submitted,
         "status": report.status,
+        "is_locked": report.is_locked,
         "created_at": report.created_at,
         "submitted_at": report.submitted_at,
         "updated_at": report.updated_at,
@@ -112,6 +119,7 @@ def create_report(
         total_bugs_submitted=len(body.bugs),
         status=ReportStatus.SUBMITTED,
         submitted_at=datetime.now(timezone.utc),
+        is_locked=True,
     )
     db.add(report)
     db.flush()
@@ -126,6 +134,8 @@ def create_report(
             affected_component=bug_data.affected_component,
             reproduction_steps=bug_data.reproduction_steps,
             reported_severity=bug_data.reported_severity,
+            cwe_type=bug_data.cwe_type,
+            endpoint_url=bug_data.endpoint_url,
             status=BugStatus.NEW,
         )
         db.add(bug)
@@ -236,6 +246,9 @@ def get_report(
             b["bug_description"] = bug.bug_description
             b["affected_component"] = bug.affected_component
             b["reproduction_steps"] = bug.reproduction_steps
+            b["asset_identifier"] = bug.asset_identifier
+            b["cwe_type"] = bug.cwe_type
+            b["endpoint_url"] = bug.endpoint_url
         bug_list.append(b)
 
     result["bugs"] = bug_list
@@ -295,12 +308,15 @@ def update_report(
         raise HTTPException(403, "Access denied")
     if report.status not in [ReportStatus.NEEDS_INFO, ReportStatus.DRAFT]:
         raise HTTPException(400, f"Cannot edit report with status {report.status}")
+    if report.is_locked:
+        raise HTTPException(403, "Report is locked. Request edit permission from admin.")
 
     was_needs_info = report.status == ReportStatus.NEEDS_INFO
     if body.title: report.title = body.title
     if body.overview: report.overview = body.overview
     if was_needs_info:
         report.status = ReportStatus.SUBMITTED
+        report.is_locked = True  # re-lock on resubmit
     report.updated_at = datetime.now(timezone.utc)
     db.commit()
 
@@ -452,6 +468,24 @@ def org_review_report(
     report.updated_at = datetime.now(timezone.utc)
     db.commit()
 
+    # B4 — MLOps: queue training data for all finalized bugs on RESOLVED
+    if body.decision == "ACCEPT":
+        try:
+            from app.tasks.finance_tasks import append_to_ml_training
+            from app.config import settings
+            from app.models.report import Bug as BugModel
+            bugs_for_training = db.query(BugModel).filter(
+                BugModel.report_id == report.report_id
+            ).all()
+            for _bug in bugs_for_training:
+                if _bug.final_severity and not getattr(_bug, 'contributed_to_training', False):
+                    append_to_ml_training.apply_async(
+                        args=[bin_to_uuid(_bug.bug_id), settings.DATABASE_URL],
+                        queue="ml_ops",
+                    )
+        except Exception as _e:
+            pass  # non-critical — do not block org review response
+
     # Notify researcher and org
     import logging
     _log = logging.getLogger(__name__)
@@ -478,3 +512,50 @@ def org_review_report(
     db.commit()
 
     return {"message": f"Report {body.decision.lower()}ed"}
+
+
+@router.post("/{report_id}/request-edit", status_code=201)
+def request_edit_permission(
+    report_id: str,
+    body: EditPermissionRequestBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can request edit permission")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+    if not report.is_locked:
+        raise HTTPException(400, "Report is not locked — you can already edit it")
+
+    from app.models.triage import EditPermissionRequest, EditPermissionStatus
+    existing = db.query(EditPermissionRequest).filter(
+        EditPermissionRequest.report_id == report.report_id,
+        EditPermissionRequest.researcher_id == researcher.researcher_id,
+        EditPermissionRequest.status == EditPermissionStatus.PENDING,
+    ).first()
+    if existing:
+        raise HTTPException(409, "You already have a pending edit permission request for this report")
+
+    req = EditPermissionRequest(
+        request_id=generate_uuid_bin(),
+        report_id=report.report_id,
+        researcher_id=researcher.researcher_id,
+        reason=body.reason,
+        status=EditPermissionStatus.PENDING,
+    )
+    db.add(req)
+    db.commit()
+
+    write_audit(db, "EDIT_PERMISSION_REQUESTED", str(bin_to_uuid(current_user.user_id)),
+                "vulnerability_report", report_id,
+                new_payload={"reason": body.reason})
+    db.commit()
+    return {"message": "Edit permission request submitted"}

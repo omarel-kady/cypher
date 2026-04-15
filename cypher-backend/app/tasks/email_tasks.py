@@ -195,3 +195,36 @@ def send_org_invitation_email(
     except Exception as e:
         logger.error(f"Failed to send org invitation email to {recipient_email}: {e}")
 
+
+@celery_app.task(name="send_platform_announcement")
+def send_platform_announcement(email: str, subject: str, message: str, channel: str):
+    """Send a platform-wide announcement to a single user (EMAIL or IN_APP)."""
+    logger.info(f"[ANNOUNCE] Sending '{subject}' to {email} via {channel}")
+    if channel == "EMAIL":
+        try:
+            from app.services.email_service import send_email
+            send_email(to=email, subject=subject, body=message)
+        except Exception as e:
+            logger.error(f"Failed to send announcement to {email}: {e}")
+    # IN_APP: could write to a notifications table in the future
+
+
+@celery_app.task(name="send_edit_permission_result")
+def send_edit_permission_result(researcher_email: str, report_title: str, approved: bool, note: str):
+    """Notify a researcher of the outcome of their edit permission request."""
+    logger.info(f"[EMAIL] Sending edit permission result to {researcher_email}: approved={approved}")
+    try:
+        from app.services.email_service import send_email
+        status_word = "Approved" if approved else "Rejected"
+        subject = f"Edit Permission {status_word} — {report_title}"
+        body = (
+            f"Hi,\n\n"
+            f"Your request to edit the report '{report_title}' has been {status_word.lower()}.\n\n"
+        )
+        if note:
+            body += f"Admin note: {note}\n\n"
+        body += "— The Cypher Platform Team"
+        send_email(to=researcher_email, subject=subject, body=body)
+    except Exception as e:
+        logger.error(f"Failed to send edit permission result to {researcher_email}: {e}")
+

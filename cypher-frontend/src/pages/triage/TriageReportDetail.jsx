@@ -1,10 +1,25 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
-import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle, Wifi, WifiOff, Activity, TriangleAlert } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, FileText, CheckCircle, XCircle, Sparkles, AlertCircle, Wifi, WifiOff, Activity, TriangleAlert, Bot, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+
+const AI_VERIFY_STATUS_STYLES = {
+    PENDING_ADMIN_APPROVAL: 'bg-yellow-500/20 text-yellow-400',
+    APPROVED:               'bg-blue-500/20 text-blue-400',
+    RUNNING:                'bg-indigo-500/20 text-indigo-400',
+    COMPLETED:              'bg-gray-600/20 text-gray-400',
+    FAILED:                 'bg-red-500/20 text-red-400',
+    REJECTED:               'bg-red-500/20 text-red-400',
+};
+
+const AI_VERIFY_RESULT_STYLES = {
+    VERIFIED: 'text-emerald-400',
+    FAILED:   'text-red-400',
+    ERROR:    'text-orange-400',
+};
 
 export default function TriageReportDetail() {
     const { id } = useParams();
@@ -48,6 +63,32 @@ export default function TriageReportDetail() {
             }
         },
         enabled: !!report
+    });
+
+    // B3 — AI Verification status for current bug
+    const currentBugId = report?.bugs?.[activeBug]?.bug_id;
+    const { data: aiVerification } = useQuery({
+        queryKey: ['aiVerification', currentBugId],
+        queryFn: async () => {
+            if (!currentBugId) return null;
+            try {
+                const res = await triageApi.getAiVerificationForBug(currentBugId);
+                return res.data;
+            } catch {
+                return null;
+            }
+        },
+        enabled: !!currentBugId,
+        refetchInterval: (query) => query.state.data?.status === 'RUNNING' ? 10000 : false,
+    });
+
+    const deployVerifyMutation = useMutation({
+        mutationFn: (bugId) => triageApi.deployAiVerify(id, { bug_id: bugId }),
+        onSuccess: () => {
+            toast.success('AI verification request submitted — pending admin approval');
+            queryClient.invalidateQueries({ queryKey: ['aiVerification', currentBugId] });
+        },
+        onError: (err) => toast.error(err.userMessage || 'Failed to deploy AI verifier'),
     });
 
     if (isLoading) {
@@ -259,6 +300,65 @@ export default function TriageReportDetail() {
                                 Updating severity automatically updates the bug state and recalculates potential bounties for accepted reports.
                             </div>
                         </div>
+                    </div>
+                )}
+
+                {/* B3 — Cypher AI Verifier */}
+                {currentBug && (
+                    <div className="card p-5 space-y-3">
+                        <h3 className="font-bold text-white flex items-center gap-2 border-b border-gray-800 pb-2">
+                            <Bot className="h-4 w-4 text-purple-400" />
+                            Cypher AI Verifier
+                        </h3>
+
+                        {!currentBug.endpoint_url ? (
+                            <p className="text-xs text-gray-500 text-center py-2">
+                                No endpoint URL set on this bug. Add one to enable AI verification.
+                            </p>
+                        ) : aiVerification ? (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs text-gray-400">Status</span>
+                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${AI_VERIFY_STATUS_STYLES[aiVerification.status] || 'text-gray-400'}`}>
+                                        {aiVerification.status.replace(/_/g, ' ')}
+                                        {aiVerification.status === 'RUNNING' && <Loader2 className="inline ml-1 h-3 w-3 animate-spin" />}
+                                    </span>
+                                </div>
+                                {aiVerification.result && (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-gray-400">Result</span>
+                                        <span className={`text-xs font-bold ${AI_VERIFY_RESULT_STYLES[aiVerification.result] || 'text-gray-400'}`}>
+                                            {aiVerification.result}
+                                        </span>
+                                    </div>
+                                )}
+                                {aiVerification.result_response_snippet && (
+                                    <div className="bg-black/30 p-2 rounded text-xs font-mono text-gray-400 leading-relaxed max-h-24 overflow-y-auto">
+                                        {aiVerification.result_response_snippet}
+                                    </div>
+                                )}
+                                {aiVerification.error_message && (
+                                    <p className="text-xs text-red-400">{aiVerification.error_message}</p>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                <p className="text-xs text-gray-400">
+                                    Endpoint: <span className="font-mono text-gray-300 break-all">{currentBug.endpoint_url}</span>
+                                </p>
+                                <button
+                                    onClick={() => deployVerifyMutation.mutate(currentBug.bug_id)}
+                                    disabled={deployVerifyMutation.isPending}
+                                    className="w-full btn bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30 justify-center py-1.5 text-sm"
+                                >
+                                    {deployVerifyMutation.isPending
+                                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                                        : <><Bot className="h-4 w-4" /> Deploy AI Verifier</>
+                                    }
+                                </button>
+                                <p className="text-xs text-gray-600 text-center">Requires admin approval before execution</p>
+                            </div>
+                        )}
                     </div>
                 )}
 

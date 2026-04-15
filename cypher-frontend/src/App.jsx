@@ -65,6 +65,12 @@ import AdminUsers from './pages/admin/Users';
 import AdminDocuments from './pages/admin/Documents';
 import AdminDisputes from './pages/admin/Disputes';
 import AdminVPNDashboard from './pages/admin/VPNDashboard';
+import AdminReports from './pages/admin/Reports';
+import AdminOrganizations from './pages/admin/Organizations';
+import AdminFinance from './pages/admin/Finance';
+import AdminNotifications from './pages/admin/Notifications';
+import AdminAuditLogs from './pages/admin/AuditLogs';
+import AdminSupport from './pages/admin/Support';
 
 // Role-aware wrappers so the layout is determined after user data loads,
 // avoiding the stale-null user?.user_type race during async hydration.
@@ -193,13 +199,19 @@ function InitialRouter() {
         <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminLayout>
             <Routes>
-              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="dashboard"     element={<AdminDashboard />} />
               <Route path="command-center" element={<AdminCommandCenter />} />
-              <Route path="documents" element={<AdminDocuments />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="disputes" element={<AdminDisputes />} />
-              <Route path="vpn" element={<AdminVPNDashboard />} />
-              <Route path="settings" element={<Settings />} />
+              <Route path="reports"       element={<AdminReports />} />
+              <Route path="organizations" element={<AdminOrganizations />} />
+              <Route path="finance"       element={<AdminFinance />} />
+              <Route path="documents"     element={<AdminDocuments />} />
+              <Route path="users"         element={<AdminUsers />} />
+              <Route path="disputes"      element={<AdminDisputes />} />
+              <Route path="notifications" element={<AdminNotifications />} />
+              <Route path="audit-logs"    element={<AdminAuditLogs />} />
+              <Route path="support"       element={<AdminSupport />} />
+              <Route path="vpn"           element={<AdminVPNDashboard />} />
+              <Route path="settings"      element={<Settings />} />
             </Routes>
           </AdminLayout>
         </ProtectedRoute>

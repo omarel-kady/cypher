@@ -14,6 +14,7 @@ const ROLE_TABS = [
     { label: 'Orgs',         value: 'ORG_MEMBER'   },
     { label: 'Staff',        value: 'STAFF'        },
     { label: 'Admins',       value: 'ADMIN'        },
+    { label: 'High Risk',    value: '__HIGH_RISK__' },
 ];
 
 const STATUS_OPTIONS = [
@@ -47,6 +48,8 @@ export default function AdminUsers() {
     const [roleFilter, setRoleFilter]   = useState(undefined);
     const [statusFilter, setStatusFilter] = useState(undefined);
     const [confirmBan, setConfirmBan]   = useState(null); // { user, newStatus }
+    const [abuseModal, setAbuseModal]   = useState(null); // { user, delta: +1|-1 }
+    const [abuseReason, setAbuseReason] = useState('');
 
     // Debounce search input
     const handleSearch = useCallback((val) => {
@@ -58,15 +61,22 @@ export default function AdminUsers() {
         }, 350);
     }, []);
 
+    const isHighRiskTab = roleFilter === '__HIGH_RISK__';
+
     const { data, isLoading } = useQuery({
         queryKey: ['adminUsers', page, debouncedSearch, roleFilter, statusFilter],
-        queryFn: () => adminApi.getUsers({
-            page,
-            page_size: 15,
-            ...(debouncedSearch && { search: debouncedSearch }),
-            ...(roleFilter      && { user_type: roleFilter }),
-            ...(statusFilter    && { status: statusFilter }),
-        }).then(r => r.data),
+        queryFn: () => {
+            if (isHighRiskTab) {
+                return adminApi.getHighRiskUsers({ page, page_size: 15 }).then(r => r.data);
+            }
+            return adminApi.getUsers({
+                page,
+                page_size: 15,
+                ...(debouncedSearch && { search: debouncedSearch }),
+                ...(roleFilter      && { user_type: roleFilter }),
+                ...(statusFilter    && { status: statusFilter }),
+            }).then(r => r.data);
+        },
         keepPreviousData: true,
         staleTime: 30_000,
     });
@@ -84,6 +94,18 @@ export default function AdminUsers() {
             toast.error(err.userMessage ?? 'Failed to update user status.');
             setConfirmBan(null);
         },
+    });
+
+    const abuseMutation = useMutation({
+        mutationFn: ({ userId, delta, reason }) =>
+            adminApi.adjustAbuseScore(userId, { delta, reason }),
+        onSuccess: (_, vars) => {
+            toast.success(`Abuse score ${vars.delta > 0 ? 'increased' : 'decreased'}.`);
+            qc.invalidateQueries({ queryKey: ['adminUsers'] });
+            setAbuseModal(null);
+            setAbuseReason('');
+        },
+        onError: (err) => toast.error(err.userMessage ?? 'Failed to adjust abuse score.'),
     });
 
     const users = data?.items ?? [];
@@ -223,13 +245,23 @@ export default function AdminUsers() {
 
                                         {/* Abuse score */}
                                         <td className="px-5 py-3">
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex items-center gap-1.5">
                                                 {u.abuse_score > 40 && (
                                                     <AlertTriangle className={`h-3.5 w-3.5 ${abuseColor(u.abuse_score)}`} />
                                                 )}
                                                 <span className={`font-bold text-sm ${abuseColor(u.abuse_score)}`}>
                                                     {u.abuse_score}
                                                 </span>
+                                                <button
+                                                    onClick={() => { setAbuseModal({ user: u, delta: -10 }); setAbuseReason(''); }}
+                                                    className="text-gray-600 hover:text-emerald-400 text-xs font-bold leading-none transition-colors px-0.5"
+                                                    title="Decrease score by 10"
+                                                >−</button>
+                                                <button
+                                                    onClick={() => { setAbuseModal({ user: u, delta: 10 }); setAbuseReason(''); }}
+                                                    className="text-gray-600 hover:text-red-400 text-xs font-bold leading-none transition-colors px-0.5"
+                                                    title="Increase score by 10"
+                                                >+</button>
                                             </div>
                                         </td>
 
@@ -326,6 +358,44 @@ export default function AdminUsers() {
                                 className={`btn text-sm ${confirmBan.newStatus ? 'btn-primary' : 'btn-danger'}`}
                             >
                                 {banMutation.isPending ? 'Saving…' : confirmBan.newStatus ? 'Activate' : 'Ban'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* ── Abuse Score Adjustment Modal ─────────────────────── */}
+            {abuseModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="card p-6 w-full max-w-sm shadow-xl space-y-4">
+                        <h3 className="text-base font-bold text-white flex items-center gap-2">
+                            <AlertTriangle className="h-5 w-5 text-amber-400" />
+                            {abuseModal.delta > 0 ? 'Increase' : 'Decrease'} Abuse Score
+                        </h3>
+                        <p className="text-sm text-gray-400">
+                            Adjusting score for <span className="text-white font-medium">{abuseModal.user.full_name || abuseModal.user.username}</span> by <span className={`font-bold ${abuseModal.delta > 0 ? 'text-red-400' : 'text-emerald-400'}`}>{abuseModal.delta > 0 ? '+' : ''}{abuseModal.delta}</span> (current: {abuseModal.user.abuse_score}).
+                        </p>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">Reason <span className="text-red-400">*</span></label>
+                            <textarea
+                                value={abuseReason}
+                                onChange={e => setAbuseReason(e.target.value)}
+                                rows={3}
+                                className="input text-sm"
+                                placeholder="Describe why this adjustment is being made..."
+                            />
+                        </div>
+                        <div className="flex gap-3 justify-end">
+                            <button onClick={() => setAbuseModal(null)} className="btn btn-ghost text-sm">Cancel</button>
+                            <button
+                                onClick={() => abuseMutation.mutate({
+                                    userId: abuseModal.user.user_id,
+                                    delta: abuseModal.delta,
+                                    reason: abuseReason,
+                                })}
+                                disabled={!abuseReason.trim() || abuseMutation.isPending}
+                                className="btn btn-primary text-sm disabled:opacity-50"
+                            >
+                                {abuseMutation.isPending ? 'Saving…' : 'Confirm'}
                             </button>
                         </div>
                     </div>

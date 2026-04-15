@@ -24,4 +24,8 @@ celery_app.conf.update(
     task_track_started=True,
     broker_use_ssl={"ssl_cert_reqs": "none"} if _is_rediss else None,
     redis_backend_use_ssl={"ssl_cert_reqs": "none"} if _is_rediss else None,
+    task_routes={
+        "retrain_ml_model":      {"queue": "ml_ops"},
+        "append_to_ml_training": {"queue": "ml_ops"},
+    },
 )

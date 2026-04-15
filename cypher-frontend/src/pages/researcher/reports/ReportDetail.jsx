@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, reviewsApi } from '../../../api';
-import { Loader2, ArrowLeft, MessageSquare, Star, AlertTriangle } from 'lucide-react';
+import { Loader2, ArrowLeft, MessageSquare, Star, AlertTriangle, Lock, Unlock } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 const STATUS_STYLES = {
@@ -159,9 +159,61 @@ function ResubmitForm({ reportId, defaultTitle, defaultOverview }) {
     );
 }
 
+function RequestEditModal({ reportId, onClose }) {
+    const queryClient = useQueryClient();
+    const [reason, setReason] = useState('');
+
+    const mutation = useMutation({
+        mutationFn: () => reportsApi.requestEdit(reportId, { reason }),
+        onSuccess: () => {
+            toast.success('Edit permission request submitted. An admin will review it shortly.');
+            queryClient.invalidateQueries({ queryKey: ['report', reportId] });
+            onClose();
+        },
+        onError: (err) => toast.error(err.userMessage || 'Failed to submit request'),
+    });
+
+    return (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="card p-6 w-full max-w-md space-y-4">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <Unlock className="h-5 w-5 text-indigo-400" />
+                    Request Edit Permission
+                </h3>
+                <p className="text-sm text-gray-400">
+                    Reports are locked after submission. Explain why you need to make changes and an admin will review your request.
+                </p>
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">Reason for editing</label>
+                    <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        rows={4}
+                        className="input text-sm"
+                        placeholder="e.g. I found additional reproduction steps, or the endpoint URL was incorrect..."
+                    />
+                </div>
+                <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+                    <button
+                        type="button"
+                        onClick={() => mutation.mutate()}
+                        disabled={!reason.trim() || mutation.isPending}
+                        className="btn-primary flex items-center gap-2 disabled:opacity-50"
+                    >
+                        {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
+                        Submit Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function ResearcherReportDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const [showRequestModal, setShowRequestModal] = useState(false);
 
     const { data: report, isLoading, isError } = useQuery({
         queryKey: ['report', id],
@@ -190,6 +242,10 @@ export default function ResearcherReportDetail() {
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
+            {showRequestModal && (
+                <RequestEditModal reportId={id} onClose={() => setShowRequestModal(false)} />
+            )}
+
             {/* Header */}
             <div className="flex items-center gap-3">
                 <button
@@ -204,9 +260,30 @@ export default function ResearcherReportDetail() {
                         Submitted {report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}
                     </p>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium shrink-0 ${statusStyle}`}>
-                    {status}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                    {report.is_locked ? (
+                        <>
+                            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-red-500/20 text-red-400">
+                                <Lock className="h-3.5 w-3.5" /> Locked
+                            </span>
+                            {['SUBMITTED', 'NEEDS_INFO', 'DRAFT'].includes(status) && (
+                                <button
+                                    onClick={() => setShowRequestModal(true)}
+                                    className="btn-secondary py-1 text-xs flex items-center gap-1"
+                                >
+                                    <Unlock className="h-3.5 w-3.5" /> Request Edit
+                                </button>
+                            )}
+                        </>
+                    ) : (
+                        <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-500/10 text-green-400">
+                            <Unlock className="h-3.5 w-3.5" /> Editable
+                        </span>
+                    )}
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusStyle}`}>
+                        {status}
+                    </span>
+                </div>
             </div>
 
             {/* Overview */}

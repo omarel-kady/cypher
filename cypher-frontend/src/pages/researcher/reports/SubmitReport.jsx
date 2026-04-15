@@ -205,6 +205,16 @@ export default function SubmitReport() {
                             </div>
 
                             <div className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">CWE Type <span className="text-gray-600 normal-case">(optional)</span></label>
+                                        <input {...register(`bugs.${index}.cwe_type`)} className="input text-sm font-mono" placeholder="e.g. CWE-79" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Vulnerable Endpoint <span className="text-gray-600 normal-case">(optional)</span></label>
+                                        <input {...register(`bugs.${index}.endpoint_url`)} className="input text-sm font-mono" placeholder="https://target.com/api/..." type="url" />
+                                    </div>
+                                </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Description</label>
                                     <textarea {...register(`bugs.${index}.description`, { required: true })} rows={3} className="input font-mono text-sm leading-relaxed" placeholder="Detailed description of the vulnerability... (Markdown supported)"></textarea>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
-import { PageHeader, LoadingSpinner, StatCard, EmptyState } from '../../components/common.jsx';
-import { Users, FileText, Activity, ShieldCheck, Mail, ShieldAlert, ArrowRight, Clock } from 'lucide-react';
+import { PageHeader, LoadingSpinner, StatCard, EmptyState, StatusBadge } from '../../components/common.jsx';
+import { Users, FileText, Activity, ShieldCheck, Mail, ShieldAlert, ArrowRight, Clock, CheckCircle, XCircle, Bot } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 export default function AdminDashboard() {
-    const [activeTab, setActiveTab] = useState('overview'); // overview, users
+    const [activeTab, setActiveTab] = useState('overview'); // overview, users, edit-requests, ai-verifications
 
     const { data: stats, isLoading: isStatsLoading } = useQuery({
         queryKey: ['adminStats'],
@@ -15,6 +16,8 @@ export default function AdminDashboard() {
         }
     });
 
+    const qc = useQueryClient();
+
     const { data: usersData, isLoading: isUsersLoading } = useQuery({
         queryKey: ['adminUsers'],
         queryFn: async () => {
@@ -22,6 +25,42 @@ export default function AdminDashboard() {
             return res.data;
         },
         enabled: activeTab === 'users'
+    });
+
+    const { data: editReqData, isLoading: isEditReqLoading } = useQuery({
+        queryKey: ['adminEditRequests'],
+        queryFn: async () => {
+            const res = await adminApi.getEditRequests({ status: 'PENDING', page_size: 50 });
+            return res.data;
+        },
+        enabled: activeTab === 'edit-requests'
+    });
+
+    const { data: aiVerifData, isLoading: isAiVerifLoading } = useQuery({
+        queryKey: ['adminAiVerifications'],
+        queryFn: async () => {
+            const res = await adminApi.getAiVerifications({ page_size: 50 });
+            return res.data;
+        },
+        enabled: activeTab === 'ai-verifications'
+    });
+
+    const editReqMutation = useMutation({
+        mutationFn: ({ id, approved, admin_note }) => adminApi.reviewEditRequest(id, { approved, admin_note }),
+        onSuccess: (_, { approved }) => {
+            toast.success(approved ? 'Edit request approved — report unlocked' : 'Edit request rejected');
+            qc.invalidateQueries(['adminEditRequests']);
+        },
+        onError: err => toast.error(err.response?.data?.detail || 'Action failed'),
+    });
+
+    const aiVerifMutation = useMutation({
+        mutationFn: ({ id, approved }) => adminApi.reviewAiVerification(id, { approved }),
+        onSuccess: (_, { approved }) => {
+            toast.success(approved ? 'AI verification authorized' : 'AI verification rejected');
+            qc.invalidateQueries(['adminAiVerifications']);
+        },
+        onError: err => toast.error(err.response?.data?.detail || 'Action failed'),
     });
 
     const { data: auditData } = useQuery({
@@ -47,19 +86,21 @@ export default function AdminDashboard() {
                 subtitle="System-wide metrics, user management, and platform health."
             />
 
-            <div className="flex gap-4 mb-6 border-b border-gray-800">
-                <button
-                    className={`pb-3 px-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'overview' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-gray-400 hover:text-gray-300'}`}
-                    onClick={() => setActiveTab('overview')}
-                >
-                    System Overview
-                </button>
-                <button
-                    className={`pb-3 px-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'users' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-gray-400 hover:text-gray-300'}`}
-                    onClick={() => setActiveTab('users')}
-                >
-                    User Management
-                </button>
+            <div className="flex gap-4 mb-6 border-b border-gray-800 flex-wrap">
+                {[
+                    { key: 'overview', label: 'System Overview' },
+                    { key: 'users', label: 'User Management' },
+                    { key: 'edit-requests', label: 'Edit Requests' },
+                    { key: 'ai-verifications', label: 'AI Verifications' },
+                ].map(({ key, label }) => (
+                    <button
+                        key={key}
+                        className={`pb-3 px-2 text-sm font-medium border-b-2 transition-colors ${activeTab === key ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-gray-400 hover:text-gray-300'}`}
+                        onClick={() => setActiveTab(key)}
+                    >
+                        {label}
+                    </button>
+                ))}
             </div>
 
             {activeTab === 'overview' && stats && (
@@ -130,6 +171,115 @@ export default function AdminDashboard() {
                             )}
                         </div>
                     </div>
+                </div>
+            )}
+
+            {activeTab === 'edit-requests' && (
+                <div className="card overflow-hidden animate-fadeIn">
+                    {isEditReqLoading ? (
+                        <div className="flex justify-center py-12"><LoadingSpinner /></div>
+                    ) : (editReqData?.items ?? []).length === 0 ? (
+                        <EmptyState icon={CheckCircle} title="No Pending Edit Requests" description="All edit permission requests have been reviewed." />
+                    ) : (
+                        <table className="w-full text-sm">
+                            <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
+                                <tr>
+                                    <th className="px-6 py-4 font-medium text-left">Researcher</th>
+                                    <th className="px-6 py-4 font-medium text-left">Report</th>
+                                    <th className="px-6 py-4 font-medium text-left">Reason</th>
+                                    <th className="px-6 py-4 font-medium text-left">Date</th>
+                                    <th className="px-6 py-4 font-medium text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-800">
+                                {(editReqData?.items ?? []).map(req => (
+                                    <tr key={req.request_id} className="hover:bg-gray-800/20">
+                                        <td className="px-6 py-4">
+                                            <div className="text-white font-medium">{req.researcher_name}</div>
+                                            <div className="text-gray-500 text-xs">{req.researcher_alias}</div>
+                                        </td>
+                                        <td className="px-6 py-4 text-gray-300 max-w-[180px] truncate">{req.report_title}</td>
+                                        <td className="px-6 py-4 text-gray-400 text-xs max-w-[200px]">{req.reason}</td>
+                                        <td className="px-6 py-4 text-gray-500 text-xs">{new Date(req.created_at).toLocaleDateString()}</td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="flex gap-2 justify-end">
+                                                <button
+                                                    className="btn-primary text-xs flex items-center gap-1"
+                                                    disabled={editReqMutation.isPending}
+                                                    onClick={() => editReqMutation.mutate({ id: req.request_id, approved: true })}
+                                                >
+                                                    <CheckCircle className="h-3 w-3" /> Approve
+                                                </button>
+                                                <button
+                                                    className="btn-danger text-xs flex items-center gap-1"
+                                                    disabled={editReqMutation.isPending}
+                                                    onClick={() => editReqMutation.mutate({ id: req.request_id, approved: false })}
+                                                >
+                                                    <XCircle className="h-3 w-3" /> Reject
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'ai-verifications' && (
+                <div className="card overflow-hidden animate-fadeIn">
+                    {isAiVerifLoading ? (
+                        <div className="flex justify-center py-12"><LoadingSpinner /></div>
+                    ) : (aiVerifData?.items ?? []).length === 0 ? (
+                        <EmptyState icon={Bot} title="No AI Verification Requests" description="Staff can deploy AI verifiers from the Triage Report Detail page." />
+                    ) : (
+                        <table className="w-full text-sm">
+                            <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
+                                <tr>
+                                    <th className="px-6 py-4 font-medium text-left">Bug</th>
+                                    <th className="px-6 py-4 font-medium text-left">Program</th>
+                                    <th className="px-6 py-4 font-medium text-left">Staff</th>
+                                    <th className="px-6 py-4 font-medium text-left">Status</th>
+                                    <th className="px-6 py-4 font-medium text-left">Result</th>
+                                    <th className="px-6 py-4 font-medium text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-800">
+                                {(aiVerifData?.items ?? []).map(v => (
+                                    <tr key={v.verification_id} className="hover:bg-gray-800/20">
+                                        <td className="px-6 py-4 text-white font-medium max-w-[160px] truncate">{v.bug_title}</td>
+                                        <td className="px-6 py-4 text-gray-400 text-xs">{v.program_title}</td>
+                                        <td className="px-6 py-4 text-gray-400 text-xs">{v.staff_name}</td>
+                                        <td className="px-6 py-4"><StatusBadge status={v.status} /></td>
+                                        <td className="px-6 py-4">
+                                            {v.result ? <StatusBadge status={v.result} /> : <span className="text-gray-600">—</span>}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            {v.status === 'PENDING_ADMIN_APPROVAL' && (
+                                                <div className="flex gap-2 justify-end">
+                                                    <button
+                                                        className="btn-primary text-xs flex items-center gap-1"
+                                                        disabled={aiVerifMutation.isPending}
+                                                        onClick={() => aiVerifMutation.mutate({ id: v.verification_id, approved: true })}
+                                                    >
+                                                        <CheckCircle className="h-3 w-3" /> Authorize
+                                                    </button>
+                                                    <button
+                                                        className="btn-danger text-xs flex items-center gap-1"
+                                                        disabled={aiVerifMutation.isPending}
+                                                        onClick={() => aiVerifMutation.mutate({ id: v.verification_id, approved: false })}
+                                                    >
+                                                        <XCircle className="h-3 w-3" /> Reject
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
                 </div>
             )}
 

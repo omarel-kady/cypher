@@ -725,7 +725,131 @@ export default function CommandCenter() {
                         )}
                     </div>
                 </div>
+
+                {/* Triage Performance */}
+                <TriagePerformanceSection analytics={analytics} />
+
+                {/* KYC Funnel */}
+                <KYCFunnelSection analytics={analytics} />
+
+                {/* Program Health */}
+                <ProgramHealthSection analytics={analytics} />
             </section>
+        </div>
+    );
+}
+
+// ── Triage Performance ──────────────────────────────────────────────────────
+function TriagePerformanceSection({ analytics }) {
+    const tp = analytics?.triage_performance;
+    if (!tp) return null;
+    const cards = [
+        { label: 'Avg Resolution', value: `${tp.avg_resolution_hours}h` },
+        { label: 'Acceptance Rate', value: `${tp.acceptance_rate}%` },
+        { label: 'AI Accuracy', value: `${tp.ai_accuracy_rate}%` },
+        { label: 'Pending Queue', value: tp.pending_queue_size },
+        { label: 'Resolved (period)', value: tp.resolved_last_period },
+    ];
+    return (
+        <div className="card p-6">
+            <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-indigo-400" /> Triage Performance
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {cards.map(({ label, value }) => (
+                    <div key={label} className="bg-white/5 rounded-lg p-3 text-center">
+                        <div className="text-xl font-bold text-white">{value}</div>
+                        <div className="text-xs text-gray-500 mt-0.5">{label}</div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// ── KYC Funnel ──────────────────────────────────────────────────────────────
+function KYCFunnelSection({ analytics }) {
+    const kyc = analytics?.kyc_analytics;
+    if (!kyc) return null;
+    return (
+        <div className="card p-6">
+            <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-green-400" /> KYC Funnel
+            </h3>
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
+                {[
+                    { label: 'Submitted', value: kyc.submitted, color: 'bg-indigo-500' },
+                    { label: '→ Processing', value: kyc.processing, color: 'bg-yellow-500' },
+                    { label: '→ Approved', value: kyc.approved, color: 'bg-green-500' },
+                    { label: '→ Rejected', value: kyc.rejected, color: 'bg-red-500' },
+                ].map(({ label, value, color }) => (
+                    <div key={label} className="flex items-center gap-2">
+                        <div className={`h-2 w-2 rounded-full ${color}`} />
+                        <span className="text-white font-bold text-sm">{value}</span>
+                        <span className="text-gray-500 text-xs">{label}</span>
+                    </div>
+                ))}
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+                <div className="bg-white/5 rounded-lg p-3 text-center">
+                    <div className="text-xl font-bold text-green-400">{kyc.approval_rate}%</div>
+                    <div className="text-xs text-gray-500 mt-0.5">Approval Rate</div>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3 text-center">
+                    <div className="text-xl font-bold text-indigo-400">{(kyc.avg_face_match * 100).toFixed(1)}%</div>
+                    <div className="text-xs text-gray-500 mt-0.5">Avg Face Match</div>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3 text-center">
+                    <div className="text-xl font-bold text-yellow-400">{kyc.processing}</div>
+                    <div className="text-xs text-gray-500 mt-0.5">In Progress</div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── Program Health ───────────────────────────────────────────────────────────
+function ProgramHealthSection({ analytics }) {
+    const ph = analytics?.program_health;
+    const [open, setOpen] = useState(null);
+    if (!ph) return null;
+
+    const sections = [
+        { key: 'stale', label: 'Stale Programs (30d inactive)', items: ph.stale_programs, color: 'text-yellow-400' },
+        { key: 'expiring', label: 'Expiring Soon (7 days)', items: ph.expiring_soon, color: 'text-red-400' },
+        { key: 'no_researchers', label: 'No Researchers', items: ph.no_researchers, color: 'text-gray-400' },
+    ];
+
+    return (
+        <div className="card p-6">
+            <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <Flag className="h-4 w-4 text-yellow-400" /> Program Health
+            </h3>
+            <div className="space-y-2">
+                {sections.map(({ key, label, items, color }) => (
+                    <div key={key} className="border border-white/10 rounded-lg overflow-hidden">
+                        <button
+                            className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+                            onClick={() => setOpen(open === key ? null : key)}
+                        >
+                            <span className="text-sm text-gray-300">{label}</span>
+                            <span className={`font-bold text-sm ${color}`}>{items.length}</span>
+                        </button>
+                        {open === key && items.length > 0 && (
+                            <div className="border-t border-white/10 divide-y divide-white/5">
+                                {items.map((p, i) => (
+                                    <div key={i} className="flex items-center justify-between px-4 py-2 text-xs">
+                                        <span className="text-gray-300">{p.title}</span>
+                                        <span className="text-gray-600">
+                                            {p.org_name || p.end_date || ''}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
