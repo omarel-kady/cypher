@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "TROUBLESHOOTING.md",
+                "file": "TESTING.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "TROUBLESHOOTING"
+              "title": "TESTING"
             }
           }
         ]
@@ -182,17 +182,23 @@
   },
   "active": "344bc66979418853",
   "lastOpenFiles": [
+    "UML.md",
+    "CONTRIBUTING.md",
+    "CONTEXT.md",
+    "README.md",
+    "GLOSSARY.md",
+    "DATABASE.md",
+    "DEPLOYMENT.md",
+    "SECURITY.md",
+    "API.md",
+    "ARCHITECTURE.md",
+    "implementationplanvpn.md",
+    "TROUBLESHOOTING.md",
+    "node_modules/get-caller-file/LICENSE.md",
+    "TESTING.md",
     "ROADMAP.md",
     "CLAUDE.md",
-    "TESTING.md",
-    "implementationplanvpn.md",
-    "DATABASE.md",
-    "TROUBLESHOOTING.md",
-    "README.md",
-    "UML.md",
     "CONVENTIONS.md",
-    "DECISIONS.md",
-    "CONTEXT.md",
-    "API.md"
+    "DECISIONS.md"
   ]
 }

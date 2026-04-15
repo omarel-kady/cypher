@@ -715,7 +715,6 @@ const MFA_METHODS = [
     { value: 'TOTP', label: 'Authenticator App', description: 'Google Authenticator, Authy, or similar TOTP apps' },
     { value: 'EMAIL', label: 'Email OTP', description: 'Receive a one-time code via email' },
     { value: 'SMS', label: 'SMS', description: 'Receive a one-time code via text message' },
-    { value: 'WHATSAPP', label: 'WhatsApp', description: 'Receive a one-time code via WhatsApp' },
 ];
 
 function SecuritySection({ user }) {
