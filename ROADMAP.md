@@ -9,6 +9,12 @@
 - [x] MFA lockout after 5 failed attempts (15-minute cooldown)
 - [x] Role-based route protection in frontend (`ProtectedRoute.jsx`)
 - [x] Audit logging on all auth events
+- [x] Firebase phone authentication for SMS/WhatsApp MFA (`firebase_service.py`)
+- [x] Phone number verification enforcement before SMS/WhatsApp MFA (`phone_verified` column)
+- [x] reCAPTCHA pre-rendering before OTP send
+- [x] Resend API for transactional email (`RESEND_API_KEY`)
+- [x] Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages
+- [x] Vercel deployment configuration for frontend (`vercel.json`)
 
 ---
 

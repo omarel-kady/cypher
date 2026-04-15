@@ -77,6 +77,11 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 
 **Working:**
 - Full authentication (registration, login, MFA via TOTP/Email/SMS/WhatsApp, password reset, email verification)
+- Firebase phone authentication for SMS/WhatsApp MFA and phone number verification (`phone_verified` on user)
+- reCAPTCHA pre-rendering before OTP send
+- Resend API integration for transactional email (alternative to SMTP)
+- Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages
+- Vercel deployment configuration for frontend (`vercel.json`)
 - Program lifecycle (DRAFT → PUBLISHED → CLOSED → ARCHIVED)
 - Program edit UX (org members can edit published/draft programs)
 - Researcher application workflow (apply, select, 3-way handshake, NDA, VPN credential generation)
