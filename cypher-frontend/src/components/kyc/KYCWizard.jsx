@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle, XCircle, Loader2, RotateCcw, ChevronRight, SendHorizonal } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, RotateCcw, ChevronRight, SendHorizonal, Scan, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
 import { toast } from 'react-toastify';
 import IDFrontStep from './steps/IDFrontStep';
 import IDBackStep from './steps/IDBackStep';
@@ -25,6 +25,7 @@ const STEPS = [
 export default function KYCWizard({ onComplete, onCancel }) {
   const [step, setStep] = useState(0); // 0=front, 1=back, 2=selfie, 3=review
   const [images, setImages] = useState({ idFront: null, idBack: null, selfie: null });
+  const [selfieConfidence, setSelfieConfidence] = useState(null); // 0–1 float from face-api
 
   const { mutate: submitKYC, isPending, isSuccess, isError } = useMutation({
     mutationFn: () => kycApi.submit({
@@ -44,7 +45,11 @@ export default function KYCWizard({ onComplete, onCancel }) {
 
   const handleIDFront = (b64) => { setImages(i => ({ ...i, idFront: b64 })); setStep(1); };
   const handleIDBack  = (b64) => { setImages(i => ({ ...i, idBack: b64 }));  setStep(2); };
-  const handleSelfie  = (b64) => { setImages(i => ({ ...i, selfie: b64 }));  setStep(3); };
+  const handleSelfie  = (b64, faceScore) => {
+    setImages(i => ({ ...i, selfie: b64 }));
+    setSelfieConfidence(faceScore ?? null);
+    setStep(3);
+  };
 
   const handleRetakeImage = (key) => {
     setImages(i => ({ ...i, [key]: null }));
@@ -144,14 +149,47 @@ export default function KYCWizard({ onComplete, onCancel }) {
             </div>
           </div>
 
+          {/* Face confidence badge */}
+          {selfieConfidence !== null && (() => {
+            const pct   = Math.round(selfieConfidence * 100);
+            const high  = pct >= 80;
+            const mid   = pct >= 60;
+            const low   = !high && !mid;
+            const Icon  = high ? ShieldCheck : mid ? ShieldAlert : ShieldX;
+            const colorClasses = high
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              : mid
+              ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+              : 'border-red-500/40 bg-red-500/10 text-red-300';
+            return (
+              <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${colorClasses}`}>
+                <Scan className="h-5 w-5 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold flex items-center gap-1">
+                    <Icon className="h-4 w-4" />
+                    {high ? 'High confidence face match'
+                      : mid ? 'Moderate confidence — admin may request retake'
+                      : 'Low confidence — we recommend retaking your selfie'}
+                  </p>
+                  <p className="text-xs opacity-70 mt-0.5">
+                    Browser face detection score
+                  </p>
+                </div>
+                <span className="text-xl font-bold tabular-nums">{pct}%</span>
+              </div>
+            );
+          })()}
+
           <div className="bg-amber-900/20 border border-amber-500/30 rounded-xl p-3 text-sm text-amber-300">
             By submitting, you consent to AI processing of your identity documents for verification purposes.
             Images are securely stored and never shared with third parties.
           </div>
 
           <button
+            id="kyc-submit-btn"
             onClick={() => submitKYC()}
-            disabled={isPending || !images.idFront || !images.idBack || !images.selfie}
+            disabled={isPending || !images.idFront || !images.idBack || !images.selfie
+              || (selfieConfidence !== null && selfieConfidence < 0.4)}
             className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500
                        text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -161,6 +199,12 @@ export default function KYCWizard({ onComplete, onCancel }) {
               <><SendHorizonal className="h-4 w-4" />Submit for Verification</>
             )}
           </button>
+
+          {selfieConfidence !== null && selfieConfidence < 0.4 && (
+            <p className="text-red-400 text-xs text-center">
+              Selfie confidence is too low. Please retake your selfie for better results.
+            </p>
+          )}
         </div>
       )}
 
