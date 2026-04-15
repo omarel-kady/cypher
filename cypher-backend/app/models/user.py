@@ -15,10 +15,11 @@ class UserType(str, enum.Enum):
 
 
 class MFAMethod(str, enum.Enum):
-    TOTP = "TOTP"
-    EMAIL = "EMAIL"
-    SMS = "SMS"
+    TOTP     = "TOTP"
+    EMAIL    = "EMAIL"
+    SMS      = "SMS"
     WHATSAPP = "WHATSAPP"
+    FACE_ID  = "FACE_ID"   # browser-based face recognition 2FA
 
 
 class NotificationPref(str, enum.Enum):

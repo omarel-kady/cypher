@@ -17,9 +17,14 @@ export const authApi = {
     enableMfaEmail: () => api.post('/auth/enable-mfa/email'),
     enableMfaSms: () => api.post('/auth/enable-mfa/sms'),
     enableMfaWhatsapp: () => api.post('/auth/enable-mfa/whatsapp'),
+    enableMfaFace: () => api.post('/auth/enable-mfa/face'),
     disableMfa: () => api.post('/auth/disable-mfa'),
     phoneVerifySend: (channel) => api.post('/auth/phone-verify/send', { channel }),
     phoneVerifyCheck: (firebase_token) => api.post('/auth/phone-verify/check', { firebase_token }),
+    // Face ID 2FA — fetch the user's KYC selfie for in-browser comparison (session-token protected)
+    getFaceMfaSelfie: (sessionToken) => api.get('/auth/face-mfa/selfie', { params: { session_token: sessionToken } }),
+    // login2fa payload: { session_token, otp_code?, firebase_token?, face_passed? }
+    login2fa: (data) => api.post('/auth/login/2fa', data),
 };
 
 export const usersApi = {
@@ -182,6 +187,7 @@ export const adminApi = {
 export const kycApi = {
     submit: (data) => api.post('/kyc/verify', data),
     getMyStatus: () => api.get('/kyc/me/status'),
+    getMySelfieb64: () => api.get('/kyc/me/selfie-b64'),
 };
 
 export const testingApi = {

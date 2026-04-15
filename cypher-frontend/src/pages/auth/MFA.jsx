@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/authStore';
 import { Shield, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { sendPhoneOTP, confirmPhoneOTP } from '../../utils/phoneAuth';
+import FaceMFA from '../../components/mfa/FaceMFA';
 
 const PHONE_METHODS = ['SMS', 'WHATSAPP'];
 
@@ -19,11 +20,12 @@ export default function MFA() {
     const setToken = useAuthStore((s) => s.setToken);
 
     const sessionToken = location.state?.sessionToken;
-    const mfaMethod = location.state?.mfaMethod || 'TOTP';
-    const phoneNumber = location.state?.phoneNumber || null;
+    const mfaMethod    = location.state?.mfaMethod || 'TOTP';
+    const phoneNumber  = location.state?.phoneNumber || null;
 
-    const isEmailMethod = mfaMethod === 'EMAIL';
-    const isPhoneMethod = PHONE_METHODS.includes(mfaMethod);
+    const isEmailMethod  = mfaMethod === 'EMAIL';
+    const isPhoneMethod  = PHONE_METHODS.includes(mfaMethod);
+    const isFaceMethod   = mfaMethod === 'FACE_ID';
     const isEmailOrPhone = isEmailMethod || isPhoneMethod;
 
     const codeSentRef = useRef(false);
@@ -35,7 +37,6 @@ export default function MFA() {
             sendCode();
         }
 
-        // Cleanup reCAPTCHA on unmount
         return () => {
             if (isPhoneMethod) {
                 import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {});
@@ -88,14 +89,58 @@ export default function MFA() {
         }
     };
 
+    // ── Face ID verified in browser — send face_passed flag to backend ─────
+    const handleFaceSuccess = async () => {
+        try {
+            setIsLoading(true);
+            const res = await authApi.login2fa({
+                session_token: sessionToken,
+                face_passed: true,
+            });
+            setToken(res.data.access_token);
+            navigate('/');
+        } catch (err) {
+            toast.error(err.userMessage || err.message || 'Face verification failed');
+            setIsLoading(false);
+        }
+    };
+
+    const handleFaceCancel = () => {
+        // Let the user fall back to an alternative (they'll have to re-login with password
+        // and use a different 2FA method from the login page — or disable Face ID in settings)
+        navigate('/login');
+    };
+
     const methodLabel =
-        mfaMethod === 'EMAIL' ? 'your email'
-        : isPhoneMethod ? 'your phone (SMS)'
+        mfaMethod === 'EMAIL'  ? 'your email'
+        : isPhoneMethod        ? 'your phone (SMS)'
         : 'your authenticator app';
 
+    // ── Face ID Flow ──────────────────────────────────────────────────────────
+    if (isFaceMethod) {
+        return (
+            <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-md w-full card p-8">
+                    {isLoading ? (
+                        <div className="flex flex-col items-center gap-4 py-8">
+                            <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
+                            <p className="text-gray-400">Signing you in…</p>
+                        </div>
+                    ) : (
+                        <FaceMFA
+                            sessionToken={sessionToken}
+                            onSuccess={handleFaceSuccess}
+                            onCancel={handleFaceCancel}
+                        />
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    // ── OTP Flow (TOTP / Email / SMS / WhatsApp) ───────────────────────────
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-
             <div className="max-w-md w-full space-y-8 card p-8 text-center">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                     <Shield className="h-6 w-6 text-white" />

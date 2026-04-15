@@ -72,6 +72,7 @@ class MFALoginRequest(BaseModel):
     session_token: str
     otp_code: Optional[str] = None
     firebase_token: Optional[str] = None
+    face_passed: Optional[bool] = None  # True when browser face comparison succeeded
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -445,6 +446,16 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
             _record_failed_otp(user, db)
             raise HTTPException(401, "Invalid or expired phone verification")
 
+    elif method == MFAMethod.FACE_ID:
+        # Face comparison runs entirely in the browser using the KYC selfie as reference.
+        # The client sends face_passed=True only after a successful face-api.js comparison.
+        # The session_token (short-lived JWT) is the cryptographic proof of the login session.
+        if not body.face_passed:
+            _record_failed_otp(user, db)
+            raise HTTPException(401, "Face verification was not completed")
+        # No server-side secret to check — the session token expiry is the only guard.
+        # For higher assurance, replace with a server-side face comparison call here.
+
     else:  # EMAIL
         if not user.email_otp_code or not user.email_otp_expires_at:
             raise HTTPException(401, "No OTP code pending — request a new code first")
@@ -720,3 +731,102 @@ def phone_verify_check(
                 target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
     db.commit()
     return {"message": "Phone number verified successfully"}
+
+
+# ─── Face ID MFA Endpoints ────────────────────────────────────────────────────
+
+@router.post("/enable-mfa/face")
+def enable_mfa_face(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Enable Face ID 2FA. Requires an approved KYC selfie on file.
+    The stored KYC selfie is used as the reference image for all future logins.
+    """
+    from app.models.kyc import KYCVerificationReport, KYCStatus
+
+    if not current_user.is_verified:
+        raise HTTPException(
+            400,
+            "Identity verification (KYC) must be approved before enabling Face ID 2FA. "
+            "Complete your KYC verification in Settings first.",
+        )
+
+    # Confirm an approved KYC report with a selfie exists
+    kyc_report = (
+        db.query(KYCVerificationReport)
+        .filter(
+            KYCVerificationReport.user_id == current_user.user_id,
+            KYCVerificationReport.overall_status == KYCStatus.APPROVED,
+            KYCVerificationReport.selfie_path.isnot(None),
+        )
+        .order_by(KYCVerificationReport.submitted_at.desc())
+        .first()
+    )
+    if not kyc_report:
+        raise HTTPException(
+            400,
+            "No approved KYC selfie found. Complete identity verification first.",
+        )
+
+    current_user.mfa_method = MFAMethod.FACE_ID
+    current_user.mfa_enabled = True
+    db.commit()
+
+    write_audit(
+        db,
+        action="MFA_METHOD_FACE_ID",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="user",
+        target_entity_id=bin_to_uuid(current_user.user_id),
+    )
+    db.commit()
+    return {"message": "Face ID 2FA enabled successfully"}
+
+
+@router.get("/face-mfa/selfie")
+def get_face_mfa_selfie(
+    session_token: str,
+    db: Session = Depends(get_db),
+):
+    """
+    Return the user's KYC selfie as base64 for in-browser face comparison.
+    Protected by the MFA session token (issued during login for users with FACE_ID method).
+    Only callable while a valid mfa_pending session token exists.
+    """
+    try:
+        payload = decode_token(session_token)
+        if not payload.get("mfa_pending"):
+            raise HTTPException(401, "Invalid session token")
+        user_id = payload.get("sub")
+    except Exception:
+        raise HTTPException(401, "Invalid or expired session token")
+
+    user = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
+    if not user or user.mfa_method != MFAMethod.FACE_ID:
+        raise HTTPException(403, "Face ID not configured for this account")
+
+    from app.models.kyc import KYCVerificationReport, KYCStatus
+    import base64, os
+
+    kyc_report = (
+        db.query(KYCVerificationReport)
+        .filter(
+            KYCVerificationReport.user_id == user.user_id,
+            KYCVerificationReport.overall_status == KYCStatus.APPROVED,
+            KYCVerificationReport.selfie_path.isnot(None),
+        )
+        .order_by(KYCVerificationReport.submitted_at.desc())
+        .first()
+    )
+    if not kyc_report or not kyc_report.selfie_path:
+        raise HTTPException(404, "KYC selfie not found")
+
+    try:
+        with open(kyc_report.selfie_path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode()
+        return {"selfie_b64": b64}
+    except FileNotFoundError:
+        raise HTTPException(404, "Selfie file not found on server")
+

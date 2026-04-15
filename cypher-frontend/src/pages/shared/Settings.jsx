@@ -712,9 +712,10 @@ function PhoneVerificationSection({ user }) {
 
 // ── Section: Security ─────────────────────────────────────────────────────────
 const MFA_METHODS = [
-    { value: 'TOTP', label: 'Authenticator App', description: 'Google Authenticator, Authy, or similar TOTP apps' },
-    { value: 'EMAIL', label: 'Email OTP', description: 'Receive a one-time code via email' },
-    { value: 'SMS', label: 'SMS', description: 'Receive a one-time code via text message' },
+    { value: 'TOTP',     label: 'Authenticator App', description: 'Google Authenticator, Authy, or similar TOTP apps', icon: 'qr' },
+    { value: 'EMAIL',    label: 'Email OTP',          description: 'Receive a one-time code via email', icon: 'mail' },
+    { value: 'SMS',      label: 'SMS',                description: 'Receive a one-time code via text message', icon: 'sms' },
+    { value: 'FACE_ID',  label: 'Face ID',            description: 'Verify your identity using your camera (requires verified KYC)', icon: 'face' },
 ];
 
 function SecuritySection({ user }) {
@@ -760,6 +761,12 @@ function SecuritySection({ user }) {
         onError: (err) => toast.error(err.userMessage || 'Failed to enable WhatsApp 2FA'),
     });
 
+    const enableFaceMutation = useMutation({
+        mutationFn: () => authApi.enableMfaFace(),
+        onSuccess: () => { setMfaEnabled(true); toast.success('Face ID 2FA enabled'); },
+        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Failed to enable Face ID 2FA'),
+    });
+
     const confirmTotpMutation = useMutation({
         mutationFn: (data) => authApi.confirmMfa(data.otp_code),
         onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('Authenticator app 2FA enabled'); },
@@ -789,12 +796,19 @@ function SecuritySection({ user }) {
                 return;
             }
             enableWhatsAppMutation.mutate();
+        } else if (selectedMethod === 'FACE_ID') {
+            if (!user?.is_verified) {
+                toast.warning('Your identity (KYC) must be approved before enabling Face ID 2FA');
+                return;
+            }
+            enableFaceMutation.mutate();
         }
     };
 
     const isEnabling =
         enableTotpMutation.isPending || enableEmailMutation.isPending ||
-        enableSmsMutation.isPending || enableWhatsAppMutation.isPending;
+        enableSmsMutation.isPending || enableWhatsAppMutation.isPending ||
+        enableFaceMutation.isPending;
 
     return (
         <div className="space-y-6">
@@ -896,10 +910,21 @@ function SecuritySection({ user }) {
                         <p className="text-sm text-gray-400">Add an extra layer of security to your account.</p>
                         <div className="space-y-2">
                             {MFA_METHODS.map((method) => {
-                                const needsPhone = method.value === 'SMS' || method.value === 'WHATSAPP';
+                                const needsPhone   = method.value === 'SMS' || method.value === 'WHATSAPP';
+                                const needsKyc     = method.value === 'FACE_ID';
                                 const phoneUnverified = needsPhone && !user?.phone_verified;
-                                const noPhone = needsPhone && !user?.phone_number;
-                                const blocked = phoneUnverified;
+                                const noPhone      = needsPhone && !user?.phone_number;
+                                const kycRequired  = needsKyc && !user?.is_verified;
+                                const blocked      = phoneUnverified || kycRequired;
+
+                                const methodIcon = method.icon === 'face'
+                                    ? <ScanFace className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
+                                    : method.icon === 'qr'
+                                    ? <QrCode className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
+                                    : method.icon === 'mail'
+                                    ? <ShieldCheck className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
+                                    : <MessageCircle className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />;
+
                                 return (
                                     <label
                                         key={method.value}
@@ -920,13 +945,23 @@ function SecuritySection({ user }) {
                                             disabled={blocked}
                                             className="mt-0.5"
                                         />
-                                        <div>
-                                            <p className="text-sm font-medium text-white">{method.label}</p>
+                                        {methodIcon}
+                                        <div className="flex-1">
+                                            <p className="text-sm font-medium text-white flex items-center gap-2">
+                                                {method.label}
+                                                {method.value === 'FACE_ID' && (
+                                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-semibold tracking-wide">
+                                                        BIOMETRIC
+                                                    </span>
+                                                )}
+                                            </p>
                                             <p className="text-xs text-gray-500">
                                                 {noPhone
                                                     ? 'Add and verify a phone number first'
                                                     : phoneUnverified
                                                     ? 'Verify your phone number first'
+                                                    : kycRequired
+                                                    ? 'Requires approved identity verification (KYC)'
                                                     : method.description}
                                             </p>
                                         </div>
