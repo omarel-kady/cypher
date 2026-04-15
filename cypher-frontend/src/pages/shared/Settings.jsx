@@ -610,7 +610,7 @@ function PhoneVerificationSection({ user }) {
                             onClick={() => setShowDropdown(v => !v)}
                             className="input flex items-center gap-2 w-full sm:w-auto sm:min-w-[220px] pr-2"
                         >
-                            <span>{country.flag}</span>
+                            <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt={country.name} className="w-5 h-3.5 object-cover rounded-sm flex-shrink-0" />
                             <span className="text-white flex-1 text-left">{country.name}</span>
                             <span className="text-gray-400 text-sm">{country.dial}</span>
                             <span className="ml-2 text-gray-500">▾</span>
@@ -635,7 +635,7 @@ function PhoneVerificationSection({ user }) {
                                             onClick={() => { setCountry(c); setPhoneDigits([]); setShowDropdown(false); setCountrySearch(''); }}
                                             className="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-800 text-left text-sm"
                                         >
-                                            <span>{c.flag}</span>
+                                            <img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt={c.name} className="w-5 h-3.5 object-cover rounded-sm flex-shrink-0" />
                                             <span className="text-white flex-1">{c.name}</span>
                                             <span className="text-gray-500">{c.dial}</span>
                                         </button>

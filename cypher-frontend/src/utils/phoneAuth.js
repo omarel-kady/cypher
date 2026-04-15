@@ -47,6 +47,9 @@ export async function sendPhoneOTP(phoneNumber) {
     const formatted = formatPhoneNumber(phoneNumber);
     const verifier = createFreshVerifier();
     try {
+        // Explicitly render the reCAPTCHA before use — required in Firebase v10+
+        // to ensure the token is initialized before signInWithPhoneNumber is called.
+        await verifier.render();
         _confirmationResult = await signInWithPhoneNumber(firebaseAuth, formatted, verifier);
         return _confirmationResult;
     } catch (err) {
