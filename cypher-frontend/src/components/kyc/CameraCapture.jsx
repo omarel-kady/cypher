@@ -1,25 +1,33 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Camera, CameraOff, RefreshCw, ZapOff } from 'lucide-react';
+import { Camera, CameraOff, RefreshCw, ZapOff, ScanFace } from 'lucide-react';
 import { compressImageToBase64 } from '../../utils/imageCompression';
+import FaceDetectionOverlay from './FaceDetectionOverlay';
 
 /**
  * CameraCapture — base WebRTC camera component.
  *
  * Props:
- *   facingMode  "environment" (back camera, default) | "user" (front/selfie)
- *   overlayType "rect" | "oval"
- *   onCapture(base64: string) — called with compressed base64 image on snapshot
- *   children    — optional overlay UI rendered on top of the video feed
+ *   facingMode    "environment" (back camera, default) | "user" (front/selfie)
+ *   overlayType   "rect" | "oval"
+ *   onCapture(base64: string)               — called with compressed base64 on snapshot
+ *   onFaceStatus(hasFace, score)            — called each detection cycle (only when faceDetection=true)
+ *   faceDetection (bool, default false)     — enable real-time face detection overlay
+ *   showLandmarks (bool, default true)      — show 68-point landmark dots
+ *   children                                — optional overlay UI rendered on top of the video feed
  */
 export default function CameraCapture({
   facingMode = 'environment',
   overlayType = 'rect',
   onCapture,
   children,
+  faceDetection = false,
+  onFaceStatus,
+  showLandmarks = true,
 }) {
-  const videoRef = useRef(null);
+  const videoRef  = useRef(null);
   const streamRef = useRef(null);
   const [ready, setReady] = useState(false);
+  const [hasFace, setHasFace] = useState(false);
   const [error, setError] = useState(null);
   const [capturing, setCapturing] = useState(false);
 
@@ -71,12 +79,22 @@ export default function CameraCapture({
     try {
       const base64 = await compressImageToBase64(videoRef.current);
       onCapture?.(base64);
-    } catch (err) {
+    } catch {
       setError('compression_error');
     } finally {
       setCapturing(false);
     }
   }, [ready, capturing, onCapture]);
+
+  const handleFaceDetected = useCallback(({ score }) => {
+    setHasFace(true);
+    onFaceStatus?.(true, score);
+  }, [onFaceStatus]);
+
+  const handleFaceLost = useCallback(() => {
+    setHasFace(false);
+    onFaceStatus?.(false, 0);
+  }, [onFaceStatus]);
 
   // Error states
   if (error === 'camera_unavailable') {
@@ -118,6 +136,32 @@ export default function CameraCapture({
         className="w-full h-full object-cover"
         style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
       />
+
+      {/* Real-time face detection canvas overlay */}
+      {faceDetection && (
+        <FaceDetectionOverlay
+          videoRef={videoRef}
+          active={ready}
+          onFaceDetected={handleFaceDetected}
+          onFaceLost={handleFaceLost}
+          showLandmarks={showLandmarks}
+        />
+      )}
+
+      {/* Face status indicator pill */}
+      {faceDetection && ready && (
+        <div
+          className={`absolute top-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
+            transition-all duration-300 backdrop-blur-sm
+            ${hasFace
+              ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
+              : 'bg-red-500/20 border border-red-500/50 text-red-300 animate-pulse'
+            }`}
+        >
+          <ScanFace className="h-3.5 w-3.5" />
+          {hasFace ? 'Face detected' : 'No face'}
+        </div>
+      )}
 
       {/* Loading overlay */}
       {!ready && (

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useAuthStore } from './store/authStore';
@@ -99,7 +99,6 @@ function ProgramDetailPage() {
 
 function InitialRouter() {
   const { token, user, setUser, clearAuth } = useAuthStore();
-  const navigate = useNavigate();
 
   useEffect(() => {
     let isMounted = true;
@@ -108,7 +107,7 @@ function InitialRouter() {
       try {
         const res = await usersApi.getMe();
         if (isMounted) setUser(res.data);
-      } catch (err) {
+      } catch {
         if (isMounted) clearAuth();
       }
     };
