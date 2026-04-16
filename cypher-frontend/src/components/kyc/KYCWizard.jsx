@@ -27,7 +27,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
   const [images, setImages] = useState({ idFront: null, idBack: null, selfie: null });
   const [selfieConfidence, setSelfieConfidence] = useState(null); // 0–1 float from face-api
 
-  const { mutate: submitKYC, isPending, isSuccess, isError } = useMutation({
+  const { mutate: submitKYC, isPending, isSuccess } = useMutation({
     mutationFn: () => kycApi.submit({
       id_front_b64: images.idFront,
       id_back_b64: images.idBack,
@@ -154,7 +154,6 @@ export default function KYCWizard({ onComplete, onCancel }) {
             const pct   = Math.round(selfieConfidence * 100);
             const high  = pct >= 80;
             const mid   = pct >= 60;
-            const low   = !high && !mid;
             const Icon  = high ? ShieldCheck : mid ? ShieldAlert : ShieldX;
             const colorClasses = high
               ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'

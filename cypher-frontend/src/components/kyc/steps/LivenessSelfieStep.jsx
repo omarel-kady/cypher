@@ -38,11 +38,10 @@ export default function LivenessSelfieStep({ onNext }) {
   const [peakScore, setPeakScore]     = useState(0); // highest score seen this session
 
   // Refs for timer management that need to survive renders
-  const startTimeRef    = useRef(null);
-  const elapsedRef      = useRef(0);      // accumulated ms while face was present
-  const tickRef         = useRef(null);
-  const timerRef        = useRef(null);
-  const hasFaceRef      = useRef(false);  // sync version for timer callbacks
+  const elapsedRef  = useRef(0);      // accumulated ms while face was present
+  const tickRef     = useRef(null);
+  const timerRef    = useRef(null);
+  const hasFaceRef  = useRef(false);  // sync version for timer callbacks
 
   // Keep hasFaceRef in sync
   useEffect(() => { hasFaceRef.current = hasFace; }, [hasFace]);
@@ -63,7 +62,9 @@ export default function LivenessSelfieStep({ onNext }) {
     const prompt       = LIVENESS_PROMPTS[promptIdx];
     const totalMs      = prompt.durationMs;
     elapsedRef.current = 0;
-    setProgress(0);
+
+    // Reset progress bar for new prompt (inside rAF avoids synchronous setState-in-effect)
+    requestAnimationFrame(() => setProgress(0));
 
     // Track elapsed time only while face is present
     tickRef.current = setInterval(() => {
@@ -85,9 +86,11 @@ export default function LivenessSelfieStep({ onNext }) {
       // If no face: timer freezes but UI still runs (user sees the warning)
     }, 50);
 
+    const tick  = tickRef.current;
+    const timer = timerRef.current;
     return () => {
-      clearInterval(tickRef.current);
-      clearTimeout(timerRef.current);
+      clearInterval(tick);
+      clearTimeout(timer);
     };
   }, [phase, promptIdx]);
 

@@ -79,7 +79,7 @@ export default function CameraCapture({
     try {
       const base64 = await compressImageToBase64(videoRef.current);
       onCapture?.(base64);
-    } catch (err) {
+    } catch {
       setError('compression_error');
     } finally {
       setCapturing(false);

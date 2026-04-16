@@ -5,7 +5,6 @@ export const authApi = {
     verifyEmail: (token) => api.post('/auth/verify-email', { token }),
     resendVerification: (email) => api.post('/auth/resend-verification', { email }),
     login: (data) => api.post('/auth/login', data),
-    login2fa: (data) => api.post('/auth/login/2fa', data), // data: { session_token, otp_code?, firebase_token? }
     refresh: () => api.post('/auth/refresh'),
     logout: () => api.post('/auth/logout'),
     forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
@@ -23,7 +22,7 @@ export const authApi = {
     phoneVerifyCheck: (firebase_token) => api.post('/auth/phone-verify/check', { firebase_token }),
     // Face ID 2FA — fetch the user's KYC selfie for in-browser comparison (session-token protected)
     getFaceMfaSelfie: (sessionToken) => api.get('/auth/face-mfa/selfie', { params: { session_token: sessionToken } }),
-    // login2fa payload: { session_token, otp_code?, firebase_token?, face_passed? }
+    // login2fa payload: { session_token, otp_code?, firebase_token?, face_image? }
     login2fa: (data) => api.post('/auth/login/2fa', data),
 };
 

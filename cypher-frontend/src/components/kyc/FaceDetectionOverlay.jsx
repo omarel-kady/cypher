@@ -30,10 +30,10 @@ export default function FaceDetectionOverlay({
   onFaceLost,
   showLandmarks = true,
 }) {
-  const canvasRef = useRef(null);
-  const rafRef    = useRef(null);
-  const lastRunRef = useRef(0);
-  const activeRef  = useRef(active);
+  const canvasRef   = useRef(null);
+  const rafRef      = useRef(null);
+  const lastRunRef  = useRef(0);
+  const activeRef   = useRef(active);
 
   const [modelsReady, setModelsReady] = useState(areModelsLoaded());
 
@@ -173,56 +173,60 @@ export default function FaceDetectionOverlay({
   }, [videoRef, showLandmarks]);
 
   // ── Detection loop ────────────────────────────────────────────────────
-  const runLoop = useCallback(async () => {
-    if (!activeRef.current) return;
-
-    const now = Date.now();
-    if (now - lastRunRef.current >= DETECT_INTERVAL_MS) {
-      lastRunRef.current = now;
-
-      const detection = await detectFace(videoRef?.current);
-      drawDetection(detection);
-
-      if (detection) {
-        onFaceDetected?.({
-          score: detection.detection.score,
-          box:   detection.detection._box ?? detection.detection.box,
-          expressions: detection.expressions,
-        });
-      } else {
-        // Clear canvas when no face
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        onFaceLost?.();
-      }
-    }
-
-    if (activeRef.current) {
-      rafRef.current = requestAnimationFrame(runLoop);
-    }
-  }, [videoRef, drawDetection, onFaceDetected, onFaceLost]);
-
-  // Start / stop loop when active or models change
+  // Defined inside useEffect to avoid self-referencing useCallback
   useEffect(() => {
-    if (active && modelsReady) {
-      rafRef.current = requestAnimationFrame(runLoop);
-    } else {
+    if (!active || !modelsReady) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      // Clear canvas when deactivated
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
+      return;
     }
 
+    let cancelled = false;
+
+    async function loop() {
+      if (cancelled) return;
+
+      const now = Date.now();
+      if (now - lastRunRef.current >= DETECT_INTERVAL_MS) {
+        lastRunRef.current = now;
+
+        const detection = await detectFace(videoRef?.current);
+        if (cancelled) return;
+
+        drawDetection(detection);
+
+        if (detection) {
+          onFaceDetected?.({
+            score: detection.detection.score,
+            box:   detection.detection._box ?? detection.detection.box,
+            expressions: detection.expressions,
+          });
+        } else {
+          const canvas = canvasRef.current;
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          onFaceLost?.();
+        }
+      }
+
+      if (!cancelled) {
+        rafRef.current = requestAnimationFrame(loop);
+      }
+    }
+
+    rafRef.current = requestAnimationFrame(loop);
+
     return () => {
+      cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [active, modelsReady, runLoop]);
+  }, [active, modelsReady, videoRef, drawDetection, onFaceDetected, onFaceLost]);
 
   return (
     <canvas

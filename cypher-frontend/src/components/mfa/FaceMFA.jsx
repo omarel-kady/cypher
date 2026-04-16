@@ -55,30 +55,18 @@ export default function FaceMFA({ onSuccess, onCancel }) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     startCamera();
     return () => streamRef.current?.getTracks().forEach((t) => t.stop());
   }, [startCamera]);
 
-  // ── Auto-countdown once camera is ready ─────────────────────────────────────
-  useEffect(() => {
-    if (phase !== Phase.READY) return;
-    setCountdown(COUNTDOWN_SECONDS);
-
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) { clearInterval(timer); return null; }
-        return prev - 1;
-      });
-    }, 1000);
-
-    // after countdown fires capture
-    const captureTimer = setTimeout(() => capture(), COUNTDOWN_SECONDS * 1000);
-
-    return () => { clearInterval(timer); clearTimeout(captureTimer); };
-  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const handleError = useCallback((msg) => {
+    setError(msg);
+    setPhase(Phase.ERROR);
+  }, []);
 
   // ── Capture a JPEG frame from the video ─────────────────────────────────────
-  const capture = () => {
+  const capture = useCallback(() => {
     if (capturedRef.current) return;
     capturedRef.current = true;
 
@@ -96,12 +84,26 @@ export default function FaceMFA({ onSuccess, onCancel }) {
     setPhase(Phase.CAPTURING);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     onSuccess(b64);
-  };
+  }, [handleError, onSuccess]);
 
-  const handleError = (msg) => {
-    setError(msg);
-    setPhase(Phase.ERROR);
-  };
+  // ── Auto-countdown once camera is ready ─────────────────────────────────────
+  useEffect(() => {
+    if (phase !== Phase.READY) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCountdown(COUNTDOWN_SECONDS);
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) { clearInterval(timer); return null; }
+        return prev - 1;
+      });
+    }, 1000);
+
+    // after countdown fires capture
+    const captureTimer = setTimeout(() => capture(), COUNTDOWN_SECONDS * 1000);
+
+    return () => { clearInterval(timer); clearTimeout(captureTimer); };
+  }, [phase, capture]);
 
   const retry = () => startCamera();
 
