@@ -5,22 +5,43 @@ import {
   TrendingUp, Eye, FileText, Search
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
+import ColorBends from '../../components/ColorBends';
+import ElectricBorder from '../../components/ElectricBorder';
 
-/* ─── Animated grid background SVG ─── */
-function GridBackground() {
+/* ─── ColorBends hero background wrapper ─── */
+function HeroBackground() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
-            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#6366f1" strokeWidth="0.5" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#grid)" />
-      </svg>
-      {/* Glow blobs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-10 blur-3xl" style={{ backgroundColor: '#6366f1' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-8 blur-3xl" style={{ backgroundColor: '#4f46e5' }} />
+      {/* WebGL shader fills the hero */}
+      <ColorBends
+        colors={['#5e6ad2', '#7170ff', '#4f46e5', '#312e81', '#0ea5e9', '#6d28d9']}
+        rotation={110}
+        speed={0.38}
+        scale={1.1}
+        frequency={0.9}
+        warpStrength={1.2}
+        mouseInfluence={0.6}
+        parallax={0.35}
+        noise={0.08}
+        iterations={2}
+        intensity={1.2}
+        bandWidth={3.5}
+        transparent
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+      />
+      {/* Dark radial vignette — keeps text readable */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 60% at 50% 40%, transparent 30%, rgba(8,9,10,0.55) 70%, rgba(8,9,10,0.92) 100%)',
+        }}
+      />
+      {/* Bottom fade into page */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-32"
+        style={{ background: 'linear-gradient(to bottom, transparent, var(--bg))' }}
+      />
     </div>
   );
 }
@@ -44,9 +65,17 @@ function ShieldIllustration() {
       {/* Central shield */}
       <div className="relative w-40 h-40 flex items-center justify-center">
         <div className="absolute inset-0 rounded-full bg-indigo-600/20 blur-xl" />
-        <div className="relative w-32 h-32 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-900 flex items-center justify-center shadow-2xl border border-indigo-500/30">
-          <Shield size={56} className="text-white drop-shadow-lg" />
-        </div>
+        <ElectricBorder
+          color="#7170ff"
+          speed={0.9}
+          chaos={0.09}
+          borderRadius={18}
+          style={{ display: 'inline-flex' }}
+        >
+          <div className="relative w-32 h-32 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-900 flex items-center justify-center shadow-2xl border border-indigo-500/30">
+            <Shield size={56} className="text-white drop-shadow-lg" />
+          </div>
+        </ElectricBorder>
       </div>
       {/* Floating badges */}
       <div className="absolute -top-2 right-8 bg-gray-900 border border-green-700/50 rounded-xl px-3 py-2 flex items-center gap-2 shadow-lg">
@@ -149,7 +178,7 @@ export default function Home() {
     <PublicLayout>
       {/* ── Hero ── */}
       <section className="relative min-h-[92vh] flex items-center">
-        <GridBackground />
+        <HeroBackground />
         <div className="relative max-w-7xl mx-auto px-6 py-24 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Left: Copy */}
@@ -206,7 +235,7 @@ export default function Home() {
       </section>
 
       {/* ── Stats ── */}
-      <section className="border-y border-gray-800" style={{ backgroundColor: '#111827' }}>
+      <section style={{ borderTop: '1px solid rgba(255,255,255,0.05)', borderBottom: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#0f1011' }}>
         <div className="max-w-7xl mx-auto px-6 py-14">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {stats.map(({ value, label, icon: Icon }) => (
@@ -313,27 +342,34 @@ export default function Home() {
       {/* ── CTA Banner ── */}
       <section className="py-20 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="relative rounded-2xl overflow-hidden p-12 text-center border border-indigo-800/40" style={{ backgroundColor: '#0f1225' }}>
-            {/* Glow */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-96 h-40 rounded-full blur-3xl opacity-20" style={{ backgroundColor: '#6366f1' }} />
-            </div>
-            <div className="relative">
-              <Shield size={40} className="text-indigo-400 mx-auto mb-6" />
-              <h2 className="text-3xl font-bold text-white mb-4">Ready to Secure the Web Together?</h2>
-              <p className="text-gray-400 mb-8 max-w-md mx-auto">
-                Join thousands of researchers and hundreds of organizations already building a safer internet on Cypher.
-              </p>
-              <div className="flex justify-center gap-4 flex-wrap">
-                <Link to="/register" className="btn-primary px-8 py-3 text-base">
-                  Create Free Account
-                </Link>
-                <Link to="/faq" className="btn-secondary px-8 py-3 text-base">
-                  Read the FAQ
-                </Link>
+          <ElectricBorder
+            color="#7170ff"
+            speed={0.7}
+            chaos={0.1}
+            borderRadius={16}
+          >
+            <div className="relative rounded-2xl overflow-hidden p-12 text-center border border-indigo-800/40" style={{ backgroundColor: '#0f1225' }}>
+              {/* Glow */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="w-96 h-40 rounded-full blur-3xl opacity-20" style={{ backgroundColor: '#6366f1' }} />
+              </div>
+              <div className="relative">
+                <Shield size={40} className="text-indigo-400 mx-auto mb-6" />
+                <h2 className="text-3xl font-bold text-white mb-4">Ready to Secure the Web Together?</h2>
+                <p className="text-gray-400 mb-8 max-w-md mx-auto">
+                  Join thousands of researchers and hundreds of organizations already building a safer internet on Cypher.
+                </p>
+                <div className="flex justify-center gap-4 flex-wrap">
+                  <Link to="/register" className="btn-primary px-8 py-3 text-base">
+                    Create Free Account
+                  </Link>
+                  <Link to="/faq" className="btn-secondary px-8 py-3 text-base">
+                    Read the FAQ
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </ElectricBorder>
         </div>
       </section>
     </PublicLayout>

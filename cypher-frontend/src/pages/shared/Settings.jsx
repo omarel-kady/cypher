@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { authApi, usersApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
@@ -2103,7 +2104,126 @@ function SkillsInterestsSection({ user }) {
     );
 }
 
-const ALL_TABS = ['Profile', 'Security', 'Verification', 'Skills & Interests'];
+// ── Section: Appearance ───────────────────────────────────────────────────────
+const THEME_OPTIONS = [
+    { value: 'dark',   label: 'Dark',   icon: Moon,    desc: 'Dark background, easy on the eyes' },
+    { value: 'system', label: 'System', icon: Monitor,  desc: 'Follows your OS preference' },
+    { value: 'light',  label: 'Light',  icon: Sun,      desc: 'Bright, clean interface' },
+];
+
+function AppearanceSection() {
+    const { theme, setTheme } = useThemeStore();
+
+    return (
+        <div className="space-y-6">
+            <div className="card p-6 space-y-5">
+                <div>
+                    <h3 className="text-lg font-semibold" style={{ color: 'var(--text)' }}>Appearance</h3>
+                    <p className="text-sm mt-1" style={{ color: 'var(--text-3)' }}>
+                        Choose how Cypher looks to you. Your preference is saved locally.
+                    </p>
+                </div>
+
+                {/* Theme picker cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
+                        const active = theme === value;
+                        return (
+                            <button
+                                key={value}
+                                id={`theme-option-${value}`}
+                                onClick={() => setTheme(value)}
+                                className="relative flex flex-col items-start gap-3 p-4 rounded-xl text-left transition-all duration-150"
+                                style={{
+                                    background: active ? 'rgba(94,106,210,0.1)' : 'var(--surface)',
+                                    border: active
+                                        ? '1.5px solid rgba(94,106,210,0.5)'
+                                        : '1.5px solid var(--border)',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {/* Preview swatch */}
+                                <div
+                                    className="w-full h-16 rounded-lg overflow-hidden"
+                                    style={{ border: '1px solid var(--border)' }}
+                                >
+                                    {value === 'dark' && (
+                                        <div className="h-full w-full flex gap-1 p-2" style={{ background: '#08090a' }}>
+                                            <div className="w-8 h-full rounded" style={{ background: '#0f1011', border: '1px solid rgba(255,255,255,0.06)' }} />
+                                            <div className="flex-1 flex flex-col gap-1">
+                                                <div className="h-2 w-3/4 rounded" style={{ background: '#191a1b' }} />
+                                                <div className="h-2 w-1/2 rounded" style={{ background: '#28282c' }} />
+                                                <div className="h-2 w-2/3 rounded mt-1" style={{ background: '#5e6ad2', opacity: 0.7 }} />
+                                            </div>
+                                        </div>
+                                    )}
+                                    {value === 'light' && (
+                                        <div className="h-full w-full flex gap-1 p-2" style={{ background: '#EEF0F6' }}>
+                                            <div className="w-8 h-full rounded" style={{ background: '#FFFFFF', border: '1px solid rgba(94,106,210,0.12)' }} />
+                                            <div className="flex-1 flex flex-col gap-1">
+                                                <div className="h-2 w-3/4 rounded" style={{ background: '#F4F5FA' }} />
+                                                <div className="h-2 w-1/2 rounded" style={{ background: '#E4E6F0' }} />
+                                                <div className="h-2 w-2/3 rounded mt-1" style={{ background: '#5e6ad2', opacity: 0.75 }} />
+                                            </div>
+                                        </div>
+                                    )}
+                                    {value === 'system' && (
+                                        <div className="h-full w-full flex">
+                                            <div className="w-1/2 h-full flex gap-1 p-2" style={{ background: '#08090a' }}>
+                                                <div className="flex-1 flex flex-col gap-1">
+                                                    <div className="h-2 w-3/4 rounded" style={{ background: '#191a1b' }} />
+                                                    <div className="h-2 w-1/2 rounded" style={{ background: '#28282c' }} />
+                                                </div>
+                                            </div>
+                                            <div className="w-1/2 h-full flex gap-1 p-2" style={{ background: '#EEF0F6' }}>
+                                                <div className="flex-1 flex flex-col gap-1">
+                                                    <div className="h-2 w-3/4 rounded" style={{ background: '#F4F5FA' }} />
+                                                    <div className="h-2 w-1/2 rounded" style={{ background: '#E4E6F0' }} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Label row */}
+                                <div className="flex items-center justify-between w-full">
+                                    <div className="flex items-center gap-2">
+                                        <Icon className="h-4 w-4" style={{ color: active ? '#7170ff' : 'var(--text-3)' }} />
+                                        <span className="text-sm" style={{ color: active ? '#f7f8f8' : 'var(--text-2)', fontWeight: active ? 510 : 400 }}>
+                                            {label}
+                                        </span>
+                                    </div>
+                                    {/* Active dot */}
+                                    <div
+                                        className="h-4 w-4 rounded-full flex items-center justify-center transition-all"
+                                        style={{
+                                            background: active ? '#5e6ad2' : 'transparent',
+                                            border: active ? '1.5px solid #5e6ad2' : '1.5px solid var(--border)',
+                                        }}
+                                    >
+                                        {active && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                                    </div>
+                                </div>
+
+                                <p className="text-xs" style={{ color: 'var(--text-4)' }}>{desc}</p>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {/* Current status pill */}
+                <div className="flex items-center gap-2 pt-1">
+                    <div className="h-1.5 w-1.5 rounded-full" style={{ background: '#5e6ad2' }} />
+                    <p className="text-xs" style={{ color: 'var(--text-3)' }}>
+                        Currently using <span style={{ color: 'var(--text-2)', fontWeight: 510 }}>{THEME_OPTIONS.find(o => o.value === theme)?.label}</span> mode
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+const ALL_TABS = ['Profile', 'Security', 'Verification', 'Skills & Interests', 'Appearance'];
 
 export default function Settings() {
     const { user } = useAuthStore();
@@ -2143,6 +2263,7 @@ export default function Settings() {
             {tab === 'Security'     && <SecuritySection user={user} />}
             {tab === 'Verification' && <KYCSection user={user} />}
             {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
+            {tab === 'Appearance'   && <AppearanceSection />}
         </div>
     );
 }

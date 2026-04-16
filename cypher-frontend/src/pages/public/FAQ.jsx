@@ -303,7 +303,7 @@ export default function FAQ() {
       </section>
 
       {/* ── Still have questions ── */}
-      <section className="py-20 border-t border-gray-800" style={{ backgroundColor: '#111827' }}>
+      <section className="py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#0f1011' }}>
         <div className="max-w-3xl mx-auto px-6 text-center">
           <div className="w-14 h-14 rounded-2xl bg-indigo-900/40 border border-indigo-800/50 flex items-center justify-center mx-auto mb-6">
             <MessageCircle size={26} className="text-indigo-400" />

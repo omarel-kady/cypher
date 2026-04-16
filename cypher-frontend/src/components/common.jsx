@@ -55,7 +55,7 @@ export function StatusBadge({ status }) {
 export function LoadingSpinner({ size = 'md' }) {
     const sizes = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-10 w-10' };
     return (
-        <div className={`animate-spin rounded-full border-2 border-gray-700 border-t-indigo-500 ${sizes[size]}`} />
+    <div className={`animate-spin rounded-full border-2 border-t-[#7170ff] ${sizes[size]}`} style={{ borderColor: 'rgba(255,255,255,0.08)', borderTopColor: '#7170ff' }} />
     );
 }
 
@@ -63,7 +63,7 @@ export function PageHeader({ title, subtitle, actions }) {
     return (
         <div className="flex items-start justify-between mb-6">
             <div>
-                <h1 className="text-xl font-bold text-white">{title}</h1>
+                <h1 className="text-xl tracking-[-0.24px]" style={{ color: '#f7f8f8', fontWeight: 590 }}>{title}</h1>
                 {subtitle && <p className="text-sm text-gray-400 mt-0.5">{subtitle}</p>}
             </div>
             {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -74,7 +74,7 @@ export function PageHeader({ title, subtitle, actions }) {
 export function EmptyState({ icon: Icon, title, description, action }) {
     return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-            {Icon && <Icon className="h-12 w-12 text-gray-600 mb-4" />}
+            {Icon && <Icon className="h-12 w-12 mb-4" style={{ color: '#34343a' }} />}
             <h3 className="text-sm font-medium text-gray-300 mb-1">{title}</h3>
             {description && <p className="text-xs text-gray-500 mb-4">{description}</p>}
             {action}
@@ -100,7 +100,7 @@ export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) 
                     </span>
                 )}
             </div>
-            <div className="text-2xl font-bold text-white">{value}</div>
+            <div className="text-2xl" style={{ color: '#f7f8f8', fontWeight: 590 }}>{value}</div>
             {trend !== undefined && (
                 <div className={`text-xs mt-1 ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                     {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%

@@ -33,13 +33,16 @@ function Sidebar({ links, title, settingsPath }) {
     };
 
     return (
-        <aside className={`relative flex flex-col bg-gray-900 border-r border-gray-800 transition-all duration-300 ${sidebarOpen ? 'w-56' : 'w-14'} min-h-screen`}>
+        <aside
+            className={`relative flex flex-col transition-all duration-300 ${sidebarOpen ? 'w-56' : 'w-14'} min-h-screen`}
+            style={{ backgroundColor: 'var(--panel)', borderRight: '1px solid var(--border-subtle)' }}
+        >
             {/* Logo */}
-            <div className="flex items-center gap-2 px-3 py-4 border-b border-gray-800">
+            <div className="flex items-center gap-2 px-3 py-4" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                 <div className="h-7 w-7 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
                     <Shield className="h-4 w-4 text-white" />
                 </div>
-                {sidebarOpen && <span className="font-bold text-sm text-white tracking-wide">CYPHER</span>}
+                {sidebarOpen && <span className="font-[510] text-sm tracking-tight" style={{ color: 'var(--text)' }}>CYPHER</span>}
             </div>
 
             {/* Nav */}
@@ -50,7 +53,7 @@ function Sidebar({ links, title, settingsPath }) {
             </nav>
 
             {/* User footer */}
-            <div className="px-2 py-3 border-t border-gray-800 space-y-1">
+            <div className="px-2 py-3 space-y-1" style={{ borderTop: '1px solid var(--border-subtle)' }}>
                 <SidebarLink to={settingsPath} icon={Settings} label={sidebarOpen ? (user?.username || 'Settings') : ''} />
                 <button
                     onClick={handleLogout}
@@ -64,7 +67,8 @@ function Sidebar({ links, title, settingsPath }) {
             {/* Collapse toggle */}
             <button
                 onClick={toggleSidebar}
-                className="absolute -right-3 top-8 bg-gray-800 border border-gray-700 rounded-full p-0.5 hover:bg-gray-700 transition-colors"
+                className="absolute -right-3 top-8 rounded-full p-0.5 transition-colors"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
             >
                 {sidebarOpen
                     ? <ChevronLeft className="h-3 w-3 text-gray-400" />
@@ -77,10 +81,10 @@ function Sidebar({ links, title, settingsPath }) {
 
 function MainLayout({ sidebar, children }) {
     return (
-        <div className="flex min-h-screen bg-[#0a0e1a]">
+        <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
             {sidebar}
             <main className="flex-1 flex flex-col overflow-hidden">
-                <div className="h-16 border-b border-white/5 bg-[#0a0e1a]/80 backdrop-blur-md flex items-center justify-end px-6 sticky top-0 z-40 shrink-0">
+                <div className="h-16 backdrop-blur-md flex items-center justify-end px-6 sticky top-0 z-40 shrink-0" style={{ backgroundColor: 'var(--panel)', borderBottom: '1px solid var(--border-subtle)', opacity: 0.95 }}>
                     <NotificationBell />
                 </div>
                 <div className="flex-1 overflow-auto">

@@ -3,6 +3,7 @@ import { Routes, Route, useNavigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useAuthStore } from './store/authStore';
+import { useThemeStore } from './store/themeStore';
 import { usersApi } from './api';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
@@ -232,11 +233,50 @@ function InitialRouter() {
   );
 }
 
+function ThemeApplier() {
+  const { theme } = useThemeStore();
+
+  useEffect(() => {
+    const root = document.documentElement;
+
+    const apply = (prefersDark) => {
+      if (theme === 'system') {
+        root.classList.toggle('light', !prefersDark);
+      } else {
+        root.classList.toggle('light', theme === 'light');
+      }
+    };
+
+    if (theme === 'system') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      apply(mq.matches);
+      const handler = (e) => apply(e.matches);
+      mq.addEventListener('change', handler);
+      return () => mq.removeEventListener('change', handler);
+    } else {
+      apply(theme === 'dark');
+    }
+  }, [theme]);
+
+  return null;
+}
+
 function App() {
   return (
     <>
+      <ThemeApplier />
       <InitialRouter />
-      <ToastContainer theme="dark" position="bottom-right" />
+      <ToastContainer
+        theme="dark"
+        position="bottom-right"
+        toastStyle={{
+          background: '#191a1b',
+          border: '1px solid rgba(255,255,255,0.08)',
+          color: '#d0d6e0',
+          borderRadius: '8px',
+          fontSize: '14px',
+        }}
+      />
     </>
   );
 }

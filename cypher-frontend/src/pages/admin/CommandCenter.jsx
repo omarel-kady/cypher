@@ -23,7 +23,7 @@ const SEVERITY_COLORS = {
     NONE: '#6b7280',
 };
 const USERTYPE_COLORS = {
-    RESEARCHER: '#6366f1',
+    RESEARCHER: '#5e6ad2',
     ORG_MEMBER: '#0ea5e9',
     STAFF: '#8b5cf6',
     ADMIN: '#f59e0b',
@@ -49,10 +49,10 @@ const HEALTH_TEXT = {
 };
 
 const TOOLTIP_STYLE = {
-    background: '#111827',
-    border: '1px solid #374151',
+    background: '#191a1b',
+    border: '1px solid rgba(255,255,255,0.08)',
     borderRadius: 8,
-    color: '#f3f4f6',
+    color: '#d0d6e0',
     fontSize: 12,
 };
 
@@ -425,7 +425,7 @@ export default function CommandCenter() {
                                         <stop offset="95%" stopColor="#6366f1" stopOpacity={0}    />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                                 <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 11 }} tickFormatter={formatDate} />
                                 <YAxis tick={{ fill: '#6b7280', fontSize: 11 }} allowDecimals={false} width={28} />
                                 <Tooltip contentStyle={TOOLTIP_STYLE} />
@@ -481,7 +481,7 @@ export default function CommandCenter() {
                                         <stop offset="95%" stopColor="#10b981" stopOpacity={0}    />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                                 <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 11 }} tickFormatter={formatDate} />
                                 <YAxis tick={{ fill: '#6b7280', fontSize: 11 }} allowDecimals={false} width={28} />
                                 <Tooltip contentStyle={TOOLTIP_STYLE} />
@@ -502,7 +502,7 @@ export default function CommandCenter() {
                     >
                         <ResponsiveContainer width="100%" height={200}>
                             <BarChart data={analytics?.bounty_trend ?? []} barCategoryGap="35%">
-                                <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
                                 <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 11 }} tickFormatter={formatDate} />
                                 <YAxis tick={{ fill: '#6b7280', fontSize: 11 }}
                                        tickFormatter={v => `$${v}`} width={44} />
@@ -553,7 +553,7 @@ export default function CommandCenter() {
                     >
                         <ResponsiveContainer width="100%" height={200}>
                             <BarChart data={analytics?.program_status_distribution ?? []} barCategoryGap="35%">
-                                <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
                                 <XAxis dataKey="status" tick={{ fill: '#6b7280', fontSize: 11 }} />
                                 <YAxis tick={{ fill: '#6b7280', fontSize: 11 }} allowDecimals={false} width={28} />
                                 <Tooltip contentStyle={TOOLTIP_STYLE} />

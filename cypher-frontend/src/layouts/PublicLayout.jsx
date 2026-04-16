@@ -21,9 +21,9 @@ export default function PublicLayout({ children }) {
     : '/login';
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#0a0e1a', color: '#f9fafb' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-800" style={{ backgroundColor: 'rgba(10,14,26,0.95)', backdropFilter: 'blur(12px)' }}>
+      <nav className="fixed top-0 left-0 right-0 z-50" style={{ backgroundColor: 'var(--panel)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border-subtle)', opacity: 0.97 }}>
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
@@ -39,11 +39,12 @@ export default function PublicLayout({ children }) {
               <Link
                 key={to}
                 to={to}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              className={`px-4 py-2 rounded-lg text-sm transition-all ${
                   location.pathname === to
-                    ? 'text-indigo-400 bg-indigo-900/40'
-                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                    ? 'font-[510]'
+                    : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
                 }`}
+                style={location.pathname === to ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
               >
                 {label}
               </Link>
@@ -75,17 +76,18 @@ export default function PublicLayout({ children }) {
 
         {/* Mobile Menu */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-gray-800 px-6 py-4 space-y-1" style={{ backgroundColor: '#0a0e1a' }}>
+          <div className="md:hidden px-6 py-4 space-y-1" style={{ backgroundColor: 'var(--panel)', borderTop: '1px solid var(--border-subtle)' }}>
             {navLinks.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
                 onClick={() => setMobileOpen(false)}
-                className={`block px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                className={`block px-4 py-2 rounded-lg text-sm transition-all ${
                   location.pathname === to
-                    ? 'text-indigo-400 bg-indigo-900/40'
-                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                    ? 'font-[510]'
+                    : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
                 }`}
+                style={location.pathname === to ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
               >
                 {label}
               </Link>
@@ -110,7 +112,7 @@ export default function PublicLayout({ children }) {
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-gray-800 mt-20" style={{ backgroundColor: '#0a0e1a' }}>
+      <footer className="mt-20" style={{ backgroundColor: 'var(--panel)', borderTop: '1px solid var(--border-subtle)' }}>
         <div className="max-w-7xl mx-auto px-6 py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
             <div className="col-span-1 md:col-span-2">
@@ -125,7 +127,7 @@ export default function PublicLayout({ children }) {
               </p>
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-gray-300 mb-4 uppercase tracking-wider">Platform</h4>
+              <h4 className="text-sm mb-4" style={{ color: '#d0d6e0', fontWeight: 510 }}>Platform</h4>
               <ul className="space-y-2">
                 {['Home', 'About Us', 'FAQ', 'Programs'].map(item => (
                   <li key={item}><a href="#" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">{item}</a></li>
@@ -133,7 +135,7 @@ export default function PublicLayout({ children }) {
               </ul>
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-gray-300 mb-4 uppercase tracking-wider">Legal</h4>
+              <h4 className="text-sm mb-4" style={{ color: '#d0d6e0', fontWeight: 510 }}>Legal</h4>
               <ul className="space-y-2">
                 <li><Link to="/privacy" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Privacy Policy</Link></li>
                 <li><Link to="/terms" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Terms of Service</Link></li>
@@ -141,7 +143,7 @@ export default function PublicLayout({ children }) {
               </ul>
             </div>
           </div>
-          <div className="border-t border-gray-800 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
             <p className="text-gray-600 text-sm">&copy; {new Date().getFullYear()} Cypher Security Platform. All rights reserved.</p>
             <p className="text-gray-600 text-xs">Built with security at its core.</p>
           </div>

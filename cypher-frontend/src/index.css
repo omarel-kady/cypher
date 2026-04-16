@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,16 +6,26 @@
 
 @layer base {
   :root {
-    --bg: #0a0e1a;
-    --surface: #111827;
-    --border: #1f2937;
-    --accent: #6366f1;
-    --text: #f9fafb;
-    --text-muted: #9ca3af;
+    --bg:            #08090a;
+    --panel:         #0f1011;
+    --surface:       #191a1b;
+    --surface-2:     #28282c;
+    --border:        rgba(255,255,255,0.08);
+    --border-subtle: rgba(255,255,255,0.05);
+    --accent:        #5e6ad2;
+    --accent-light:  #7170ff;
+    --accent-hover:  #828fff;
+    --text:          #f7f8f8;
+    --text-2:        #d0d6e0;
+    --text-3:        #8a8f98;
+    --text-4:        #62666d;
   }
 
-  * {
+  /* ── Theme transition (smooth on every element) ── */
+  *, *::before, *::after {
     box-sizing: border-box;
+    font-feature-settings: "cv01", "ss03";
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
   }
 
   html, body {
@@ -23,6 +33,7 @@
     color: var(--text);
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* Custom scrollbar */
@@ -33,61 +44,150 @@
     background: var(--bg);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: rgba(255,255,255,0.08);
     border-radius: 3px;
   }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.14);
+  }
+  /* ── Light mode — indigo-tinted premium palette ── */
+  html.light {
+    /* Canvas: light blue-slate page bg; white panels float on top */
+    --bg:            #EEF0F6;   /* Page canvas — subtle indigo-slate */
+    --panel:         #FFFFFF;   /* Sidebar, navbar, elevated cards */
+    --surface:       #F4F5FA;   /* Input bg, table rows, inner cards */
+    --surface-2:     #E4E6F0;   /* Hover states, secondary surfaces */
+
+    /* Borders: indigo-tinted for brand cohesion */
+    --border:        rgba(94, 106, 210, 0.16);
+    --border-subtle: rgba(94, 106, 210, 0.09);
+
+    /* Accent stays the same; adjust hover for light bg */
+    --accent:        #5e6ad2;
+    --accent-light:  #4a57c8;   /* Slightly darker for contrast on light */
+    --accent-hover:  #3d4abd;
+
+    /* Text: indigo-shifted near-black for visual warmth */
+    --text:          #0C0E1A;   /* Rich near-black, slightly indigo */
+    --text-2:        #2A2D4A;   /* Secondary — dark indigo-slate */
+    --text-3:        #5C6180;   /* Tertiary — mid indigo-grey */
+    --text-4:        #9196B8;   /* Placeholder — soft indigo-grey */
+  }
+
+  html.light ::-webkit-scrollbar-track {
+    background: #EEF0F6;
+  }
+  html.light ::-webkit-scrollbar-thumb {
+    background: rgba(94, 106, 210, 0.2);
+    border-radius: 3px;
+  }
+  html.light ::-webkit-scrollbar-thumb:hover {
+    background: rgba(94, 106, 210, 0.35);
+  }
+
+  /* ── Light: neutralise hardcoded Tailwind white/black classes ── */
+  /* text-white is used heavily for headings — remap to --text in light */
+  html.light .text-white  { color: var(--text) !important; }
+  html.light .text-black  { color: var(--text) !important; }
+  /* bg-white / bg-black used for some modals / pills */
+  html.light .bg-black    { background-color: var(--surface) !important; }
+  /* White backgrounds stay white (panels should be white) */
+  html.light .text-gray-50,
+  html.light .text-gray-100 { color: var(--text) !important; }
 }
 
 @layer components {
   /* Card */
   .card {
-    @apply bg-gray-900 border border-gray-800 rounded-xl;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
   }
 
-  /* Btn variants */
+  /* Btn base */
   .btn {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-2 px-4 py-2 font-medium text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#5e6ad2] focus:ring-offset-2 focus:ring-offset-[#08090a] disabled:opacity-50 disabled:cursor-not-allowed;
+    border-radius: 6px;
   }
   .btn-primary {
-    @apply btn bg-indigo-600 hover:bg-indigo-500 text-white;
+    @apply btn text-white;
+    background: #5e6ad2;
+    border-radius: 6px;
+  }
+  .btn-primary:hover {
+    background: #6b78e5;
   }
   .btn-secondary {
-    @apply btn bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700;
+    @apply btn;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .btn-secondary:hover {
+    background: var(--surface);
   }
   .btn-danger {
     @apply btn bg-red-700 hover:bg-red-600 text-white;
   }
   .btn-ghost {
-    @apply btn bg-transparent hover:bg-gray-800 text-gray-400 hover:text-gray-200;
+    @apply btn;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .btn-ghost:hover {
+    background: var(--surface-2);
+    color: var(--text);
   }
 
   /* Input */
   .input {
-    @apply w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all;
+    @apply w-full px-3 py-2 text-sm focus:outline-none transition-all;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-2);
+  }
+  .input::placeholder {
+    color: var(--text-4);
+  }
+  .input:focus {
+    border-color: rgba(94,106,210,0.5);
+    box-shadow: 0 0 0 2px rgba(94,106,210,0.15);
   }
 
-  /* Badge colors per spec 10.2 */
-  .badge-critical   { @apply bg-red-700 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-high       { @apply bg-orange-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-medium     { @apply bg-yellow-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-low        { @apply bg-blue-500 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-none       { @apply bg-gray-400 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-published  { @apply bg-green-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-active     { @apply bg-green-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-draft      { @apply bg-gray-500 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-pending    { @apply bg-gray-500 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-closed     { @apply bg-red-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-rejected   { @apply bg-red-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-resolved   { @apply bg-emerald-600 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-disputed   { @apply bg-orange-500 text-white text-xs font-semibold px-2 py-0.5 rounded; }
-  .badge-needs-info { @apply bg-orange-500 text-white text-xs font-semibold px-2 py-0.5 rounded; }
+  /* Badge colors per spec — keep semantic colors, add Linear weight/spacing */
+  .badge-critical   { @apply bg-red-700 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-high       { @apply bg-orange-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-medium     { @apply bg-yellow-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-low        { @apply bg-blue-500 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-none       { @apply bg-gray-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-published  { @apply bg-green-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-active     { @apply bg-green-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-draft      { @apply bg-gray-500 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-pending    { @apply bg-gray-500 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-closed     { @apply bg-red-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-rejected   { @apply bg-red-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-resolved   { @apply bg-emerald-600 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-disputed   { @apply bg-orange-500 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
+  .badge-needs-info { @apply bg-orange-500 text-white text-xs px-2 py-0.5 rounded; font-weight: 510; letter-spacing: -0.13px; }
 
-  /* Sidebar link */
+  /* Sidebar / nav links */
   .nav-link {
-    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800 transition-all duration-150;
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150;
+    color: var(--text-3);
+    font-weight: 510;
+    background: transparent;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--surface-2);
   }
   .nav-link-active {
-    @apply nav-link bg-indigo-900/50 text-indigo-300 border border-indigo-800/50;
+    @apply nav-link;
+    color: #828fff;
+    background: rgba(94,106,210,0.08);
+    border: 1px solid rgba(94,106,210,0.2);
   }
 }
 

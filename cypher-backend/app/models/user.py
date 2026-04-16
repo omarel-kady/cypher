@@ -19,6 +19,7 @@ class MFAMethod(str, enum.Enum):
     EMAIL = "EMAIL"
     SMS = "SMS"
     WHATSAPP = "WHATSAPP"
+    FACE_ID = "FACE_ID"
 
 
 class NotificationPref(str, enum.Enum):

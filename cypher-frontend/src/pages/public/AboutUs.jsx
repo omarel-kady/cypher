@@ -108,7 +108,7 @@ export default function AboutUs() {
       </section>
 
       {/* ── Mission ── */}
-      <section className="py-20 border-t border-gray-800" style={{ backgroundColor: '#111827' }}>
+      <section className="py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#0f1011' }}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Visual */}
