@@ -4,7 +4,7 @@ import { Send, Wallet, ShieldAlert, AlertTriangle, Search, Star, ArrowRight, Tar
 import { Link } from 'react-router-dom';
 import { applicationsApi, reportsApi, walletApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
-import { PageHeader, StatusBadge } from '../../components/common.jsx';
+import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 
 export default function ResearcherDashboard() {

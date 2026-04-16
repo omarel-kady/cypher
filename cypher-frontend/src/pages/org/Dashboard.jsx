@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { orgsApi } from '../../api';
-import { PageHeader, StatusBadge } from '../../components/common.jsx';
+import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 
 export default function OrgDashboard() {
