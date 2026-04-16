@@ -238,3 +238,9 @@ export const adminVpnApi = {
     getAccessReview: () => api.get('/admin/vpn/access-review'),
 };
 
+export const notificationsApi = {
+    list: (limit = 50) => api.get(`/notifications/?limit=${limit}`),
+    markRead: (id) => api.patch(`/notifications/${id}/read`),
+    markAllRead: () => api.post(`/notifications/read-all`),
+};
+

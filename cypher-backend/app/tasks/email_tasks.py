@@ -4,6 +4,28 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
+def _create_in_app_notification(email: str, title: str, message: str):
+    from app.database import SessionLocal
+    from app.models.user import User
+    from app.models.notification import Notification, NotificationType
+    
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == email).first()
+        if user:
+            n = Notification(
+                user_id=user.user_id,
+                title=title,
+                message=message,
+                notification_type=NotificationType.SYSTEM
+            )
+            db.add(n)
+            db.commit()
+    except Exception as e:
+        logger.error(f"Failed to create in-app notification for {email}: {e}")
+    finally:
+        db.close()
+
 
 @celery_app.task(name="send_verification_email")
 def send_verification_email(user_id: str, email: str, token: str):
@@ -48,6 +70,7 @@ def send_selection_notification(researcher_email: str, program_title: str, nda_u
         if nda_url:
             body += f"\nPlease review and sign the NDA: {nda_url}"
         send_email(to=researcher_email, subject=f"Selected for Program: {program_title}", body=body)
+        _create_in_app_notification(researcher_email, f"Selected for Program: {program_title}", body)
     except Exception as e:
         logger.error(f"Failed to send selection notification: {e}")
 
@@ -93,6 +116,11 @@ def send_researcher_declined_notification(org_email: str, program_title: str):
                 f"another researcher to continue."
             ),
         )
+        _create_in_app_notification(
+            org_email,
+            f"Researcher Declined: {program_title}",
+            "The researcher you selected has declined the engagement. Please select another."
+        )
     except Exception as e:
         logger.error(f"Failed to send researcher-declined notification: {e}")
 
@@ -117,6 +145,11 @@ def send_identity_reveal_notification(
                 f"Please complete the payment to begin the testing phase."
             ),
         )
+        _create_in_app_notification(
+            org_email,
+            f"Researcher Identity Revealed: {program_title}",
+            f"The NDA has been signed. Researcher: {researcher_name} ({researcher_email})."
+        )
     except Exception as e:
         logger.error(f"Failed to send identity reveal notification: {e}")
 
@@ -131,6 +164,11 @@ def send_report_status_notification(email: str, report_title: str, new_status: s
             to=email,
             subject=f"Report Update: {report_title}",
             body=f"Your report '{report_title}' status has been updated to: {new_status}",
+        )
+        _create_in_app_notification(
+            email, 
+            f"Report Update: {report_title}", 
+            f"Status updated to: {new_status}"
         )
     except Exception as e:
         logger.error(f"Failed to send report status notification: {e}")
@@ -165,6 +203,11 @@ def send_vpn_ready_email(
                 f"— The Cypher Platform Team"
             ),
         )
+        _create_in_app_notification(
+            researcher_email,
+            f"VPN Access Ready: {program_title}",
+            f"Your VPN credentials (username: {vpn_username}) are ready. Check dashboard."
+        )
     except Exception as e:
         logger.error(f"Failed to send VPN-ready email to {researcher_email}: {e}")
 
@@ -192,6 +235,7 @@ def send_org_invitation_email(
             f"— The Cypher Platform Team"
         )
         send_email(to=recipient_email, subject=subject, body=body)
+        _create_in_app_notification(recipient_email, subject, f"You've been invited to join {org_name}.")
     except Exception as e:
         logger.error(f"Failed to send org invitation email to {recipient_email}: {e}")
 
@@ -206,7 +250,8 @@ def send_platform_announcement(email: str, subject: str, message: str, channel: 
             send_email(to=email, subject=subject, body=message)
         except Exception as e:
             logger.error(f"Failed to send announcement to {email}: {e}")
-    # IN_APP: could write to a notifications table in the future
+    elif channel == "IN_APP":
+        _create_in_app_notification(email, subject, message)
 
 
 @celery_app.task(name="send_edit_permission_result")
@@ -225,6 +270,7 @@ def send_edit_permission_result(researcher_email: str, report_title: str, approv
             body += f"Admin note: {note}\n\n"
         body += "— The Cypher Platform Team"
         send_email(to=researcher_email, subject=subject, body=body)
+        _create_in_app_notification(researcher_email, subject, f"Edit Permission {status_word}. Note: {note}")
     except Exception as e:
         logger.error(f"Failed to send edit permission result to {researcher_email}: {e}")
 

@@ -11,6 +11,7 @@ from app.models.review import Review, Dispute
 from app.models.verification import Verification_Document
 from app.models.meta import Audit_Log, Rate_Limit, Abuse_Score
 from app.models.kyc import KYCVerificationReport
+from app.models.notification import Notification
 
 __all__ = [
     "User", "Researcher", "Staff", "Admin",
@@ -25,4 +26,5 @@ __all__ = [
     "Verification_Document",
     "Audit_Log", "Rate_Limit", "Abuse_Score",
     "KYCVerificationReport",
+    "Notification",
 ]

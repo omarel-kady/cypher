@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { NotificationBell } from '../components/NotificationBell';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
@@ -78,9 +79,14 @@ function MainLayout({ sidebar, children }) {
     return (
         <div className="flex min-h-screen bg-[#0a0e1a]">
             {sidebar}
-            <main className="flex-1 overflow-auto">
-                <div className="p-6 max-w-7xl mx-auto animate-fadeIn">
-                    {children}
+            <main className="flex-1 flex flex-col overflow-hidden">
+                <div className="h-16 border-b border-white/5 bg-[#0a0e1a]/80 backdrop-blur-md flex items-center justify-end px-6 sticky top-0 z-40 shrink-0">
+                    <NotificationBell />
+                </div>
+                <div className="flex-1 overflow-auto">
+                    <div className="p-6 max-w-7xl mx-auto animate-fadeIn">
+                        {children}
+                    </div>
                 </div>
             </main>
         </div>

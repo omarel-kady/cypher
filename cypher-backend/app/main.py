@@ -16,6 +16,7 @@ from app.routers import (
     payments, wallet, reviews, testing, admin,
 )
 from app.routers import kyc
+from app.routers import notifications
 
 
 @asynccontextmanager
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(testing.router)
     app.include_router(admin.router)
     app.include_router(kyc.router)
+    app.include_router(notifications.router)
 
     @app.get("/health")
     def health_check():
