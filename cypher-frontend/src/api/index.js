@@ -202,6 +202,12 @@ export const adminApi = {
     sendPasswordReset: (id) => api.post(`/admin/users/${id}/send-password-reset`),
     verifyEmail: (id) => api.post(`/admin/users/${id}/verify-email`),
     changeEmail: (id, data) => api.patch(`/admin/users/${id}/email`, data),
+    disableMfa: (id) => api.post(`/admin/users/${id}/disable-mfa`),
+    removeKyc: (id) => api.delete(`/admin/users/${id}/kyc`),
+    deleteUser: (id) => api.delete(`/admin/users/${id}`),
+    // Super Admin
+    getStaff: () => api.get('/admin/staff'),
+    createStaff: (data) => api.post('/admin/staff', data),
 };
 
 export const kycApi = {

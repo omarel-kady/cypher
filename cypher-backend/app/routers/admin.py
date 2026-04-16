@@ -12,7 +12,7 @@ from app.models.meta import Audit_Log, Abuse_Score
 from app.models.report import Vulnerability_Report, ReportStatus, Bug
 from app.models.review import Dispute, DisputeStatus, Review
 from app.models.triage import Triage
-from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
+from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid, generate_uuid_bin
 from sqlalchemy import func, cast, Date
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -995,10 +995,11 @@ def adjust_abuse_score(
 # ── A5: Notification Center ────────────────────────────────────────────────
 
 class NotifyRequest(BaseModel):
-    target: str  # ALL, RESEARCHER, ORG_MEMBER, STAFF
+    target: str  # ALL, RESEARCHER, ORG_MEMBER, STAFF, SPECIFIC_USER
     subject: str
     message: str
     channel: str  # EMAIL, IN_APP
+    user_email: Optional[str] = None
 
 
 @router.post("/notify")
@@ -1017,8 +1018,17 @@ def send_platform_notification(
         users = db.query(User).filter(
             User.user_type == body.target, User.is_active == True, User.deleted_at == None
         ).all()
+    elif body.target == "SPECIFIC_USER" and body.user_email:
+        users = db.query(User).filter(
+            User.email == body.user_email, User.deleted_at == None
+        ).all()
+        if not users:
+            raise HTTPException(404, "User with given email not found")
     else:
-        raise HTTPException(400, "Invalid target")
+        raise HTTPException(400, "Invalid target or missing user_email")
+
+    if not users:
+        raise HTTPException(400, "No valid recipients found")
 
     for u in users:
         send_platform_announcement.delay(
@@ -1268,16 +1278,25 @@ def get_user_detail(
         .limit(10).all()
     )
 
+    from app.models.kyc import KYCVerificationReport
+    kyc_report = db.query(KYCVerificationReport).filter(
+        KYCVerificationReport.user_id == target.user_id
+    ).order_by(KYCVerificationReport.submitted_at.desc()).first()
+    
+    kyc_status = kyc_report.overall_status.name if kyc_report else "NOT_SUBMITTED"
+
     return {
         "user_id": bin_to_uuid(target.user_id),
         "full_name": target.full_name,
         "email": target.email,
+        "phone_number": target.phone_number,
         "username": target.username,
         "user_type": str(target.user_type),
         "is_active": target.is_active,
         "is_verified": target.is_verified,
         "phone_verified": target.phone_verified,
         "mfa_enabled": target.mfa_enabled,
+        "kyc_status": kyc_status,
         "abuse_score": target.abuse_score,
         "created_at": target.created_at,
         "last_login": target.last_login,
@@ -1381,3 +1400,193 @@ def admin_change_email(
                 new_payload={"email": body.new_email, "reason": body.reason})
     db.commit()
     return {"message": "Email updated and verification sent"}
+
+
+@router.post("/users/{user_id}/disable-mfa")
+def admin_disable_mfa(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id), User.deleted_at == None
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    target.mfa_enabled = False
+    target.mfa_method = None
+    target.totp_secret = None
+    target.mfa_otp_attempts = 0
+    target.mfa_otp_locked_until = None
+    db.commit()
+
+    write_audit(db, "ADMIN_MFA_DISABLED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id,
+                new_payload={"mfa_enabled": False})
+    db.commit()
+    return {"message": "MFA disabled"}
+
+
+@router.delete("/users/{user_id}/kyc")
+def admin_remove_kyc(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.models.kyc import KYCVerificationReport
+    from app.models.user import Researcher
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id), User.deleted_at == None
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    # Clear researcher KYC info
+    researcher = db.query(Researcher).filter(Researcher.user_id == target.user_id).first()
+    if researcher:
+        researcher.date_of_birth = None
+        researcher.nationality = None
+        researcher.kyc_address = None
+        researcher.id_number = None
+
+    # Delete KYC reports
+    db.query(KYCVerificationReport).filter(
+        KYCVerificationReport.user_id == target.user_id
+    ).delete()
+
+    db.commit()
+
+    write_audit(db, "ADMIN_KYC_REMOVED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id, new_payload={})
+    db.commit()
+    return {"message": "KYC data removed"}
+
+
+@router.delete("/users/{user_id}")
+def admin_delete_user(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id), User.deleted_at == None
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot delete yourself")
+
+    target.deleted_at = datetime.now(timezone.utc)
+    target.is_active = False
+    db.commit()
+
+    write_audit(db, "ADMIN_USER_DELETED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id, new_payload={})
+    db.commit()
+    return {"message": "User soft-deleted"}
+
+
+# ── Super Admin: Staff Management ──────────────────────────────────────────
+
+from app.models.user import Admin, AdminLevel, Staff, StaffType
+
+def _require_super_admin(user: User, db: Session):
+    _require_admin(user)
+    admin_record = db.query(Admin).filter(Admin.user_id == user.user_id).first()
+    if not admin_record or admin_record.admin_level != AdminLevel.SUPER_ADMIN:
+        raise HTTPException(403, "Super Admin only")
+
+class CreateStaffRequest(BaseModel):
+    email: str
+    full_name: str
+    password: str
+    staff_type: StaffType
+
+@router.get("/staff")
+def admin_list_staff(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_super_admin(current_user, db)
+    
+    admins = db.query(Admin, User).join(User, Admin.user_id == User.user_id).all()
+    staffs = db.query(Staff, User).join(User, Staff.user_id == User.user_id).all()
+
+    admins_list = [
+        {
+            "admin_id": bin_to_uuid(a.admin_id),
+            "user_id": bin_to_uuid(u.user_id),
+            "full_name": u.full_name,
+            "email": u.email,
+            "admin_level": str(a.admin_level)
+        } for a, u in admins
+    ]
+
+    staff_list = [
+        {
+            "staff_id": bin_to_uuid(s.staff_id),
+            "user_id": bin_to_uuid(u.user_id),
+            "full_name": u.full_name,
+            "email": u.email,
+            "staff_type": str(s.staff_type),
+            "is_active": s.is_active
+        } for s, u in staffs
+    ]
+
+    return {"admins": admins_list, "staff": staff_list}
+
+
+@router.post("/staff")
+def admin_create_staff(
+    body: CreateStaffRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_super_admin(current_user, db)
+    from app.utils.security import hash_password
+    from app.utils.audit import write_audit
+    
+    existing = db.query(User).filter(User.email == body.email).first()
+    if existing:
+        raise HTTPException(409, "User email already in use")
+
+    new_user = User(
+        user_id=generate_uuid_bin(),
+        email=body.email,
+        password_hash=hash_password(body.password),
+        full_name=body.full_name,
+        username=body.email.split('@')[0] + "_" + str(datetime.now().timestamp()).split('.')[1],
+        is_active=True,
+        is_verified=True,
+        user_type=UserType.STAFF
+    )
+    db.add(new_user)
+    db.flush()
+
+    new_staff = Staff(
+        staff_id=generate_uuid_bin(),
+        user_id=new_user.user_id,
+        staff_type=body.staff_type,
+        hire_date=datetime.now(timezone.utc)
+    )
+    db.add(new_staff)
+    db.commit()
+
+    write_audit(db, "SUPER_ADMIN_CREATED_STAFF", str(bin_to_uuid(current_user.user_id)),
+                "user", bin_to_uuid(new_user.user_id),
+                new_payload={"email": body.email, "staff_type": body.staff_type})
+    db.commit()
+
+    return {"message": "Staff member created", "user_id": bin_to_uuid(new_user.user_id)}
+

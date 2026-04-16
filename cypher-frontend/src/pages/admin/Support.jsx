@@ -52,13 +52,25 @@ export default function Support() {
     () => adminApi.changeEmail(selectedUser.user_id, { new_email: newEmail, reason: emailReason }),
     'Email updated and verification sent'
   )
-  const banMutation = mutation(
-    () => adminApi.setUserStatus(selectedUser.user_id, {
-      is_active: detail?.is_active === false,
-      reason: 'Admin action from Support page',
-    }),
-    detail?.is_active ? 'User banned' : 'User unbanned'
-  )
+    const banMutation = mutation(
+      () => adminApi.setUserStatus(selectedUser.user_id, {
+        is_active: detail?.is_active === false,
+        reason: 'Admin action from Support page',
+      }),
+      detail?.is_active ? 'User banned' : 'User unbanned'
+    )
+    const disableMfaMutation = mutation(
+      () => adminApi.disableMfa(selectedUser.user_id),
+      'MFA disabled for user'
+    )
+    const removeKycMutation = mutation(
+      () => adminApi.removeKyc(selectedUser.user_id),
+      'User KYC info removed'
+    )
+    const deleteUserMutation = mutation(
+      () => adminApi.deleteUser(selectedUser.user_id),
+      'User deleted successfully'
+    )
 
   return (
     <div className="space-y-6">
@@ -124,12 +136,13 @@ export default function Support() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   {[
                     { label: 'Email Verified', val: detail.is_verified ? '✓' : '✗', ok: detail.is_verified },
-                    { label: 'Phone Verified', val: detail.phone_verified ? '✓' : '✗', ok: detail.phone_verified },
+                    { label: 'Phone', val: detail.phone_verified ? (detail.phone_number || 'Verified') : '✗', ok: detail.phone_verified },
                     { label: 'MFA Enabled', val: detail.mfa_enabled ? '✓' : '✗', ok: detail.mfa_enabled },
+                    { label: 'KYC Status', val: detail.kyc_status?.replace(/_/g, ' ') || 'NONE', ok: detail.kyc_status === 'APPROVED' },
                     { label: 'Abuse Score', val: detail.abuse_score, ok: detail.abuse_score < 40 },
                   ].map(({ label, val, ok }) => (
                     <div key={label} className="bg-white/5 rounded-lg p-3">
-                      <div className={`text-lg font-bold ${ok ? 'text-green-400' : 'text-red-400'}`}>{val}</div>
+                      <div className={`text-sm md:text-lg font-bold truncate ${ok ? 'text-green-400' : 'text-red-400'}`}>{val}</div>
                       <div className="text-gray-500 text-xs mt-0.5">{label}</div>
                     </div>
                   ))}
@@ -158,10 +171,32 @@ export default function Support() {
                     <Mail className="h-3 w-3" /> Change Email
                   </button>
                   <button
-                    className={`text-xs flex items-center gap-1 ${detail.is_active ? 'btn-danger' : 'btn-primary'}`}
+                    className={`text-xs flex items-center gap-1 ${detail.is_active ? 'btn-secondary text-red-400' : 'btn-primary'}`}
                     onClick={() => setModal('ban')}
                   >
                     <Ban className="h-3 w-3" /> {detail.is_active ? 'Ban User' : 'Unban User'}
+                  </button>
+                  {detail.mfa_enabled && (
+                    <button
+                      className="btn-secondary text-xs flex items-center gap-1"
+                      onClick={() => setModal('disable-mfa')}
+                    >
+                      <Shield className="h-3 w-3" /> Disable 2FA
+                    </button>
+                  )}
+                  {detail.kyc_status && detail.kyc_status !== 'NOT_SUBMITTED' && (
+                    <button
+                      className="btn-secondary text-xs flex items-center gap-1 text-orange-400 border-orange-500/30"
+                      onClick={() => setModal('remove-kyc')}
+                    >
+                      <Ban className="h-3 w-3" /> Remove KYC
+                    </button>
+                  )}
+                  <button
+                    className="btn-danger text-xs flex items-center gap-1"
+                    onClick={() => setModal('delete-user')}
+                  >
+                    <Ban className="h-3 w-3" /> Delete User
                   </button>
                 </div>
               </div>
@@ -246,6 +281,48 @@ export default function Support() {
                     onClick={() => banMutation.mutate()}
                   >
                     {banMutation.isPending ? 'Saving…' : (detail?.is_active ? 'Ban User' : 'Unban User')}
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === 'disable-mfa' && (
+              <>
+                <h3 className="text-white font-semibold">Disable 2FA</h3>
+                <p className="text-gray-400 text-sm">
+                  Turn off MFA for <strong className="text-white">{detail?.full_name}</strong>? They will be able to log in with just their password.
+                </p>
+                <div className="flex justify-end gap-3">
+                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn-primary" disabled={disableMfaMutation.isPending} onClick={() => disableMfaMutation.mutate()}>
+                    {disableMfaMutation.isPending ? 'Disabling…' : 'Disable MFA'}
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === 'remove-kyc' && (
+              <>
+                <h3 className="text-white font-semibold">Remove KYC</h3>
+                <p className="text-gray-400 text-sm">
+                  Delete KYC identity info for <strong className="text-white">{detail?.full_name}</strong>? This resets their verification status.
+                </p>
+                <div className="flex justify-end gap-3">
+                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn-danger" disabled={removeKycMutation.isPending} onClick={() => removeKycMutation.mutate()}>
+                    {removeKycMutation.isPending ? 'Removing…' : 'Remove KYC'}
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === 'delete-user' && (
+              <>
+                <h3 className="text-white font-semibold">Delete User</h3>
+                <p className="text-gray-400 text-sm">
+                  Permenently soft-delete <strong className="text-white">{detail?.full_name}</strong>? This action will disable their account structure.
+                </p>
+                <div className="flex justify-end gap-3">
+                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn-danger" disabled={deleteUserMutation.isPending} onClick={() => deleteUserMutation.mutate()}>
+                    {deleteUserMutation.isPending ? 'Deleting…' : 'Confirm Delete'}
                   </button>
                 </div>
               </>

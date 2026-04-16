@@ -10,6 +10,7 @@ const TARGETS = [
   { value: 'RESEARCHER', label: 'Researchers' },
   { value: 'ORG_MEMBER', label: 'Organizations' },
   { value: 'STAFF', label: 'Staff' },
+  { value: 'SPECIFIC_USER', label: 'Specific User' },
 ]
 
 const CHANNELS = [
@@ -19,6 +20,8 @@ const CHANNELS = [
 
 export default function Notifications() {
   const [target, setTarget] = useState('ALL')
+  const [userSearch, setUserSearch] = useState('')
+  const [selectedUser, setSelectedUser] = useState(null)
   const [channel, setChannel] = useState('EMAIL')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
@@ -35,6 +38,13 @@ export default function Notifications() {
     : target === 'ORG_MEMBER' ? (stats.org_members ?? '—')
     : (stats.staff_count ?? '—')
 
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ['admin-notify-users', userSearch],
+    queryFn: () => adminApi.getUsers({ search: userSearch, page_size: 5 }),
+    enabled: userSearch.length >= 2 && target === 'SPECIFIC_USER',
+  })
+  const searchedUsers = usersData?.data?.items ?? []
+
   const { data: logsData, isLoading: logsLoading } = useQuery({
     queryKey: ['admin-notification-logs'],
     queryFn: () => adminApi.getAuditLogs({ search: 'ADMIN_NOTIFICATION', page_size: 20 }),
@@ -42,7 +52,7 @@ export default function Notifications() {
   const recentNotifications = logsData?.data?.items ?? []
 
   const sendMutation = useMutation({
-    mutationFn: () => adminApi.sendNotification({ target, subject, message, channel }),
+    mutationFn: () => adminApi.sendNotification({ target, user_email: selectedUser?.email, subject, message, channel }),
     onSuccess: () => {
       toast.success('Notification queued successfully')
       setConfirmOpen(false)
@@ -55,7 +65,7 @@ export default function Notifications() {
     },
   })
 
-  const canSend = subject.trim() && message.trim()
+  const canSend = subject.trim() && message.trim() && (target === 'SPECIFIC_USER' ? !!selectedUser : true)
 
   return (
     <div className="space-y-6">
@@ -88,9 +98,60 @@ export default function Notifications() {
               <div className="mt-2 flex items-center gap-2">
                 <Users className="h-4 w-4 text-indigo-400" />
                 <span className="text-indigo-400 text-sm font-medium">
-                  ~{recipientCount} recipients
+                  {target === 'SPECIFIC_USER' ? '1 recipient' : `~${recipientCount} recipients`}
                 </span>
               </div>
+              {target === 'SPECIFIC_USER' && (
+                <div className="mt-4 relative">
+                  <label className="block text-xs text-gray-400 mb-1">Search User <span className="text-red-400">*</span></label>
+                  {!selectedUser ? (
+                    <div className="relative">
+                      <input
+                        className="input w-full"
+                        placeholder="Type name or email to search..."
+                        value={userSearch}
+                        onChange={e => setUserSearch(e.target.value)}
+                      />
+                      {userSearch.length >= 2 && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden z-10">
+                          {usersLoading ? (
+                            <div className="p-3 text-center text-gray-400 text-sm">Searching...</div>
+                          ) : searchedUsers.length === 0 ? (
+                            <div className="p-3 text-center text-gray-400 text-sm">No users found</div>
+                          ) : (
+                            searchedUsers.map(u => (
+                              <button
+                                key={u.user_id}
+                                className="w-full text-left px-3 py-2 hover:bg-gray-800 border-b border-gray-800 last:border-0 transition-colors"
+                                onClick={() => {
+                                  setSelectedUser(u)
+                                  setUserSearch('')
+                                }}
+                              >
+                                <div className="text-sm text-white font-medium">{u.full_name}</div>
+                                <div className="text-xs text-gray-400">{u.email}</div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
+                      <div>
+                        <div className="text-sm font-medium text-white">{selectedUser.full_name}</div>
+                        <div className="text-xs text-gray-400">{selectedUser.email}</div>
+                      </div>
+                      <button 
+                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium px-2 py-1 bg-white/5 rounded"
+                        onClick={() => setSelectedUser(null)}
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Channel */}

@@ -131,6 +131,7 @@ export function AdminLayout({ children }) {
         { to: '/admin/documents',      icon: ShieldCheck,      label: 'Validation' },
         { to: '/admin/users',          icon: User,             label: 'Users' },
         { to: '/admin/disputes',       icon: AlertCircle,      label: 'Disputes' },
+        { to: '/admin/management',     icon: Shield,           label: 'Super Admin' },
         { to: '/admin/notifications',  icon: Bell,             label: 'Notifications' },
         { to: '/admin/audit-logs',     icon: ScrollText,       label: 'Audit Logs' },
         { to: '/admin/support',        icon: LifeBuoy,         label: 'Support' },

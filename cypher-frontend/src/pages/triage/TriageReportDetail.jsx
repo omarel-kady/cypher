@@ -29,12 +29,13 @@ export default function TriageReportDetail() {
     const queryClient = useQueryClient();
 
     // Fetch Full Report
-    const { data: report, isLoading } = useQuery({
+    const { data: report, isLoading, isError, error } = useQuery({
         queryKey: ['report', id],
         queryFn: async () => {
             const res = await reportsApi.get(id);
             return res.data;
-        }
+        },
+        retry: false
     });
 
     // G3 — Fetch VPN activity around report submission time
@@ -95,10 +96,19 @@ export default function TriageReportDetail() {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
 
-    if (!report) return <div>Report not found</div>;
+    if (isError || !report) {
+        return (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+                <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+                <h2 className="text-xl font-semibold text-white mb-2">Error Loading Report</h2>
+                <p className="text-gray-400 max-w-md">{error?.response?.data?.detail || "No report data found. The report may have been deleted or you don't have access."}</p>
+                <button className="btn-secondary mt-6" onClick={() => navigate('/triage/queue')}>Return to Queue</button>
+            </div>
+        );
+    }
 
     const bugs = report.bugs || [];
-    const currentBug = bugs[activeBug];
+    const currentBug = bugs.length > 0 ? bugs[activeBug] : null;
 
     const handleStatusChange = async (newStatus) => {
         try {
@@ -173,6 +183,13 @@ export default function TriageReportDetail() {
                 )}
 
                 {/* Current Bug Details */}
+                {!currentBug && (
+                    <div className="card p-12 flex-1 flex flex-col items-center justify-center text-center">
+                        <FileText className="h-12 w-12 text-gray-600 mb-4" />
+                        <h3 className="text-xl font-semibold text-white mb-2">No technical details available</h3>
+                        <p className="text-gray-400">This report has no specific bug data attached, or the bug array is empty.</p>
+                    </div>
+                )}
                 {currentBug && (
                     <div className="card p-6 flex-1 space-y-6">
                         <div className="flex justify-between items-center border-b border-gray-800 pb-4">

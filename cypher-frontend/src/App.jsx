@@ -71,6 +71,7 @@ import AdminFinance from './pages/admin/Finance';
 import AdminNotifications from './pages/admin/Notifications';
 import AdminAuditLogs from './pages/admin/AuditLogs';
 import AdminSupport from './pages/admin/Support';
+import AdminManagement from './pages/admin/AdminManagement';
 
 // Role-aware wrappers so the layout is determined after user data loads,
 // avoiding the stale-null user?.user_type race during async hydration.
@@ -210,6 +211,7 @@ function InitialRouter() {
               <Route path="notifications" element={<AdminNotifications />} />
               <Route path="audit-logs"    element={<AdminAuditLogs />} />
               <Route path="support"       element={<AdminSupport />} />
+              <Route path="management"    element={<AdminManagement />} />
               <Route path="vpn"           element={<AdminVPNDashboard />} />
               <Route path="settings"      element={<Settings />} />
             </Routes>
