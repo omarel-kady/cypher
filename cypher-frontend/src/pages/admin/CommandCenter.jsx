@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { adminApi, reportsApi, programsApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatCard, StatusBadge, SeverityBadge } from '../../components/common.jsx';
+import MagicBento from '../../components/MagicBento';
 
 // ── Color palettes ──────────────────────────────────────────────────────────
 const SEVERITY_COLORS = {
@@ -370,20 +371,20 @@ export default function CommandCenter() {
                 </div>
             ) : (
                 <section className="space-y-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <MagicBento className="grid grid-cols-2 md:grid-cols-4 gap-4" enableTilt={true} enableMagnetism={true}>
                         <StatCard title="Total Users"       value={stats?.total_users ?? 0}          icon={Users}         color="indigo" />
                         <StatCard title="Active Programs"   value={stats?.active_programs ?? 0}      icon={Activity}      color="green"  />
                         <StatCard title="Total Reports"     value={stats?.total_reports ?? 0}        icon={FileText}      color="blue"   />
                         <StatCard title="Bounties Paid"
                             value={`$${Number(stats?.total_bounties_paid ?? 0).toLocaleString()}`}
                             icon={DollarSign} color="green" />
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    </MagicBento>
+                    <MagicBento className="grid grid-cols-2 md:grid-cols-4 gap-4" enableTilt={true} enableMagnetism={true}>
                         <StatCard title="Pending KYC"       value={stats?.pending_verifications ?? 0} icon={ShieldCheck}   color="yellow" />
                         <StatCard title="Open Disputes"     value={stats?.open_disputes ?? 0}         icon={Flag}          color="red"    />
                         <StatCard title="High Abuse Users"  value={stats?.high_abuse_users ?? 0}      icon={AlertTriangle} color="red"    />
                         <StatCard title="Reports in Triage" value={stats?.reports_in_triage ?? 0}     icon={Clock}         color="yellow" />
-                    </div>
+                    </MagicBento>
                 </section>
             )}
 
@@ -407,7 +408,7 @@ export default function CommandCenter() {
             )}
 
             {/* ── Charts Grid ─────────────────────────────────────────── */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <MagicBento className="grid grid-cols-1 lg:grid-cols-2 gap-6" enableStars={true} particleCount={3}>
 
                 {/* 1. Reports Over Time */}
                 {analyticsLoading ? <SkeletonCard /> : (
@@ -566,7 +567,7 @@ export default function CommandCenter() {
                         </ResponsiveContainer>
                     </ChartCard>
                 )}
-            </section>
+            </MagicBento>
 
             {/* ── Active Users Monitor ────────────────────────────────── */}
             <section>
@@ -666,7 +667,7 @@ export default function CommandCenter() {
             </section>
 
             {/* ── Bottom Row: Health + Activity ───────────────────────── */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <MagicBento className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                 {/* Platform Health Panel */}
                 <div className="card p-6">
@@ -734,7 +735,7 @@ export default function CommandCenter() {
 
                 {/* Program Health */}
                 <ProgramHealthSection analytics={analytics} />
-            </section>
+            </MagicBento>
         </div>
     );
 }

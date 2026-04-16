@@ -1,5 +1,4 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { NotificationBell } from '../components/NotificationBell';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
@@ -52,17 +51,7 @@ function Sidebar({ links, title, settingsPath }) {
                 ))}
             </nav>
 
-            {/* User footer */}
-            <div className="px-2 py-3 space-y-1" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                <SidebarLink to={settingsPath} icon={Settings} label={sidebarOpen ? (user?.username || 'Settings') : ''} />
-                <button
-                    onClick={handleLogout}
-                    className={`nav-link w-full text-left ${sidebarOpen ? '' : 'justify-center'}`}
-                >
-                    <LogOut className="h-4 w-4 shrink-0 text-red-400" />
-                    {sidebarOpen && <span className="text-red-400">Logout</span>}
-                </button>
-            </div>
+            {/* Navigation links end here; global dock now handles Settings/Logout */}
 
             {/* Collapse toggle */}
             <button
@@ -84,9 +73,6 @@ function MainLayout({ sidebar, children }) {
         <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
             {sidebar}
             <main className="flex-1 flex flex-col overflow-hidden">
-                <div className="h-16 backdrop-blur-md flex items-center justify-end px-6 sticky top-0 z-40 shrink-0" style={{ backgroundColor: 'var(--panel)', borderBottom: '1px solid var(--border-subtle)', opacity: 0.95 }}>
-                    <NotificationBell />
-                </div>
                 <div className="flex-1 overflow-auto">
                     <div className="p-6 max-w-7xl mx-auto animate-fadeIn">
                         {children}

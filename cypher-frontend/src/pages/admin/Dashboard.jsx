@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatCard, EmptyState, StatusBadge } from '../../components/common.jsx';
 import { Users, FileText, Activity, ShieldCheck, Mail, ShieldAlert, ArrowRight, Clock, CheckCircle, XCircle, Bot } from 'lucide-react';
+import MagicBento from '../../components/MagicBento';
 import { toast } from 'react-toastify';
 
 export default function AdminDashboard() {
@@ -106,16 +107,16 @@ export default function AdminDashboard() {
             {activeTab === 'overview' && stats && (
                 <div className="space-y-6 animate-fadeIn">
                     {/* Top level KPIs */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <MagicBento className="grid grid-cols-1 md:grid-cols-4 gap-4" enableTilt={true} enableMagnetism={true} enableBorderGlow={true}>
                         <StatCard title="Total Platform Users" value={stats.total_users || 0} icon={Users} color="indigo" />
                         <StatCard title="Active Bug Programs" value={stats.active_programs || 0} icon={Activity} color="emerald" />
                         <StatCard title="Reports Submitted" value={stats.total_reports || 0} icon={FileText} color="blue" />
                         <StatCard title="Total Bounties Paid" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" />
-                    </div>
+                    </MagicBento>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <MagicBento className="grid grid-cols-1 lg:grid-cols-2 gap-6" enableStars={true} particleCount={4}>
                         {/* Quick Actions / System Health */}
-                        <div className="card p-6">
+                        <div className="card p-6 h-full border-0 rounded-none bg-transparent shadow-none">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <Activity className="h-5 w-5 text-indigo-400" /> Platform Health
                             </h3>
@@ -147,7 +148,7 @@ export default function AdminDashboard() {
                             </div>
                         </div>
 
-                        <div className="card p-6">
+                        <div className="card p-6 h-full border-0 rounded-none bg-transparent shadow-none">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <ShieldAlert className="h-5 w-5 text-gray-400" /> System Audit Stream
                             </h3>
@@ -170,7 +171,7 @@ export default function AdminDashboard() {
                                 </div>
                             )}
                         </div>
-                    </div>
+                    </MagicBento>
                 </div>
             )}
 

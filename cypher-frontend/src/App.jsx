@@ -61,6 +61,7 @@ import OrgPayments from './pages/org/payments/Payments';
 import OrgWallet from './pages/org/wallet/Wallet';
 import ReviewsAndDisputes from './pages/shared/ReviewsAndDisputes';
 import Settings from './pages/shared/Settings';
+import MyNotifications from './pages/shared/MyNotifications';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/Dashboard';
@@ -146,6 +147,7 @@ function InitialRouter() {
               <Route path="vpn" element={<VPNEnvironment />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="notifications" element={<MyNotifications />} />
             </Routes>
           </ResearcherLayout>
         </ProtectedRoute>
@@ -177,6 +179,7 @@ function InitialRouter() {
               <Route path="payments"     element={<OrgPayments />} />
               <Route path="reviews"      element={<ReviewsAndDisputes />} />
               <Route path="settings"     element={<Settings />} />
+              <Route path="notifications" element={<MyNotifications />} />
             </Routes>
           </OrgLayout>
         </ProtectedRoute>
@@ -194,6 +197,7 @@ function InitialRouter() {
               <Route path="queue" element={<TriageQueue />} />
               <Route path="reports/:id" element={<TriageReportDetail />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="notifications" element={<MyNotifications />} />
             </Routes>
           </TriageLayout>
         </ProtectedRoute>
@@ -218,6 +222,7 @@ function InitialRouter() {
               <Route path="management"    element={<AdminManagement />} />
               <Route path="vpn"           element={<AdminVPNDashboard />} />
               <Route path="settings"      element={<Settings />} />
+              <Route path="my-notifications" element={<MyNotifications />} />
             </Routes>
           </AdminLayout>
         </ProtectedRoute>
