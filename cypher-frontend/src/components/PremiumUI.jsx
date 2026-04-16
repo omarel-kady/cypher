@@ -36,8 +36,8 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-gray-500 font-bold text-[9px] uppercase tracking-[0.2em]">{title}</h3>
-                <div className="text-3xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors">{value}</div>
+                <h3 className="text-indigo-400 font-extrabold text-[11px] uppercase tracking-[0.25em] mb-2 leading-none">{title}</h3>
+                <div className="text-4xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">

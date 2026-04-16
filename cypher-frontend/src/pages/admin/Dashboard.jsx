@@ -105,7 +105,7 @@ export default function AdminDashboard() {
                                 <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={22} /></div>
                                 <div>
                                     <div className="text-white text-sm font-black uppercase tracking-tighter">Identity Management</div>
-                                    <div className="text-[10px] text-gray-600 font-black mt-1 uppercase tracking-widest">Access Controls & KYC</div>
+                                    <div className="text-[10px] text-indigo-400/70 font-black mt-1 uppercase tracking-widest">Access Controls & KYC</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
@@ -116,7 +116,7 @@ export default function AdminDashboard() {
                                 <div className="w-12 h-12 rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={22} /></div>
                                 <div>
                                     <div className="text-white text-sm font-black uppercase tracking-tighter">Org Authorization</div>
-                                    <div className="text-[10px] text-gray-600 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open Verifications</div>
+                                    <div className="text-[10px] text-indigo-400/70 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open Verifications</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all" />
@@ -127,7 +127,7 @@ export default function AdminDashboard() {
                                 <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={22} /></div>
                                 <div>
                                     <div className="text-white text-sm font-black uppercase tracking-tighter">Conflict Resolution</div>
-                                    <div className="text-[10px] text-gray-600 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority Disputes</div>
+                                    <div className="text-[10px] text-indigo-400/70 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority Disputes</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all" />
@@ -147,11 +147,11 @@ export default function AdminDashboard() {
                              <div className="grid grid-cols-2 gap-8">
                                  <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
                                      <div className="text-4xl font-black text-white mb-2">{stats.reports_in_triage || 0}</div>
-                                     <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">Triage Backlog</div>
+                                     <div className="text-[10px] text-indigo-400/70 font-black uppercase tracking-widest">Triage Backlog</div>
                                  </div>
                                  <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
                                      <div className="text-4xl font-black text-white mb-2">{stats.open_disputes || 0}</div>
-                                     <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">Active Conflicts</div>
+                                     <div className="text-[10px] text-indigo-400/70 font-black uppercase tracking-widest">Active Conflicts</div>
                                  </div>
                              </div>
                          </PremiumCard>
@@ -175,7 +175,7 @@ function LoadMetric({ label, value, percent, color }) {
     return (
         <div>
             <div className="flex justify-between items-end mb-3">
-                <span className="text-[10px] font-black text-gray-600 tracking-widest uppercase">{label}</span>
+                <span className="text-[10px] font-black text-indigo-400/70 tracking-widest uppercase">{label}</span>
                 <span className="text-sm font-black text-white">{value}</span>
             </div>
             <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5 shadow-inner">

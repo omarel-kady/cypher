@@ -8,15 +8,14 @@ import base64
 import logging
 import os
 from datetime import date, datetime, timezone
-from typing import List, Optional, Dict, Any, Tuple
+from typing import List, Optional, Dict, Any
 
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.kyc import KYCVerificationReport, KYCStatus
-from app.models.user import User, Researcher, UserType
-from app.models.org import Organization
-from app.utils.uuid_helpers import generate_uuid_bin, bin_to_uuid
+from app.models.user import User, Researcher
+from app.utils.uuid_helpers import generate_uuid_bin
 
 logger = logging.getLogger(__name__)
 
@@ -34,33 +33,24 @@ def _strip_data_url(b64: str) -> str:
 
 def decode_and_save_images(
     user_id: str,
-    id_front_b64: str,
-    id_back_b64: str,
     selfie_b64: str,
-) -> Tuple[str, str, str, str, str]:
+) -> str:
     """
-    Decode base64 images and persist them to disk.
+    Decode selfie base64 and persist it to disk.
 
     Returns:
-        (front_path, back_path, selfie_path, front_b64_clean, back_b64_clean)
-        where b64_clean strings have data URL prefix stripped.
+        selfie_path — absolute path to the saved selfie JPEG.
     """
     kyc_dir = os.path.join(settings.UPLOAD_DIR, "kyc", user_id)
     os.makedirs(kyc_dir, exist_ok=True)
 
-    def _save(b64: str, name: str) -> Tuple[str, str]:
-        clean = _strip_data_url(b64)
-        raw = base64.b64decode(clean)
-        path = os.path.join(kyc_dir, name)
-        with open(path, "wb") as f:
-            f.write(raw)
-        return path, clean
+    clean = _strip_data_url(selfie_b64)
+    raw = base64.b64decode(clean)
+    selfie_path = os.path.join(kyc_dir, "selfie.jpg")
+    with open(selfie_path, "wb") as f:
+        f.write(raw)
 
-    front_path, front_b64_clean = _save(id_front_b64, "id_front.jpg")
-    back_path, back_b64_clean = _save(id_back_b64, "id_back.jpg")
-    selfie_path, _ = _save(selfie_b64, "selfie.jpg")
-
-    return front_path, back_path, selfie_path, front_b64_clean, back_b64_clean
+    return selfie_path
 
 
 # ---------------------------------------------------------------------------
@@ -70,25 +60,13 @@ def decode_and_save_images(
 def create_initial_report(
     db: Session,
     user_id: str,
-    front_path: str,
-    back_path: str,
     selfie_path: str,
-    front_b64: str = None,
-    back_b64: str = None,
 ) -> KYCVerificationReport:
-    """Create a KYCVerificationReport in PROCESSING state and flush to DB.
-
-    front_b64 / back_b64 are stored so the Celery worker (separate service)
-    can access image data without requiring a shared filesystem.
-    """
+    """Create a KYCVerificationReport in PROCESSING state and flush to DB."""
     report = KYCVerificationReport(
         report_id=generate_uuid_bin(),
         user_id=user_id,
-        id_front_path=front_path,
-        id_back_path=back_path,
         selfie_path=selfie_path,
-        id_front_b64=front_b64,
-        id_back_b64=back_b64,
         overall_status=KYCStatus.PROCESSING,
         submitted_at=datetime.now(timezone.utc),
     )

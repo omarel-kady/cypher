@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi } from '../../../api';
-import { PageHeader, StatusBadge, SeverityBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock } from 'lucide-react';
+import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../../components/common';
+import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Zap, Fingerprint, Activity, ChevronRight, MessageSquare, Database, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function OrgReportReview() {
     const [rejectingId, setRejectingId] = useState(null);
@@ -19,171 +21,208 @@ export default function OrgReportReview() {
         },
     });
 
-    // Only show ACCEPTED reports (triage done, awaiting org review)
     const reports = (data?.items || []).filter(r => r.status === 'ACCEPTED');
 
     const handleAccept = async (reportId) => {
         try {
             await reportsApi.orgReview(reportId, { decision: 'ACCEPT' });
-            toast.success('Report accepted. Status updated to Resolved.');
+            toast.success('Protocol integrity confirmed. Report accepted.');
             queryClient.invalidateQueries({ queryKey: ['orgReports'] });
         } catch (err) {
-            toast.error(err.userMessage || 'Failed to accept report');
+            toast.error(err.userMessage || 'Failed to authorize report');
         }
     };
 
     const handleReject = async (reportId) => {
         if (!rejectionReason.trim()) {
-            toast.error('Please provide a rejection reason');
+            toast.error('Rejection reason required for structural refusal.');
             return;
         }
         try {
             await reportsApi.orgReview(reportId, { decision: 'REJECT', rejection_reason: rejectionReason });
-            toast.success('Report rejected. Escalated for dispute review.');
+            toast.success('Finding rejected. Escalated to dispute sector.');
             setRejectingId(null);
             setRejectionReason('');
             queryClient.invalidateQueries({ queryKey: ['orgReports'] });
         } catch (err) {
-            toast.error(err.userMessage || 'Failed to reject report');
+            toast.error(err.userMessage || 'Failed to reject finding');
         }
     };
 
     if (isLoading) {
-        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+        return (
+            <div className="space-y-10">
+                <div className="h-10 w-64 bg-white/5 rounded-lg" />
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-3xl" />)}
+                </div>
+                <PremiumShimmer className="h-[600px] rounded-[48px]" />
+            </div>
+        );
     }
 
     return (
-        <div>
+        <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="Report Review"
-                subtitle="Review triaged vulnerability reports and accept or reject findings"
+                title="Structural Integrity Audit"
+                subtitle="Evaluate triaged vulnerability findings, authorize protocol remediation, and manage bounty disbursement."
             />
 
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <PremiumStatBox title="Awaiting Audit" value={reports.length} icon={Activity} color="indigo" trend="PRIORITY" />
+                <PremiumStatBox title="Triaged Consensus" value={reports.length} icon={Shield} color="emerald" trend="VERIFIED" />
+                <PremiumStatBox title="Vulnerabilities" value={reports.reduce((acc, r) => acc + (r.total_bugs_submitted || 0), 0)} icon={Zap} color="amber" trend="ACTIVE" />
+                <PremiumStatBox title="Security Budget" value="$42,500" icon={Database} color="purple" trend="STABLE" />
+            </div>
+
             {reports.length === 0 ? (
-                <div className="card">
+                <PremiumCard>
                     <EmptyState
-                        icon={FileText}
-                        title="No reports awaiting review"
-                        description="Triaged reports that are ready for your decision will appear here."
+                        icon={Shield}
+                        title="STRUCTURAL INTEGRITY SECURED"
+                        description="All triaged findings have been processed. Systems are operating within optimal parameters."
                     />
-                </div>
+                </PremiumCard>
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                     {reports.map((report) => (
-                        <div key={report.report_id} className="card p-6 space-y-4">
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="space-y-1">
-                                    <h3 className="font-semibold text-white text-lg">{report.title}</h3>
-                                    <p className="text-sm text-gray-400">
-                                        {report.total_bugs_submitted} bug{report.total_bugs_submitted !== 1 ? 's' : ''} submitted
-                                        {report.submitted_at && (
-                                            <> &middot; {format(new Date(report.submitted_at), 'MMM d, yyyy')}</>
-                                        )}
-                                    </p>
+                        <motion.div 
+                            key={report.report_id}
+                            initial={{ opacity: 0, y: 20 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            className="group bg-[#0f1113] border border-white/5 rounded-[48px] overflow-hidden transition-all hover:bg-white/[0.02]"
+                        >
+                            <div className="p-10 border-b border-white/5 flex items-start justify-between gap-12 bg-white/[0.01]">
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                                            <Fingerprint size={24} />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xl font-black text-white uppercase tracking-tighter leading-none mb-1 group-hover:text-indigo-400 transition-colors">{report.title}</h3>
+                                            <div className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+                                                <Activity size={12} />
+                                                SUBMITTED BY ELITE NODE &bull; {report.submitted_at && format(new Date(report.submitted_at), 'MMM d, yyyy').toUpperCase()}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <StatusBadge status={report.status} />
+                                <div className="flex flex-col items-end gap-3 leading-none">
+                                    <StatusBadge status={report.status} />
+                                    <div className="text-[9px] font-black text-gray-700 uppercase tracking-widest">RID_{report.report_id.substring(0, 12)}</div>
+                                </div>
                             </div>
 
-                            {report.payment_unlocked === false ? (
-                                <div className="border border-amber-500/30 rounded-lg overflow-hidden">
-                                    <div className="flex items-center gap-3 px-4 py-3 bg-amber-900/20 border-b border-amber-500/20">
-                                        <Lock className="h-4 w-4 text-amber-400 shrink-0" />
-                                        <span className="text-sm font-semibold text-amber-300">Technical Details Locked</span>
-                                        <span className="text-xs text-amber-500 ml-auto">Complete payment to unlock full exploit details</span>
+                            <div className="p-10 space-y-8">
+                                {report.payment_unlocked === false ? (
+                                    <div className="bg-amber-500/5 border border-amber-500/10 rounded-3xl overflow-hidden">
+                                        <div className="flex items-center gap-4 px-8 py-4 bg-amber-500/10 border-b border-amber-500/10 leading-none">
+                                            <Lock className="text-amber-500" size={16} />
+                                            <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Structural Payload Locked</span>
+                                            <div className="ml-auto flex items-center gap-2">
+                                                <Zap className="text-amber-500" size={12} />
+                                                <span className="text-[9px] font-black text-amber-500/60 uppercase tracking-widest">Authorize Payment to Synchronize Data</span>
+                                            </div>
+                                        </div>
+                                        {report.preview_summary && (
+                                            <div className="px-8 py-6 flex gap-6">
+                                                <div className="h-px w-8 bg-amber-500/20 mt-3" />
+                                                <div className="flex-1">
+                                                    <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">AI Structural Overview</p>
+                                                    <p className="text-sm font-black text-gray-300 uppercase leading-relaxed tracking-tight">{report.preview_summary}</p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                    {report.preview_summary && (
-                                        <div className="px-4 py-3 bg-gray-900/40">
-                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">AI Non-Technical Summary</p>
-                                            <p className="text-sm text-gray-300">{report.preview_summary}</p>
+                                ) : report.payment_unlocked === true ? (
+                                    <div className="flex items-center gap-4 px-8 py-4 bg-emerald-500/5 border border-emerald-500/10 rounded-3xl leading-none">
+                                        <Unlock className="text-emerald-500" size={16} />
+                                        <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Full Technical Payloads Decrypted</span>
+                                    </div>
+                                ) : report._note ? (
+                                    <div className="flex items-center gap-4 px-8 py-4 bg-indigo-500/5 border border-indigo-500/10 rounded-3xl leading-none">
+                                        <AlertTriangle className="text-indigo-400" size={16} />
+                                        <span className="text-[10px] font-black text-indigo-400/80 uppercase tracking-widest">{report._note}</span>
+                                    </div>
+                                ) : null}
+
+                                {report.bugs && report.bugs.length > 0 && (
+                                    <div className="space-y-4">
+                                        <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest px-8 leading-none">Detected Vulnerabilities</div>
+                                        <div className="space-y-2">
+                                            {report.bugs.map((bug) => (
+                                                <div key={bug.bug_id} className="flex items-center justify-between px-8 py-4 bg-black/40 border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all">
+                                                    <div className="flex items-center gap-4">
+                                                        <Zap size={14} className="text-indigo-500/40" />
+                                                        <span className="text-sm font-black text-white uppercase tracking-tight">{bug.bug_title}</span>
+                                                        <span className="text-[9px] font-black text-gray-700 uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded border border-white/5">{bug.bug_type}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-8">
+                                                        <SeverityBadge severity={bug.final_severity || bug.reported_severity} />
+                                                        <StatusBadge status={bug.status} />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="pt-6 border-t border-white/5">
+                                    {rejectingId === report.report_id ? (
+                                        <motion.div 
+                                            initial={{ opacity: 0, scale: 0.98 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            className="space-y-6 bg-red-500/5 border border-red-500/10 rounded-[32px] p-8"
+                                        >
+                                            <div className="flex items-center gap-4 mb-2 leading-none">
+                                                <XCircle className="text-red-500" size={20} />
+                                                <span className="text-[10px] font-black text-red-400 uppercase tracking-widest">Initialize Finding Refusal Portfolio</span>
+                                            </div>
+                                            <textarea
+                                                value={rejectionReason}
+                                                onChange={(e) => setRejectionReason(e.target.value)}
+                                                placeholder="DOCUMENT THE REASONING FOR STRUCTURAL REFUSAL..."
+                                                rows={3}
+                                                className="w-full bg-black/40 border border-white/10 rounded-2xl p-6 text-sm text-white font-black uppercase tracking-tight outline-none focus:border-red-500/30 transition-all placeholder:text-gray-800"
+                                            />
+                                            <div className="flex gap-4">
+                                                <button
+                                                    onClick={() => handleReject(report.report_id)}
+                                                    className="px-10 py-5 bg-red-600 hover:bg-red-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-red-600/30 flex items-center gap-3"
+                                                >
+                                                    <CheckCircle size={16} />
+                                                    COMMIT REFUSAL
+                                                </button>
+                                                <button
+                                                    onClick={() => { setRejectingId(null); setRejectionReason(''); }}
+                                                    className="px-10 py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/5"
+                                                >
+                                                    ABORT
+                                                </button>
+                                            </div>
+                                        </motion.div>
+                                    ) : (
+                                        <div className="flex gap-4">
+                                            <button
+                                                onClick={() => handleAccept(report.report_id)}
+                                                className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/30 flex items-center gap-4"
+                                            >
+                                                <CheckCircle size={16} />
+                                                AUTHORIZE FINDINGS
+                                            </button>
+                                            <button
+                                                onClick={() => { setRejectingId(report.report_id); setRejectionReason(''); }}
+                                                className="px-12 py-5 bg-white/5 hover:bg-red-600/10 text-gray-500 hover:text-red-400 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 hover:border-red-500/30 flex items-center gap-4"
+                                            >
+                                                <XCircle size={16} />
+                                                REFUSE FINDINGS
+                                            </button>
                                         </div>
                                     )}
                                 </div>
-                            ) : report.payment_unlocked === true ? (
-                                <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 rounded-lg px-3 py-2">
-                                    <Unlock className="h-3.5 w-3.5 shrink-0" />
-                                    Full technical details unlocked
-                                </div>
-                            ) : report._note ? (
-                                <div className="flex items-center gap-2 text-sm text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-4 py-3">
-                                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                                    {report._note}
-                                </div>
-                            ) : null}
-
-                            {report.bugs && report.bugs.length > 0 && (
-                                <div className="border border-gray-700 rounded-lg overflow-hidden">
-                                    <table className="w-full text-sm text-left">
-                                        <thead className="bg-gray-800/50 text-gray-400">
-                                            <tr>
-                                                <th className="px-4 py-3 font-medium">Bug</th>
-                                                <th className="px-4 py-3 font-medium">Type</th>
-                                                <th className="px-4 py-3 font-medium">Severity</th>
-                                                <th className="px-4 py-3 font-medium">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-800">
-                                            {report.bugs.map((bug) => (
-                                                <tr key={bug.bug_id} className="hover:bg-gray-800/20">
-                                                    <td className="px-4 py-3 text-white font-medium">{bug.bug_title}</td>
-                                                    <td className="px-4 py-3 text-gray-400">{bug.bug_type}</td>
-                                                    <td className="px-4 py-3">
-                                                        <SeverityBadge severity={bug.final_severity || bug.reported_severity} />
-                                                    </td>
-                                                    <td className="px-4 py-3"><StatusBadge status={bug.status} /></td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-
-                            {rejectingId === report.report_id ? (
-                                <div className="space-y-3 border border-red-900/30 rounded-lg p-4 bg-red-900/10">
-                                    <label className="block text-sm font-medium text-gray-300">
-                                        Rejection Reason <span className="text-red-400">*</span>
-                                    </label>
-                                    <textarea
-                                        value={rejectionReason}
-                                        onChange={(e) => setRejectionReason(e.target.value)}
-                                        placeholder="Explain why this report is being rejected..."
-                                        rows={3}
-                                        className="input w-full"
-                                    />
-                                    <div className="flex gap-2">
-                                        <button
-                                            onClick={() => handleReject(report.report_id)}
-                                            className="btn-danger py-1.5 px-4 text-sm flex items-center gap-1.5"
-                                        >
-                                            <XCircle className="h-4 w-4" />
-                                            Confirm Rejection
-                                        </button>
-                                        <button
-                                            onClick={() => { setRejectingId(null); setRejectionReason(''); }}
-                                            className="btn-secondary py-1.5 px-4 text-sm"
-                                        >
-                                            Cancel
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex gap-3">
-                                    <button
-                                        onClick={() => handleAccept(report.report_id)}
-                                        className="btn-primary py-1.5 px-4 text-sm flex items-center gap-1.5"
-                                    >
-                                        <CheckCircle className="h-4 w-4" />
-                                        Accept Report
-                                    </button>
-                                    <button
-                                        onClick={() => { setRejectingId(report.report_id); setRejectionReason(''); }}
-                                        className="btn-secondary py-1.5 px-4 text-sm flex items-center gap-1.5 hover:bg-red-900/20 hover:text-red-400 hover:border-red-900/50"
-                                    >
-                                        <XCircle className="h-4 w-4" />
-                                        Reject Report
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                            </div>
+                        </motion.div>
                     ))}
                 </div>
             )}

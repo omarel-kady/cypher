@@ -117,7 +117,7 @@ export default function Finance() {
                                 <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-black text-xs group-hover:rotate-12 transition-all">INV</div>
                                 <div>
                                     <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{inv.org_name}</div>
-                                    <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">{inv.program_title}</div>
+                                    <div className="text-[10px] text-indigo-400/80 font-black uppercase tracking-widest">{inv.program_title}</div>
                                 </div>
                             </div>
                             <div className="flex items-center gap-10">
@@ -142,7 +142,7 @@ export default function Finance() {
                                 <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-black text-xs group-hover:rotate-12 transition-transform">WDR</div>
                                 <div>
                                     <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{w.researcher_name ?? 'NODE AGENT'}</div>
-                                    <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">{w.method} Handshake</div>
+                                    <div className="text-[10px] text-indigo-400/80 font-black uppercase tracking-widest">{w.method} Handshake</div>
                                 </div>
                             </div>
                             <div className="flex items-center gap-10">

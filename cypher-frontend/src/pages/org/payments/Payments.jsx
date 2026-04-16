@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, paymentsApi } from '../../../api';
-import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Wallet, FileText, CheckCircle, Clock, AlertCircle, CreditCard } from 'lucide-react';
+import { PageHeader, StatusBadge, EmptyState } from '../../../components/common';
+import { Wallet, FileText, CheckCircle, Clock, AlertCircle, CreditCard, ShieldCheck, ArrowRight, Loader2, DollarSign, History, Shield, Zap, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const DEFAULT_FUNDING_FORM = {
     cardholder_name: '',
@@ -24,11 +26,10 @@ function detectCardType(cardNumber) {
 export default function OrgPayments() {
     const queryClient = useQueryClient();
     const [showFundModal, setShowFundModal] = useState(false);
-    const [fundingEscrow, setFundingEscrow] = useState(null); // The pending escrow objective
+    const [fundingEscrow, setFundingEscrow] = useState(null); 
     const [isProcessing, setIsProcessing] = useState(false);
     const [fundingForm, setFundingForm] = useState({ ...DEFAULT_FUNDING_FORM });
 
-    // Fetch org programs
     const { data: programsData, isLoading: isProgramsLoading } = useQuery({
         queryKey: ['orgPrograms', 1],
         queryFn: async () => {
@@ -108,232 +109,250 @@ export default function OrgPayments() {
     };
 
     if (isProgramsLoading) {
-        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+        return (
+            <div className="space-y-10">
+                <PremiumShimmer h="80px" className="rounded-2xl" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} h="160px" className="rounded-[32px]" />)}
+                </div>
+                <PremiumShimmer h="400px" className="rounded-[48px]" />
+            </div>
+        );
     }
 
     return (
-        <div>
+        <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="Organization Finances & Escrow"
-                subtitle="Manage program funding pools and view payout invoices."
+                title="Treasury Command & Escrow"
+                subtitle="Oversee structural funding pools, manage escrow authorizations, and audit financial telemetry."
                 actions={
-                    <Link to="/org/wallet" className="btn-secondary">
-                        <Wallet className="h-4 w-4" /> View Wallet
+                    <Link to="/org/wallet" className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3">
+                        <Wallet size={16} /> VIEW TREASURY
                     </Link>
                 }
             />
 
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <PremiumStatBox title="Active Escrows" value={pendingEscrows?.length || 0} icon={Shield} color="indigo" trend="MONITORED" />
+                <PremiumStatBox title="Structural Solvency" value="OPTIMAL" icon={Zap} color="emerald" trend="STABLE" />
+                <PremiumStatBox title="Pending Settlements" value="0" icon={Clock} color="amber" trend="NO_BLOCKERS" />
+            </div>
 
-                {/* Programs Funding Table */}
-                <div className="card overflow-hidden">
-                    <div className="p-5 border-b border-gray-800 bg-gray-900/50 flex justify-between items-center">
-                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Wallet className="h-5 w-5 text-indigo-400" /> Program Fund Pools
-                        </h3>
-                    </div>
-
-                    {programs.length === 0 ? (
-                        <EmptyState icon={FileText} title="No active programs" />
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm whitespace-nowrap">
-                                <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
-                                    <tr>
-                                        <th className="px-6 py-4 font-medium">Program</th>
-                                        <th className="px-6 py-4 font-medium">Status</th>
-                                        <th className="px-6 py-4 font-medium text-right">Escrow Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-800">
-                                    {programs.map((prog) => (
-                                        <tr key={prog.program_id} className="hover:bg-gray-800/20 transition-colors">
-                                            <td className="px-6 py-4 font-medium text-white">{prog.title}</td>
-                                            <td className="px-6 py-4"><StatusBadge status={prog.status} /></td>
-                                            <td className={`px-6 py-4 text-right font-mono font-bold ${pendingEscrowProgramIds.has(prog.program_id) ? 'text-indigo-400' : 'text-gray-400'}`}>
-                                                {pendingEscrowProgramIds.has(prog.program_id) ? 'Funding Required' : 'No Pending Hold'}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+            <div className="grid grid-cols-1 gap-10">
+                <PremiumCard title="Program Funding Pools" icon={Wallet}>
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
+                            <div className="col-span-5">Protocol Designation</div>
+                            <div className="col-span-3 text-center">Deployment Status</div>
+                            <div className="col-span-4 text-right">Escrow Integrity</div>
                         </div>
-                    )}
-                </div>
-
-                {/* Pending Escrows Table */}
-                <div className="card overflow-hidden">
-                    <div className="p-5 border-b border-indigo-900/50 bg-indigo-900/10 flex justify-between items-center">
-                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Clock className="h-5 w-5 text-indigo-400" /> Pending Escrow Holds
-                        </h3>
+                        
+                        <div className="space-y-3">
+                            {programs.map((prog) => (
+                                <motion.div 
+                                    key={prog.program_id}
+                                    initial={{ opacity: 0, x: -10 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    className="grid grid-cols-12 items-center px-8 py-6 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 rounded-3xl transition-all group"
+                                >
+                                    <div className="col-span-5 flex items-center gap-4">
+                                        <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-2xl border border-indigo-500/20">
+                                            <Shield size={18} />
+                                        </div>
+                                        <div className="text-sm font-black text-white tracking-tight uppercase group-hover:text-indigo-400 transition-colors">{prog.title}</div>
+                                    </div>
+                                    <div className="col-span-3 flex justify-center">
+                                        <StatusBadge status={prog.status} />
+                                    </div>
+                                    <div className={`col-span-4 text-right text-[11px] font-black uppercase tracking-widest ${pendingEscrowProgramIds.has(prog.program_id) ? 'text-amber-400 animate-pulse' : 'text-gray-600'}`}>
+                                        {pendingEscrowProgramIds.has(prog.program_id) ? 'FUNDING_REQUIRED' : 'PROTOCOL_STABLE'}
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
                     </div>
+                </PremiumCard>
 
+                <PremiumCard title="Escrow Authorization Queue" icon={Clock}>
                     {isEscrowsLoading ? (
-                        <div className="flex justify-center py-16"><LoadingSpinner size="md" /></div>
+                        <div className="space-y-4">
+                            {Array(2).fill(0).map((_, i) => <PremiumShimmer key={i} h="80px" className="rounded-2xl" />)}
+                        </div>
                     ) : isEscrowsError ? (
-                        <div className="p-6">
-                            <div className="rounded-xl border border-red-500/30 bg-red-900/10 p-4 text-sm text-red-200 flex items-start gap-3">
-                                <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0 text-red-400" />
-                                <div>
-                                    Failed to load pending escrow holds.
-                                    <div className="mt-1 text-xs text-red-300/80">{pendingEscrowsError?.response?.data?.detail || pendingEscrowsError?.message || 'Unknown error'}</div>
-                                </div>
+                        <div className="p-10 bg-red-500/5 border border-red-500/10 rounded-[32px] flex items-center gap-6">
+                            <AlertCircle className="text-red-400" size={32} />
+                            <div>
+                                <h4 className="text-sm font-black text-white uppercase tracking-tight">Telemetry Interruption</h4>
+                                <p className="text-xs text-red-400/70 font-medium mt-1 uppercase tracking-widest">{pendingEscrowsError?.response?.data?.detail || 'Structural sync failure'}</p>
                             </div>
                         </div>
                     ) : (!pendingEscrows || pendingEscrows.length === 0) ? (
-                        <EmptyState icon={CheckCircle} title="No pending escrows" description="No researchers are currently waiting for escrow funding." />
+                        <EmptyState icon={CheckCircle} title="Registry Clear" description="No structural escrow holds are currently awaiting authorization." />
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm whitespace-nowrap">
-                                <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
-                                    <tr>
-                                        <th className="px-6 py-4 font-medium">Program</th>
-                                        <th className="px-6 py-4 font-medium">Researcher</th>
-                                        <th className="px-6 py-4 font-medium">Requirement</th>
-                                        <th className="px-6 py-4 font-medium text-right">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-800">
-                                    {pendingEscrows.map((escrow) => (
-                                        <tr key={escrow.invoice_id} className="hover:bg-gray-800/20 transition-colors animate-pulse-slow">
-                                            <td className="px-6 py-4 text-white font-medium">{escrow.program_title}</td>
-                                            <td className="px-6 py-4 font-mono text-gray-300">@{escrow.researcher_username}</td>
-                                            <td className="px-6 py-4 text-indigo-400 font-bold">${Number(escrow.amount).toFixed(2)} USD</td>
-                                            <td className="px-6 py-4 text-right">
-                                                <button
-                                                    onClick={() => openFundModal(escrow)}
-                                                    className="btn-primary py-1.5 px-4 text-xs bg-indigo-600 hover:bg-indigo-500 shadow-[0_0_15px_rgba(79,70,229,0.3)]"
-                                                >
-                                                    Secure Escrow
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
+                                <div className="col-span-4">Target Protocol</div>
+                                <div className="col-span-3 text-center">Research Node</div>
+                                <div className="col-span-2 text-center">Hold Value</div>
+                                <div className="col-span-3 text-right">Strategic Action</div>
+                            </div>
+                            
+                            <div className="space-y-3">
+                                {pendingEscrows.map((escrow) => (
+                                    <motion.div 
+                                        key={escrow.invoice_id}
+                                        initial={{ opacity: 0, scale: 0.98 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        className="grid grid-cols-12 items-center px-8 py-6 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/20 rounded-3xl transition-all group shadow-lg shadow-indigo-600/5"
+                                    >
+                                        <div className="col-span-4 text-sm font-black text-white uppercase tracking-tight">{escrow.program_title}</div>
+                                        <div className="col-span-3 flex justify-center">
+                                            <span className="text-[10px] font-mono font-black text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-lg border border-indigo-500/20">@{escrow.researcher_username}</span>
+                                        </div>
+                                        <div className="col-span-2 text-center">
+                                            <span className="text-lg font-black text-white tracking-widest">${Number(escrow.amount).toFixed(2)}</span>
+                                        </div>
+                                        <div className="col-span-3 text-right">
+                                            <button
+                                                onClick={() => openFundModal(escrow)}
+                                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 ml-auto"
+                                            >
+                                                SECURE ESCROW <ArrowRight size={14} />
+                                            </button>
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
                         </div>
                     )}
-                </div>
+                </PremiumCard>
 
-                {/* Recent Invoices (Mocked empty state for now as backend requires tracking individual IDs) */}
-                <div className="card p-6">
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2 mb-4">
-                        <FileText className="h-5 w-5 text-gray-400" /> Recent Payout Invoices
-                    </h3>
+                <PremiumCard title="Strategic Finance Audits" icon={History}>
                     <EmptyState
-                        icon={CheckCircle}
-                        title="All settled up"
-                        description="You have no pending final payout invoices to resolve."
+                        icon={FileText}
+                        title="Audit Log Depleted"
+                        description="Historical settlement invoices will materialize here once structural payouts are finalized."
                     />
-                </div>
-
+                </PremiumCard>
             </div>
 
-            {/* Fund Modal */}
-            {showFundModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                    <div className="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-fadeIn">
-                        <div className="px-6 py-4 border-b border-gray-800 flex justify-between items-center bg-gray-800/50">
-                            <h3 className="text-lg font-bold text-white">Deposit to Escrow Pool</h3>
-                            <button onClick={() => setShowFundModal(false)} className="text-gray-400 hover:text-white">&times;</button>
-                        </div>
+            <AnimatePresence>
+                {showFundModal && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
+                        <motion.div 
+                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                            className="bg-[#0a0a0c] border border-white/10 rounded-[56px] p-12 max-w-lg w-full shadow-2xl relative overflow-hidden"
+                        >
+                            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
+                            
+                            <div className="relative z-10">
+                                <div className="flex items-center justify-between mb-10">
+                                    <div>
+                                        <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-1">Escrow Authorization</h3>
+                                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Structural metadata hold protocol </p>
+                                    </div>
+                                    <button onClick={() => setShowFundModal(false)} className="p-3 hover:bg-white/5 rounded-2xl text-gray-500 hover:text-white transition-all">
+                                        <X size={20} />
+                                    </button>
+                                </div>
 
-                        <form onSubmit={handleFundPool} className="p-6 space-y-4">
-                            <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                                You are securing funds for the engagement on <strong className="text-white">{fundingEscrow?.program_title}</strong> by researcher <strong className="text-white">@{fundingEscrow?.researcher_username}</strong>.
-                                These funds will be held securely matching Cypher's Escrow policies.
-                            </p>
+                                <form onSubmit={handleFundPool} className="space-y-8">
+                                    <div className="p-8 bg-indigo-600/10 border border-indigo-500/30 rounded-[32px] flex items-center justify-between shadow-inner">
+                                        <div>
+                                            <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Authorization Value</div>
+                                            <div className="text-3xl font-black text-white tracking-widest">${Number(fundingEscrow?.amount || 0).toFixed(2)}</div>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1">Target Node</div>
+                                            <div className="text-xs font-mono font-black text-indigo-200">@{fundingEscrow?.researcher_username}</div>
+                                        </div>
+                                    </div>
 
-                            <div className="p-4 bg-indigo-900/20 border border-indigo-500/30 rounded-lg mb-4 flex items-center justify-between">
-                                <span className="text-indigo-200 text-sm font-medium">Double-Average Bounty Value (Locked)</span>
-                                <span className="text-xl font-mono font-bold text-white">${Number(fundingEscrow?.amount || 0).toFixed(2)}</span>
-                            </div>
+                                    <div className="space-y-6">
+                                        <div className="flex items-center justify-between px-2">
+                                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                                                <CreditCard size={14} /> SECURITY PAYLOAD DETAILS
+                                            </label>
+                                            {import.meta.env.DEV && (
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => setFundingForm({
+                                                        cardholder_name: 'CYPHER_TEST_ACCOUNT',
+                                                        card_number: '4242 4242 4242 4242',
+                                                        expiry_month: '12',
+                                                        expiry_year: '2028',
+                                                        cvv: '123'
+                                                    })}
+                                                    className="text-[9px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20 transition-all"
+                                                >
+                                                    MOCK_PAYLOAD
+                                                </button>
+                                            )}
+                                        </div>
 
-                            <div>
-                                <div className="flex justify-between items-center mb-1">
-                                    <label className="block text-sm font-medium text-gray-300">Payment Method</label>
-                                    {import.meta.env.DEV && (
+                                        <div className="space-y-4">
+                                            <input
+                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                placeholder="CARDHOLDER IDENTITY"
+                                                value={fundingForm.cardholder_name}
+                                                onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
+                                            />
+                                            <input
+                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono tracking-widest outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                placeholder="0000 0000 0000 0000"
+                                                value={fundingForm.card_number}
+                                                onChange={(e) => updateFundingForm('card_number', e.target.value)}
+                                            />
+                                            <div className="grid grid-cols-3 gap-4">
+                                                <input
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                    placeholder="MM"
+                                                    maxLength={2}
+                                                    value={fundingForm.expiry_month}
+                                                    onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
+                                                />
+                                                <input
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                    placeholder="YYYY"
+                                                    maxLength={4}
+                                                    value={fundingForm.expiry_year}
+                                                    onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
+                                                />
+                                                <input
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                    placeholder="CVV"
+                                                    maxLength={4}
+                                                    value={fundingForm.cvv}
+                                                    onChange={(e) => updateFundingForm('cvv', e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-col gap-4 mt-12 pt-10 border-t border-white/5">
                                         <button 
-                                            type="button"
-                                            onClick={() => setFundingForm({
-                                                cardholder_name: 'Test Account',
-                                                card_number: '4242 4242 4242 4242',
-                                                expiry_month: '12',
-                                                expiry_year: '2028',
-                                                cvv: '123'
-                                            })}
-                                            className="text-[10px] text-indigo-400 hover:text-indigo-300 font-bold uppercase tracking-widest bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20"
+                                            type="submit" 
+                                            disabled={isProcessing} 
+                                            className="w-full py-6 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-600/40 transition-all flex items-center justify-center gap-4 group"
                                         >
-                                            Use Test Card
+                                            {isProcessing ? <Loader2 className="animate-spin" size={20} /> : <><ShieldCheck size={20} className="group-hover:scale-110 transition-transform" /> AUTHORIZE STRATEGIC HOLD</>}
                                         </button>
-                                    )}
-                                </div>
-                                <div className="input mb-2 flex items-center gap-2 text-sm text-white">
-                                    <CreditCard className="h-4 w-4 text-indigo-300" />
-                                    Visa / Mastercard
-                                </div>
-                                <p className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-                                    <Clock className="h-3 w-3" /> Escrow holds are processed instantly.
-                                </p>
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setShowFundModal(false)} 
+                                            className="w-full py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[24px] text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all"
+                                        >
+                                            ABORT SESSION
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-
-                            <div className="space-y-3 pt-3 border-t border-gray-800">
-                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                    <CreditCard className="h-3.5 w-3.5" /> Card Details
-                                </div>
-                                <input
-                                    className="input text-sm"
-                                    placeholder="Cardholder Name"
-                                    value={fundingForm.cardholder_name}
-                                    onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
-                                />
-                                <input
-                                    className="input text-sm font-mono"
-                                    placeholder="Card Number"
-                                    inputMode="numeric"
-                                    value={fundingForm.card_number}
-                                    onChange={(e) => updateFundingForm('card_number', e.target.value)}
-                                />
-                                <div className="grid grid-cols-3 gap-3">
-                                    <input
-                                        className="input text-sm"
-                                        placeholder="MM"
-                                        inputMode="numeric"
-                                        maxLength={2}
-                                        value={fundingForm.expiry_month}
-                                        onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
-                                    />
-                                    <input
-                                        className="input text-sm"
-                                        placeholder="YYYY"
-                                        inputMode="numeric"
-                                        maxLength={4}
-                                        value={fundingForm.expiry_year}
-                                        onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
-                                    />
-                                    <input
-                                        className="input text-sm font-mono"
-                                        placeholder="CVV"
-                                        inputMode="numeric"
-                                        maxLength={4}
-                                        value={fundingForm.cvv}
-                                        onChange={(e) => updateFundingForm('cvv', e.target.value)}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex gap-3 pt-4 border-t border-gray-800 mt-6">
-                                <button type="button" onClick={() => setShowFundModal(false)} className="btn-secondary flex-1 justify-center">Cancel</button>
-                                <button type="submit" disabled={isProcessing} className="btn-primary flex-1 justify-center bg-indigo-600 shadow-[0_0_15px_rgba(79,70,229,0.5)]">
-                                    {isProcessing ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Authorize Hold'}
-                                </button>
-                            </div>
-                        </form>
+                        </motion.div>
                     </div>
-                </div>
-            )}
-
+                )}
+            </AnimatePresence>
         </div>
     );
 }

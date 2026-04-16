@@ -5,12 +5,16 @@ import { useThemeStore } from '../../store/themeStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
 import OrgDocumentsSection from '../../components/kyc/OrgDocumentsSection';
 import { kycApi } from '../../api';
+import { PageHeader } from '../../components/common.jsx';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Zap, Cpu, Award } from 'lucide-react';
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
 const profileSchema = z.object({
@@ -233,16 +237,16 @@ function ProfileSection({ user }) {
             if (res.data?.user) {
                 setUser(res.data.user);
             }
-            toast.success(res.data?.message || 'Settings updated successfully');
+            toast.success(res.data?.message || 'Protocol parameters updated');
         },
-        onError: (err) => toast.error(err.userMessage || 'Update failed'),
+        onError: (err) => toast.error(err.userMessage || 'Synchronization failed'),
     });
 
     const avatarMutation = useMutation({
         mutationFn: (file) => usersApi.uploadProfilePicture(file),
         onSuccess: (res) => {
             setAvatarUrl(res.data.profile_pic_url);
-            toast.success('Profile picture updated');
+            toast.success('Visual identity updated');
         },
         onError: (err) => toast.error(err.userMessage || 'Upload failed'),
     });
@@ -255,84 +259,96 @@ function ProfileSection({ user }) {
         .toUpperCase();
 
     return (
-        <div className="card p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-white">Personal Information</h3>
+        <PremiumCard title="Personal Credentials" icon={Users}>
+            <div className="space-y-10">
+                <div className="flex items-center gap-8 p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[40px]">
+                    <button
+                        type="button"
+                        onClick={() => avatarRef.current?.click()}
+                        className="relative h-24 w-24 rounded-3xl overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-black text-2xl hover:scale-105 transition-all focus:outline-none shadow-xl shadow-indigo-600/20"
+                    >
+                        {avatarUrl
+                            ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+                            : initials
+                        }
+                        {avatarMutation.isPending && (
+                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                <Loader2 className="animate-spin h-6 w-6 text-white" />
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Pencil size={20} className="text-white" />
+                        </div>
+                    </button>
+                    <input
+                        ref={avatarRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) avatarMutation.mutate(file);
+                            e.target.value = '';
+                        }}
+                    />
+                    <div>
+                        <p className="text-xs font-black text-indigo-400 uppercase tracking-[0.2em] mb-1">Visual Identity Node</p>
+                        <p className="text-xl font-black text-white tracking-tighter uppercase">{user?.username || 'ANONYMOUS_AGENT'}</p>
+                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-2 italic">JPEG, PNG or WebP · MAX 5.0 MB ALLOWED</p>
+                    </div>
+                </div>
 
-            {/* Avatar */}
-            <div className="flex items-center gap-4">
-                <button
-                    type="button"
-                    onClick={() => avatarRef.current?.click()}
-                    className="relative h-16 w-16 rounded-full overflow-hidden bg-indigo-700 flex items-center justify-center text-white font-bold text-xl hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    title="Change profile picture"
-                >
-                    {avatarUrl
-                        ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-                        : initials
-                    }
-                    {avatarMutation.isPending && (
-                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                            <Loader2 className="animate-spin h-5 w-5 text-white" />
+                <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Full Identity Name</label>
+                            <input {...register('full_name')} className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="AGENT NAME" />
+                            {errors.full_name && <p className="mt-1 text-[10px] text-red-500 font-black uppercase tracking-widest ml-4">{errors.full_name.message}</p>}
+                        </div>
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Codename / Username</label>
+                            <input {...register('username')} className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="CODENAME" />
+                            {errors.username && <p className="mt-1 text-[10px] text-red-500 font-black uppercase tracking-widest ml-4">{errors.username.message}</p>}
+                        </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Contact Transmission Hub (Email)</label>
+                        <input value={user?.email || ''} disabled className="w-full bg-white/[0.04] border border-white/10 rounded-3xl p-5 text-sm text-gray-300 font-mono tracking-tighter cursor-not-allowed" />
+                    </div>
+
+                    {user?.user_type === 'RESEARCHER' && (
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Agent Dossier (Bio)</label>
+                            <textarea {...register('bio')} rows={4} className="w-full bg-black/60 border border-white/10 rounded-[32px] p-6 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="Describe your operational background..." />
                         </div>
                     )}
-                </button>
-                <input
-                    ref={avatarRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) avatarMutation.mutate(file);
-                        e.target.value = '';
-                    }}
-                />
-                <div>
-                    <p className="text-sm text-white font-medium">Profile picture</p>
-                    <p className="text-xs text-gray-500">JPEG, PNG or WebP · max 5 MB</p>
-                </div>
-            </div>
 
-            <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">Full name</label>
-                        <input {...register('full_name')} className="input" />
-                        {errors.full_name && <p className="mt-1 text-xs text-red-500">{errors.full_name.message}</p>}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">Username</label>
-                        <input {...register('username')} className="input" />
-                        {errors.username && <p className="mt-1 text-xs text-red-500">{errors.username.message}</p>}
-                    </div>
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
-                    <input value={user?.email || ''} disabled className="input opacity-50 cursor-not-allowed" />
-                </div>
-                {user?.user_type === 'RESEARCHER' && (
-                    <>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Bio</label>
-                            <textarea {...register('bio')} rows={3} className="input" placeholder="Tell organizations about your background..." />
+                    <div className="space-y-3">
+                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Intelligence Alert Protocol</label>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {['EMAIL', 'SMS', 'BOTH', 'NONE'].map((opt) => (
+                                <button
+                                    key={opt}
+                                    type="button"
+                                    onClick={() => mutation.mutate({ ...mutation.variables, notification_preference: opt })}
+                                    className={`p-4 rounded-2xl border transition-all text-[10px] font-black uppercase tracking-widest ${register('notification_preference').value === opt ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
                         </div>
-                    </>
-                )}
-                <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-1">Notification Preference</label>
-                    <select {...register('notification_preference')} className="input">
-                        <option value="EMAIL">Email</option>
-                        <option value="SMS">SMS</option>
-                        <option value="BOTH">Email & SMS</option>
-                        <option value="NONE">None</option>
-                    </select>
-                </div>
-                <button type="submit" disabled={mutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
-                    {mutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
-                    Save changes
-                </button>
-            </form>
-        </div>
+                        <input type="hidden" {...register('notification_preference')} />
+                    </div>
+
+                    <div className="pt-6">
+                        <button type="submit" disabled={mutation.isPending} className="w-full md:w-auto px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4">
+                            {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Synchronize Profile Parameters</>}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </PremiumCard>
     );
 }
 
@@ -727,67 +743,63 @@ function SecuritySection({ user }) {
     const pwForm = useForm({ resolver: zodResolver(passwordSchema) });
     const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema) });
 
-    // ── Change Password ───────────────────────────────────────────────────────
     const pwMutation = useMutation({
         mutationFn: (data) => authApi.changePassword({
             current_password: data.current_password,
             new_password: data.new_password,
         }),
-        onSuccess: () => { toast.success('Password changed successfully'); pwForm.reset(); },
-        onError: (err) => toast.error(err.userMessage || 'Password change failed'),
+        onSuccess: () => { toast.success('Cryptographic keys updated'); pwForm.reset(); },
+        onError: (err) => toast.error(err.userMessage || 'Key change failed'),
     });
 
-    // ── Enable MFA mutations ──────────────────────────────────────────────────
     const enableTotpMutation = useMutation({
         mutationFn: () => authApi.enableMfa(),
         onSuccess: (res) => setMfaSetup(res.data),
-        onError: (err) => toast.error(err.userMessage || 'Failed to start TOTP setup'),
+        onError: (err) => toast.error(err.userMessage || 'Failed to start MFA handshake'),
     });
 
     const enableEmailMutation = useMutation({
         mutationFn: () => authApi.enableMfaEmail(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Email OTP 2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Failed to enable Email 2FA'),
+        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: Email 2FA active'); },
+        onError: (err) => toast.error(err.userMessage || 'Handshake failed'),
     });
 
     const enableSmsMutation = useMutation({
         mutationFn: () => authApi.enableMfaSms(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('SMS 2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Failed to enable SMS 2FA'),
+        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: SMS 2FA active'); },
+        onError: (err) => toast.error(err.userMessage || 'Handshake failed'),
     });
 
     const enableFaceMutation = useMutation({
         mutationFn: () => authApi.enableMfaFace(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Face ID 2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Failed to enable Face ID 2FA'),
+        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: Biometric 2FA active'); },
+        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'),
     });
 
     const confirmTotpMutation = useMutation({
         mutationFn: (data) => authApi.confirmMfa(data.otp_code),
-        onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('Authenticator app 2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Invalid OTP code — try again'),
+        onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('Protocol: Authenticator active'); },
+        onError: (err) => toast.error(err.userMessage || 'Invalid hash code'),
     });
 
     const disableMfaMutation = useMutation({
         mutationFn: () => authApi.disableMfa(),
-        onSuccess: () => { setMfaEnabled(false); setMfaSetup(null); toast.success('2FA disabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Failed to disable 2FA'),
+        onSuccess: () => { setMfaEnabled(false); setMfaSetup(null); toast.success('Security shield deactivated'); },
+        onError: (err) => toast.error(err.userMessage || 'Deactivation failed'),
     });
 
     const handleEnableMfa = () => {
-        if (selectedMethod === 'TOTP') {
-            enableTotpMutation.mutate();
-        } else if (selectedMethod === 'EMAIL') {
-            enableEmailMutation.mutate();
-        } else if (selectedMethod === 'SMS') {
+        if (selectedMethod === 'TOTP') enableTotpMutation.mutate();
+        else if (selectedMethod === 'EMAIL') enableEmailMutation.mutate();
+        else if (selectedMethod === 'SMS') {
             if (!user?.phone_verified) {
-                toast.warning('Verify your phone number first before enabling SMS 2FA');
+                toast.warning('Verify your phone signal first before enabling SMS 2FA');
                 return;
             }
             enableSmsMutation.mutate();
         } else if (selectedMethod === 'FACE_ID') {
             if (!user?.is_verified) {
-                toast.warning('Your identity (KYC) must be approved before enabling Face ID 2FA');
+                toast.warning('Identity validation required before enabling Biometric 2FA');
                 return;
             }
             enableFaceMutation.mutate();
@@ -799,189 +811,152 @@ function SecuritySection({ user }) {
         enableSmsMutation.isPending || enableFaceMutation.isPending;
 
     return (
-        <div className="space-y-6">
-            {/* Change password */}
-            <div className="card p-6 space-y-4">
-                <h3 className="text-lg font-semibold text-white">Change Password</h3>
-                <form onSubmit={pwForm.handleSubmit((d) => pwMutation.mutate(d))} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">Current password</label>
-                        <input {...pwForm.register('current_password')} type="password" className="input" placeholder="••••••••" />
-                        {pwForm.formState.errors.current_password && (
-                            <p className="mt-1 text-xs text-red-500">{pwForm.formState.errors.current_password.message}</p>
-                        )}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">New password</label>
-                        <input {...pwForm.register('new_password')} type="password" className="input" placeholder="••••••••" />
-                        {pwForm.formState.errors.new_password && (
-                            <p className="mt-1 text-xs text-red-500">{pwForm.formState.errors.new_password.message}</p>
-                        )}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-1">Confirm new password</label>
-                        <input {...pwForm.register('confirm_password')} type="password" className="input" placeholder="••••••••" />
-                        {pwForm.formState.errors.confirm_password && (
-                            <p className="mt-1 text-xs text-red-500">{pwForm.formState.errors.confirm_password.message}</p>
-                        )}
-                    </div>
-                    <button type="submit" disabled={pwMutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
-                        {pwMutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
-                        Update password
-                    </button>
-                </form>
-            </div>
-
-            {/* Phone verification */}
-            <PhoneVerificationSection user={user} />
-
-            {/* 2FA */}
-            <div className="card p-6 space-y-4">
-                <h3 className="text-lg font-semibold text-white">Two-Factor Authentication</h3>
-
-                {mfaEnabled ? (
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2 text-green-400">
-                            <CheckCircle className="h-5 w-5" />
-                            <span>2FA is enabled on your account</span>
-                        </div>
-                        <button
-                            onClick={() => disableMfaMutation.mutate()}
-                            disabled={disableMfaMutation.isPending}
-                            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/50 text-red-400 hover:bg-red-500/10 transition-colors text-sm disabled:opacity-50"
-                        >
-                            {disableMfaMutation.isPending
-                                ? <Loader2 className="animate-spin h-4 w-4" />
-                                : <ShieldOff className="h-4 w-4" />
-                            }
-                            Disable 2FA
-                        </button>
-                    </div>
-                ) : mfaSetup ? (
-                    <div className="space-y-4">
-                        <p className="text-sm text-gray-400">
-                            Scan this QR code with your authenticator app, then enter the 6-digit code to confirm.
-                        </p>
-                        <div className="bg-white p-4 rounded-lg w-fit">
-                            <img
-                                src={`https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(mfaSetup.totp_uri)}&size=200x200`}
-                                alt="TOTP QR Code"
-                                className="h-48 w-48"
-                            />
-                        </div>
-                        <p className="text-xs text-gray-500">
-                            Manual key: <code className="bg-gray-800 px-1 rounded">{mfaSetup.secret}</code>
-                        </p>
-                        <form onSubmit={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} className="flex gap-3 items-start">
+        <div className="space-y-10">
+            <PremiumCard title="Vault & Authentication" icon={ShieldCheck}>
+                <div className="space-y-12">
+                    <div className="p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[40px] flex items-center justify-between">
+                        <div className="flex items-center gap-6">
+                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${mfaEnabled ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
+                                <ShieldCheck size={28} />
+                            </div>
                             <div>
-                                <input
-                                    {...mfaForm.register('otp_code')}
-                                    className="input w-36"
-                                    placeholder="000000"
-                                    maxLength={6}
-                                />
-                                {mfaForm.formState.errors.otp_code && (
-                                    <p className="mt-1 text-xs text-red-500">{mfaForm.formState.errors.otp_code.message}</p>
+                                <div className="text-xl font-black text-white tracking-tighter uppercase">Two-Factor Authentication</div>
+                                <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-1">Status: {mfaEnabled ? 'ENFORCED' : 'VULNERABLE'}</div>
+                            </div>
+                        </div>
+                        {mfaEnabled && (
+                            <button onClick={() => disableMfaMutation.mutate()} disabled={disableMfaMutation.isPending} className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                {disableMfaMutation.isPending ? 'Processing...' : 'Deactivate Protection'}
+                            </button>
+                        )}
+                    </div>
+
+                    {!mfaEnabled && (
+                        <div className="space-y-8">
+                            <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest pl-4 border-l-2 border-indigo-500">SELECT PROTECTION LAYER</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                {MFA_METHODS.map((method) => {
+                                    const Icon = method.value === 'TOTP' ? QrCode : method.value === 'EMAIL' ? MessageCircle : method.value === 'SMS' ? Phone : ScanFace;
+                                    const active = selectedMethod === method.value;
+                                    const isFaceId = method.value === 'FACE_ID';
+                                    const faceIdLocked = isFaceId && !user?.is_verified;
+                                    return (
+                                        <button
+                                            key={method.value}
+                                            onClick={() => { if (!faceIdLocked) { setSelectedMethod(method.value); setMfaSetup(null); } }}
+                                            disabled={faceIdLocked}
+                                            title={faceIdLocked ? 'Complete Identity Verification first to enable Face ID' : undefined}
+                                            className={`p-6 rounded-[32px] border transition-all text-left flex flex-col gap-4 group relative overflow-hidden ${
+                                                faceIdLocked ? 'opacity-50 cursor-not-allowed bg-white/[0.01] border-white/5'
+                                                : active ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20'
+                                                : 'bg-white/[0.02] border-white/5 hover:border-white/10'
+                                            }`}
+                                        >
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${active ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
+                                                <Icon size={18} />
+                                            </div>
+                                            <div>
+                                                <div className={`text-xs font-black uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
+                                                <div className={`text-[9px] font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
+                                            </div>
+                                            {faceIdLocked && (
+                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                                                    <Lock size={8} />
+                                                    KYC required
+                                                </div>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="pt-4">
+                                {!mfaSetup ? (
+                                    <button onClick={handleEnableMfa} disabled={isEnabling} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                                        {isEnabling ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Initialize Protocol</>}
+                                    </button>
+                                ) : (
+                                    <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="p-10 bg-black/40 border border-white/5 rounded-[48px] flex flex-col items-center gap-10">
+                                        <div className="p-6 bg-white rounded-[32px] shadow-2xl shadow-white/5 mx-auto">
+                                            <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR" className="w-48 h-48" />
+                                        </div>
+                                        <div className="text-center space-y-4 max-w-sm">
+                                            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
+                                            <p className="text-xs text-gray-500 font-medium leading-relaxed">Scan the QR code with your authenticator node and enter the generated 6-digit transmission hash.</p>
+                                            <div className="flex justify-center pt-4">
+                                                <OtpBoxInput value={mfaForm.watch('otp_code')} onChange={(val) => mfaForm.setValue('otp_code', val)} />
+                                            </div>
+                                        </div>
+                                        <button onClick={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} disabled={confirmTotpMutation.isPending} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all">
+                                            {confirmTotpMutation.isPending ? 'Verifying...' : 'Authenticate Transmission'}
+                                        </button>
+                                    </motion.div>
                                 )}
                             </div>
-                            <button type="submit" disabled={confirmTotpMutation.isPending} className="btn-primary px-4 py-2 flex items-center gap-2">
-                                {confirmTotpMutation.isPending && <Loader2 className="animate-spin h-4 w-4" />}
-                                Confirm
-                            </button>
-                            <button type="button" onClick={() => setMfaSetup(null)} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-300">
-                                Cancel
-                            </button>
-                        </form>
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        <p className="text-sm text-gray-400">Add an extra layer of security to your account.</p>
-                        <div className="space-y-2">
-                            {MFA_METHODS.map((method) => {
-                                const needsPhone   = method.value === 'SMS';
-                                const needsKyc     = method.value === 'FACE_ID';
-                                const phoneUnverified = needsPhone && !user?.phone_verified;
-                                const noPhone      = needsPhone && !user?.phone_number;
-                                const kycRequired  = needsKyc && !user?.is_verified;
-                                const blocked      = phoneUnverified || kycRequired;
-
-                                const methodIcon = method.icon === 'face'
-                                    ? <ScanFace className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
-                                    : method.icon === 'qr'
-                                    ? <QrCode className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
-                                    : method.icon === 'mail'
-                                    ? <ShieldCheck className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />
-                                    : <MessageCircle className="h-4 w-4 text-indigo-400 mt-0.5 shrink-0" />;
-
-                                return (
-                                    <label
-                                        key={method.value}
-                                        className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
-                                            blocked
-                                                ? 'border-gray-800 opacity-50 cursor-not-allowed'
-                                                : selectedMethod === method.value
-                                                ? 'border-indigo-500 bg-indigo-500/10 cursor-pointer'
-                                                : 'border-gray-700 hover:border-gray-600 cursor-pointer'
-                                        }`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="mfa_method"
-                                            value={method.value}
-                                            checked={selectedMethod === method.value}
-                                            onChange={() => !blocked && setSelectedMethod(method.value)}
-                                            disabled={blocked}
-                                            className="mt-0.5"
-                                        />
-                                        {methodIcon}
-                                        <div className="flex-1">
-                                            <p className="text-sm font-medium text-white flex items-center gap-2">
-                                                {method.label}
-                                                {method.value === 'FACE_ID' && (
-                                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-semibold tracking-wide">
-                                                        BIOMETRIC
-                                                    </span>
-                                                )}
-                                            </p>
-                                            <p className="text-xs text-gray-500">
-                                                {noPhone
-                                                    ? 'Add and verify a phone number first'
-                                                    : phoneUnverified
-                                                    ? 'Verify your phone number first'
-                                                    : kycRequired
-                                                    ? 'Requires approved identity verification (KYC)'
-                                                    : method.description}
-                                            </p>
-                                        </div>
-                                    </label>
-                                );
-                            })}
                         </div>
-                        <button
-                            onClick={handleEnableMfa}
-                            disabled={isEnabling}
-                            className="btn-primary px-4 py-2 flex items-center gap-2"
-                        >
-                            {isEnabling ? <Loader2 className="animate-spin h-4 w-4" /> : <QrCode className="h-4 w-4" />}
-                            Enable 2FA
-                        </button>
+                    )}
+                </div>
+            </PremiumCard>
+
+            <PremiumCard title="Access Key Rotation" icon={Lock}>
+                <form onSubmit={pwForm.handleSubmit((d) => pwMutation.mutate(d))} className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest ml-4">Current Protocol Hash</label>
+                            <input type="password" {...pwForm.register('current_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                        </div>
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">New Encryption Key</label>
+                            <input type="password" {...pwForm.register('new_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                        </div>
+                        <div className="space-y-3">
+                            <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">Confirm Encryption Key</label>
+                            <input type="password" {...pwForm.register('confirm_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                        </div>
                     </div>
-                )}
-            </div>
+                    <button type="submit" disabled={pwMutation.isPending} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                        {pwMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><RefreshCcw size={18} /> Rotate Access Keys</>}
+                    </button>
+                </form>
+            </PremiumCard>
+
+            <PremiumCard title="Operational Node History" icon={Clock}>
+                <div className="space-y-4 opacity-50 pointer-events-none">
+                    <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
+                        <div className="flex items-center gap-6">
+                            <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
+                            <div>
+                                <div className="text-xs font-black text-white uppercase tracking-tight">Active Session node-8x22</div>
+                                <div className="text-[9px] text-gray-600 font-bold uppercase tracking-widest mt-1">Cairo, Egypt · 192.168.1.1</div>
+                            </div>
+                        </div>
+                        <div className="text-[9px] font-black text-emerald-400 uppercase tracking-widest px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">Current Node</div>
+                    </div>
+                    <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
+                        <div className="flex items-center gap-6">
+                            <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
+                            <div>
+                                <div className="text-xs font-black text-white uppercase tracking-tight">Legacy Session node-4f32</div>
+                                <div className="text-[9px] text-gray-600 font-bold uppercase tracking-widest mt-1">London, UK · 82.11.44.11</div>
+                            </div>
+                        </div>
+                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest">3 hours ago</div>
+                    </div>
+                </div>
+            </PremiumCard>
         </div>
     );
 }
 
 // ── Section: KYC Verification ─────────────────────────────────────────────────
 function KYCSection({ user }) {
-    const { setUser } = useAuthStore();
     const queryClient = useQueryClient();
     const [showWizard, setShowWizard] = useState(false);
 
     const { data: kycStatus, isLoading } = useQuery({
         queryKey: ['kyc-status'],
         queryFn: () => kycApi.getMyStatus().then(r => r.data).catch(err => {
-            if (err?.response?.status === 404) return null; // no report yet
+            if (err?.response?.status === 404) return null;
             throw err;
         }),
         retry: false,
@@ -992,208 +967,159 @@ function KYCSection({ user }) {
         queryClient.invalidateQueries({ queryKey: ['kyc-status'] });
     };
 
-    if (kycStatus?.overall_status === 'APPROVED') {
+    const status = kycStatus?.overall_status;
+
+    if (isLoading) return <PremiumShimmer h="200px" />;
+
+    if (status === 'APPROVED') {
         return (
-            <div className="card p-6">
-                <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center">
-                        <ShieldCheck className="h-6 w-6 text-emerald-400" />
+            <PremiumCard title="Identity Validation" icon={ShieldCheck}>
+                <div className="p-10 bg-emerald-500/5 border border-emerald-500/10 rounded-[48px] flex items-center gap-10">
+                    <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20 shadow-xl shadow-emerald-500/10">
+                        <ShieldCheck size={40} />
                     </div>
                     <div>
-                        <h3 className="text-white font-semibold">Identity Verified</h3>
-                        <p className="text-emerald-400 text-sm">Your account has been verified. You have full access to paid programs.</p>
+                        <h3 className="text-xl font-black text-white tracking-tighter uppercase mb-2">Protocol: IDENTITY_VERIFIED</h3>
+                        <p className="text-sm font-medium text-emerald-400/80 leading-relaxed max-w-xl">Your structural identity has been fully validated across the secure nexus. Operational constraints have been lifted.</p>
                     </div>
                 </div>
-            </div>
+            </PremiumCard>
         );
     }
 
     const statusConfig = {
-        PROCESSING: { icon: <Loader2 className="h-6 w-6 text-indigo-400 animate-spin" />, color: 'indigo', label: 'Processing', text: 'Your documents are being analyzed by our AI system. This usually takes a few minutes.' },
-        PENDING_ADMIN_REVIEW: { icon: <Clock className="h-6 w-6 text-amber-400" />, color: 'amber', label: 'Under Review', text: 'Our AI has pre-screened your submission. An admin will review and make a final decision shortly.' },
-        REJECTED: { icon: <XCircle className="h-6 w-6 text-red-400" />, color: 'red', label: 'Rejected', text: 'Your last submission was rejected. You can start a new verification below.' },
+        PROCESSING: { 
+            icon: Loader2, 
+            class: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400',
+            label: 'SIGNAL_PROCESSING', 
+            text: 'Our heuristic engines are analyzing your transmission. Expected uptime: 2-5 minutes.' 
+        },
+        PENDING_ADMIN_REVIEW: { 
+            icon: Clock, 
+            class: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
+            label: 'ADMIN_SUPERVISION', 
+            text: 'AI pre-screening complete. A senior adjudicator is performing final verification.' 
+        },
+        REJECTED: { 
+            icon: XCircle, 
+            class: 'bg-red-500/10 border-red-500/20 text-red-400',
+            label: 'PROTOCOL_FAILURE', 
+            text: 'The identity transmission was rejected due to structural inconsistencies.' 
+        },
     };
 
-    const status = kycStatus?.overall_status;
     const cfg = statusConfig[status];
 
     return (
-        <div className="space-y-4">
-            {/* Status card (if report exists) */}
-            {!isLoading && kycStatus && cfg && (
-                <div className={`card p-5 border border-${cfg.color}-500/30 bg-${cfg.color}-900/10`}>
-                    <div className="flex items-start gap-3">
-                        <div className={`w-11 h-11 rounded-full bg-${cfg.color}-500/20 flex items-center justify-center shrink-0`}>
-                            {cfg.icon}
+        <PremiumCard title="Identity Validation" icon={ScanFace}>
+            <div className="space-y-10">
+                {kycStatus && cfg && (
+                    <div className={`p-10 rounded-[48px] border flex flex-col md:flex-row items-center gap-10 ${cfg.class}`}>
+                        <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
+                            <cfg.icon size={32} className={status === 'PROCESSING' ? 'animate-spin' : ''} />
                         </div>
-                        <div className="flex-1">
-                            <p className={`text-${cfg.color}-300 font-semibold`}>{cfg.label}</p>
-                            <p className="text-gray-400 text-sm mt-0.5">{cfg.text}</p>
+                        <div className="flex-1 text-center md:text-left">
+                            <h4 className="text-lg font-black tracking-tighter uppercase mb-2">HUB_STATUS: {cfg.label}</h4>
+                            <p className="text-sm font-medium opacity-70 leading-relaxed">{cfg.text}</p>
                             {kycStatus.admin_feedback && (
-                                <p className="text-sm mt-2 text-red-300 bg-red-900/20 rounded-lg px-3 py-2">
-                                    Admin feedback: {kycStatus.admin_feedback}
-                                </p>
+                                <div className="mt-6 p-4 bg-black/20 rounded-2xl border border-white/5 text-xs font-mono tracking-tighter">
+                                    <span className="text-red-400 font-bold uppercase mr-2">[FEEDBACK]:</span>
+                                    {kycStatus.admin_feedback}
+                                </div>
                             )}
                         </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* Get-verified CTA (when no active report, or rejected) */}
-            {(!kycStatus || status === 'REJECTED') && !showWizard && (
-                <div className="card p-6 space-y-4">
-                    <div className="flex items-center gap-3">
-                        <ScanFace className="h-6 w-6 text-indigo-400" />
-                        <h3 className="text-white font-semibold">Identity Verification</h3>
+                {(!kycStatus || status === 'REJECTED') && !showWizard && (
+                    <div className="space-y-8">
+                        <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[120px] pointer-events-none" />
+                            <div className="relative z-10">
+                                <h3 className="text-lg font-black text-white tracking-widest uppercase mb-6">Initialize Validation Flow</h3>
+                                <p className="text-sm text-gray-500 max-w-2xl leading-relaxed mb-10">Unlock high-tier operational opportunities by validating your presence. The protocol requires structural metadata and biometric verification.</p>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                                    {['Structural ID Scan', 'Metadata Extraction', 'Biometric Sync'].map((step, i) => (
+                                        <div key={i} className="flex items-center gap-4 bg-black/20 border border-white/5 p-5 rounded-3xl">
+                                            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-black">{i + 1}</div>
+                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{step}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <button onClick={() => setShowWizard(true)} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
+                                    <ScanFace size={18} /> INITIATE IDENTITY HANDSHAKE
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <p className="text-gray-400 text-sm">
-                        Verify your identity to unlock paid bug bounty programs. The process takes about 2 minutes
-                        and requires a government-issued ID and a live selfie.
-                    </p>
-                    <ul className="space-y-1.5 text-sm text-gray-400">
-                        {['Photo of your ID (front)', 'Photo of your ID (back)', 'Live selfie with liveness check'].map(item => (
-                            <li key={item} className="flex items-center gap-2">
-                                <CheckCircle className="h-4 w-4 text-indigo-400 shrink-0" />
-                                {item}
-                            </li>
-                        ))}
-                    </ul>
-                    <button
-                        onClick={() => setShowWizard(true)}
-                        className="btn-primary px-5 py-2.5 flex items-center gap-2"
-                    >
-                        <ScanFace className="h-4 w-4" />
-                        Start Verification
-                    </button>
-                </div>
-            )}
+                )}
 
-            {/* Embedded wizard */}
-            {showWizard && (
-                <div className="card p-6">
-                    <KYCWizard
-                        onComplete={handleWizardComplete}
-                        onCancel={() => setShowWizard(false)}
-                    />
-                </div>
-            )}
-        </div>
+                {showWizard && (
+                    <div className="p-8 bg-black/40 border border-white/5 rounded-[48px]">
+                        <KYCWizard onComplete={handleWizardComplete} onCancel={() => setShowWizard(false)} />
+                    </div>
+                )}
+            </div>
+        </PremiumCard>
     );
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperienceLevelChange, onCollaborationChange, onToggleOpportunityType, onToggleSkill, onBioChange, onBioBlur }) {
     return (
-        <div className="card p-6 space-y-6">
-            <div>
-                <h3 className="text-lg font-semibold text-white">General</h3>
-                <p className="text-sm text-gray-400 mt-1">Set your current activity, focus areas, and short introduction.</p>
-            </div>
+        <div className="space-y-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="space-y-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Frequency of Operation</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {HACKING_ACTIVITY_OPTIONS.map((option) => (
+                            <button key={option} onClick={() => onActivityChange(option)} className={`px-6 py-4 rounded-3xl border text-[10px] font-black uppercase tracking-widest transition-all ${data.hackingActivityFrequency === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                                {option}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-            <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-300">Hacking Activity Frequency</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {HACKING_ACTIVITY_OPTIONS.map((option) => (
-                        <label
-                            key={option}
-                            className={`rounded-lg border px-4 py-3 text-sm cursor-pointer transition-colors ${
-                                data.hackingActivityFrequency === option
-                                    ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                    : 'border-gray-700 text-gray-400 hover:border-gray-600'
-                            }`}
-                        >
-                            <input
-                                type="radio"
-                                name="hacking_activity_frequency"
-                                value={option}
-                                checked={data.hackingActivityFrequency === option}
-                                onChange={() => onActivityChange(option)}
-                                className="sr-only"
-                            />
-                            {option}
-                        </label>
-                    ))}
+                <div className="space-y-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Threat Level / Experience</label>
+                    <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
+                        {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
+                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`px-4 py-4 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                                {option}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
-            <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-300">Experience Level</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-                    {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
-                        <label
-                            key={option}
-                            className={`rounded-lg border px-4 py-3 text-sm cursor-pointer transition-colors ${
-                                data.experienceLevel === option
-                                    ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                    : 'border-gray-700 text-gray-400 hover:border-gray-600'
-                            }`}
-                        >
-                            <input
-                                type="radio"
-                                name="experience_level"
-                                value={option}
-                                checked={data.experienceLevel === option}
-                                onChange={() => onExperienceLevelChange(option)}
-                                className="sr-only"
-                            />
-                            {option}
-                        </label>
-                    ))}
+            <div className="space-y-6">
+                <div className="flex items-center justify-between ml-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em]">Opportunity Nodes</label>
+                    <span className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{data.opportunityTypes.length}/3 SELECTED</span>
                 </div>
-            </div>
-
-            <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                    <label className="block text-sm font-medium text-gray-300">Opportunity Types</label>
-                    <span className="text-xs text-gray-500">{data.opportunityTypes.length}/3 selected</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {OPPORTUNITY_TYPE_OPTIONS.map((option) => {
                         const checked = data.opportunityTypes.includes(option);
                         const disabled = !checked && data.opportunityTypes.length >= 3;
-
                         return (
-                            <label
-                                key={option}
-                                className={`rounded-lg border px-4 py-3 text-sm transition-colors ${
-                                    checked
-                                        ? 'border-indigo-500 bg-indigo-500/10 text-white cursor-pointer'
-                                        : disabled
-                                        ? 'border-gray-800 text-gray-600 cursor-not-allowed'
-                                        : 'border-gray-700 text-gray-400 hover:border-gray-600 cursor-pointer'
-                                }`}
-                            >
-                                <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={() => onToggleOpportunityType(option)}
-                                    disabled={disabled}
-                                    className="sr-only"
-                                />
-                                {option}
-                            </label>
+                            <button key={option} disabled={disabled} onClick={() => onToggleOpportunityType(option)} className={`p-6 rounded-[32px] border text-left flex items-center justify-between group transition-all ${checked ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20' : disabled ? 'opacity-30 cursor-not-allowed border-white/5' : 'bg-white/5 border-white/5 hover:border-white/10 select-none'}`}>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${checked ? 'text-white' : 'text-gray-500 group-hover:text-white'}`}>{option}</span>
+                                {checked && <Check size={14} className="text-white" />}
+                            </button>
                         );
                     })}
                 </div>
             </div>
 
-            <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-300">Skills</label>
-                <div className="flex flex-wrap gap-2">
+            <div className="space-y-6">
+                <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Primary Specializations</label>
+                <div className="flex flex-wrap gap-3">
                     {GENERAL_SKILL_OPTIONS.map((skill) => {
                         const selected = data.skills.includes(skill);
-
                         return (
-                            <button
-                                key={skill}
-                                type="button"
-                                onClick={() => onToggleSkill(skill)}
-                                className={`px-3 py-2 rounded-full border text-sm transition-colors ${
-                                    selected
-                                        ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                        : 'border-gray-700 text-gray-400 hover:border-gray-600 hover:text-gray-200'
-                                }`}
-                            >
+                            <button key={skill} onClick={() => onToggleSkill(skill)} className={`px-5 py-3 rounded-full border text-[9px] font-black uppercase tracking-widest transition-all ${selected ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white hover:border-white/10'}`}>
                                 {skill}
                             </button>
                         );
@@ -1201,49 +1127,34 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                 </div>
             </div>
 
-            <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-300">Open to Collaboration?</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                        { value: true, label: 'Sure!' },
-                        { value: false, label: 'No, not now' },
-                        { value: null, label: 'I don\'t know' }
-                    ].map((opt) => (
-                        <label
-                            key={String(opt.value)}
-                            className={`rounded-lg border px-4 py-3 text-sm cursor-pointer transition-colors ${
-                                data.openToCollaboration === opt.value
-                                    ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                    : 'border-gray-700 text-gray-400 hover:border-gray-600'
-                            }`}
-                        >
-                            <input
-                                type="radio"
-                                name="open_to_collaboration"
-                                checked={data.openToCollaboration === opt.value}
-                                onChange={() => onCollaborationChange(opt.value)}
-                                className="sr-only"
-                            />
-                            {opt.label}
-                        </label>
-                    ))}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <div className="lg:col-span-1 space-y-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Collaboration Protocol</label>
+                    <div className="flex flex-col gap-3">
+                        {[
+                            { value: true, label: 'ENCRYPTED_JOINT_OPS' },
+                            { value: false, label: 'SOLO_PROTOCOL' },
+                            { value: null, label: 'PENDING_DECISION' }
+                        ].map((opt) => (
+                            <button key={String(opt.value)} onClick={() => onCollaborationChange(opt.value)} className={`px-6 py-5 rounded-3xl border text-left text-[9px] font-black uppercase tracking-widest transition-all ${data.openToCollaboration === opt.value ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white'}`}>
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
-            </div>
 
-            <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Bio</label>
-                <textarea
-                    value={bioDraft}
-                    onChange={(event) => onBioChange(event.target.value)}
-                    onBlur={onBioBlur}
-                    rows={4}
-                    className="input"
-                    placeholder="Write a short bio about your interests and strengths..."
-                />
+                <div className="lg:col-span-2 space-y-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Researcher DOSSIER / BIO</label>
+                    <div className="relative">
+                        <textarea value={bioDraft} onChange={(e) => onBioChange(e.target.value)} onBlur={onBioBlur} rows={6} className="w-full bg-black/40 border border-white/5 rounded-[40px] p-8 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 resize-none leading-relaxed" placeholder="Initialize intro sequence..." />
+                        <div className="absolute bottom-6 right-8 text-[9px] font-black text-gray-700 uppercase tracking-widest">Structural metadata stream active</div>
+                    </div>
+                </div>
             </div>
         </div>
     );
 }
+
 
 function SelectableListSection({
     title,
@@ -1260,7 +1171,7 @@ function SelectableListSection({
         <div className="card p-6 space-y-4">
             <div>
                 <h3 className="text-lg font-semibold text-white">{title}</h3>
-                <p className="text-sm text-gray-400 mt-1">{description}</p>
+                <p className="text-sm text-gray-300 mt-1">{description}</p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
@@ -1315,385 +1226,210 @@ function SelectableListSection({
     );
 }
 
-function SkillsInterestsExperienceTab({
-    data,
-    selectedTechnologySkill,
-    onSelectedTechnologySkillChange,
-    onAddTechnologySkill,
-    onUpdateTechnologySkillProficiency,
-    onRemoveTechnologySkill,
-    selectedAssetType,
-    onSelectedAssetTypeChange,
-    onAddAssetType,
-    onRemoveAssetType,
-    selectedVulnerabilityType,
-    onSelectedVulnerabilityTypeChange,
-    onAddVulnerabilityType,
-    onRemoveVulnerabilityType,
-}) {
+function SkillsInterestsExperienceTab({ data, selectedTechnologySkill, onSelectedTechnologySkillChange, onAddTechnologySkill, onUpdateTechnologySkillProficiency, onRemoveTechnologySkill, selectedAssetType, onSelectedAssetTypeChange, onAddAssetType, onRemoveAssetType, selectedVulnerabilityType, onSelectedVulnerabilityTypeChange, onAddVulnerabilityType, onRemoveVulnerabilityType }) {
     return (
-        <div className="space-y-6">
-            <div className="card p-6 space-y-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-white">Technology Skills</h3>
-                    <p className="text-sm text-gray-400 mt-1">Add technologies you work with and assign a proficiency level.</p>
+        <div className="space-y-12">
+            <div className="space-y-6">
+                <div className="flex items-center justify-between ml-4">
+                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em]">Technology Stack</label>
+                    <span className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{data.technologySkills.length} NODES ACTIVE</span>
                 </div>
-
-                <div className="flex flex-col sm:flex-row gap-3">
-                    <select
-                        value={selectedTechnologySkill}
-                        onChange={(event) => onSelectedTechnologySkillChange(event.target.value)}
-                        className="input"
-                    >
-                        <option value="">Select a skill</option>
+                <div className="flex flex-col md:flex-row gap-4">
+                    <select value={selectedTechnologySkill} onChange={(e) => onSelectedTechnologySkillChange(e.target.value)} className="flex-1 bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 appearance-none cursor-pointer">
+                        <option value="">SELECT TECHNOLOGY...</option>
                         {TECHNOLOGY_SKILL_OPTIONS.map((skill) => (
-                            <option key={skill} value={skill}>{skill}</option>
+                            <option key={skill} value={skill} className="bg-gray-900">{skill}</option>
                         ))}
                     </select>
-                    <button
-                        type="button"
-                        onClick={onAddTechnologySkill}
-                        disabled={!selectedTechnologySkill}
-                        className="btn-primary px-4 py-2 justify-center"
-                    >
-                        <Plus className="h-4 w-4" />
-                        Add
+                    <button onClick={onAddTechnologySkill} disabled={!selectedTechnologySkill} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                        <Plus size={16} /> INTEGRATE NODE
                     </button>
                 </div>
-
-                <div className="space-y-3">
-                    {data.technologySkills.length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-gray-700 px-4 py-6 text-sm text-gray-500 text-center">
-                            No technology skills added yet.
-                        </div>
-                    ) : (
-                        data.technologySkills.map((skill) => (
-                            <div
-                                key={skill.name}
-                                className="rounded-lg border border-gray-800 bg-gray-900/70 px-4 py-3 flex flex-col md:flex-row md:items-center gap-3"
-                            >
-                                <div className="flex-1">
-                                    <p className="text-sm font-medium text-white">{skill.name}</p>
-                                </div>
-                                <select
-                                    value={skill.proficiency}
-                                    onChange={(event) => onUpdateTechnologySkillProficiency(skill.name, event.target.value)}
-                                    className="input md:w-48"
-                                >
-                                    {PROFICIENCY_OPTIONS.map((option) => (
-                                        <option key={option} value={option}>{option}</option>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {data.technologySkills.map((skill) => (
+                        <div key={skill.name} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] flex items-center justify-between group hover:border-white/10 transition-all">
+                            <div className="flex-1">
+                                <div className="text-xs font-black text-white uppercase tracking-tight mb-1">{skill.name}</div>
+                                <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">LAYER_{skill.proficiency.toUpperCase()}</div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <select value={skill.proficiency} onChange={(e) => onUpdateTechnologySkillProficiency(skill.name, e.target.value)} className="bg-transparent text-[9px] font-black text-gray-400 uppercase tracking-widest outline-none cursor-pointer hover:text-white transition-all">
+                                    {PROFICIENCY_OPTIONS.map((opt) => (
+                                        <option key={opt} value={opt} className="bg-gray-900">{opt}</option>
                                     ))}
                                 </select>
-                                <button
-                                    type="button"
-                                    onClick={() => onRemoveTechnologySkill(skill.name)}
-                                    className="btn-ghost px-3 py-2 justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                    Remove
+                                <button onClick={() => onRemoveTechnologySkill(skill.name)} className="p-2 text-gray-700 hover:text-red-400 transition-all">
+                                    <Trash2 size={14} />
                                 </button>
                             </div>
-                        ))
+                        </div>
+                    ))}
+                    {data.technologySkills.length === 0 && (
+                        <div className="md:col-span-2 p-12 border-2 border-dashed border-white/5 rounded-[40px] flex flex-col items-center justify-center text-gray-600">
+                            <Cpu size={32} className="mb-4 opacity-20" />
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">Stack Matrix Empty</span>
+                        </div>
                     )}
                 </div>
             </div>
 
-            <SelectableListSection
-                title="Asset Types"
-                description="Choose an asset type from the dropdown, add it, and remove it from the list if needed."
-                selectedValue={selectedAssetType}
-                onSelectedValueChange={onSelectedAssetTypeChange}
-                onAdd={onAddAssetType}
-                options={ASSET_TYPE_OPTIONS}
-                items={data.assetTypes}
-                emptyMessage="No asset types added yet."
-                onRemove={onRemoveAssetType}
-            />
-
-            <SelectableListSection
-                title="Vulnerability Types"
-                description="Choose a vulnerability type from the dropdown, add it, and remove it from the list if needed."
-                selectedValue={selectedVulnerabilityType}
-                onSelectedValueChange={onSelectedVulnerabilityTypeChange}
-                onAdd={onAddVulnerabilityType}
-                options={VULNERABILITY_TYPE_OPTIONS}
-                items={data.vulnerabilityTypes}
-                emptyMessage="No vulnerability types added yet."
-                onRemove={onRemoveVulnerabilityType}
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <SelectableListSection 
+                    title="Asset Specializations" 
+                    description="Protocols and environments frequently targeted." 
+                    selectedValue={selectedAssetType} 
+                    onSelectedValueChange={onSelectedAssetTypeChange} 
+                    onAdd={onAddAssetType} 
+                    options={ASSET_TYPE_OPTIONS} 
+                    items={data.assetTypes || []} 
+                    emptyMessage="NO ASSETS SPECIFIED" 
+                    onRemove={onRemoveAssetType} 
+                />
+                <SelectableListSection 
+                    title="Vulnerability Domains" 
+                    description="Classes of structural weaknesses in scope." 
+                    selectedValue={selectedVulnerabilityType} 
+                    onSelectedValueChange={onSelectedVulnerabilityTypeChange} 
+                    onAdd={onAddVulnerabilityType} 
+                    options={VULNERABILITY_TYPE_OPTIONS} 
+                    items={data.vulnerabilityTypes || []} 
+                    emptyMessage="NO VULN CLASSES SPECIFIED" 
+                    onRemove={onRemoveVulnerabilityType} 
+                />
+            </div>
         </div>
     );
 }
+
 
 function CertificationsTab({ certifications, onOpenModal, onEditCertification, onDeleteCertification }) {
     return (
-        <div className="card p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 ml-4">
                 <div>
-                    <h3 className="text-lg font-semibold text-white">Licenses and Certifications</h3>
-                    <p className="text-sm text-gray-400 mt-1">Add certifications and manage them from the table below.</p>
+                    <h3 className="text-lg font-black text-white tracking-tighter uppercase">Structural Credentials</h3>
+                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-1">Verified capability certificates and licenses.</p>
                 </div>
-                <button type="button" onClick={onOpenModal} className="btn-primary px-4 py-2">
-                    + Add certification
+                <button onClick={onOpenModal} className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                    <Plus size={16} /> ADD CREDENTIAL
                 </button>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-gray-800">
-                <table className="min-w-full divide-y divide-gray-800">
-                    <thead className="bg-gray-900/80">
-                        <tr>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">Certification Name</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">Issue Date</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">File</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-800 bg-gray-950/50">
-                        {certifications.length === 0 ? (
-                            <tr>
-                                <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">
-                                    No certifications added yet.
-                                </td>
-                            </tr>
-                        ) : (
-                            certifications.map((certification) => (
-                                <tr key={certification.id} className="hover:bg-gray-900/40 transition-colors">
-                                    <td className="px-4 py-3 text-sm text-white">
-                                        <button
-                                            type="button"
-                                            onClick={() => onEditCertification(certification)}
-                                            className="text-left hover:text-indigo-400 transition-colors"
-                                        >
-                                            {certification.name}
-                                        </button>
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-gray-300">{formatMonthYear(certification.issueDate)}</td>
-                                    <td className="px-4 py-3 text-sm">
-                                        {certification.fileUrl ? (
-                                            <FileText className="h-4 w-4 text-indigo-400" />
-                                        ) : (
-                                            <span className="text-gray-600">—</span>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex items-center gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => onEditCertification(certification)}
-                                                className="text-sm text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                                            >
-                                                <Pencil className="h-3.5 w-3.5" />
-                                                Edit
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => onDeleteCertification(certification.id)}
-                                                className="text-sm text-red-400 hover:text-red-300"
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {certifications.length === 0 ? (
+                    <div className="lg:col-span-3 p-16 border-2 border-dashed border-white/5 rounded-[48px] flex flex-col items-center justify-center text-gray-600">
+                        <Award size={48} className="mb-6 opacity-20" />
+                        <span className="text-xs font-black uppercase tracking-widest opacity-50">No structural credentials found</span>
+                    </div>
+                ) : (
+                    certifications.map((certification) => (
+                        <div key={certification.id} className="p-8 bg-white/[0.02] border border-white/10 rounded-[40px] hover:border-indigo-500/30 transition-all group relative overflow-hidden">
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[60px] pointer-events-none" />
+                            <div className="flex items-start justify-between mb-8">
+                                <div className="p-4 bg-indigo-500/10 rounded-2xl text-indigo-400 border border-indigo-500/20 shadow-lg shadow-indigo-500/5">
+                                    <FileText size={20} />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button onClick={() => onEditCertification(certification)} className="p-2 text-gray-600 hover:text-white transition-all"><Pencil size={14} /></button>
+                                    <button onClick={() => onDeleteCertification(certification.id)} className="p-2 text-gray-600 hover:text-red-400 transition-all"><Trash2 size={14} /></button>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 className="text-sm font-black text-white uppercase tracking-tight mb-2 leading-tight">{certification.name}</h4>
+                                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-6">{certification.organization}</div>
+                                <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                                    <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">{formatMonthYear(certification.issueDate)}</div>
+                                    {certification.fileUrl && (
+                                        <a href={certification.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[9px] font-black text-emerald-400 uppercase tracking-widest hover:text-emerald-300 transition-all">
+                                            VIEW_METADATA <ExternalLink size={10} />
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ))
+                )}
             </div>
         </div>
     );
 }
+
 
 function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, selectedFile, onFileChange, isUploading }) {
     const fileInputRef = useRef(null);
-    const isPdf = (url) => url && url.toLowerCase().endsWith('.pdf');
-    const isImage = (url) => url && /\.(jpe?g|png|webp)$/i.test(url);
-
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div className="card w-full max-w-2xl p-6 space-y-5 animate-fadeIn max-h-[90vh] overflow-y-auto">
-                <div className="flex items-start justify-between gap-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl bg-[#0a0a0c] border border-white/10 rounded-[56px] p-12 relative overflow-hidden shadow-2xl shadow-black/50 overflow-y-auto max-h-[90vh] no-scrollbar">
+                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
+                <div className="flex items-start justify-between mb-12">
                     <div>
-                        <h3 className="text-xl font-semibold text-white">
-                            {editMode ? 'Edit certification' : 'Add certification'}
-                        </h3>
-                        <p className="text-sm text-gray-400 mt-1">Fill out the certification details below.</p>
+                        <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-2">Sync Structural Credential</h3>
+                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Metadata integration for capability verification.</p>
                     </div>
-                    <button type="button" onClick={onClose} className="btn-ghost p-2">
-                        <X className="h-4 w-4" />
+                    <button onClick={onClose} className="p-3 bg-white/5 hover:bg-white/10 rounded-2xl text-gray-500 hover:text-white transition-all">
+                        <X size={24} />
                     </button>
                 </div>
 
-                <form onSubmit={onSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Certification Name</label>
-                            <input
-                                value={form.name}
-                                onChange={(event) => onFieldChange('name', event.target.value)}
-                                className="input"
-                                required
-                            />
+                <form onSubmit={onSubmit} className="space-y-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Credential Designation</label>
+                            <input value={form.name} onChange={(e) => onFieldChange('name', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" placeholder="OSCP, CEH, etc..." />
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Organization</label>
-                            <input
-                                value={form.organization}
-                                onChange={(event) => onFieldChange('organization', event.target.value)}
-                                className="input"
-                                required
-                            />
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Issuing Authority</label>
+                            <input value={form.organization} onChange={(e) => onFieldChange('organization', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" placeholder="OffSec, ECC, etc..." />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Issue Month + Year</label>
-                            <input
-                                type="month"
-                                value={form.issueDate}
-                                onChange={(event) => onFieldChange('issueDate', event.target.value)}
-                                className="input"
-                                required
-                            />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Issue Timestamp</label>
+                            <input type="month" value={form.issueDate} onChange={(e) => onFieldChange('issueDate', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" />
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Expiration Month + Year</label>
-                            <input
-                                type="month"
-                                value={form.expirationDate}
-                                onChange={(event) => onFieldChange('expirationDate', event.target.value)}
-                                className="input"
-                            />
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Expiration (Optional)</label>
+                            <input type="month" value={form.expirationDate} onChange={(e) => onFieldChange('expirationDate', e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Certification ID</label>
-                            <input
-                                value={form.certificationId}
-                                onChange={(event) => onFieldChange('certificationId', event.target.value)}
-                                className="input"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Certification URL</label>
-                            <input
-                                type="url"
-                                value={form.certificationUrl}
-                                onChange={(event) => onFieldChange('certificationUrl', event.target.value)}
-                                className="input"
-                                placeholder="https://"
-                            />
+                    <div className="space-y-3">
+                        <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Verification Metadata</label>
+                        <div className="p-8 bg-black/40 border border-white/5 rounded-[40px] flex flex-col items-center gap-6">
+                            {(selectedFile || form.fileUrl) ? (
+                                <div className="flex items-center gap-6 w-full">
+                                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20">
+                                        <FileText size={28} />
+                                    </div>
+                                    <div className="flex-1 overflow-hidden">
+                                        <div className="text-[10px] font-black text-white uppercase tracking-tight truncate">{selectedFile ? selectedFile.name : 'LEGACY_METADATA_STREAM'}</div>
+                                        <div className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mt-1">Status: STAGED_FOR_SYNC</div>
+                                    </div>
+                                    <button type="button" onClick={() => selectedFile ? onFileChange(null) : onFieldChange('fileUrl', '')} className="p-2 text-red-500 hover:bg-red-500/10 rounded-xl transition-all"><X size={16} /></button>
+                                </div>
+                            ) : (
+                                <div className="text-center">
+                                    <p className="text-[10px] font-bold text-gray-600 uppercase tracking-widest mb-6 px-10">Upload structural evidence (PDF, PNG, JPG)</p>
+                                    <button type="button" onClick={() => fileInputRef.current?.click()} className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 transition-all">Select Payload</button>
+                                </div>
+                            )}
+                            <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => onFileChange(e.target.files[0] || null)} accept="image/*,.pdf" />
                         </div>
                     </div>
 
-                    {/* File upload */}
-                    <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Certificate File <span className="text-gray-500 font-normal">(optional — PDF or image)</span>
-                        </label>
-
-                        {/* Existing file preview */}
-                        {!selectedFile && form.fileUrl && (
-                            <div className="mb-3 p-3 rounded-lg border border-gray-700 bg-gray-900/50 flex items-center gap-3">
-                                {isPdf(form.fileUrl) ? (
-                                    <>
-                                        <FileText className="h-5 w-5 text-red-400 shrink-0" />
-                                        <span className="text-sm text-gray-300 flex-1 truncate">Current file (PDF)</span>
-                                        <a
-                                            href={form.fileUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 text-sm shrink-0"
-                                        >
-                                            <ExternalLink className="h-3.5 w-3.5" /> View
-                                        </a>
-                                    </>
-                                ) : isImage(form.fileUrl) ? (
-                                    <>
-                                        <img
-                                            src={form.fileUrl}
-                                            alt="Certificate"
-                                            className="h-10 w-10 rounded object-cover border border-gray-700 shrink-0"
-                                        />
-                                        <span className="text-sm text-gray-300 flex-1 truncate">Current file (image)</span>
-                                        <a
-                                            href={form.fileUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 text-sm shrink-0"
-                                        >
-                                            <ExternalLink className="h-3.5 w-3.5" /> View
-                                        </a>
-                                    </>
-                                ) : null}
-                                <button
-                                    type="button"
-                                    onClick={() => onFieldChange('fileUrl', '')}
-                                    className="text-gray-500 hover:text-red-400 shrink-0"
-                                    title="Remove file"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
-                        )}
-
-                        {/* New file selected preview */}
-                        {selectedFile && (
-                            <div className="mb-3 p-3 rounded-lg border border-indigo-700/50 bg-indigo-900/20 flex items-center gap-3">
-                                {selectedFile.type === 'application/pdf' ? (
-                                    <FileText className="h-5 w-5 text-red-400 shrink-0" />
-                                ) : (
-                                    <img
-                                        src={URL.createObjectURL(selectedFile)}
-                                        alt="Preview"
-                                        className="h-10 w-10 rounded object-cover border border-gray-700 shrink-0"
-                                    />
-                                )}
-                                <span className="text-sm text-gray-300 flex-1 truncate">{selectedFile.name}</span>
-                                <button
-                                    type="button"
-                                    onClick={() => onFileChange(null)}
-                                    className="text-gray-500 hover:text-red-400 shrink-0"
-                                    title="Remove selected file"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
-                        )}
-
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,application/pdf"
-                            className="hidden"
-                            onChange={(e) => onFileChange(e.target.files[0] || null)}
-                        />
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="btn-secondary px-4 py-2 text-sm"
-                        >
-                            {form.fileUrl || selectedFile ? 'Replace file' : 'Upload file'}
-                        </button>
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-2">
-                        <button type="button" onClick={onClose} className="btn-secondary px-4 py-2">
-                            Cancel
-                        </button>
-                        <button type="submit" className="btn-primary px-4 py-2 flex items-center gap-2" disabled={isUploading}>
-                            {isUploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {editMode ? 'Save changes' : 'Save certification'}
+                    <div className="flex gap-4 pt-6 border-t border-white/5">
+                        <button type="button" onClick={onClose} className="flex-1 py-5 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all">Abort Session</button>
+                        <button type="submit" disabled={isUploading} className="flex-[2] py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-3">
+                            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <><RefreshCcw size={18} /> INITIALIZE SYNC</>}
                         </button>
                     </div>
                 </form>
-            </div>
+            </motion.div>
         </div>
     );
 }
+
 
 function SkillsInterestsSection({ user }) {
     const queryClient = useQueryClient();
@@ -1735,14 +1471,14 @@ function SkillsInterestsSection({ user }) {
             if (variables.clearSelection === 'vulnerability') setSelectedVulnerabilityType('');
             if (variables.closeCertificationModal) closeCertificationModal();
 
-            toast.success(variables.successMessage || res.data?.message || 'Skills & interests updated successfully');
+            toast.success(variables.successMessage || res.data?.message || 'Matrix updated');
         },
         onError: (err, variables) => {
             if (variables?.previousState) {
                 setSettingsState(variables.previousState);
                 setBioDraft(variables.previousState.general.bio);
             }
-            toast.error(err.userMessage || variables?.errorMessage || 'Failed to update skills & interests');
+            toast.error(err.userMessage || variables?.errorMessage || 'Update failed');
         },
     });
 
@@ -1778,14 +1514,14 @@ function SkillsInterestsSection({ user }) {
                 },
             },
             successMessage,
-            errorMessage: 'Failed to update general information',
+            errorMessage: 'Failed to update general parameters',
         });
     };
 
     const toggleOpportunityType = (option) => {
         const exists = settingsState.general.opportunityTypes.includes(option);
         if (!exists && settingsState.general.opportunityTypes.length >= 3) {
-            toast.warning('You can select up to 3 opportunity types.');
+            toast.warning('Max 3 opportunity nodes allowed');
             return;
         }
 
@@ -1799,12 +1535,8 @@ function SkillsInterestsSection({ user }) {
                         : [...settingsState.general.opportunityTypes, option],
                 },
             },
-            successMessage: exists
-                ? 'Opportunity type removed successfully.'
-                : 'Opportunity type added successfully.',
-            errorMessage: exists
-                ? 'Failed to remove opportunity type'
-                : 'Failed to add opportunity type',
+            successMessage: exists ? 'Node removed' : 'Node synchronized',
+            errorMessage: 'Structural failure',
         });
     };
 
@@ -1820,8 +1552,8 @@ function SkillsInterestsSection({ user }) {
                         : [...settingsState.general.skills, skill],
                 },
             },
-            successMessage: exists ? 'Skill removed successfully.' : 'Skill added successfully.',
-            errorMessage: exists ? 'Failed to remove skill' : 'Failed to add skill',
+            successMessage: exists ? 'Skill purged' : 'Skill integrated',
+            errorMessage: 'Structural failure',
         });
     };
 
@@ -1837,15 +1569,15 @@ function SkillsInterestsSection({ user }) {
                     bio: trimmedBio,
                 },
             },
-            successMessage: 'Bio updated successfully.',
-            errorMessage: 'Failed to update bio',
+            successMessage: 'Dossier updated',
+            errorMessage: 'Transmission failure',
         });
     };
 
     const addTechnologySkill = () => {
         if (!selectedTechnologySkill) return;
         if (settingsState.experience.technologySkills.some((skill) => skill.name === selectedTechnologySkill)) {
-            toast.info('That technology skill is already in the list.');
+            toast.info('Node already present in matrix');
             return;
         }
 
@@ -1860,8 +1592,8 @@ function SkillsInterestsSection({ user }) {
                     ],
                 },
             },
-            successMessage: 'Technology skill added successfully.',
-            errorMessage: 'Failed to add technology skill',
+            successMessage: 'Node integrated',
+            errorMessage: 'Integration failure',
             clearSelection: 'technology',
         });
     };
@@ -1880,8 +1612,8 @@ function SkillsInterestsSection({ user }) {
                     ),
                 },
             },
-            successMessage: 'Technology skill updated successfully.',
-            errorMessage: 'Failed to update technology skill',
+            successMessage: 'Proficiency calibrated',
+            errorMessage: 'Calibration failure',
         });
     };
 
@@ -1894,8 +1626,8 @@ function SkillsInterestsSection({ user }) {
                     technologySkills: settingsState.experience.technologySkills.filter((skill) => skill.name !== skillName),
                 },
             },
-            successMessage: 'Technology skill removed successfully.',
-            errorMessage: 'Failed to remove technology skill',
+            successMessage: 'Node purged',
+            errorMessage: 'Purge failure',
         });
     };
 
@@ -1934,16 +1666,68 @@ function SkillsInterestsSection({ user }) {
         });
     };
 
-    const openCertificationModal = () => {
-        setCertificationForm(DEFAULT_CERTIFICATION_FORM);
-        setEditingCertId(null);
-        setCertificationFile(null);
-        setShowCertificationModal(true);
+    const handleCertificationModalSubmit = async (event) => {
+        event.preventDefault();
+        const payload = { ...certificationForm };
+        if (editingCertId) payload.id = editingCertId;
+        else payload.id = Date.now().toString();
+
+        let nextCertifications;
+        if (editingCertId) {
+            nextCertifications = settingsState.certifications.map((c) => (c.id === editingCertId ? payload : c));
+        } else {
+            nextCertifications = [...settingsState.certifications, payload];
+        }
+
+        const handlePersist = (finalCertifications) => {
+            persistSkillsInterests({
+                nextState: { ...settingsState, certifications: finalCertifications },
+                successMessage: editingCertId ? 'Credential updated' : 'Credential integrated',
+                errorMessage: 'Integration failure',
+                closeCertificationModal: true,
+            });
+        };
+
+        if (certificationFile) {
+            try {
+                setIsUploadingCertFile(true);
+                const res = await usersApi.uploadCertificateFile(certificationFile);
+                payload.fileUrl = res.data.fileUrl;
+                if (editingCertId) {
+                    nextCertifications = settingsState.certifications.map((c) => (c.id === editingCertId ? payload : c));
+                } else {
+                    nextCertifications = [...settingsState.certifications, payload];
+                }
+                handlePersist(nextCertifications);
+            } catch (err) {
+                toast.error(err.userMessage || 'Metadata upload failed');
+            } finally {
+                setIsUploadingCertFile(false);
+            }
+        } else {
+            handlePersist(nextCertifications);
+        }
     };
 
-    const openEditCertificationModal = (cert) => {
-        setCertificationForm({ ...DEFAULT_CERTIFICATION_FORM, ...cert });
-        setEditingCertId(cert.id);
+    const deleteCertification = (id) => {
+        persistSkillsInterests({
+            nextState: {
+                ...settingsState,
+                certifications: settingsState.certifications.filter((c) => c.id !== id),
+            },
+            successMessage: 'Credential purged',
+            errorMessage: 'Purge failure',
+        });
+    };
+
+    const openCertificationModal = (certification = null) => {
+        if (certification) {
+            setCertificationForm(certification);
+            setEditingCertId(certification.id);
+        } else {
+            setCertificationForm(DEFAULT_CERTIFICATION_FORM);
+            setEditingCertId(null);
+        }
         setCertificationFile(null);
         setShowCertificationModal(true);
     };
@@ -1955,176 +1739,102 @@ function SkillsInterestsSection({ user }) {
         setCertificationFile(null);
     };
 
-    const handleCertificationFieldChange = (field, value) => {
-        setCertificationForm((current) => ({
-            ...current,
-            [field]: value,
-        }));
-    };
-
-    const handleCertificationSubmit = async (event) => {
-        event.preventDefault();
-        let fileUrl = certificationForm.fileUrl;
-
-        if (certificationFile) {
-            try {
-                setIsUploadingCertFile(true);
-                const res = await usersApi.uploadCertificateFile(certificationFile);
-                fileUrl = res.data.file_url;
-            } catch (err) {
-                toast.error(err.userMessage || 'Failed to upload file');
-                setIsUploadingCertFile(false);
-                return;
-            } finally {
-                setIsUploadingCertFile(false);
-            }
-        }
-
-        const certData = { ...certificationForm, fileUrl };
-
-        if (editingCertId) {
-            persistSkillsInterests({
-                nextState: {
-                    ...settingsState,
-                    certifications: settingsState.certifications.map((c) =>
-                        c.id === editingCertId ? { ...certData, id: editingCertId } : c
-                    ),
-                },
-                successMessage: 'Certification updated successfully.',
-                errorMessage: 'Failed to update certification',
-                closeCertificationModal: true,
-            });
-        } else {
-            persistSkillsInterests({
-                nextState: {
-                    ...settingsState,
-                    certifications: [
-                        {
-                            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                            ...certData,
-                        },
-                        ...settingsState.certifications,
-                    ],
-                },
-                successMessage: 'Certification added successfully.',
-                errorMessage: 'Failed to add certification',
-                closeCertificationModal: true,
-            });
-        }
-    };
-
-    const deleteCertification = (id) => {
-        persistSkillsInterests({
-            nextState: {
-                ...settingsState,
-                certifications: settingsState.certifications.filter((certification) => certification.id !== id),
-            },
-            successMessage: 'Certification removed successfully.',
-            errorMessage: 'Failed to remove certification',
-        });
-    };
+    if (isLoading) return <PremiumShimmer h="400px" />;
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-wrap gap-2 border-b border-gray-800 pb-2">
-                {SKILLS_INTERESTS_SUB_TABS.map((item) => (
-                    <button
-                        key={item}
-                        type="button"
-                        onClick={() => setSubTab(item)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                            subTab === item
-                                ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/40'
-                                : 'text-gray-500 border border-transparent hover:text-gray-300 hover:border-gray-800'
-                        }`}
-                    >
-                        {item}
-                    </button>
-                ))}
-            </div>
+        <div className="space-y-10">
+            <PremiumCard title="Researcher Capability Matrix" icon={Zap}>
+                <div className="space-y-10">
+                    <div className="flex gap-2 p-1.5 bg-white/5 border border-white/5 rounded-2xl w-fit">
+                        {SKILLS_INTERESTS_SUB_TABS.map((tab) => (
+                            <button
+                                key={tab}
+                                onClick={() => setSubTab(tab)}
+                                className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                                    subTab === tab ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-400 hover:text-white'
+                                }`}
+                            >
+                                {tab}
+                            </button>
+                        ))}
+                    </div>
 
-            {isLoading && (
-                <div className="card p-6 flex items-center gap-3 text-sm text-gray-400">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading skills and interests...
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={subTab} className="pt-2">
+                        {subTab === 'General' && (
+                            <SkillsInterestsGeneralTab
+                                data={settingsState.general}
+                                bioDraft={bioDraft}
+                                onActivityChange={(v) => updateGeneralField('hackingActivityFrequency', v, 'Activity synchronized')}
+                                onExperienceLevelChange={(v) => updateGeneralField('experienceLevel', v, 'Level calibrated')}
+                                onCollaborationChange={(v) => updateGeneralField('openToCollaboration', v, 'Collaboration sync')}
+                                onToggleOpportunityType={toggleOpportunityType}
+                                onToggleSkill={toggleGeneralSkill}
+                                onBioChange={setBioDraft}
+                                onBioBlur={handleBioBlur}
+                            />
+                        )}
+                        {subTab === 'Experience' && (
+                            <SkillsInterestsExperienceTab
+                                data={settingsState.experience}
+                                selectedTechnologySkill={selectedTechnologySkill}
+                                onSelectedTechnologySkillChange={setSelectedTechnologySkill}
+                                onAddTechnologySkill={addTechnologySkill}
+                                onUpdateTechnologySkillProficiency={updateTechnologySkillProficiency}
+                                onRemoveTechnologySkill={removeTechnologySkill}
+                                selectedAssetType={selectedAssetType}
+                                onSelectedAssetTypeChange={setSelectedAssetType}
+                                onAddAssetType={() => addExperienceListItem({
+                                    field: 'assetTypes',
+                                    value: selectedAssetType,
+                                    duplicateMessage: 'Node already present',
+                                    successMessage: 'Asset node integrated',
+                                    errorMessage: 'Integration failure',
+                                    clearSelection: 'asset'
+                                })}
+                                onRemoveAssetType={(v) => removeExperienceListItem('assetTypes', v, 'Asset node purged', 'Purge failure')}
+                                selectedVulnerabilityType={selectedVulnerabilityType}
+                                onSelectedVulnerabilityTypeChange={setSelectedVulnerabilityType}
+                                onAddVulnerabilityType={() => addExperienceListItem({
+                                    field: 'vulnerabilityTypes',
+                                    value: selectedVulnerabilityType,
+                                    duplicateMessage: 'Node already present',
+                                    successMessage: 'Vuln node integrated',
+                                    errorMessage: 'Integration failure',
+                                    clearSelection: 'vulnerability'
+                                })}
+                                onRemoveVulnerabilityType={(v) => removeExperienceListItem('vulnerabilityTypes', v, 'Vuln node purged', 'Purge failure')}
+                            />
+                        )}
+                        {subTab === 'Certifications' && (
+                            <CertificationsTab
+                                certifications={settingsState.certifications}
+                                onOpenModal={() => openCertificationModal()}
+                                onEditCertification={openCertificationModal}
+                                onDeleteCertification={deleteCertification}
+                            />
+                        )}
+                    </motion.div>
                 </div>
-            )}
+            </PremiumCard>
 
-            {!isLoading && subTab === 'General' && (
-                <SkillsInterestsGeneralTab
-                    data={settingsState.general}
-                    bioDraft={bioDraft}
-                    onActivityChange={(value) => updateGeneralField('hackingActivityFrequency', value, 'Hacking activity frequency updated successfully.')}
-                    onExperienceLevelChange={(value) => updateGeneralField('experienceLevel', value, 'Experience level updated successfully.')}
-                    onCollaborationChange={(value) => updateGeneralField('openToCollaboration', value, 'Collaboration preference updated successfully.')}
-                    onToggleOpportunityType={toggleOpportunityType}
-                    onToggleSkill={toggleGeneralSkill}
-                    onBioChange={setBioDraft}
-                    onBioBlur={handleBioBlur}
-                />
-            )}
-
-            {!isLoading && subTab === 'Experience' && (
-                <SkillsInterestsExperienceTab
-                    data={settingsState.experience}
-                    selectedTechnologySkill={selectedTechnologySkill}
-                    onSelectedTechnologySkillChange={setSelectedTechnologySkill}
-                    onAddTechnologySkill={addTechnologySkill}
-                    onUpdateTechnologySkillProficiency={updateTechnologySkillProficiency}
-                    onRemoveTechnologySkill={removeTechnologySkill}
-                    selectedAssetType={selectedAssetType}
-                    onSelectedAssetTypeChange={setSelectedAssetType}
-                    onAddAssetType={() => {
-                        addExperienceListItem({
-                            field: 'assetTypes',
-                            value: selectedAssetType,
-                            duplicateMessage: 'That asset type is already in the list.',
-                            successMessage: 'Asset type added successfully.',
-                            errorMessage: 'Failed to add asset type',
-                            clearSelection: 'asset',
-                        });
-                    }}
-                    onRemoveAssetType={(value) => removeExperienceListItem('assetTypes', value, 'Asset type removed successfully.', 'Failed to remove asset type')}
-                    selectedVulnerabilityType={selectedVulnerabilityType}
-                    onSelectedVulnerabilityTypeChange={setSelectedVulnerabilityType}
-                    onAddVulnerabilityType={() => {
-                        addExperienceListItem({
-                            field: 'vulnerabilityTypes',
-                            value: selectedVulnerabilityType,
-                            duplicateMessage: 'That vulnerability type is already in the list.',
-                            successMessage: 'Vulnerability type added successfully.',
-                            errorMessage: 'Failed to add vulnerability type',
-                            clearSelection: 'vulnerability',
-                        });
-                    }}
-                    onRemoveVulnerabilityType={(value) => removeExperienceListItem('vulnerabilityTypes', value, 'Vulnerability type removed successfully.', 'Failed to remove vulnerability type')}
-                />
-            )}
-
-            {!isLoading && subTab === 'Certifications' && (
-                <CertificationsTab
-                    certifications={settingsState.certifications}
-                    onOpenModal={openCertificationModal}
-                    onEditCertification={openEditCertificationModal}
-                    onDeleteCertification={deleteCertification}
-                />
-            )}
-
-            {showCertificationModal && (
-                <CertificationModal
-                    form={certificationForm}
-                    onFieldChange={handleCertificationFieldChange}
-                    onClose={closeCertificationModal}
-                    onSubmit={handleCertificationSubmit}
-                    editMode={editingCertId !== null}
-                    selectedFile={certificationFile}
-                    onFileChange={setCertificationFile}
-                    isUploading={isUploadingCertFile}
-                />
-            )}
+            <AnimatePresence>
+                {showCertificationModal && (
+                    <CertificationModal
+                        form={certificationForm}
+                        onFieldChange={(f, v) => setCertificationForm(prev => ({ ...prev, [f]: v }))}
+                        onClose={closeCertificationModal}
+                        onSubmit={handleCertificationModalSubmit}
+                        editMode={!!editingCertId}
+                        selectedFile={certificationFile}
+                        onFileChange={setCertificationFile}
+                        isUploading={isUploadingCertFile || saveSkillsInterestsMutation.isPending}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 }
+
 
 // ── Section: Appearance ───────────────────────────────────────────────────────
 const THEME_OPTIONS = [
@@ -2137,110 +1847,40 @@ function AppearanceSection() {
     const { theme, setTheme } = useThemeStore();
 
     return (
-        <div className="space-y-6">
-            <div className="card p-6 space-y-5">
-                <div>
-                    <h3 className="text-lg font-semibold" style={{ color: 'var(--text)' }}>Appearance</h3>
-                    <p className="text-sm mt-1" style={{ color: 'var(--text-3)' }}>
-                        Choose how Cypher looks to you. Your preference is saved locally.
-                    </p>
-                </div>
-
-                {/* Theme picker cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
-                        const active = theme === value;
-                        return (
-                            <button
-                                key={value}
-                                id={`theme-option-${value}`}
-                                onClick={() => setTheme(value)}
-                                className="relative flex flex-col items-start gap-3 p-4 rounded-xl text-left transition-all duration-150"
-                                style={{
-                                    background: active ? 'rgba(94,106,210,0.1)' : 'var(--surface)',
-                                    border: active
-                                        ? '1.5px solid rgba(94,106,210,0.5)'
-                                        : '1.5px solid var(--border)',
-                                    cursor: 'pointer',
-                                }}
-                            >
-                                {/* Preview swatch */}
-                                <div
-                                    className="w-full h-16 rounded-lg overflow-hidden"
-                                    style={{ border: '1px solid var(--border)' }}
-                                >
-                                    {value === 'dark' && (
-                                        <div className="h-full w-full flex gap-1 p-2" style={{ background: '#08090a' }}>
-                                            <div className="w-8 h-full rounded" style={{ background: '#0f1011', border: '1px solid rgba(255,255,255,0.06)' }} />
-                                            <div className="flex-1 flex flex-col gap-1">
-                                                <div className="h-2 w-3/4 rounded" style={{ background: '#191a1b' }} />
-                                                <div className="h-2 w-1/2 rounded" style={{ background: '#28282c' }} />
-                                                <div className="h-2 w-2/3 rounded mt-1" style={{ background: '#5e6ad2', opacity: 0.7 }} />
-                                            </div>
-                                        </div>
-                                    )}
-                                    {value === 'light' && (
-                                        <div className="h-full w-full flex gap-1 p-2" style={{ background: '#EEF0F6' }}>
-                                            <div className="w-8 h-full rounded" style={{ background: '#FFFFFF', border: '1px solid rgba(94,106,210,0.12)' }} />
-                                            <div className="flex-1 flex flex-col gap-1">
-                                                <div className="h-2 w-3/4 rounded" style={{ background: '#F4F5FA' }} />
-                                                <div className="h-2 w-1/2 rounded" style={{ background: '#E4E6F0' }} />
-                                                <div className="h-2 w-2/3 rounded mt-1" style={{ background: '#5e6ad2', opacity: 0.75 }} />
-                                            </div>
-                                        </div>
-                                    )}
-                                    {value === 'system' && (
-                                        <div className="h-full w-full flex">
-                                            <div className="w-1/2 h-full flex gap-1 p-2" style={{ background: '#08090a' }}>
-                                                <div className="flex-1 flex flex-col gap-1">
-                                                    <div className="h-2 w-3/4 rounded" style={{ background: '#191a1b' }} />
-                                                    <div className="h-2 w-1/2 rounded" style={{ background: '#28282c' }} />
-                                                </div>
-                                            </div>
-                                            <div className="w-1/2 h-full flex gap-1 p-2" style={{ background: '#EEF0F6' }}>
-                                                <div className="flex-1 flex flex-col gap-1">
-                                                    <div className="h-2 w-3/4 rounded" style={{ background: '#F4F5FA' }} />
-                                                    <div className="h-2 w-1/2 rounded" style={{ background: '#E4E6F0' }} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Label row */}
-                                <div className="flex items-center justify-between w-full">
-                                    <div className="flex items-center gap-2">
-                                        <Icon className="h-4 w-4" style={{ color: active ? '#7170ff' : 'var(--text-3)' }} />
-                                        <span className="text-sm" style={{ color: active ? '#f7f8f8' : 'var(--text-2)', fontWeight: active ? 510 : 400 }}>
-                                            {label}
-                                        </span>
-                                    </div>
-                                    {/* Active dot */}
-                                    <div
-                                        className="h-4 w-4 rounded-full flex items-center justify-center transition-all"
-                                        style={{
-                                            background: active ? '#5e6ad2' : 'transparent',
-                                            border: active ? '1.5px solid #5e6ad2' : '1.5px solid var(--border)',
-                                        }}
+        <div className="space-y-10">
+            <PremiumCard title="UI Aesthetics & Scaling" icon={Monitor}>
+                <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
+                    <div className="relative z-10">
+                        <h3 className="text-lg font-black text-white tracking-tighter uppercase mb-2">Visual Theme Hub</h3>
+                        <p className="text-xs font-black text-gray-500 uppercase tracking-widest mb-10">Select your preferred encryption layer for the interface.</p>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                            {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
+                                const active = theme === value;
+                                return (
+                                    <button
+                                        key={value}
+                                        onClick={() => setTheme(value)}
+                                        className={`p-8 rounded-[40px] border transition-all text-left flex flex-col gap-6 group relative overflow-hidden ${
+                                            active ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20' : 'bg-black/40 border-white/5 hover:border-white/10'
+                                        }`}
                                     >
-                                        {active && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
-                                    </div>
-                                </div>
-
-                                <p className="text-xs" style={{ color: 'var(--text-4)' }}>{desc}</p>
-                            </button>
-                        );
-                    })}
+                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border transition-all ${active ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
+                                            <Icon size={24} />
+                                        </div>
+                                        <div>
+                                            <div className={`text-sm font-black uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{label}</div>
+                                            <div className={`text-[10px] font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{desc}</div>
+                                        </div>
+                                        {active && <div className="absolute top-6 right-6 w-2 h-2 rounded-full bg-white shadow-[0_0_10px_white] animate-pulse" />}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
                 </div>
-
-                {/* Current status pill */}
-                <div className="flex items-center gap-2 pt-1">
-                    <div className="h-1.5 w-1.5 rounded-full" style={{ background: '#5e6ad2' }} />
-                    <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                        Currently using <span style={{ color: 'var(--text-2)', fontWeight: 510 }}>{THEME_OPTIONS.find(o => o.value === theme)?.label}</span> mode
-                    </p>
-                </div>
-            </div>
+            </PremiumCard>
         </div>
     );
 }
@@ -2261,31 +1901,53 @@ export default function Settings() {
         }
     }, [tab, user?.user_type]);
 
-    return (
-        <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-white">Settings</h1>
+    const tabIcons = {
+        'Profile': Users,
+        'Security': ShieldCheck,
+        'Verification': FileText,
+        'Skills & Interests': Zap,
+        'Appearance': Moon
+    };
 
-            <div className="flex gap-1 border-b border-gray-800">
-                {TABS.map((t) => (
-                    <button
-                        key={t}
-                        onClick={() => setTab(t)}
-                        className={`px-4 py-2 text-sm font-medium transition-colors ${
-                            tab === t
-                                ? 'text-indigo-400 border-b-2 border-indigo-400'
-                                : 'text-gray-500 hover:text-gray-300'
-                        }`}
-                    >
-                        {t}
-                    </button>
-                ))}
+    return (
+        <div className="pb-20 space-y-10 leading-none relative z-10">
+            <PageHeader
+                title={tab === 'Profile' ? 'Agent Profile' : tab === 'Security' ? 'Security Protocol' : tab === 'Verification' ? 'Identity Verification' : tab === 'Skills & Interests' ? 'Skill Matrix' : 'UI Customization'}
+                subtitle={`Manage your individual ${tab.toLowerCase()} parameters and platform preferences with high-fidelity tactical oversight.`}
+            />
+
+            <div className="flex gap-4 p-2 bg-black/40 border border-white/10 rounded-[32px] w-fit overflow-x-auto max-w-full no-scrollbar backdrop-blur-md">
+                {TABS.map((t) => {
+                    const Icon = tabIcons[t] || FileText;
+                    return (
+                        <button
+                            key={t}
+                            onClick={() => setTab(t)}
+                            className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all whitespace-nowrap ${
+                                tab === t
+                                    ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/30'
+                                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                            }`}
+                        >
+                            <Icon size={16} />
+                            {t}
+                        </button>
+                    );
+                })}
             </div>
 
-            {tab === 'Profile'      && <ProfileSection user={user} />}
-            {tab === 'Security'     && <SecuritySection user={user} />}
-            {tab === 'Verification' && <KYCSection user={user} />}
-            {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
-            {tab === 'Appearance'   && <AppearanceSection />}
+            <motion.div 
+                initial={{ opacity: 0, y: 10 }} 
+                animate={{ opacity: 1, y: 0 }} 
+                key={tab}
+                className="relative z-10"
+            >
+                {tab === 'Profile'      && <ProfileSection user={user} />}
+                {tab === 'Security'     && <SecuritySection user={user} />}
+                {tab === 'Verification' && <KYCSection user={user} />}
+                {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
+                {tab === 'Appearance'   && <AppearanceSection />}
+            </motion.div>
         </div>
     );
 }

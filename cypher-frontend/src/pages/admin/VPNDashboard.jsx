@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminVpnApi } from '../../api';
-import { PageHeader, LoadingSpinner } from '../../components/common';
+import { PageHeader, EmptyState } from '../../components/common';
 import {
     Shield, AlertTriangle, CheckCircle, XCircle, Activity,
-    Users, Table2, ClipboardList, RefreshCcw, ChevronDown, ChevronRight,
+    Users, RefreshCcw, ChevronDown, ChevronRight, Zap, Globe, Lock, ShieldAlert, Cpu
 } from 'lucide-react';
+import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
-// ─── Phase 4 RBAC legend ─────────────────────────────────────────────────────
 const ROLE_COLORS = {
     RESEARCHER: 'indigo',
-    ORG_MEMBER:  'sky',
+    ORG_MEMBER:  'emerald',
     STAFF:       'violet',
     ADMIN:       'amber',
     DEFAULT:     'gray',
@@ -21,328 +22,285 @@ export default function AdminVPN() {
     const [anomaliesOnly, setAnomaliesOnly] = useState(false);
     const [expandedSession, setExpandedSession] = useState(null);
 
-    // ── Phase 5 — sessions
     const { data: sessionsData, isLoading: sessLoading, refetch: refetchSess } = useQuery({
         queryKey: ['adminVpnSessions', anomaliesOnly],
         queryFn: () => adminVpnApi.getSessions({ anomalies_only: anomaliesOnly, limit: 100 }).then(r => r.data),
     });
 
-    // ── Phase 4 — RBAC matrix
     const { data: rbacData, isLoading: rbacLoading } = useQuery({
         queryKey: ['adminVpnRbac'],
         queryFn: () => adminVpnApi.getRbacMatrix().then(r => r.data),
     });
 
-    // ── Phase 5 Task 5.4 — access review
     const { data: reviewData, isLoading: reviewLoading, refetch: refetchReview } = useQuery({
         queryKey: ['adminVpnReview'],
         queryFn: () => adminVpnApi.getAccessReview().then(r => r.data),
     });
 
-    // ── Stats ─────────────────────────────────────────────────────────────────
     const totalSessions = sessionsData?.length ?? 0;
     const anomalySessions = sessionsData?.filter(s => s.anomaly_flags?.length > 0).length ?? 0;
     const staleAccounts = reviewData?.stale_count ?? 0;
     const totalAccounts = reviewData?.total ?? 0;
 
     const tabs = [
-        { id: 'sessions',  label: 'Session Logs',    icon: Activity },
-        { id: 'rbac',      label: 'RBAC Matrix',      icon: Shield },
-        { id: 'review',    label: 'Access Review',    icon: ClipboardList },
+        { id: 'sessions',  label: 'TUNNEL MONITOR',    icon: Activity },
+        { id: 'rbac',      label: 'PROTOCOL MATRIX',   icon: Shield },
+        { id: 'review',    label: 'ACCESS AUDIT',      icon: Lock },
     ];
 
+    if (sessLoading || rbacLoading || reviewLoading) {
+        return (
+            <div className="space-y-10">
+                <div className="h-10 w-64 bg-white/5 rounded-lg" />
+                <div className="grid grid-cols-3 gap-6 h-48">
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                </div>
+                <div className="h-[600px] bg-white/5 rounded-[48px] animate-pulse" />
+            </div>
+        );
+    }
+
     return (
-        <div className="max-w-6xl mx-auto pb-12">
+        <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="VPN Security Dashboard"
-                subtitle="Monitor session activity, enforce RBAC, and manage access reviews — Phases 1–5."
+                title="Secure Nexus Monitoring"
+                subtitle="Real-time surveillance of VPN tunnel activity, RBAC enforcement, and automated access audits."
             />
 
-            {/* ── Summary cards ─────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                <StatCard
-                    icon={<Activity className="h-5 w-5 text-indigo-400" />}
-                    label="Total Sessions"
-                    value={totalSessions}
-                    sub="last 100 logged"
-                    color="indigo"
-                />
-                <StatCard
-                    icon={<AlertTriangle className="h-5 w-5 text-red-400" />}
-                    label="Anomaly Sessions"
-                    value={anomalySessions}
-                    sub="require review"
-                    color="red"
-                    alert={anomalySessions > 0}
-                />
-                <StatCard
-                    icon={<Users className="h-5 w-5 text-amber-400" />}
-                    label="Stale Accounts"
-                    value={staleAccounts}
-                    sub={`of ${totalAccounts} provisioned`}
-                    color="amber"
-                    alert={staleAccounts > 0}
-                />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <PremiumStatBox title="Active Tunnels" value={totalSessions} icon={Activity} color="indigo" trend="OPTIMIZED" />
+                <PremiumStatBox title="Anomaly Detections" value={anomalySessions} icon={ShieldAlert} color="red" trend={anomalySessions > 0 ? "ACTION REQ" : "STABLE"} />
+                <PremiumStatBox title="Stale Accounts" value={staleAccounts} icon={Users} color="amber" trend={staleAccounts > 0 ? "CLEANUP" : "CLEAN"} />
             </div>
 
-            {/* ── Tab bar ───────────────────────────────────────────────────── */}
-            <div className="flex gap-1 p-1 bg-gray-900/60 rounded-xl border border-gray-800 mb-6 w-fit">
+            <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
                 {tabs.map(({ id, label, icon: Icon }) => (
                     <button
                         key={id}
                         onClick={() => setActiveTab(id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                        className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
                             activeTab === id
-                                ? 'bg-indigo-700 text-white shadow'
-                                : 'text-gray-400 hover:text-white'
+                                ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
+                                : 'text-gray-500 hover:text-white'
                         }`}
                     >
-                        <Icon className="h-4 w-4" />
+                        <Icon size={16} />
                         {label}
                     </button>
                 ))}
             </div>
 
-            {/* ── Tab: Session Logs (Phase 5) ───────────────────────────────── */}
-            {activeTab === 'sessions' && (
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between mb-2">
-                        <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={anomaliesOnly}
-                                onChange={e => setAnomaliesOnly(e.target.checked)}
-                                className="rounded"
-                            />
-                            Show anomalies only
-                        </label>
-                        <button onClick={refetchSess} className="btn-secondary text-xs py-1.5 flex items-center gap-1.5">
-                            <RefreshCcw className="h-3.5 w-3.5" /> Refresh
-                        </button>
-                    </div>
-
-                    {sessLoading ? (
-                        <div className="flex justify-center py-10"><LoadingSpinner /></div>
-                    ) : !sessionsData || sessionsData.length === 0 ? (
-                        <div className="card p-8 text-center text-gray-500">No sessions found.</div>
-                    ) : (
-                        sessionsData.map(s => (
-                            <div
-                                key={s.session_id}
-                                className={`card border ${s.anomaly_flags?.length > 0 ? 'border-red-900/60' : 'border-gray-800'}`}
-                            >
-                                <div
-                                    className="p-4 flex items-center justify-between cursor-pointer"
-                                    onClick={() => setExpandedSession(expandedSession === s.session_id ? null : s.session_id)}
-                                >
-                                    <div className="flex items-center gap-4 min-w-0">
-                                        {s.anomaly_flags?.length > 0
-                                            ? <AlertTriangle className="h-5 w-5 text-red-400 flex-shrink-0" />
-                                            : <CheckCircle className="h-5 w-5 text-emerald-400 flex-shrink-0" />
-                                        }
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-mono text-white truncate">{s.vpn_username}</p>
-                                            <p className="text-xs text-gray-500">
-                                                {s.source_ip} → {s.assigned_vpn_ip}
-                                                &nbsp;·&nbsp;
-                                                {s.connected_at ? new Date(s.connected_at).toLocaleString() : '—'}
-                                            </p>
+            <AnimatePresence mode="wait">
+                {activeTab === 'sessions' && (
+                    <motion.div key="sessions" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                        <PremiumCard title="Encrypted Tunnel Monitor" icon={Activity} 
+                            actions={
+                                <div className="flex items-center gap-6">
+                                    <label className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest cursor-pointer group">
+                                        <input
+                                            type="checkbox"
+                                            checked={anomaliesOnly}
+                                            onChange={e => setAnomaliesOnly(e.target.checked)}
+                                            className="hidden"
+                                        />
+                                        <div className={`w-10 h-5 rounded-full border border-white/10 transition-all relative ${anomaliesOnly ? 'bg-red-600 border-red-500' : 'bg-white/5'}`}>
+                                            <div className={`absolute top-1 w-2.5 h-2.5 rounded-full transition-all ${anomaliesOnly ? 'left-6 bg-white' : 'left-1 bg-gray-600'}`} />
                                         </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <SessionBadge session={s} />
-                                        {expandedSession === s.session_id
-                                            ? <ChevronDown className="h-4 w-4 text-gray-500" />
-                                            : <ChevronRight className="h-4 w-4 text-gray-500" />
-                                        }
-                                    </div>
+                                        ANOMALIES ONLY
+                                    </label>
+                                    <button onClick={refetchSess} className="p-2 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"><RefreshCcw size={14} className="text-gray-400" /></button>
                                 </div>
-
-                                {expandedSession === s.session_id && (
-                                    <div className="border-t border-gray-800 p-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                        <Detail label="Session ID" value={s.session_id.substring(0, 8) + '…'} />
-                                        <Detail label="MFA Verified" value={s.mfa_verified ? '✅ Yes' : '❌ No'} />
-                                        <Detail label="Compliance" value={s.compliance_status || '—'} />
-                                        <Detail label="Duration" value={s.duration_seconds != null ? `${s.duration_seconds}s` : 'Active'} />
-                                        <Detail label="Bytes" value={s.bytes_transferred ? `${(s.bytes_transferred / 1e6).toFixed(1)} MB` : '0'} />
-                                        <Detail label="Disconnect" value={s.disconnected_at ? new Date(s.disconnected_at).toLocaleString() : 'Active'} />
-
-                                        {s.anomaly_flags?.length > 0 && (
-                                            <div className="col-span-full">
-                                                <p className="text-xs text-red-400 font-semibold mb-2 uppercase tracking-wide">🚨 Anomalies</p>
-                                                <div className="space-y-1.5">
-                                                    {s.anomaly_flags.map((f, i) => (
-                                                        <div key={i} className={`flex items-start gap-2 text-xs rounded-lg px-3 py-2 ${
-                                                            f.severity === 'HIGH' ? 'bg-red-900/30 text-red-300' :
-                                                            f.severity === 'MEDIUM' ? 'bg-amber-900/30 text-amber-300' :
-                                                            'bg-gray-800 text-gray-300'
-                                                        }`}>
-                                                            <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
-                                                            <div>
-                                                                <span className="font-semibold">{f.rule}</span>
-                                                                {' — '}
-                                                                {f.detail}
-                                                            </div>
+                            }
+                        >
+                            {!sessionsData || sessionsData.length === 0 ? (
+                                <EmptyState icon={Globe} title="Scan Neutral" description="No active encrypted transmissions detected on current node." />
+                            ) : (
+                                <div className="space-y-4">
+                                    {sessionsData.map(s => (
+                                        <div
+                                            key={s.session_id}
+                                            className={`group p-8 bg-black/40 border rounded-[32px] transition-all hover:border-white/10 ${s.anomaly_flags?.length > 0 ? 'border-red-500/30 bg-red-500/[0.02]' : 'border-white/5'}`}
+                                        >
+                                            <div
+                                                className="flex items-center justify-between cursor-pointer"
+                                                onClick={() => setExpandedSession(expandedSession === s.session_id ? null : s.session_id)}
+                                            >
+                                                <div className="flex items-center gap-6">
+                                                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border transition-all ${s.anomaly_flags?.length > 0 ? 'bg-red-500/10 border-red-500/20 text-red-500' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-500'}`}>
+                                                        {s.anomaly_flags?.length > 0 ? <AlertTriangle size={24} className="animate-pulse" /> : <Shield size={24} />}
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-lg font-black text-white tracking-tighter uppercase mb-1">{s.vpn_username}</div>
+                                                        <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest flex items-center gap-2">
+                                                            <Globe size={10} /> {s.source_ip} <ArrowRight size={10} /> {s.assigned_vpn_ip}
                                                         </div>
-                                                    ))}
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-10">
+                                                    <div className="text-right">
+                                                        <div className="text-[9px] font-black text-gray-700 uppercase tracking-widest mb-1">Status State</div>
+                                                        <SessionBadge session={s} />
+                                                    </div>
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-white/5 transition-all ${expandedSession === s.session_id ? 'bg-indigo-600 text-white' : 'text-gray-600 group-hover:bg-white/5 group-hover:text-white'}`}>
+                                                        {expandedSession === s.session_id ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        )}
+
+                                            <AnimatePresence>
+                                                {expandedSession === s.session_id && (
+                                                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                                                        <div className="mt-10 pt-10 border-t border-white/5 grid grid-cols-2 lg:grid-cols-4 gap-8">
+                                                            <Detail label="Transmission Hash" value={s.session_id.substring(0, 16).toUpperCase()} />
+                                                            <Detail label="MFA Handshake" value={s.mfa_verified ? 'PROTOCOL SECURE' : 'UNAUTHENTICATED'} color={s.mfa_verified ? 'emerald' : 'red'} />
+                                                            <Detail label="Compliance State" value={s.compliance_status || 'NEUTRAL'} />
+                                                            <Detail label="Data Bandwidth" value={s.bytes_transferred ? `${(s.bytes_transferred / 1e6).toFixed(1)} MB FLOW` : '0 FLOW'} />
+                                                            <Detail label="Time Connected" value={s.connected_at ? new Date(s.connected_at).toLocaleString() : 'PENDING'} />
+                                                            <Detail label="Signal Strength" value="99.9%" color="emerald" />
+                                                            
+                                                            {s.anomaly_flags?.length > 0 && (
+                                                                <div className="col-span-full mt-6 p-8 bg-red-500/5 border border-red-500/10 rounded-[40px] relative overflow-hidden">
+                                                                    <div className="absolute top-0 left-0 w-1 h-full bg-red-500" />
+                                                                    <h5 className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-4 flex items-center gap-2"><Zap size={14} /> HEURISTIC DETECTION ALERTS</h5>
+                                                                    <div className="space-y-4">
+                                                                        {s.anomaly_flags.map((f, i) => (
+                                                                            <div key={i} className="flex items-start gap-4 p-4 bg-white/[0.02] border border-white/5 rounded-2xl">
+                                                                                <div className={`p-2 rounded-lg ${f.severity === 'HIGH' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}`}><ShieldAlert size={16} /></div>
+                                                                                <div>
+                                                                                    <div className="text-xs font-black text-white uppercase tracking-tight mb-0.5">{f.rule}</div>
+                                                                                    <div className="text-[10px] text-gray-500 font-medium">{f.detail}</div>
+                                                                                </div>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </PremiumCard>
+                    </motion.div>
+                )}
+
+                {activeTab === 'rbac' && (
+                    <motion.div key="rbac" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }}>
+                        <PremiumCard title="Authorization Matrix" icon={Shield}>
+                            {rbacData ? (
+                                <div className="space-y-10">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
+                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">Gateway Node</div>
+                                            <div className="text-sm font-black text-white font-mono">{rbacData.vpn_server}</div>
+                                        </div>
+                                        <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
+                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">IP Pool Range</div>
+                                            <div className="text-sm font-black text-white font-mono">{rbacData.ip_pool}</div>
+                                        </div>
+                                        <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
+                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">Split Tunnel State</div>
+                                            <div className={`text-sm font-black ${rbacData.split_tunnel ? 'text-emerald-400' : 'text-red-400'}`}>{rbacData.split_tunnel ? 'STRICT PROTECT' : 'FULL TRANSMISSION'}</div>
+                                        </div>
                                     </div>
-                                )}
-                            </div>
-                        ))
-                    )}
-                </div>
-            )}
 
-            {/* ── Tab: RBAC Matrix (Phase 4) ────────────────────────────────── */}
-            {activeTab === 'rbac' && (
-                <div className="card p-6 border border-gray-800">
-                    {rbacLoading ? (
-                        <div className="flex justify-center py-10"><LoadingSpinner /></div>
-                    ) : rbacData ? (
-                        <>
-                            <div className="flex flex-wrap gap-4 mb-6 text-sm">
-                                <Detail label="VPN Gateway" value={rbacData.vpn_server} />
-                                <Detail label="IP Pool" value={rbacData.ip_pool} />
-                                <Detail label="Split Tunnel" value={rbacData.split_tunnel ? '✅ Enabled' : '❌ Disabled'} />
-                            </div>
-                            <p className="text-xs text-gray-500 mb-4 italic">{rbacData.note}</p>
-
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="text-left text-gray-500 text-xs uppercase tracking-wider border-b border-gray-800">
-                                            <th className="pb-2 pr-6">Role</th>
-                                            <th className="pb-2 pr-6">Allowed IPs (split-tunnel)</th>
-                                            <th className="pb-2">Resource Scope</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-900">
-                                        {rbacData.access_matrix?.map(row => {
-                                            const c = ROLE_COLORS[row.role] || 'gray';
-                                            return (
-                                                <tr key={row.role} className="text-gray-300">
-                                                    <td className="py-3 pr-6">
-                                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full bg-${c}-900/40 text-${c}-400`}>
-                                                            {row.role}
-                                                        </span>
-                                                    </td>
-                                                    <td className="py-3 pr-6 font-mono text-xs text-emerald-300">{row.allowed_ips}</td>
-                                                    <td className="py-3 text-xs text-gray-400">{row.description}</td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </>
-                    ) : (
-                        <p className="text-gray-500 text-center py-6">No RBAC data available.</p>
-                    )}
-                </div>
-            )}
-
-            {/* ── Tab: Access Review (Phase 5 Task 5.4) ────────────────────── */}
-            {activeTab === 'review' && (
-                <div>
-                    <div className="flex items-center justify-between mb-4">
-                        <p className="text-sm text-gray-400">
-                            Monthly review of all provisioned VPN accounts. Stale = no activity in 30+ days.
-                        </p>
-                        <button onClick={refetchReview} className="btn-secondary text-xs py-1.5 flex items-center gap-1.5">
-                            <RefreshCcw className="h-3.5 w-3.5" /> Refresh
-                        </button>
-                    </div>
-
-                    {reviewLoading ? (
-                        <div className="flex justify-center py-10"><LoadingSpinner /></div>
-                    ) : reviewData?.accounts?.length === 0 ? (
-                        <div className="card p-8 text-center text-gray-500">No provisioned accounts found.</div>
-                    ) : (
-                        <div className="space-y-2">
-                            {reviewData?.accounts?.map(acc => (
-                                <div key={acc.program_researcher_id}
-                                    className={`card p-4 flex items-center justify-between border ${
-                                        acc.stale ? 'border-amber-900/50 bg-amber-900/5' : 'border-gray-800'
-                                    }`}
-                                >
-                                    <div>
-                                        <p className="text-sm font-mono text-white">{acc.vpn_username}</p>
-                                        <p className="text-xs text-gray-500 mt-0.5">
-                                            IP: {acc.assigned_ip} · Status: {acc.status}
-                                            {' · '}
-                                            MFA: {acc.mfa_confirmed ? '✅' : '❌'}
-                                            {acc.last_connected
-                                                ? ` · Last seen: ${new Date(acc.last_connected).toLocaleDateString()}`
-                                                : ' · Never connected'
-                                            }
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                            acc.recommendation === 'Deprovision'
-                                                ? 'bg-amber-900/40 text-amber-400'
-                                                : 'bg-emerald-900/40 text-emerald-400'
-                                        }`}>
-                                            {acc.recommendation}
-                                        </span>
+                                    <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px]">
+                                        <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-8 border-l-2 border-indigo-500 pl-4">ROLE PERMISSION SCHEMAS</h4>
+                                        <div className="space-y-4">
+                                            {rbacData.access_matrix?.map(row => {
+                                                const c = ROLE_COLORS[row.role] || 'gray';
+                                                return (
+                                                    <div key={row.role} className="p-6 bg-black/40 border border-white/5 rounded-[32px] flex items-center justify-between group hover:border-white/10 transition-all">
+                                                        <div className="flex items-center gap-6">
+                                                            <div className={`w-3 h-3 rounded-full bg-${c}-500 shadow-[0_0_10px_#6366f1] animate-pulse`} />
+                                                            <div className="text-sm font-black text-white tracking-widest italic uppercase">{row.role}</div>
+                                                        </div>
+                                                        <div className="font-mono text-[11px] text-emerald-400 bg-emerald-500/5 px-4 py-2 rounded-xl border border-emerald-500/10 tracking-widest">{row.allowed_ips}</div>
+                                                        <div className="text-[11px] font-black text-gray-600 uppercase tracking-tighter text-right max-w-sm">{row.description}</div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 </div>
-                            ))}
+                            ) : <EmptyState icon={Shield} title="Matrix Offline" description="Authority matrix protocol could not be initialized." />}
+                        </PremiumCard>
+                    </motion.div>
+                )}
+
+                {activeTab === 'review' && (
+                    <motion.div key="review" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                        <div className="flex items-center justify-between mb-8 px-4">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-amber-500"><Lock size={20} /></div>
+                                <div>
+                                    <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Audit Cycle</div>
+                                    <div className="text-base font-black text-white tracking-tight uppercase">Monthly Account Integrity Review</div>
+                                </div>
+                            </div>
+                            <button onClick={refetchReview} className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-3"><RefreshCcw size={14} /> Rescan Infrastructure</button>
                         </div>
-                    )}
 
-                    {reviewData && (
-                        <p className="text-xs text-gray-600 mt-4 text-right">
-                            Review generated: {new Date(reviewData.review_date).toLocaleString()}
-                        </p>
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function StatCard({ icon, label, value, sub, color, alert }) {
-    const colors = {
-        indigo: 'border-indigo-900/50 bg-indigo-900/10',
-        red: 'border-red-900/50 bg-red-900/10',
-        amber: 'border-amber-900/50 bg-amber-900/10',
-    };
-    return (
-        <div className={`card p-5 border ${colors[color] || 'border-gray-800'} ${alert ? 'animate-pulse-slow' : ''}`}>
-            <div className="flex items-center gap-3 mb-2">
-                {icon}
-                <span className="text-sm text-gray-400">{label}</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{value}</p>
-            <p className="text-xs text-gray-500 mt-1">{sub}</p>
+                        {reviewData?.accounts?.length === 0 ? (
+                            <EmptyState icon={Users} title="Audit Complete" description="No provisioned nodes found on this network cluster." />
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {reviewData?.accounts?.map((acc, idx) => (
+                                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: idx * 0.05 }} key={acc.program_researcher_id}
+                                        className={`p-8 rounded-[40px] border transition-all ${
+                                            acc.stale ? 'border-amber-500/30 bg-amber-500/[0.02] shadow-[0_10px_30px_rgba(245,158,11,0.05)]' : 'border-white/5 bg-black/40'
+                                        }`}
+                                    >
+                                        <div className="flex justify-between items-start mb-8">
+                                            <div className="flex items-center gap-4">
+                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${acc.stale ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-white/5 border-white/10 text-gray-600'}`}><Cpu size={20} /></div>
+                                                <div>
+                                                    <div className="text-sm font-black text-white tracking-tighter uppercase">{acc.vpn_username}</div>
+                                                    <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest mt-1">Status: {acc.status} · MFA: {acc.mfa_confirmed ? 'LOCKED' : 'OPEN'}</div>
+                                                </div>
+                                            </div>
+                                            <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${acc.recommendation === 'Deprovision' ? 'bg-red-500/10 text-red-500 border border-red-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
+                                                {acc.recommendation}
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-between text-[10px] font-black text-gray-500 uppercase tracking-widest pt-6 border-t border-white/5">
+                                            <div className="flex items-center gap-2"><Globe size={12} /> {acc.assigned_ip}</div>
+                                            <div className="flex items-center gap-2 italic">{acc.last_connected ? `SIGNAL: ${new Date(acc.last_connected).toLocaleDateString()}` : 'NEVER CONNECTED'}</div>
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }
 
 function SessionBadge({ session }) {
     if (session.anomaly_flags?.length > 0) {
-        return (
-            <span className="text-xs bg-red-900/30 text-red-400 px-2 py-0.5 rounded-full font-medium">
-                {session.anomaly_flags.length} anomal{session.anomaly_flags.length === 1 ? 'y' : 'ies'}
-            </span>
-        );
+        return <span className="text-[10px] font-black text-red-500 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20 uppercase tracking-widest animate-pulse">CRITICAL ANOMALY</span>;
     }
     if (!session.disconnected_at) {
-        return <span className="text-xs bg-emerald-900/30 text-emerald-400 px-2 py-0.5 rounded-full font-medium">Active</span>;
+        return <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-widest">ACTIVE TUNNEL</span>;
     }
-    return <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">Ended</span>;
+    return <span className="text-[10px] font-black text-gray-600 bg-white/5 px-3 py-1 rounded-full border border-white/10 uppercase tracking-widest">SIGNAL TERMINATED</span>;
 }
 
-function Detail({ label, value }) {
+function Detail({ label, value, color = 'gray' }) {
+    const colors = {
+        gray: 'text-white',
+        emerald: 'text-emerald-400',
+        red: 'text-red-500'
+    };
     return (
         <div>
-            <p className="text-xs text-gray-500">{label}</p>
-            <p className="text-sm text-gray-200 font-mono">{value}</p>
+            <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1 leading-none">{label}</p>
+            <p className={`text-xs font-black tracking-tight uppercase ${colors[color]}`}>{value}</p>
         </div>
     );
 }

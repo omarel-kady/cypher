@@ -2,16 +2,18 @@ import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { programsApi, applicationsApi, usersApi } from '../../../api';
-import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Users, CheckCircle, XCircle, Star, Bug, Target, Mail, UserPlus, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { PageHeader, StatusBadge, EmptyState } from '../../../components/common';
+import { Users, CheckCircle, XCircle, Star, Bug, Target, Mail, UserPlus, ChevronLeft, ChevronRight, Lock, Shield, Zap, Search, Globe, Fingerprint, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
-function StatPill({ icon: Icon, label, value, color = 'text-gray-300' }) {
+function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
     return (
-        <div className="flex items-center gap-1.5 text-xs">
-            <Icon className={`h-3.5 w-3.5 ${color}`} />
-            <span className="text-gray-500">{label}:</span>
-            <span className={`font-semibold ${color}`}>{value ?? '—'}</span>
+        <div className="flex items-center gap-1.5 px-3 py-1 bg-white/[0.03] border border-white/5 rounded-full">
+            <Icon size={12} className={color} />
+            <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{label}:</span>
+            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{value ?? '—'}</span>
         </div>
     );
 }
@@ -21,136 +23,132 @@ function ResearcherCard({ app, onSelect, onReject, onCancelSelection }) {
     const revealed = app.identity_revealed;
 
     return (
-        <tr className="hover:bg-gray-800/20 transition-colors">
-            {/* Anonymous alias / revealed identity */}
-            <td className="px-6 py-4">
-                <div className="flex items-center gap-3">
+        <motion.div 
+            initial={{ opacity: 0, scale: 0.98 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            className="group px-8 py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[32px] transition-all flex items-center justify-between"
+        >
+            <div className="flex items-center gap-6">
+                <div className="relative">
                     {revealed && r.profile_pic_url ? (
                         <img
                             src={r.profile_pic_url}
                             alt={r.real_name}
-                            className="h-9 w-9 rounded-full object-cover border border-indigo-700/40 shrink-0"
+                            className="h-16 w-16 rounded-[20px] object-cover border-2 border-indigo-500/20 shadow-xl shadow-indigo-500/10"
                         />
                     ) : (
-                        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-600/40 to-purple-600/40 border border-indigo-700/40 flex items-center justify-center text-sm font-bold text-indigo-300 shrink-0">
-                            {revealed ? (r.real_name?.[0] ?? '?') : '🛡'}
+                        <div className="h-16 w-16 rounded-[20px] bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] border border-white/10 flex items-center justify-center shadow-inner relative overflow-hidden">
+                            <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            {revealed ? (
+                                <span className="text-xl font-black text-white">{r.real_name?.[0] ?? '?'}</span>
+                            ) : (
+                                <Fingerprint className="text-gray-700 group-hover:text-indigo-500/40 transition-colors" size={32} />
+                            )}
                         </div>
                     )}
+                    {revealed && (
+                        <div className="absolute -bottom-1 -right-1 p-1 bg-[#0a0a0b] rounded-full border border-white/5 shadow-lg">
+                            <ShieldCheck className="text-emerald-500" size={12} />
+                        </div>
+                    )}
+                </div>
+
+                <div className="space-y-3">
                     <div>
                         {revealed ? (
-                            <>
-                                <p className="text-white font-semibold text-sm">{r.real_name}</p>
-                                <p className="text-indigo-400 text-xs flex items-center gap-1">
-                                    <Mail className="h-3 w-3" />{r.real_email}
-                                </p>
-                            </>
+                            <div className="flex flex-col">
+                                <span className="text-sm font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1">{r.real_name}</span>
+                                <span className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-1">
+                                    <Mail size={10} /> {r.real_email}
+                                </span>
+                            </div>
                         ) : (
-                            <>
-                                <p className="text-white font-semibold text-sm font-mono">{r.hacker_alias}</p>
-                                <p className="text-gray-500 text-xs">Identity hidden until NDA signed</p>
-                            </>
+                            <div className="flex flex-col">
+                                <span className="text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1">{r.hacker_alias}</span>
+                                <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Structural Identity Obfuscated</span>
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-2">
+                        <StatPill icon={Star} label="REP" value={r.reputation_score ? `${r.reputation_score}` : '0'} color="text-amber-400" />
+                        <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
+                        <StatPill icon={Target} label="ACC" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '---'} color="text-blue-400" />
+                        {r.expertise_area && (
+                            <div className="px-3 py-1 bg-indigo-500/5 border border-indigo-500/10 rounded-full text-[9px] font-black text-indigo-400 uppercase tracking-widest">{r.expertise_area}</div>
                         )}
                     </div>
                 </div>
-            </td>
+            </div>
 
-            {/* Stat pills */}
-            <td className="px-6 py-4">
-                <div className="space-y-1.5">
-                    <StatPill
-                        icon={Star}
-                        label="Reputation"
-                        value={r.reputation_score ? `${r.reputation_score} pts` : '0 pts'}
-                        color="text-amber-400"
-                    />
-                    <StatPill
-                        icon={Bug}
-                        label="Bugs Found"
-                        value={r.bugs_found ?? 0}
-                        color="text-emerald-400"
-                    />
-                    <StatPill
-                        icon={Target}
-                        label="Report Accuracy"
-                        value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : 'No data'}
-                        color="text-blue-400"
-                    />
+            <div className="flex items-center gap-12">
+                <div className="text-center">
+                    <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1.5">Submitted</div>
+                    <div className="text-[10px] font-black text-white uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
                 </div>
-            </td>
-
-            {/* Expertise / country */}
-            <td className="px-6 py-4 text-gray-400 text-sm">
-                <div className="space-y-0.5">
-                    {r.expertise_area && <p className="text-gray-300 text-xs font-medium">{r.expertise_area}</p>}
-                    {r.country && <p className="text-gray-500 text-xs">{r.country}</p>}
+                
+                <div className="text-center">
+                    <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1.5">Lifecycle</div>
+                    <StatusBadge status={app.status} />
                 </div>
-            </td>
 
-            <td className="px-6 py-4 text-gray-400 text-sm">
-                {new Date(app.created_at).toLocaleDateString()}
-            </td>
-
-            <td className="px-6 py-4"><StatusBadge status={app.status} /></td>
-
-            <td className="px-6 py-4 text-right space-x-2">
-                {app.status === 'PENDING' && (
-                    <>
-                        <button
-                            onClick={() => onSelect(app.application_id)}
-                            className="btn-primary py-1 px-3 text-xs"
-                        >
-                            Select & Send NDA
-                        </button>
-                        <button
-                            onClick={() => onReject(app.application_id)}
-                            className="btn-secondary py-1 px-3 text-xs hover:bg-red-900/30 hover:text-red-400 border-red-900/50"
-                        >
-                            Reject
-                        </button>
-                    </>
-                )}
-                {app.status === 'SELECTED' && (
-                    <div className="flex flex-col items-end gap-1.5">
-                        <span className="text-amber-400 text-xs font-medium flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-                            Awaiting researcher
+                <div className="flex items-center gap-3 ml-6 min-w-[200px] justify-end">
+                    {app.status === 'PENDING' && (
+                        <>
+                            <button
+                                onClick={() => onSelect(app.application_id)}
+                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20"
+                            >
+                                GRANT ACCESS
+                            </button>
+                            <button
+                                onClick={() => onReject(app.application_id)}
+                                className="px-6 py-3 bg-white/5 hover:bg-red-500/10 text-gray-500 hover:text-red-400 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border border-white/5"
+                            >
+                                REJECT
+                            </button>
+                        </>
+                    )}
+                    {app.status === 'SELECTED' && (
+                        <div className="flex flex-col items-end gap-2">
+                            <span className="text-amber-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,1)]" />
+                                Awaiting Handshake
+                            </span>
+                            <button
+                                onClick={() => onCancelSelection(app.application_id)}
+                                className="text-[9px] text-gray-600 hover:text-red-400 font-black uppercase tracking-widest transition-colors border-b border-white/5"
+                            >
+                                TERMINATE SELECTION
+                            </button>
+                        </div>
+                    )}
+                    {app.status === 'ACCEPTED' && (
+                        <span className="text-indigo-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
+                            <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse shadow-[0_0_8px_rgba(129,140,248,1)]" />
+                            Synchronizing NDA
                         </span>
-                        <button
-                            onClick={() => onCancelSelection(app.application_id)}
-                            className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors"
-                        >
-                            Cancel selection
-                        </button>
-                    </div>
-                )}
-                {app.status === 'ACCEPTED' && (
-                    <span className="text-indigo-400 text-xs font-medium flex items-center gap-1 justify-end">
-                        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
-                        Signing NDA…
-                    </span>
-                )}
-                {(app.status === 'ACTIVE' || revealed) && (
-                    <span className="text-emerald-400 text-xs font-medium flex items-center gap-1 justify-end">
-                        <CheckCircle className="h-4 w-4" /> Engaged
-                    </span>
-                )}
-                {app.status === 'WITHDRAWN' && (
-                    <span className="text-red-400 text-xs flex items-center gap-1 justify-end">
-                        <XCircle className="h-4 w-4" /> Researcher declined
-                    </span>
-                )}
-            </td>
-        </tr>
+                    )}
+                    {(app.status === 'ACTIVE' || revealed) && (
+                        <div className="flex items-center gap-3 px-6 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-[9px] font-black uppercase tracking-widest">
+                            <CheckCircle size={14} /> ACTIVE NODE
+                        </div>
+                    )}
+                    {app.status === 'WITHDRAWN' && (
+                        <div className="flex items-center gap-3 px-6 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[9px] font-black uppercase tracking-widest">
+                            <XCircle size={14} /> WITHDRAWN
+                        </div>
+                    )}
+                </div>
+            </div>
+        </motion.div>
     );
 }
 
-// ---------------------------------------------------------------------------
-// Road B — VIP Fast-Track: Browse & invite top researchers for PRIVATE programs
-// ---------------------------------------------------------------------------
 function ResearcherBrowserModal({ programId, existingApplications, onClose, onInvited }) {
     const [page, setPage] = useState(1);
     const [invitedIds, setInvitedIds] = useState(() => {
-        // Pre-populate with researchers who already have active applications
         const active = (existingApplications || [])
             .filter(a => !['REJECTED', 'WITHDRAWN'].includes(a.status))
             .map(a => a.researcher?.researcher_id)
@@ -186,28 +184,36 @@ function ResearcherBrowserModal({ programId, existingApplications, onClose, onIn
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div className="bg-[#0f1623] border border-indigo-900/40 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
-                {/* Header */}
-                <div className="p-6 border-b border-gray-800 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-full bg-indigo-500/20 flex items-center justify-center">
-                            <UserPlus className="h-5 w-5 text-indigo-400" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl leading-none">
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                className="bg-[#0f1113] border border-white/5 rounded-[48px] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden leading-none"
+            >
+                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
+                
+                <div className="p-10 border-b border-white/5 flex items-center justify-between relative z-10 shrink-0">
+                    <div className="flex items-center gap-6 leading-none">
+                        <div className="h-16 w-16 rounded-3xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                            <UserPlus size={28} />
                         </div>
-                        <div>
-                            <h2 className="text-lg font-bold text-white">Invite Top Researchers</h2>
-                            <p className="text-sm text-gray-400">Browse anonymized profiles — identities revealed after NDA signing</p>
+                        <div className="leading-none">
+                            <h2 className="text-2xl font-black text-white uppercase tracking-tighter mb-2">Elite Node Procurement</h2>
+                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">DIRECT RECRUITMENT FROM GLOBAL OVERWATCH REGISTRY</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-300 transition-colors text-sm">✕</button>
+                    <button onClick={onClose} className="p-4 hover:bg-white/5 rounded-2xl text-gray-700 hover:text-white transition-all leading-none">
+                        <X size={24} />
+                    </button>
                 </div>
 
-                {/* Body */}
-                <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex-1 overflow-y-auto p-10 relative z-10">
                     {isLoading ? (
-                        <div className="flex justify-center py-12"><LoadingSpinner /></div>
+                        <div className="space-y-4">
+                            {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-3xl" />)}
+                        </div>
                     ) : researchers.length === 0 ? (
-                        <EmptyState icon={Users} title="No researchers found" description="No researchers are registered on the platform yet." />
+                        <EmptyState icon={Users} title="NO REGISTERED NODES DETECTED" description="Registry synchronization failed to locate active researcher signatures." />
                     ) : (
                         <div className="space-y-3">
                             {researchers.map((r) => {
@@ -216,48 +222,43 @@ function ResearcherBrowserModal({ programId, existingApplications, onClose, onIn
                                 return (
                                     <div
                                         key={r.researcher_id}
-                                        className="flex items-center gap-4 p-4 rounded-xl border border-gray-800 bg-gray-900/40 hover:bg-gray-800/40 transition-colors"
+                                        className="flex items-center gap-6 p-6 rounded-[32px] border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all group"
                                     >
-                                        {/* Avatar */}
-                                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-600/40 to-purple-600/40 border border-indigo-700/40 flex items-center justify-center text-sm font-bold text-indigo-300 shrink-0">
-                                            🛡
+                                        <div className="h-14 w-14 rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center relative overflow-hidden shrink-0">
+                                            <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <Fingerprint size={28} className="text-gray-700 group-hover:text-indigo-400/40 transition-colors" />
                                         </div>
 
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-white font-semibold text-sm font-mono">{r.hacker_alias}</p>
-                                            <div className="flex flex-wrap gap-3 mt-1.5">
-                                                <StatPill icon={Star} label="Rep" value={`${r.reputation_score} pts`} color="text-amber-400" />
-                                                <StatPill icon={Bug} label="Bugs" value={r.bugs_found ?? 0} color="text-emerald-400" />
-                                                <StatPill icon={Target} label="Accuracy" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : 'No data'} color="text-blue-400" />
-                                                {r.expertise_area && (
-                                                    <span className="text-xs text-gray-400">{r.expertise_area}</span>
-                                                )}
-                                                {r.country && (
-                                                    <span className="text-xs text-gray-500">{r.country}</span>
-                                                )}
+                                        <div className="flex-1">
+                                            <div className="text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors mb-2">{r.hacker_alias}</div>
+                                            <div className="flex flex-wrap gap-2">
+                                                <StatPill icon={Star} label="REP" value={r.reputation_score} color="text-amber-400" />
+                                                <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
+                                                <StatPill icon={Target} label="ACC" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '---'} color="text-blue-400" />
                                             </div>
                                         </div>
 
-                                        {/* Action */}
-                                        {alreadyInvited ? (
-                                            <span className="text-xs text-emerald-400 font-medium flex items-center gap-1 shrink-0">
-                                                <CheckCircle className="h-3.5 w-3.5" /> Invited
-                                            </span>
-                                        ) : (
-                                            <button
-                                                onClick={() => handleInvite(r.researcher_id)}
-                                                disabled={isThisInviting}
-                                                className="shrink-0 py-1.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition-colors flex items-center gap-1.5"
-                                            >
-                                                {isThisInviting ? (
-                                                    <span className="h-3.5 w-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                                                ) : (
-                                                    <UserPlus className="h-3.5 w-3.5" />
-                                                )}
-                                                Invite
-                                            </button>
-                                        )}
+                                        <div className="flex items-center gap-6">
+                                            <div className="text-right">
+                                                <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1">Operational Area</div>
+                                                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{r.expertise_area || 'CLASSIFIED'}</div>
+                                            </div>
+
+                                            {alreadyInvited ? (
+                                                <div className="px-6 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
+                                                    <CheckCircle size={14} /> ALREADY RECRUITED
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleInvite(r.researcher_id)}
+                                                    disabled={isThisInviting}
+                                                    className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50"
+                                                >
+                                                    {isThisInviting ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                                                    INITIALIZE RECRUITMENT
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 );
                             })}
@@ -265,27 +266,26 @@ function ResearcherBrowserModal({ programId, existingApplications, onClose, onIn
                     )}
                 </div>
 
-                {/* Pagination footer */}
                 {totalPages > 1 && (
-                    <div className="p-4 border-t border-gray-800 flex items-center justify-between">
+                    <div className="p-10 border-t border-white/5 flex items-center justify-between bg-[#0a0c0e] shrink-0">
                         <button
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             disabled={page === 1}
-                            className="flex items-center gap-1 text-sm text-gray-400 hover:text-white disabled:opacity-30 transition-colors"
+                            className="flex items-center gap-3 text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all"
                         >
-                            <ChevronLeft className="h-4 w-4" /> Previous
+                            <ChevronLeft size={16} /> Previous Page
                         </button>
-                        <span className="text-xs text-gray-500">Page {page} of {totalPages}</span>
+                        <div className="text-[10px] font-black text-gray-700 uppercase tracking-widest">Sector {page} of {totalPages}</div>
                         <button
                             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                             disabled={page === totalPages}
-                            className="flex items-center gap-1 text-sm text-gray-400 hover:text-white disabled:opacity-30 transition-colors"
+                            className="flex items-center gap-3 text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all"
                         >
-                            Next <ChevronRight className="h-4 w-4" />
+                            Next Sector <ChevronRight size={16} />
                         </button>
                     </div>
                 )}
-            </div>
+            </motion.div>
         </div>
     );
 }
@@ -341,24 +341,31 @@ export default function OrgApplicationList() {
         try {
             if (action === 'select') {
                 await applicationsApi.select(appId);
-                toast.success('Researcher selected. Notification sent — awaiting their decision.');
+                toast.success('Researcher selected. Protocol initiated.');
             } else if (action === 'reject') {
                 await applicationsApi.reject(appId);
                 toast.success('Application rejected.');
             } else if (action === 'cancelSelection') {
                 await applicationsApi.cancelSelection(appId);
-                toast.success('Selection cancelled. Application returned to pending.');
+                toast.success('Selection terminated.');
             }
-            // Instantly update the UI, then sync from server in background
             applyOptimisticUpdate(appId, action);
             queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] });
         } catch (err) {
-            toast.error(err.response?.data?.detail || err.userMessage || `Failed to ${action} application`);
+            toast.error(err.response?.data?.detail || err.userMessage || `Failed to execute ${action}`);
         }
     };
 
     if (isProgramsLoading) {
-        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+        return (
+            <div className="space-y-10">
+                <div className="h-10 w-64 bg-white/5 rounded-lg" />
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-3xl" />)}
+                </div>
+                <PremiumShimmer className="h-[600px] rounded-[48px]" />
+            </div>
+        );
     }
 
     const selectedProgramObj = programs.find(p => p.program_id === selectedProgram);
@@ -369,107 +376,100 @@ export default function OrgApplicationList() {
     const sorted = [...pending, ...others];
 
     return (
-        <div>
+        <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="Researcher Applications"
-                subtitle="Review anonymous applicant profiles and select researchers. Identities are hidden until NDA is signed."
+                title="Node Recruitment Registry"
+                subtitle="Evaluate obfuscated researcher signatures and authorize access to structural vulnerability protocols."
             />
 
             {programs.length === 0 ? (
-                <div className="card">
+                <PremiumCard>
                     <EmptyState
                         icon={Users}
-                        title="No programs available"
-                        description="You need to create a program before receiving applications."
+                        title="NO PROTOCOLS DETECTED"
+                        description="Registry requires an active program deployment before processing researcher applications."
                     />
-                </div>
+                </PremiumCard>
             ) : (
-                <div className="space-y-6">
-                    <div className="card p-6">
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Select Program</label>
-                        <div className="flex items-center gap-4 flex-wrap">
-                            <select
-                                value={selectedProgram}
-                                onChange={(e) => setSelectedProgram(e.target.value)}
-                                className="input max-w-md"
-                            >
-                                {programs.map(p => (
-                                    <option key={p.program_id} value={p.program_id}>{p.title}</option>
-                                ))}
-                            </select>
-
-                            {/* Road B: Invite button for PRIVATE programs */}
-                            {isPrivate && (
-                                <button
-                                    onClick={() => setShowBrowser(true)}
-                                    className="flex items-center gap-2 py-2 px-4 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-600/30 hover:text-indigo-200 transition-colors text-sm font-medium"
+                <div className="space-y-10">
+                    <PremiumCard title="Protocol Selection" icon={Target}>
+                        <div className="flex items-center gap-8">
+                            <div className="flex-1 max-w-xl">
+                                <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-3 ml-4">Deployment Vector</label>
+                                <select
+                                    value={selectedProgram}
+                                    onChange={(e) => setSelectedProgram(e.target.value)}
+                                    className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
                                 >
-                                    <Lock className="h-4 w-4" />
-                                    <UserPlus className="h-4 w-4" />
-                                    Invite Researchers
-                                </button>
+                                    {programs.map(p => (
+                                        <option key={p.program_id} value={p.program_id}>{p.title}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {isPrivate && (
+                                <div className="flex-1 flex flex-col gap-3">
+                                    <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-1 ml-4">Elite Recruitment</label>
+                                    <button
+                                        onClick={() => setShowBrowser(true)}
+                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4"
+                                    >
+                                        <Shield size={16} />
+                                        <UserPlus size={16} />
+                                        INITIATE DIRECT RECRUITMENT
+                                    </button>
+                                </div>
                             )}
                         </div>
 
                         {isPrivate && (
-                            <p className="mt-2 text-xs text-indigo-400/70 flex items-center gap-1">
-                                <Lock className="h-3 w-3" />
-                                Private program — researchers must be directly invited
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="card overflow-hidden">
-                        {isAppsLoading ? (
-                            <div className="flex justify-center py-12"><LoadingSpinner /></div>
-                        ) : (!sorted || sorted.length === 0) ? (
-                            <EmptyState
-                                icon={Users}
-                                title="No applications yet"
-                                description={isPrivate
-                                    ? "Use the 'Invite Researchers' button above to directly invite top researchers."
-                                    : "This program has not received any applications."}
-                            />
-                        ) : (
-                            <div>
-                                <table className="w-full text-left text-sm">
-                                    <thead className="bg-gray-800/50 text-gray-400">
-                                        <tr>
-                                            <th className="px-6 py-4 font-medium">Anonymous Researcher</th>
-                                            <th className="px-6 py-4 font-medium">Platform Stats</th>
-                                            <th className="px-6 py-4 font-medium">Expertise</th>
-                                            <th className="px-6 py-4 font-medium">Applied On</th>
-                                            <th className="px-6 py-4 font-medium">Status</th>
-                                            <th className="px-6 py-4 font-medium text-right">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-800">
-                                        {sorted.map((app) => (
-                                            <ResearcherCard
-                                                key={app.application_id}
-                                                app={app}
-                                                onSelect={(id) => handleAction(id, 'select')}
-                                                onReject={(id) => handleAction(id, 'reject')}
-                                                onCancelSelection={(id) => handleAction(id, 'cancelSelection')}
-                                            />
-                                        ))}
-                                    </tbody>
-                                </table>
+                            <div className="mt-6 flex items-center gap-3 px-6 py-4 bg-amber-500/5 border border-amber-500/10 rounded-2xl">
+                                <Lock className="text-amber-500" size={14} />
+                                <span className="text-[10px] font-black text-amber-500/80 uppercase tracking-widest">PRIVATE PROTOCOL — RESTRICTED TO DIRECT INVITATIONS ONLY</span>
                             </div>
                         )}
-                    </div>
+                    </PremiumCard>
+
+                    <PremiumCard title="Applicant Registry" icon={Users}>
+                        {isAppsLoading ? (
+                            <div className="space-y-4 px-8 pb-8">
+                                {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-28 rounded-3xl" />)}
+                            </div>
+                        ) : (!sorted || sorted.length === 0) ? (
+                            <EmptyState
+                                icon={Fingerprint}
+                                title="REGISTRY QUEUE EMPTY"
+                                description={isPrivate
+                                    ? "This private protocol requires manual recruitment from the Global Overwatch Registry."
+                                    : "No researcher signatures detected for the selected deployment vector."}
+                            />
+                        ) : (
+                            <div className="space-y-3">
+                                {sorted.map((app) => (
+                                    <ResearcherCard
+                                        key={app.application_id}
+                                        app={app}
+                                        onSelect={(id) => handleAction(id, 'select')}
+                                        onReject={(id) => handleAction(id, 'reject')}
+                                        onCancelSelection={(id) => handleAction(id, 'cancelSelection')}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </PremiumCard>
                 </div>
             )}
 
-            {/* Road B Modal */}
-            {showBrowser && (
-                <ResearcherBrowserModal
-                    programId={selectedProgram}
-                    existingApplications={applications || []}
-                    onClose={() => setShowBrowser(false)}
-                    onInvited={() => queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] })}
-                />
-            )}
+            <AnimatePresence>
+                {showBrowser && (
+                    <ResearcherBrowserModal
+                        programId={selectedProgram}
+                        existingApplications={applications || []}
+                        onClose={() => setShowBrowser(false)}
+                        onInvited={() => queryClient.invalidateQueries({ queryKey: ['orgApplications', selectedProgram] })}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 }

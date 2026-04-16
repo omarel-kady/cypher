@@ -105,7 +105,7 @@ export default function MyNotifications() {
                                                         {n.title}
                                                     </h4>
                                                     <div className="flex items-center gap-4 mt-2">
-                                                        <div className="flex items-center gap-1.5 text-[9px] font-black text-gray-500 uppercase tracking-widest">
+                                                        <div className="flex items-center gap-1.5 text-[9px] font-black text-indigo-400/80 uppercase tracking-widest">
                                                             <Clock size={10} />
                                                             {new Date(n.created_at).toLocaleString()}
                                                         </div>

@@ -3,7 +3,7 @@ Pydantic schemas for the KYC pipeline.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, field_validator
 import base64
@@ -39,12 +39,13 @@ class ValidationResult(BaseModel):
 # ---------------------------------------------------------------------------
 
 class KYCVerificationCreate(BaseModel):
-    """Three base64-encoded images sent from the guided camera wizard."""
-    id_front_b64: str
-    id_back_b64: str
+    """Selfie image sent from the Face ID enrollment wizard.
+    id_front_b64 / id_back_b64 are kept as optional for backwards-compat but ignored."""
     selfie_b64: str
+    id_front_b64: Optional[str] = None
+    id_back_b64: Optional[str] = None
 
-    @field_validator("id_front_b64", "id_back_b64", "selfie_b64")
+    @field_validator("selfie_b64")
     @classmethod
     def validate_base64_size(cls, v: str) -> str:
         # Strip data URL prefix if present (data:image/jpeg;base64,...)

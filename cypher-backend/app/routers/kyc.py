@@ -12,14 +12,12 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.kyc import KYCVerificationReport, KYCStatus
-from app.models.user import User, UserType, Researcher
-from app.models.org import Organization, Organization_Member
+from app.models.user import User, UserType
 from app.schemas.kyc import (
     KYCVerificationCreate,
     KYCVerificationResponse,
     KYCStatusResponse,
     AdminKYCReviewRequest,
-    AdminKYCListItem,
     AdminKYCReportDetail,
     OCRExtractedData,
     ValidationResult,
@@ -110,23 +108,17 @@ async def submit_kyc_verification(
             "Please wait for the admin to review your current submission.",
         )
 
-    # Save images to disk and retain clean b64 for Celery worker access
-    front_path, back_path, selfie_path, front_b64, back_b64 = decode_and_save_images(
+    # Save selfie to disk
+    selfie_path = decode_and_save_images(
         user_id=user_id,
-        id_front_b64=body.id_front_b64,
-        id_back_b64=body.id_back_b64,
         selfie_b64=body.selfie_b64,
     )
 
-    # Create report record (b64 stored so separate Celery service can run OCR)
+    # Create report record
     report = create_initial_report(
         db=db,
         user_id=current_user.user_id,
-        front_path=front_path,
-        back_path=back_path,
         selfie_path=selfie_path,
-        front_b64=front_b64,
-        back_b64=back_b64,
     )
     report_id = bin_to_uuid(report.report_id)
 
