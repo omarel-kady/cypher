@@ -2,236 +2,110 @@
  * FaceMFA — Face ID verification step shown during login when mfa_method = "FACE_ID".
  *
  * Flow:
- *   1. Opens front camera with face detection overlay
- *   2. Fetches the user's KYC selfie from the server (session-token protected)
- *   3. Computes 128-d face descriptors for both images using face-api.js
- *   4. If euclidean distance < MATCH_THRESHOLD → auto-calls onSuccess()
- *   5. onSuccess sends { session_token, face_passed: true } to /auth/login/2fa
+ *   1. Opens front camera
+ *   2. Auto-countdown then captures a single JPEG frame
+ *   3. Calls onSuccess(base64Frame) — parent sends it to POST /auth/login/2fa
+ *   4. Server does the face comparison against the stored KYC selfie
  *
  * Props:
- *   sessionToken   — MFA session token from the login response
- *   onSuccess()    — called when face is verified; parent handles the API call
- *   onCancel()     — called when user clicks "Use another method"
+ *   sessionToken   — MFA session token (unused here, kept for API compat)
+ *   onSuccess(b64) — called with the captured base64 JPEG frame
+ *   onCancel()     — called when user clicks "Use a different login method"
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ScanFace, Loader2, CheckCircle2, XCircle, Camera, AlertTriangle, RotateCcw } from 'lucide-react';
-import { loadModels, areModelsLoaded, faceapi } from '../../utils/faceDetection';
-import { authApi } from '../../api';
+import { ScanFace, Loader2, Camera, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react';
 
-/** Euclidean distance threshold: 0 = identical, ~0.6+ = different person */
-const MATCH_THRESHOLD = 0.5;
-
-/** Frames that must consecutively confirm a match before accepting */
-const CONFIRM_FRAMES = 3;
-
-// ── Phase enum ───────────────────────────────────────────────────────────────
 const Phase = {
-  LOADING_MODELS: 'loading_models',
-  LOADING_SELFIE: 'loading_selfie',
-  SCANNING:       'scanning',
-  MATCHED:        'matched',
-  NO_MATCH:       'no_match',
-  ERROR:          'error',
+  CAMERA_INIT: 'camera_init',
+  READY:       'ready',
+  CAPTURING:   'capturing',
+  ERROR:       'error',
 };
 
-export default function FaceMFA({ sessionToken, onSuccess, onCancel }) {
-  const videoRef        = useRef(null);
-  const streamRef       = useRef(null);
-  const rafRef          = useRef(null);
-  const canvasRef       = useRef(null);
-  const confirmCount    = useRef(0);
-  const activePhasRef   = useRef(Phase.LOADING_MODELS);
+const COUNTDOWN_SECONDS = 3;
 
-  const [phase, setPhase]           = useState(Phase.LOADING_MODELS);
-  const [error, setError]           = useState(null);
-  const [refDescriptor, setRefDesc] = useState(null); // Float32Array from KYC selfie
-  const [score, setScore]           = useState(null);
+export default function FaceMFA({ onSuccess, onCancel }) {
+  const videoRef     = useRef(null);
+  const canvasRef    = useRef(null);
+  const streamRef    = useRef(null);
+  const capturedRef  = useRef(false);   // guard against double-capture
 
-  const setPhaseSync = (p) => {
-    activePhasRef.current = p;
-    setPhase(p);
-  };
+  const [phase, setPhase]         = useState(Phase.CAMERA_INIT);
+  const [error, setError]         = useState(null);
+  const [countdown, setCountdown] = useState(null);
 
-  // ── 1. Load face-api models ───────────────────────────────────────────────
-  useEffect(() => {
-    if (areModelsLoaded()) {
-      setPhaseSync(Phase.LOADING_SELFIE);
-      return;
-    }
-    loadModels()
-      .then(() => setPhaseSync(Phase.LOADING_SELFIE))
-      .catch((e) => {
-        setError('Failed to load face detection models. Please refresh and try again.');
-        setPhaseSync(Phase.ERROR);
+  // ── Start camera ────────────────────────────────────────────────────────────
+  const startCamera = useCallback(() => {
+    capturedRef.current = false;
+    setPhase(Phase.CAMERA_INIT);
+    setError(null);
+
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
+      .then((stream) => {
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+        setPhase(Phase.READY);
+      })
+      .catch(() => {
+        setError('Camera access denied. Please allow camera access and try again.');
+        setPhase(Phase.ERROR);
       });
   }, []);
 
-  // ── 2. Fetch KYC reference selfie and compute its descriptor ─────────────
   useEffect(() => {
-    if (phase !== Phase.LOADING_SELFIE) return;
+    startCamera();
+    return () => streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, [startCamera]);
 
-    (async () => {
-      try {
-        const res = await authApi.getFaceMfaSelfie(sessionToken);
-        const b64 = res.data.selfie_b64;
-
-        // Load reference image into an offscreen <img> then compute descriptor
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.src = `data:image/jpeg;base64,${b64}`;
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-        });
-
-        const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 });
-        const refDetection = await faceapi
-          .detectSingleFace(img, options)
-          .withFaceLandmarks(true)
-          .withFaceDescriptor();
-
-        if (!refDetection) {
-          setError('Could not detect a face in your reference selfie. Please contact support.');
-          setPhaseSync(Phase.ERROR);
-          return;
-        }
-
-        setRefDesc(refDetection.descriptor);
-        setPhaseSync(Phase.SCANNING);
-      } catch (e) {
-        setError('Failed to load identity reference. Please try again.');
-        setPhaseSync(Phase.ERROR);
-      }
-    })();
-  }, [phase, sessionToken]);
-
-  // ── 3. Start camera when SCANNING ─────────────────────────────────────────
+  // ── Auto-countdown once camera is ready ─────────────────────────────────────
   useEffect(() => {
-    if (phase !== Phase.SCANNING) return;
-    let mounted = true;
+    if (phase !== Phase.READY) return;
+    setCountdown(COUNTDOWN_SECONDS);
 
-    navigator.mediaDevices?.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false,
-    }).then((stream) => {
-      if (!mounted) { stream.getTracks().forEach(t => t.stop()); return; }
-      streamRef.current = stream;
-      if (videoRef.current) videoRef.current.srcObject = stream;
-    }).catch(() => {
-      if (mounted) {
-        setError('Camera access denied. Please allow camera access and try again.');
-        setPhaseSync(Phase.ERROR);
-      }
-    });
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) { clearInterval(timer); return null; }
+        return prev - 1;
+      });
+    }, 1000);
 
-    return () => {
-      mounted = false;
-      streamRef.current?.getTracks().forEach(t => t.stop());
-    };
-  }, [phase]);
+    // after countdown fires capture
+    const captureTimer = setTimeout(() => capture(), COUNTDOWN_SECONDS * 1000);
 
-  // ── 4. Real-time face comparison loop ─────────────────────────────────────
-  const compareLoop = useCallback(async () => {
-    if (activePhasRef.current !== Phase.SCANNING) return;
+    return () => { clearInterval(timer); clearTimeout(captureTimer); };
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const video = videoRef.current;
-    if (!video || video.readyState < 2 || !refDescriptor) {
-      rafRef.current = requestAnimationFrame(compareLoop);
-      return;
-    }
+  // ── Capture a JPEG frame from the video ─────────────────────────────────────
+  const capture = () => {
+    if (capturedRef.current) return;
+    capturedRef.current = true;
 
-    const options  = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 });
-    const detection = await faceapi
-      .detectSingleFace(video, options)
-      .withFaceLandmarks(true)
-      .withFaceDescriptor()
-      .catch(() => null);
-
-    if (detection) {
-      const dist = faceapi.euclideanDistance(refDescriptor, detection.descriptor);
-      const pct  = Math.round(Math.max(0, 1 - dist / MATCH_THRESHOLD) * 100);
-      setScore(pct);
-      drawOverlay(detection, pct);
-
-      if (dist < MATCH_THRESHOLD) {
-        confirmCount.current += 1;
-        if (confirmCount.current >= CONFIRM_FRAMES) {
-          setPhaseSync(Phase.MATCHED);
-          streamRef.current?.getTracks().forEach(t => t.stop());
-          cancelAnimationFrame(rafRef.current);
-          setTimeout(() => onSuccess(), 800); // brief "matched!" display
-          return;
-        }
-      } else {
-        confirmCount.current = 0;
-      }
-    } else {
-      setScore(null);
-      clearCanvas();
-    }
-
-    rafRef.current = requestAnimationFrame(compareLoop);
-  }, [refDescriptor, onSuccess]);
-
-  useEffect(() => {
-    if (phase === Phase.SCANNING && refDescriptor) {
-      rafRef.current = requestAnimationFrame(compareLoop);
-    }
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [phase, refDescriptor, compareLoop]);
-
-  // ── Canvas helpers ────────────────────────────────────────────────────────
-  const clearCanvas = () => {
-    const c = canvasRef.current;
-    if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
-  };
-
-  const drawOverlay = (detection, pct) => {
-    const canvas = canvasRef.current;
     const video  = videoRef.current;
-    if (!canvas || !video) return;
-    const vw = video.videoWidth || video.clientWidth;
-    const vh = video.videoHeight || video.clientHeight;
-    if (!vw || !vh) return;
-    if (canvas.width !== vw) canvas.width = vw;
-    if (canvas.height !== vh) canvas.height = vh;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) { handleError('Capture failed — no video element'); return; }
 
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, vw, vh);
+    canvas.width  = video.videoWidth  || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext('2d').drawImage(video, 0, 0);
 
-    const { _box: raw } = detection.detection;
-    const box  = raw ?? detection.detection.box;
-    const mirX = vw - box.x - box.width;
+    const b64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    if (!b64) { handleError('Could not capture image'); return; }
 
-    const color = pct >= 80 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#ef4444';
-    const cLen  = Math.min(box.width, box.height) * 0.18;
-
-    ctx.save();
-    ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-    ctx.shadowColor = color; ctx.shadowBlur = 8;
-
-    const corner = (ox, oy, dx, dy) => {
-      ctx.beginPath();
-      ctx.moveTo(ox + dx * cLen, oy); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy + dy * cLen);
-      ctx.stroke();
-    };
-    corner(mirX, box.y, 1, 1);
-    corner(mirX + box.width, box.y, -1, 1);
-    corner(mirX, box.y + box.height, 1, -1);
-    corner(mirX + box.width, box.y + box.height, -1, -1);
-    ctx.restore();
+    setPhase(Phase.CAPTURING);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    onSuccess(b64);
   };
 
-  // ── Retry ─────────────────────────────────────────────────────────────────
-  const retry = () => {
-    confirmCount.current = 0;
-    setScore(null);
-    setError(null);
-    setPhaseSync(Phase.SCANNING);
+  const handleError = (msg) => {
+    setError(msg);
+    setPhase(Phase.ERROR);
   };
 
-  // ── UI ────────────────────────────────────────────────────────────────────
+  const retry = () => startCamera();
+
+  // ── UI ──────────────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col items-center gap-6 w-full">
 
@@ -242,17 +116,15 @@ export default function FaceMFA({ sessionToken, onSuccess, onCancel }) {
         </div>
         <h2 className="text-2xl font-bold text-white">Face ID Verification</h2>
         <p className="text-sm text-gray-400 mt-1">
-          {phase === Phase.LOADING_MODELS && 'Loading face detection models…'}
-          {phase === Phase.LOADING_SELFIE && 'Loading your identity reference…'}
-          {phase === Phase.SCANNING && 'Look directly at the camera'}
-          {phase === Phase.MATCHED  && 'Identity confirmed!'}
-          {phase === Phase.NO_MATCH && 'Face not recognised'}
-          {phase === Phase.ERROR    && 'Something went wrong'}
+          {phase === Phase.CAMERA_INIT && 'Starting camera…'}
+          {phase === Phase.READY      && (countdown ? `Hold still — capturing in ${countdown}s` : 'Capturing…')}
+          {phase === Phase.CAPTURING  && 'Verifying your identity…'}
+          {phase === Phase.ERROR      && 'Something went wrong'}
         </p>
       </div>
 
       {/* Camera view */}
-      {(phase === Phase.SCANNING || phase === Phase.MATCHED) && (
+      {(phase === Phase.CAMERA_INIT || phase === Phase.READY) && (
         <div className="relative w-full max-w-sm rounded-2xl overflow-hidden bg-black aspect-video">
           <video
             ref={videoRef}
@@ -260,100 +132,73 @@ export default function FaceMFA({ sessionToken, onSuccess, onCancel }) {
             className="w-full h-full object-cover"
             style={{ transform: 'scaleX(-1)' }}
           />
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            style={{ zIndex: 10 }}
-          />
 
-          {/* Score badge */}
-          {score !== null && phase === Phase.SCANNING && (
-            <div className={`absolute top-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1
-              rounded-full text-xs font-semibold backdrop-blur-sm border transition-colors
-              ${score >= 80
-                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                : score >= 50
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 animate-pulse'
-                : 'bg-red-500/20 border-red-500/50 text-red-300 animate-pulse'
-              }`}>
-              <ScanFace className="h-3.5 w-3.5" />
-              {score}% match
-            </div>
-          )}
-
-          {/* No face indicator */}
-          {score === null && phase === Phase.SCANNING && (
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1
-              rounded-full text-xs font-semibold bg-gray-800/80 border border-gray-600 text-gray-400 animate-pulse backdrop-blur-sm">
-              <Camera className="h-3.5 w-3.5" />
-              No face detected
-            </div>
-          )}
-
-          {/* Matched overlay */}
-          {phase === Phase.MATCHED && (
-            <div className="absolute inset-0 flex items-center justify-center bg-emerald-900/60 backdrop-blur-sm z-20">
-              <div className="flex flex-col items-center gap-2">
-                <CheckCircle2 className="h-14 w-14 text-emerald-400" />
-                <p className="text-emerald-300 font-semibold">Identity Verified!</p>
-              </div>
+          {/* Countdown badge */}
+          {countdown !== null && (
+            <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full
+              text-sm font-bold bg-indigo-600/80 border border-indigo-400 text-white">
+              {countdown}
             </div>
           )}
 
           {/* Oval guide */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 75" preserveAspectRatio="none">
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            viewBox="0 0 100 75"
+            preserveAspectRatio="none"
+          >
             <defs>
-              <mask id="face-oval-mask">
+              <mask id="face-oval">
                 <rect width="100" height="75" fill="white" />
                 <ellipse cx="50" cy="37.5" rx="28" ry="33" fill="black" />
               </mask>
             </defs>
-            <rect width="100" height="75" fill="rgba(0,0,0,0.5)" mask="url(#face-oval-mask)" />
-            <ellipse cx="50" cy="37.5" rx="28" ry="33" fill="none"
-              stroke={score && score >= 80 ? '#22c55e' : '#6366f1'} strokeWidth="0.6" strokeDasharray="4 2" />
+            <rect width="100" height="75" fill="rgba(0,0,0,0.45)" mask="url(#face-oval)" />
+            <ellipse cx="50" cy="37.5" rx="28" ry="33"
+              fill="none" stroke="#6366f1" strokeWidth="0.6" strokeDasharray="4 2" />
           </svg>
         </div>
       )}
 
-      {/* Loading states */}
-      {(phase === Phase.LOADING_MODELS || phase === Phase.LOADING_SELFIE) && (
-        <div className="flex flex-col items-center gap-3 py-6">
-          <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
-          <p className="text-gray-400 text-sm">
-            {phase === Phase.LOADING_MODELS ? 'Preparing face detection…' : 'Loading identity reference…'}
-          </p>
-        </div>
+      {/* Spinner states */}
+      {(phase === Phase.CAMERA_INIT || phase === Phase.CAPTURING) && (
+        <Loader2 className="h-8 w-8 text-indigo-400 animate-spin" />
       )}
 
       {/* Error state */}
       {phase === Phase.ERROR && (
-        <div className="flex flex-col items-center gap-4 py-4">
-          <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm max-w-sm text-center">
+        <div className="flex flex-col items-center gap-4 py-2">
+          <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/30
+            rounded-xl px-4 py-3 text-sm max-w-sm text-center">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             {error}
           </div>
           <button
             onClick={retry}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600
+              hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
           >
-            <RotateCcw className="h-4 w-4" />
-            Try again
+            <RotateCcw className="h-4 w-4" /> Try again
           </button>
         </div>
       )}
 
-      {/* Hint text */}
-      {phase === Phase.SCANNING && (
-        <div className="flex flex-col items-center gap-2 text-sm text-gray-400 text-center">
-          <p>Position your face inside the oval frame</p>
-          <p className="text-xs text-gray-500">
-            Comparison runs locally in your browser — no data is transmitted
-          </p>
+      {/* Manual capture button (before countdown fires) */}
+      {phase === Phase.READY && (
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-xs text-gray-500">Position your face inside the oval</p>
+          <button
+            onClick={capture}
+            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600
+              hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
+          >
+            <Camera className="h-4 w-4" /> Capture Now
+          </button>
         </div>
       )}
 
-      {/* Cancel link */}
-      {phase !== Phase.MATCHED && (
+      {/* Cancel */}
+      {phase !== Phase.CAPTURING && (
         <button
           onClick={onCancel}
           className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
@@ -361,6 +206,9 @@ export default function FaceMFA({ sessionToken, onSuccess, onCancel }) {
           Use a different login method
         </button>
       )}
+
+      {/* Hidden canvas used only for frame capture */}
+      <canvas ref={canvasRef} className="hidden" />
     </div>
   );
 }

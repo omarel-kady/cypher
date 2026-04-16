@@ -9,10 +9,9 @@
 import * as faceapi from '@vladmandic/face-api';
 
 // ---------------------------------------------------------------------------
-// Model source — versioned CDN ensures consistent weights
+// Model source — served from /public/models (no CDN latency)
 // ---------------------------------------------------------------------------
-const MODEL_URL =
-  'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model/';
+const MODEL_URL = '/models';
 
 let modelsLoaded = false;
 let loadingPromise = null;
@@ -28,7 +27,7 @@ export async function loadModels() {
   loadingPromise = Promise.all([
     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
     faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-    faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
   ])
     .then(() => {
       modelsLoaded = true;
@@ -64,7 +63,7 @@ export async function detectFace(videoEl) {
     const detection = await faceapi
       .detectSingleFace(videoEl, options)
       .withFaceLandmarks(true)
-      .withFaceExpressions();
+      .withFaceDescriptor();
     return detection ?? null;
   } catch {
     return null;

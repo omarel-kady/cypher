@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers
 revision = 'c1d2e3f4a5b6'
-down_revision = 'db8a5fc7aefa'
+down_revision = None  # DB was at untracked revision 0ce99e9688e0; FACE_ID enum applied manually
 branch_labels = None
 depends_on = None
 

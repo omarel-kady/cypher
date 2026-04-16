@@ -72,7 +72,7 @@ class MFALoginRequest(BaseModel):
     session_token: str
     otp_code: Optional[str] = None
     firebase_token: Optional[str] = None
-    face_passed: Optional[bool] = None  # True when browser face comparison succeeded
+    face_image: Optional[str] = None   # base64-encoded JPEG frame for server-side comparison
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -400,7 +400,7 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
 
     user_uuid = bin_to_uuid(user.user_id)
 
-    if user.mfa_enabled and (user.totp_secret or user.mfa_method in (MFAMethod.EMAIL, MFAMethod.SMS, MFAMethod.WHATSAPP)):
+    if user.mfa_enabled and (user.totp_secret or user.mfa_method in (MFAMethod.EMAIL, MFAMethod.SMS, MFAMethod.WHATSAPP, MFAMethod.FACE_ID)):
         session_token = create_access_token({"sub": user_uuid, "mfa_pending": True})
         return {
             "mfa_required": True,
@@ -447,14 +447,47 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
             raise HTTPException(401, "Invalid or expired phone verification")
 
     elif method == MFAMethod.FACE_ID:
-        # Face comparison runs entirely in the browser using the KYC selfie as reference.
-        # The client sends face_passed=True only after a successful face-api.js comparison.
-        # The session_token (short-lived JWT) is the cryptographic proof of the login session.
-        if not body.face_passed:
+        if not body.face_image:
             _record_failed_otp(user, db)
-            raise HTTPException(401, "Face verification was not completed")
-        # No server-side secret to check — the session token expiry is the only guard.
-        # For higher assurance, replace with a server-side face comparison call here.
+            raise HTTPException(401, "Face image required for Face ID verification")
+
+        from app.models.kyc import KYCVerificationReport, KYCStatus
+        from app.services.face_service import compare_faces
+        import base64 as _b64, os as _os, tempfile as _tmp
+
+        kyc_report = (
+            db.query(KYCVerificationReport)
+            .filter(
+                KYCVerificationReport.user_id == user.user_id,
+                KYCVerificationReport.overall_status == KYCStatus.APPROVED,
+                KYCVerificationReport.selfie_path.isnot(None),
+            )
+            .order_by(KYCVerificationReport.submitted_at.desc())
+            .first()
+        )
+        if not kyc_report or not kyc_report.selfie_path:
+            raise HTTPException(500, "No reference selfie on file — please re-submit KYC")
+
+        try:
+            img_bytes = _b64.b64decode(body.face_image)
+        except Exception:
+            raise HTTPException(400, "Invalid face image data")
+
+        tmp_fd, tmp_path = _tmp.mkstemp(suffix='.jpg')
+        try:
+            _os.write(tmp_fd, img_bytes)
+            _os.close(tmp_fd)
+            score = compare_faces(kyc_report.selfie_path, tmp_path)
+        finally:
+            try:
+                _os.unlink(tmp_path)
+            except Exception:
+                pass
+
+        FACE_MFA_THRESHOLD = 60.0
+        if score < FACE_MFA_THRESHOLD:
+            _record_failed_otp(user, db)
+            raise HTTPException(401, "Face not recognized. Please try again or use a different login method.")
 
     else:  # EMAIL
         if not user.email_otp_code or not user.email_otp_expires_at:
@@ -626,17 +659,7 @@ def enable_mfa_sms(current_user: User = Depends(get_current_user), db: Session =
 
 @router.post("/enable-mfa/whatsapp")
 def enable_mfa_whatsapp(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not current_user.phone_number:
-        raise HTTPException(400, "Add a phone number to your profile before enabling WhatsApp 2FA.")
-    if not current_user.phone_verified:
-        raise HTTPException(400, "Verify your phone number before enabling WhatsApp 2FA.")
-    current_user.mfa_method = MFAMethod.WHATSAPP
-    current_user.mfa_enabled = True
-    db.commit()
-    write_audit(db, action="MFA_METHOD_WHATSAPP", user_id=bin_to_uuid(current_user.user_id),
-                target_entity="user", target_entity_id=bin_to_uuid(current_user.user_id))
-    db.commit()
-    return {"message": "WhatsApp OTP 2FA enabled"}
+    raise HTTPException(400, "WhatsApp 2FA is not supported. Use SMS instead.")
 
 
 @router.post("/disable-mfa")

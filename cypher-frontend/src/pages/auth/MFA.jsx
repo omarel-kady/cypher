@@ -7,7 +7,7 @@ import { toast } from 'react-toastify';
 import { sendPhoneOTP, confirmPhoneOTP } from '../../utils/phoneAuth';
 import FaceMFA from '../../components/mfa/FaceMFA';
 
-const PHONE_METHODS = ['SMS', 'WHATSAPP'];
+const PHONE_METHODS = ['SMS'];
 
 export default function MFA() {
     const [otpCode, setOtpCode] = useState('');
@@ -52,7 +52,7 @@ export default function MFA() {
             if (isPhoneMethod) {
                 if (!phoneNumber) throw new Error('Phone number not available');
                 await sendPhoneOTP(phoneNumber);
-                toast.info(`Verification code sent via ${mfaMethod === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}`);
+                toast.info('Verification code sent via SMS');
             } else {
                 await authApi.sendMfaCode({ session_token: sessionToken });
                 toast.info('Code sent to your email');
@@ -89,13 +89,13 @@ export default function MFA() {
         }
     };
 
-    // ── Face ID verified in browser — send face_passed flag to backend ─────
-    const handleFaceSuccess = async () => {
+    // ── Face ID — receive captured frame from FaceMFA and verify server-side ──
+    const handleFaceSuccess = async (faceImage) => {
         try {
             setIsLoading(true);
             const res = await authApi.login2fa({
                 session_token: sessionToken,
-                face_passed: true,
+                face_image: faceImage,
             });
             setToken(res.data.access_token);
             navigate('/');
@@ -138,7 +138,7 @@ export default function MFA() {
         );
     }
 
-    // ── OTP Flow (TOTP / Email / SMS / WhatsApp) ───────────────────────────
+    // ── OTP Flow (TOTP / Email / SMS) ─────────────────────────────────────
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="max-w-md w-full space-y-8 card p-8 text-center">

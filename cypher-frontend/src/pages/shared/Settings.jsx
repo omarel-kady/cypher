@@ -755,12 +755,6 @@ function SecuritySection({ user }) {
         onError: (err) => toast.error(err.userMessage || 'Failed to enable SMS 2FA'),
     });
 
-    const enableWhatsAppMutation = useMutation({
-        mutationFn: () => authApi.enableMfaWhatsapp(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('WhatsApp 2FA enabled'); },
-        onError: (err) => toast.error(err.userMessage || 'Failed to enable WhatsApp 2FA'),
-    });
-
     const enableFaceMutation = useMutation({
         mutationFn: () => authApi.enableMfaFace(),
         onSuccess: () => { setMfaEnabled(true); toast.success('Face ID 2FA enabled'); },
@@ -790,12 +784,6 @@ function SecuritySection({ user }) {
                 return;
             }
             enableSmsMutation.mutate();
-        } else if (selectedMethod === 'WHATSAPP') {
-            if (!user?.phone_verified) {
-                toast.warning('Verify your phone number first before enabling WhatsApp 2FA');
-                return;
-            }
-            enableWhatsAppMutation.mutate();
         } else if (selectedMethod === 'FACE_ID') {
             if (!user?.is_verified) {
                 toast.warning('Your identity (KYC) must be approved before enabling Face ID 2FA');
@@ -807,8 +795,7 @@ function SecuritySection({ user }) {
 
     const isEnabling =
         enableTotpMutation.isPending || enableEmailMutation.isPending ||
-        enableSmsMutation.isPending || enableWhatsAppMutation.isPending ||
-        enableFaceMutation.isPending;
+        enableSmsMutation.isPending || enableFaceMutation.isPending;
 
     return (
         <div className="space-y-6">
@@ -910,7 +897,7 @@ function SecuritySection({ user }) {
                         <p className="text-sm text-gray-400">Add an extra layer of security to your account.</p>
                         <div className="space-y-2">
                             {MFA_METHODS.map((method) => {
-                                const needsPhone   = method.value === 'SMS' || method.value === 'WHATSAPP';
+                                const needsPhone   = method.value === 'SMS';
                                 const needsKyc     = method.value === 'FACE_ID';
                                 const phoneUnverified = needsPhone && !user?.phone_verified;
                                 const noPhone      = needsPhone && !user?.phone_number;
