@@ -1926,7 +1926,7 @@ export default function Settings() {
                             className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all whitespace-nowrap ${
                                 tab === t
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/30'
-                                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    : 'text-gray-300 hover:text-white hover:bg-white/5 border border-white/5'
                             }`}
                         >
                             <Icon size={16} />

@@ -57,7 +57,11 @@ function FaceIdCapture({ sessionToken, onSuccess }) {
             streamRef.current?.getTracks().forEach(t => t.stop());
             onSuccess(res.data.access_token);
         } catch (err) {
-            const msg = err?.response?.data?.detail || err.message || 'Face not recognized';
+            const msg =
+                err?.response?.data?.detail ||
+                err?.userMessage ||
+                err?.message ||
+                'Face not recognized. Please try again.';
             setErrMsg(msg);
             setPhase('scanning');
             toast.error(msg);

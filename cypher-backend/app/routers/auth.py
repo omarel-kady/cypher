@@ -477,7 +477,12 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
         try:
             _os.write(tmp_fd, img_bytes)
             _os.close(tmp_fd)
-            score = compare_faces(kyc_report.selfie_path, tmp_path)
+            try:
+                score = compare_faces(kyc_report.selfie_path, tmp_path)
+            except RuntimeError as exc:
+                raise HTTPException(503, f"Face recognition service unavailable: {exc}")
+            except Exception as exc:
+                raise HTTPException(500, f"Face comparison failed: {exc}")
         finally:
             try:
                 _os.unlink(tmp_path)

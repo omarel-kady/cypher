@@ -4,11 +4,11 @@ import { orgsApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
     Users, Mail, Copy, RefreshCw, Trash2, X, Plus, Loader2,
-    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight
+    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
-import { PageHeader } from '../../components/common';
+import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -25,31 +25,77 @@ function StatusDot({ lastLogin }) {
     );
 }
 
-function RoleBadge({ isOwner }) {
-    if (isOwner) return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px] font-black uppercase tracking-widest">
-            <Crown size={12} /> OWNER
-        </span>
-    );
+function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
     return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[9px] font-black uppercase tracking-widest">
-            <Users size={12} /> MEMBER
-        </span>
+        <motion.div
+            whileHover={{ y: -5, scale: 1.02 }}
+            className="group relative bg-[#111214] border border-white/5 p-8 rounded-[40px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
+        >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[50px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
+            
+            <div className="flex justify-between items-start mb-8 relative z-10">
+                <div className="relative">
+                    <div className="w-16 h-16 rounded-[24px] bg-indigo-600 flex items-center justify-center text-3xl font-black text-white shadow-inner shadow-indigo-500/10 group-hover:rotate-6 transition-transform">
+                        {(m.full_name || m.username || '?')[0].toUpperCase()}
+                    </div>
+                    <div className="absolute -bottom-1 -right-1 p-1 bg-[#0a0a0b] rounded-full">
+                        <StatusDot lastLogin={m.last_login} />
+                    </div>
+                </div>
+                <div className="flex flex-col gap-2 items-end">
+                    {m.is_owner ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px] font-black uppercase tracking-widest">
+                            <Crown size={12} /> OWNER
+                        </span>
+                    ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[9px] font-black uppercase tracking-widest">
+                            <Users size={12} /> MEMBER
+                        </span>
+                    )}
+                    <div className="text-[9px] text-gray-700 font-black uppercase tracking-widest">AGENT_ID_{m.user_id.substring(0, 8)}</div>
+                </div>
+            </div>
+
+            <div className="relative z-10 mb-8">
+                <h3 className="text-xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1">{m.full_name || m.username}</h3>
+                <div className="flex items-center gap-2 text-[10px] text-gray-600 font-black uppercase tracking-widest">
+                    <Mail size={12} className="text-gray-800" /> {m.email}
+                </div>
+            </div>
+
+            <div className="space-y-4 relative z-10 mb-10">
+                <div className="flex justify-between items-center py-4 border-b border-white/5">
+                    <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest flex items-center gap-2"><Clock size={14} /> Registered</span>
+                    <span className="text-[10px] font-black text-white uppercase">{m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}</span>
+                </div>
+                <div className="flex justify-between items-center py-4 border-b border-white/5">
+                    <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest flex items-center gap-2"><Activity size={14} /> Connectivity</span>
+                    <span className="text-[10px] font-black text-gray-500 uppercase">{m.last_login ? 'STABLE_SIGNAL' : 'OFFLINE'}</span>
+                </div>
+            </div>
+
+            <div className="mt-auto relative z-10">
+                {isOwner && !m.is_owner ? (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onRemove(m.user_id); }}
+                        disabled={isRemoving}
+                        className="w-full py-4 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 rounded-2xl transition-all flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-widest"
+                    >
+                        {isRemoving ? <Loader2 className="animate-spin" size={16} /> : <UserX size={16} />}
+                        DEPROVISION_AGENT
+                    </button>
+                ) : (
+                    <div className="w-full py-4 px-6 bg-white/5 border border-white/5 rounded-2xl text-[9px] font-black text-gray-600 uppercase tracking-widest flex items-center justify-between">
+                        <span>CLEARANCE_ENABLED</span>
+                        <ShieldCheck size={14} className="text-emerald-500" />
+                    </div>
+                )}
+            </div>
+        </motion.div>
     );
 }
 
-function InviteStatusBadge({ status }) {
-    const map = {
-        PENDING: { color: 'text-amber-400 border-amber-500/20 bg-amber-500/10', label: 'PENDING_SIGNAL' },
-        ACCEPTED: { color: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10', label: 'INTEGRATED' },
-        REVOKED: { color: 'text-red-400 border-red-500/20 bg-red-500/10', label: 'TERMINATED' },
-        EXPIRED: { color: 'text-gray-500 border-white/5 bg-white/5', label: 'TIMED_OUT' },
-    };
-    const cfg = map[status] || map.EXPIRED;
-    return (
-        <span className={`px-3 py-1 rounded-full border text-[9px] font-black uppercase tracking-widest ${cfg.color}`}>{cfg.label}</span>
-    );
-}
+import { Activity } from 'lucide-react';
 
 export default function TeamManagement() {
     const { user } = useAuthStore();
@@ -124,16 +170,16 @@ export default function TeamManagement() {
     };
 
     const hexCodes = invitations.filter(i => i.hex_code && i.status === 'PENDING');
-    const emailInvites = invitations.filter(i => i.recipient_email && !i.hex_code);
-
+    
     if (loadingMembers) {
         return (
             <div className="space-y-10">
-                <PremiumShimmer h="80px" className="rounded-2xl" />
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} h="160px" className="rounded-[32px]" />)}
+                <div className="grid grid-cols-4 gap-6 h-48">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
                 </div>
-                <PremiumShimmer h="600px" className="rounded-[48px]" />
+                <div className="grid grid-cols-3 gap-10">
+                    {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} h="400px" className="rounded-[40px]" />)}
+                </div>
             </div>
         );
     }
@@ -142,7 +188,7 @@ export default function TeamManagement() {
         <div className="pb-20 space-y-10 leading-none">
             <PageHeader
                 title="Personnel Registry & Ops"
-                subtitle="Manage organizational access vectors, peer permissions, and strategic recruitment protocols."
+                subtitle="Manage organizational access vectors and strategic recruitment protocols."
                 actions={isOwner && (
                     <div className="flex items-center gap-4">
                         <button
@@ -170,62 +216,25 @@ export default function TeamManagement() {
                 <PremiumStatBox title="Registry Health" value="OPTIMAL" icon={ShieldCheck} color="blue" trend="ENCRYPTED" />
             </div>
 
-            <PremiumCard title="Personnel Registry" icon={Users}>
-                <div className="space-y-4">
-                    <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
-                        <div className="col-span-4">Agent Identity</div>
-                        <div className="col-span-3">Contact Vector</div>
-                        <div className="col-span-2 text-center">Protocol Role</div>
-                        <div className="col-span-2 text-center">Registry Entry</div>
-                        <div className="col-span-1 text-right">Actions</div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                        {members.map(m => (
-                            <motion.div 
-                                key={m.user_id}
-                                initial={{ opacity: 0, y: 10 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                className="grid grid-cols-12 items-center px-8 py-6 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 rounded-3xl transition-all group"
-                            >
-                                <div className="col-span-4 flex items-center gap-4">
-                                    <div className="relative">
-                                        <div className="h-12 w-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black text-sm border border-white/10 shadow-lg shadow-indigo-600/10 transition-transform group-hover:scale-110">
-                                            {(m.full_name || m.username || '?')[0].toUpperCase()}
-                                        </div>
-                                        <div className="absolute -bottom-1 -right-1 p-1 bg-[#0a0a0b] rounded-full">
-                                            <StatusDot lastLogin={m.last_login} />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className="text-sm font-black text-white tracking-tight uppercase group-hover:text-indigo-400 transition-colors mb-1">{m.full_name || m.username}</div>
-                                        <div className="text-[9px] text-gray-600 font-bold uppercase tracking-widest italic">@{m.username}</div>
-                                    </div>
-                                </div>
-                                <div className="col-span-3 text-xs font-mono text-gray-500 group-hover:text-gray-300 transition-colors">{m.email}</div>
-                                <div className="col-span-2 flex justify-center">
-                                    <RoleBadge isOwner={m.is_owner} />
-                                </div>
-                                <div className="col-span-2 text-center text-[10px] font-bold text-gray-600 uppercase tracking-widest">
-                                    {m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}
-                                </div>
-                                <div className="col-span-1 text-right">
-                                    {isOwner && !m.is_owner && (
-                                        <button
-                                            onClick={() => removeMemberMutation.mutate(m.user_id)}
-                                            disabled={removeMemberMutation.isPending}
-                                            className="p-3 bg-white/5 hover:bg-red-500/10 text-gray-600 hover:text-red-400 rounded-xl transition-all"
-                                        >
-                                            <UserX size={16} />
-                                        </button>
-                                    )}
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
+            <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
+                <div className="text-[12px] font-black text-gray-500 uppercase tracking-[0.3em]">Identity Segment</div>
+            </div>
+
+            {members.length === 0 ? (
+                <EmptyState icon={Users} title="Zero agents found" description="No structural entities detected within the personnel registry." />
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                    {members.map((m) => (
+                        <PremiumAgentCard 
+                            key={m.user_id} 
+                            m={m} 
+                            isOwner={isOwner} 
+                            onRemove={removeMemberMutation.mutate}
+                            isRemoving={removeMemberMutation.isPending}
+                        />
+                    ))}
                 </div>
-            </PremiumCard>
+            )}
 
             {isOwner && hexCodes.length > 0 && (
                 <PremiumCard title="Strategic Invite Vectors" icon={Key}>
