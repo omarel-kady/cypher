@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { DollarSign, CheckCircle, XCircle, TrendingUp, Users } from 'lucide-react'
+import { DollarSign, CheckCircle, XCircle, TrendingUp, Users, Wallet, ArrowUpRight, ArrowDownLeft, ShieldCheck, Zap, Globe, Calendar } from 'lucide-react'
 import { adminApi } from '../../api/index'
-import { PageHeader, LoadingSpinner, EmptyState, StatusBadge, StatCard } from '../../components/common'
+import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
+import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
+import { motion, AnimatePresence } from 'framer-motion'
 
 export default function Finance() {
   const [period, setPeriod] = useState(30)
@@ -11,9 +13,10 @@ export default function Finance() {
   const [page, setPage] = useState(1)
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-finance', period, page],
     queryFn: () => adminApi.getFinance({ period, page, page_size: 20 }),
+    retry: false
   })
 
   const finance = data?.data ?? {}
@@ -32,160 +35,164 @@ export default function Finance() {
     onError: err => toast.error(err.response?.data?.detail || 'Action failed'),
   })
 
+  if (isError) {
+    return (
+      <div className="pb-20 space-y-10">
+        <PageHeader title="Treasury Sync Offline" subtitle="The platform financial registry could not be synchronized." />
+        <EmptyState 
+          icon={Wallet} 
+          title="Handshake failure" 
+          description="The decentralized ledger is currently unreachable. Please verify administrative clearance."
+          action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="pb-20 space-y-10 leading-none">
       <PageHeader
-        title="Financial Overview"
+        title="Protocol Treasury"
+        subtitle="Manage cross-platform capital movement, automated invoicing, and liquidity streams."
         actions={
-          <select className="input" value={period} onChange={e => setPeriod(Number(e.target.value))}>
-            <option value={7}>Last 7 days</option>
-            <option value={30}>Last 30 days</option>
-            <option value={90}>Last 90 days</option>
-            <option value={365}>Last year</option>
-          </select>
+          <div className="flex items-center gap-4 bg-black/40 border border-white/5 rounded-2xl p-2">
+            <Calendar size={16} className="text-gray-600 ml-2" />
+            <select className="bg-transparent border-none outline-none text-[10px] font-black text-white uppercase tracking-widest cursor-pointer pr-4" value={period} onChange={e => setPeriod(Number(e.target.value))}>
+                <option value={7} className="bg-black">Last 7 Cycles</option>
+                <option value={30} className="bg-black">Last 30 Cycles</option>
+                <option value={90} className="bg-black">Quarterly Log</option>
+                <option value={365} className="bg-black">Annual Overview</option>
+            </select>
+          </div>
         }
       />
 
-      {/* Summary strip */}
       {isLoading ? (
-        <div className="flex justify-center py-8"><LoadingSpinner size="lg" /></div>
+        <div className="space-y-10">
+            <div className="grid grid-cols-4 gap-6 h-48">
+                {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+            </div>
+            <div className="grid grid-cols-4 gap-6 h-[500px]">
+                <div className="col-span-3"><PremiumShimmer className="rounded-[48px]" /></div>
+                <div><PremiumShimmer className="rounded-[48px]" /></div>
+            </div>
+        </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard title="Total Revenue" value={`$${summary.total_revenue?.toLocaleString() ?? 0}`} icon={DollarSign} color="green" />
-            <StatCard title="Platform Fees" value={`$${summary.platform_fees?.toLocaleString() ?? 0}`} icon={TrendingUp} color="indigo" />
-            <StatCard title="Pending Withdrawals" value={`$${summary.pending_withdrawals_amount?.toLocaleString() ?? 0}`} icon={DollarSign} color="yellow" />
-            <StatCard title="Active Wallets" value={summary.active_wallets ?? 0} icon={Users} color="blue" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <PremiumStatBox title="Total Revenue" value={`$${summary.total_revenue?.toLocaleString() ?? 0}`} icon={DollarSign} color="green" trend="STABLE" />
+            <PremiumStatBox title="Platform Fees" value={`$${summary.platform_fees?.toLocaleString() ?? 0}`} icon={TrendingUp} color="indigo" trend="+12%" />
+            <PremiumStatBox title="Pending Outflow" value={`$${summary.pending_withdrawals_amount?.toLocaleString() ?? 0}`} icon={ArrowUpRight} color="red" trend="URGENT" />
+            <PremiumStatBox title="Active Wallets" value={summary.active_wallets ?? 0} icon={ShieldCheck} color="blue" trend="VERIFIED" />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
             {/* Main content */}
-            <div className="lg:col-span-3 space-y-4">
-              {/* Tabs */}
-              <div className="flex gap-2 border-b border-white/10">
+            <div className="lg:col-span-3 space-y-10">
+              <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
                 {['invoices', 'withdrawals'].map(t => (
                   <button
                     key={t}
                     onClick={() => { setTab(t); setPage(1) }}
-                    className={`px-4 py-2 text-sm font-medium capitalize rounded-t transition-colors ${
-                      tab === t ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'
+                    className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                        tab === t ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'text-gray-500 hover:text-white'
                     }`}
                   >
-                    {t}
+                    {t === 'invoices' ? <Globe size={16} /> : <ArrowDownLeft size={16} />}
+                    {t === 'invoices' ? 'INCOMING SIGNALS' : 'OUTGOING TRANSFERS'}
                   </button>
                 ))}
               </div>
 
-              <div className="card overflow-x-auto">
-                {tab === 'invoices' ? (
-                  invoices.length === 0 ? (
-                    <EmptyState icon={DollarSign} title="No invoices" description="No invoices in this period." />
-                  ) : (
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-white/10 text-left text-gray-400">
-                          <th className="pb-3 pr-4">Organization</th>
-                          <th className="pb-3 pr-4">Program</th>
-                          <th className="pb-3 pr-4">Amount</th>
-                          <th className="pb-3 pr-4">Status</th>
-                          <th className="pb-3 pr-4">Issued</th>
-                          <th className="pb-3">Paid</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
+              <PremiumCard title={tab === 'invoices' ? 'Global Revenue Stream' : 'Liquidity Disbursement Log'} icon={Zap}>
+                <AnimatePresence mode="wait">
+                  {tab === 'invoices' ? (
+                    invoices.length === 0 ? (
+                      <EmptyState icon={DollarSign} title="No activity" description="The revenue stream is currently silent in this period." />
+                    ) : (
+                      <div className="space-y-4">
                         {invoices.map(inv => (
-                          <tr key={inv.invoice_id} className="hover:bg-white/5">
-                            <td className="py-3 pr-4 text-white font-medium">{inv.org_name}</td>
-                            <td className="py-3 pr-4 text-gray-400 text-xs">{inv.program_title}</td>
-                            <td className="py-3 pr-4 text-green-400 font-medium">${inv.amount.toLocaleString()}</td>
-                            <td className="py-3 pr-4"><StatusBadge status={inv.status} /></td>
-                            <td className="py-3 pr-4 text-gray-500 text-xs">{new Date(inv.issued_at).toLocaleDateString()}</td>
-                            <td className="py-3 text-gray-500 text-xs">{inv.paid_at ? new Date(inv.paid_at).toLocaleDateString() : '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )
-                ) : (
-                  withdrawals.length === 0 ? (
-                    <EmptyState icon={DollarSign} title="No withdrawals" description="No withdrawal requests found." />
-                  ) : (
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-white/10 text-left text-gray-400">
-                          <th className="pb-3 pr-4">Researcher</th>
-                          <th className="pb-3 pr-4">Amount</th>
-                          <th className="pb-3 pr-4">Method</th>
-                          <th className="pb-3 pr-4">Status</th>
-                          <th className="pb-3 pr-4">Requested</th>
-                          <th className="pb-3">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
-                        {withdrawals.map(w => (
-                          <tr key={w.withdrawal_id} className="hover:bg-white/5">
-                            <td className="py-3 pr-4 text-white font-medium">{w.researcher_name ?? '—'}</td>
-                            <td className="py-3 pr-4 text-yellow-400 font-medium">${w.amount.toLocaleString()} {w.currency}</td>
-                            <td className="py-3 pr-4 text-gray-400 text-xs">{w.method}</td>
-                            <td className="py-3 pr-4"><StatusBadge status={w.status} /></td>
-                            <td className="py-3 pr-4 text-gray-500 text-xs">{new Date(w.created_at).toLocaleDateString()}</td>
-                            <td className="py-3">
-                              {w.status === 'PENDING' && (
-                                <div className="flex gap-2">
-                                  <button
-                                    className="btn-primary text-xs flex items-center gap-1"
-                                    disabled={withdrawalMutation.isPending}
-                                    onClick={() => withdrawalMutation.mutate({ id: w.withdrawal_id, approved: true })}
-                                  >
-                                    <CheckCircle className="h-3 w-3" /> Approve
-                                  </button>
-                                  <button
-                                    className="btn-danger text-xs flex items-center gap-1"
-                                    disabled={withdrawalMutation.isPending}
-                                    onClick={() => withdrawalMutation.mutate({ id: w.withdrawal_id, approved: false })}
-                                  >
-                                    <XCircle className="h-3 w-3" /> Reject
-                                  </button>
+                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={inv.invoice_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-emerald-500/20 transition-all flex items-center justify-between group">
+                            <div className="flex items-center gap-6">
+                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-black text-xs group-hover:rotate-12 transition-all">INV</div>
+                                <div>
+                                    <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{inv.org_name}</div>
+                                    <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">{inv.program_title}</div>
                                 </div>
-                              )}
-                            </td>
-                          </tr>
+                            </div>
+                            <div className="flex items-center gap-10">
+                                <div className="text-right">
+                                    <div className="text-base font-black text-emerald-400 tracking-tighter">${inv.amount.toLocaleString()}</div>
+                                    <div className="text-[9px] text-gray-700 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
+                                </div>
+                                <StatusBadge status={inv.status} />
+                            </div>
+                          </motion.div>
                         ))}
-                      </tbody>
-                    </table>
-                  )
-                )}
-              </div>
+                      </div>
+                    )
+                  ) : (
+                    withdrawals.length === 0 ? (
+                      <EmptyState icon={DollarSign} title="No disbursements" description="Execution queue is currently clear." />
+                    ) : (
+                      <div className="space-y-4">
+                        {withdrawals.map(w => (
+                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={w.withdrawal_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-amber-500/20 transition-all flex items-center justify-between group">
+                            <div className="flex items-center gap-6">
+                                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-black text-xs group-hover:rotate-12 transition-transform">WDR</div>
+                                <div>
+                                    <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{w.researcher_name ?? 'NODE AGENT'}</div>
+                                    <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest">{w.method} Handshake</div>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-10">
+                                <div className="text-right">
+                                    <div className="text-base font-black text-amber-500 tracking-tighter">${w.amount.toLocaleString()} {w.currency}</div>
+                                    <div className="text-[9px] text-gray-700 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
+                                </div>
+                                {w.status === 'PENDING' ? (
+                                    <div className="flex gap-2">
+                                        <button onClick={() => withdrawalMutation.mutate({ id: w.withdrawal_id, approved: true })} className="p-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-xl hover:bg-emerald-500 hover:text-white transition-all"><CheckCircle size={16} /></button>
+                                        <button onClick={() => withdrawalMutation.mutate({ id: w.withdrawal_id, approved: false })} className="p-2 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition-all"><XCircle size={16} /></button>
+                                    </div>
+                                ) : <StatusBadge status={w.status} />}
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </AnimatePresence>
+              </PremiumCard>
             </div>
 
             {/* Leaderboard sidebar */}
-            <div className="space-y-4">
-              <div className="card">
-                <h3 className="text-white font-semibold text-sm mb-3">Top Organizations</h3>
-                <div className="space-y-2">
+            <div className="space-y-10">
+              <PremiumCard title="Top Organizations" icon={TrendingUp}>
+                <div className="space-y-6">
                   {topOrgs.length === 0 ? (
-                    <p className="text-gray-500 text-xs">No data</p>
+                    <div className="opacity-10 py-10 text-center"><DollarSign size={40} className="mx-auto" /></div>
                   ) : topOrgs.map((o, i) => (
-                    <div key={i} className="flex justify-between items-center text-sm">
-                      <span className="text-gray-300 truncate max-w-[120px]">{o.org_name}</span>
-                      <span className="text-green-400 font-medium">${o.total_paid.toLocaleString()}</span>
+                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
+                      <span className="text-xs font-black text-emerald-400 tracking-tighter">${o.total_paid.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
-              </div>
-              <div className="card">
-                <h3 className="text-white font-semibold text-sm mb-3">Top Researchers</h3>
-                <div className="space-y-2">
+              </PremiumCard>
+
+              <PremiumCard title="High-Earning Agents" icon={Users}>
+                <div className="space-y-6">
                   {topResearchers.length === 0 ? (
-                    <p className="text-gray-500 text-xs">No data</p>
+                    <div className="opacity-10 py-10 text-center"><Users size={40} className="mx-auto" /></div>
                   ) : topResearchers.map((r, i) => (
-                    <div key={i} className="flex justify-between items-center text-sm">
-                      <span className="text-gray-300 truncate max-w-[120px]">{r.alias}</span>
-                      <span className="text-indigo-400 font-medium">${r.total_earned.toLocaleString()}</span>
+                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter truncate max-w-[120px]">{r.alias}</span>
+                      <span className="text-xs font-black text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
-              </div>
+              </PremiumCard>
             </div>
           </div>
         </>

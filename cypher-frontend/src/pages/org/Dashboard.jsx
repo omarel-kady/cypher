@@ -1,103 +1,111 @@
 import { useQuery } from '@tanstack/react-query';
-import { orgsApi } from '../../api';
-import { PageHeader, StatCard, EmptyState, LoadingSpinner, StatusBadge } from '../../components/common.jsx';
-import { LayoutDashboard, Users, ShieldAlert, FileText, Plus } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { orgsApi } from '../../api';
+import { PageHeader, StatusBadge } from '../../components/common.jsx';
+import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 
 export default function OrgDashboard() {
-    const { data: stats, isLoading } = useQuery({
+    const { data: stats, isLoading, isError, refetch } = useQuery({
         queryKey: ['orgStats'],
-        queryFn: async () => {
-            const res = await orgsApi.getStats();
-            return res.data;
-        }
+        queryFn: () => orgsApi.getStats().then(r => r.data),
+        retry: false
     });
 
     if (isLoading) {
         return (
-            <div className="flex justify-center py-20">
-                <LoadingSpinner size="lg" />
+            <div className="space-y-10">
+                <div className="h-10 w-72 bg-white/5 rounded-lg" />
+                <div className="grid grid-cols-4 gap-6 h-52">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-[32px]" />)}
+                </div>
+                <div className="grid grid-cols-2 gap-6 h-[500px]">
+                    <PremiumShimmer className="rounded-[48px]" />
+                    <PremiumShimmer className="rounded-[48px]" />
+                </div>
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="pb-20">
+                <PageHeader title="Sync Protocol Offline" subtitle="Operational metrics could not be retrieved from the main server." />
+                <EmptyState 
+                    icon={ShieldAlert} 
+                    title="Communication Interrupted" 
+                    description="The server returned an error during the sync sequence. Please verify your credentials and network connection."
+                    action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Re-Establish Connection</button>}
+                />
             </div>
         );
     }
 
     const recentApplications = stats?.recent_applications || [];
     const recentReports = stats?.recent_reports || [];
-    const totalPayoutsFormatted = `$${(stats?.total_payouts || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    const totalPayouts = `$${(stats?.total_payouts || 0).toLocaleString()}`;
 
     return (
-        <div>
+        <div className="pb-20 space-y-10">
             <PageHeader
-                title="Organization Dashboard"
-                subtitle="Overview of your programs, researchers, and reports."
+                title="Sovereign Control"
+                subtitle="High-level overview of program health, researcher engagement, and capital flow."
                 actions={
-                    <Link to="/org/programs/create" className="btn-primary">
-                        <Plus className="h-4 w-4" /> New Program
+                    <Link to="/org/programs/create" className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-[24px] font-black text-xs hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20 group">
+                        <Plus size={16} /> <span>INITIATE PROGRAM</span>
                     </Link>
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <StatCard title="Active Programs" value={stats?.active_programs ?? 0} icon={LayoutDashboard} color="indigo" />
-                <StatCard title="Open Reports" value={stats?.open_reports ?? 0} icon={ShieldAlert} color="red" />
-                <StatCard title="Total Payouts" value={totalPayoutsFormatted} icon={FileText} color="green" />
-                <StatCard title="Active Researchers" value={stats?.active_researchers ?? 0} icon={Users} color="blue" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <PremiumStatBox title="Active Assets" value={stats?.active_programs ?? 0} icon={Briefcase} color="indigo" trend="OPTIMIZED" />
+                <PremiumStatBox title="Open Incidents" value={stats?.open_reports ?? 0} icon={ShieldAlert} color="red" trend="URGENT" />
+                <PremiumStatBox title="Capital Outflow" value={totalPayouts} icon={DollarSign} color="green" trend="STABLE" />
+                <PremiumStatBox title="Talent Pool" value={stats?.active_researchers ?? 0} icon={Users} color="blue" trend="TOP 1%" />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-medium text-white">Recent Applications</h3>
-                        <Link to="/org/applications" className="text-xs text-indigo-400 hover:text-indigo-300">View all</Link>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <PremiumCard title="Talent Acquisition Acquisition" icon={Activity} actions={<Link to="/org/applications" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">REVIEW ALL</Link>}>
                     {recentApplications.length === 0 ? (
-                        <EmptyState
-                            icon={Users}
-                            title="No applications yet"
-                            description="Researchers haven't applied to your programs yet."
-                            action={<Link to="/org/programs" className="btn-secondary">Manage Programs</Link>}
-                        />
+                        <div className="py-24 text-center opacity-10"><Users size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Awaiting Verification Applications</div></div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {recentApplications.map((app) => (
-                                <div key={app.application_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                                    <div>
-                                        <div className="text-sm font-medium text-white">{app.program_title || 'Unknown Program'}</div>
-                                        <div className="text-xs text-gray-400 mt-0.5">{new Date(app.created_at).toLocaleDateString()}</div>
+                                <div key={app.application_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                                    <div className="flex items-center gap-5">
+                                        <div className="w-2 h-2 rounded-full bg-indigo-500 group-hover:scale-150 transition-all shadow-[0_0_10px_rgba(94,106,210,0.5)]" />
+                                        <div>
+                                            <div className="text-white text-sm font-black tracking-tight">{app.program_title || 'Secure Protocol Asset'}</div>
+                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 tracking-widest uppercase">{new Date(app.created_at).toLocaleDateString()}</div>
+                                        </div>
                                     </div>
                                     <StatusBadge status={app.status} />
                                 </div>
                             ))}
                         </div>
                     )}
-                </div>
+                </PremiumCard>
 
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-medium text-white">Recent Reports</h3>
-                        <Link to="/org/reports" className="text-xs text-indigo-400 hover:text-indigo-300">View all</Link>
-                    </div>
+                <PremiumCard title="Incident Response Stream" icon={ShieldAlert} actions={<Link to="/org/reports" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">FULL ACCESS</Link>}>
                     {recentReports.length === 0 ? (
-                        <EmptyState
-                            icon={ShieldAlert}
-                            title="No accepted reports yet"
-                            description="Vulnerability reports will appear here once triaged."
-                            action={<Link to="/org/programs" className="btn-secondary">View Programs</Link>}
-                        />
+                         <div className="py-24 text-center opacity-10"><ShieldAlert size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Infiltration Secure</div></div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {recentReports.map((report) => (
-                                <div key={report.report_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                                    <div>
-                                        <div className="text-sm font-medium text-white truncate max-w-[200px]" title={report.title}>{report.title}</div>
-                                        <div className="text-xs text-gray-400 mt-0.5">{new Date(report.submitted_at).toLocaleDateString()}</div>
+                                <div key={report.report_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group">
+                                    <div className="flex items-center gap-5">
+                                        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 group-hover:rotate-12 transition-all"><FileText size={20} /></div>
+                                        <div>
+                                            <div className="text-white text-sm font-black truncate max-w-[240px] tracking-tight">{report.title}</div>
+                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at).toLocaleDateString()}</div>
+                                        </div>
                                     </div>
                                     <StatusBadge status={report.status} />
                                 </div>
                             ))}
                         </div>
                     )}
-                </div>
+                </PremiumCard>
             </div>
         </div>
     );

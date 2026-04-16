@@ -41,7 +41,8 @@
   transition: background-color 0.2s ease;
 }
 
-.dock-item:hover, .dock-item:focus {
+.dock-item:hover,
+.dock-item:focus {
   background-color: rgba(94, 106, 210, 0.2);
   border-color: rgba(94, 106, 210, 0.4);
 }

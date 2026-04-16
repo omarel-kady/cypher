@@ -1,15 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, Circle, Trash2, X, CheckCircle2 } from 'lucide-react';
+import { Bell, Check, Circle, CheckCircle2, Zap, Clock, ShieldAlert } from 'lucide-react';
 import { notificationsApi } from '../../api';
-import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common';
+import { PageHeader, EmptyState } from '../../components/common';
+import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function MyNotifications() {
     const queryClient = useQueryClient();
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['notifications'],
         queryFn: () => notificationsApi.list(50),
         refetchInterval: 30000,
+        retry: false
     });
 
     const notifs = data?.data?.items || [];
@@ -25,76 +28,114 @@ export default function MyNotifications() {
         onSuccess: () => queryClient.invalidateQueries(['notifications']),
     });
 
+    if (isError) {
+        return (
+            <div className="pb-20 space-y-10">
+                <PageHeader title="Notification Stream Offline" subtitle="Could not synchronize with the alert dispatcher." />
+                <EmptyState 
+                    icon={ShieldAlert} 
+                    title="Handshake Failed" 
+                    description="The server returned an error while retrieving your alerts. Please verify your connection."
+                    action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
+                />
+            </div>
+        );
+    }
+
     return (
-        <div className="space-y-6 max-w-4xl mx-auto pb-16">
+        <div className="pb-20 space-y-10 leading-none">
             <PageHeader 
-                title="Your Notifications" 
-                subtitle="Updates and alerts regarding your account and activity"
+                title="Mission Intelligence" 
+                subtitle={`You have ${unreadCount} unread transmissions requiring your attention.`}
                 actions={
                     unreadCount > 0 && (
                         <button
                             onClick={() => readAllMutation.mutate()}
-                            className="btn-secondary text-sm flex items-center gap-2"
+                            className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-500 transition-all flex items-center gap-2 group"
                             disabled={readAllMutation.isPending}
                         >
-                            <CheckCircle2 className="h-4 w-4" />
-                            {readAllMutation.isPending ? 'Marking...' : 'Mark all as read'}
+                            <CheckCircle2 className="h-4 w-4 group-hover:scale-110 transition-transform" />
+                            {readAllMutation.isPending ? 'SYNCHRONIZING...' : 'ACKNOWLEDGE ALL'}
                         </button>
                     )
                 }
             />
 
-            <div className="card overflow-hidden">
-                {isLoading ? (
-                    <div className="p-12 flex justify-center"><LoadingSpinner /></div>
-                ) : notifs.length === 0 ? (
-                    <EmptyState 
-                        icon={Bell} 
-                        title="You're all caught up!" 
-                        description="There are no notifications for you at this time." 
-                    />
-                ) : (
-                    <div className="divide-y divide-gray-800/80">
-                        {notifs.map(n => (
-                            <div
-                                key={n.notification_id}
-                                className={`p-5 transition-colors ${!n.is_read ? 'bg-indigo-900/10' : 'hover:bg-gray-800/20'}`}
-                            >
-                                <div className="flex gap-4">
-                                    <div className="pt-1">
-                                        {!n.is_read ? (
-                                            <Circle className="h-3 w-3 text-indigo-500 fill-indigo-500" />
-                                        ) : (
-                                            <Check className="h-3.5 w-3.5 text-gray-600" />
-                                        )}
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex items-start justify-between gap-4">
-                                            <p className={`text-base ${!n.is_read ? 'text-white font-medium' : 'text-gray-300'}`}>
-                                                {n.title}
-                                            </p>
-                                            <p className="text-xs text-gray-500 whitespace-nowrap pt-1">
-                                                {new Date(n.created_at).toLocaleString()}
+            <PremiumCard title="Operation Stream" icon={Bell}>
+                <div className="space-y-4">
+                    {isLoading ? (
+                        <div className="space-y-4">
+                            {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-[32px]" />)}
+                        </div>
+                    ) : notifs.length === 0 ? (
+                        <div className="py-40 text-center opacity-10">
+                            <Zap size={80} className="mx-auto mb-6" />
+                            <div className="font-black text-xl uppercase tracking-tighter">No Active Signals Detected</div>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            <AnimatePresence mode="popLayout">
+                                {notifs.map((n, idx) => (
+                                    <motion.div
+                                        layout
+                                        initial={{ opacity: 0, x: -20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ delay: idx * 0.05 }}
+                                        key={n.notification_id}
+                                        className={`group relative p-8 rounded-[32px] border transition-all duration-300 flex gap-6 ${
+                                            !n.is_read 
+                                            ? 'bg-indigo-500/[0.03] border-indigo-500/20 shadow-[0_10px_30px_rgba(94,106,210,0.1)]' 
+                                            : 'bg-black/40 border-white/5 hover:border-white/10'
+                                        }`}
+                                    >
+                                        <div className="pt-1 relative">
+                                            {!n.is_read ? (
+                                                <>
+                                                    <div className="absolute inset-0 bg-indigo-500 blur-md opacity-50 scale-150 animate-pulse" />
+                                                    <Circle className="h-4 w-4 text-indigo-400 fill-indigo-400 relative z-10" />
+                                                </>
+                                            ) : (
+                                                <Check className="h-4 w-4 text-gray-700" />
+                                            )}
+                                        </div>
+                                        <div className="flex-1">
+                                            <div className="flex items-start justify-between gap-6">
+                                                <div>
+                                                    <h4 className={`text-base tracking-tight ${!n.is_read ? 'text-white font-black' : 'text-gray-200 font-black'}`}>
+                                                        {n.title}
+                                                    </h4>
+                                                    <div className="flex items-center gap-4 mt-2">
+                                                        <div className="flex items-center gap-1.5 text-[9px] font-black text-gray-500 uppercase tracking-widest">
+                                                            <Clock size={10} />
+                                                            {new Date(n.created_at).toLocaleString()}
+                                                        </div>
+                                                        {!n.is_read && (
+                                                            <div className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 text-[8px] font-black uppercase tracking-widest rounded border border-indigo-500/20">
+                                                                New Transmission
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                {!n.is_read && (
+                                                    <button
+                                                        onClick={() => readMutation.mutate(n.notification_id)}
+                                                        className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest text-indigo-400 transition-all opacity-0 group-hover:opacity-100"
+                                                    >
+                                                        Acknowledge
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <p className={`text-sm mt-4 leading-relaxed ${!n.is_read ? 'text-gray-300 font-medium' : 'text-gray-400 font-bold'}`}>
+                                                {n.message}
                                             </p>
                                         </div>
-                                        <p className="text-sm text-gray-400 mt-1.5 leading-relaxed">
-                                            {n.message}
-                                        </p>
-                                        {!n.is_read && (
-                                            <button
-                                                onClick={() => readMutation.mutate(n.notification_id)}
-                                                className="mt-3 text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
-                                            >
-                                                Mark as read
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+                                    </motion.div>
+                                ))}
+                            </AnimatePresence>
+                        </div>
+                    )}
+                </div>
+            </PremiumCard>
         </div>
     );
 }

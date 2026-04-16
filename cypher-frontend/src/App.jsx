@@ -13,6 +13,9 @@ import AboutUs from './pages/public/AboutUs';
 import FAQ from './pages/public/FAQ';
 import Privacy from './pages/public/Privacy';
 import Terms from './pages/public/Terms';
+import ExploreHome from './pages/public/ExploreHome';
+import ResearcherInfo from './pages/public/ResearcherInfo';
+import OrganizationInfo from './pages/public/OrganizationInfo';
 
 // Global Nav
 import GlobalNavDock from './components/GlobalNavDock';
@@ -233,6 +236,9 @@ function InitialRouter() {
       <Route path="/faq" element={<FAQ />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
+      <Route path="/explore" element={<ExploreHome />} />
+      <Route path="/explore/researcher" element={<ResearcherInfo />} />
+      <Route path="/explore/organization" element={<OrganizationInfo />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />

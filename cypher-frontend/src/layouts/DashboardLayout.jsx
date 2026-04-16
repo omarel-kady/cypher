@@ -1,88 +1,143 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
-    Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy
+    Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { notificationsApi } from '../api';
+import { useState } from 'react';
 
-function SidebarLink({ to, icon: Icon, label }) {
+/* ─── Sidebar Link ─────────────────────────────────────────── */
+function SidebarLink({ to, icon: Icon, label, collapsed }) {
     return (
         <NavLink
             to={to}
-            className={({ isActive }) => isActive ? 'nav-link-active' : 'nav-link'}
+            className={({ isActive }) =>
+                isActive ? 'dash-nav-active' : 'dash-nav-link'
+            }
+            title={collapsed ? label : undefined}
         >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{label}</span>
+            <Icon className="dash-nav-icon" />
+            {!collapsed && <span className="dash-nav-label">{label}</span>}
         </NavLink>
     );
 }
 
-function Sidebar({ links, title, settingsPath }) {
+/* ─── Sidebar ──────────────────────────────────────────────── */
+function Sidebar({ links }) {
     const { sidebarOpen, toggleSidebar } = useUIStore();
-    const { user, clearAuth } = useAuthStore();
-    const navigate = useNavigate();
-
-    const handleLogout = async () => {
-        try { await authApi.logout(); } catch (_) { }
-        clearAuth();
-        navigate('/login');
-    };
+    const collapsed = !sidebarOpen;
 
     return (
-        <aside
-            className={`relative flex flex-col transition-all duration-300 ${sidebarOpen ? 'w-56' : 'w-14'} min-h-screen`}
-            style={{ backgroundColor: 'var(--panel)', borderRight: '1px solid var(--border-subtle)' }}
-        >
-            {/* Logo */}
-            <div className="flex items-center gap-2 px-3 py-4" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                <div className="h-7 w-7 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
-                    <Shield className="h-4 w-4 text-white" />
+        <aside className={`dash-sidebar ${collapsed ? 'dash-sidebar--collapsed' : ''}`}>
+            <div className="dash-sidebar-header">
+                <div className="dash-brand">
+                    <div className="dash-brand-icon">
+                        <Shield size={16} strokeWidth={2.5} />
+                    </div>
+                    {!collapsed && <span className="dash-brand-name">CYPHER</span>}
                 </div>
-                {sidebarOpen && <span className="font-[510] text-sm tracking-tight" style={{ color: 'var(--text)' }}>CYPHER</span>}
+                
+                <button
+                    onClick={toggleSidebar}
+                    className="dash-collapse-toggle-top"
+                    title={collapsed ? 'Expand' : 'Collapse'}
+                >
+                    {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+                </button>
             </div>
 
-            {/* Nav */}
-            <nav className="flex-1 px-2 py-3 space-y-1 overflow-hidden">
+            <nav className="dash-nav">
                 {links.map((link) => (
-                    <SidebarLink key={link.to} to={link.to} icon={link.icon} label={sidebarOpen ? link.label : ''} />
+                    <SidebarLink
+                        key={link.to}
+                        to={link.to}
+                        icon={link.icon}
+                        label={link.label}
+                        collapsed={collapsed}
+                    />
                 ))}
             </nav>
-
-            {/* Navigation links end here; global dock now handles Settings/Logout */}
-
-            {/* Collapse toggle */}
-            <button
-                onClick={toggleSidebar}
-                className="absolute -right-3 top-8 rounded-full p-0.5 transition-colors"
-                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-            >
-                {sidebarOpen
-                    ? <ChevronLeft className="h-3 w-3 text-gray-400" />
-                    : <ChevronRight className="h-3 w-3 text-gray-400" />
-                }
-            </button>
         </aside>
     );
 }
 
-function MainLayout({ sidebar, children }) {
+/* ─── Top Header ───────────────────────────────────────────── */
+function TopHeader({ title }) {
+    const { user, clearAuth } = useAuthStore();
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const { data } = useQuery({
+        queryKey: ['notifications'],
+        queryFn: () => notificationsApi.list(1),
+        refetchInterval: 30_000,
+        enabled: !!user,
+    });
+    const unreadCount = data?.data?.unread_count || 0;
+
+    const getNotificationsRoute = () => {
+        switch (user?.user_type) {
+            case 'RESEARCHER': return '/researcher/notifications';
+            case 'ORG_MEMBER': return '/org/notifications';
+            case 'STAFF': return '/triage/notifications';
+            case 'ADMIN': return '/admin/my-notifications';
+            default: return '/';
+        }
+    };
+
+    // Build breadcrumb from pathname
+    const segments = location.pathname.split('/').filter(Boolean);
+    const breadcrumb = segments
+        .map(s => s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
+        .join(' / ');
+
     return (
-        <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
+        <header className="dash-header">
+            <div className="dash-header-left">
+                <span className="dash-breadcrumb">{breadcrumb}</span>
+            </div>
+            <div className="dash-header-right">
+                <button
+                    className="dash-header-btn"
+                    onClick={() => navigate(getNotificationsRoute())}
+                    aria-label="Notifications"
+                >
+                    <Bell size={16} />
+                    {unreadCount > 0 && (
+                        <span className="dash-notif-dot" />
+                    )}
+                </button>
+                <div className="dash-avatar" title={user?.email}>
+                    <User size={14} />
+                </div>
+            </div>
+        </header>
+    );
+}
+
+/* ─── Main Layout ──────────────────────────────────────────── */
+function MainLayout({ sidebar, children, title }) {
+    return (
+        <div className="dash-root">
             {sidebar}
-            <main className="flex-1 flex flex-col overflow-hidden">
-                <div className="flex-1 overflow-auto">
-                    <div className="p-6 max-w-7xl mx-auto animate-fadeIn">
+            <div className="dash-content-wrapper">
+                <TopHeader title={title} />
+                <main className="dash-main">
+                    <div className="dash-page animate-fadeIn">
                         {children}
                     </div>
-                </div>
-            </main>
+                </main>
+            </div>
         </div>
     );
 }
 
+/* ─── Role Layouts ─────────────────────────────────────────── */
 export function ResearcherLayout({ children }) {
     const links = [
         { to: '/researcher/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -92,46 +147,61 @@ export function ResearcherLayout({ children }) {
         { to: '/researcher/wallet', icon: Wallet, label: 'Wallet' },
         { to: '/researcher/vpn', icon: Wifi, label: 'VPN Access' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Researcher" settingsPath="/researcher/settings" />}>{children}</MainLayout>;
+    return (
+        <MainLayout sidebar={<Sidebar links={links} title="Researcher" />} title="Researcher">
+            {children}
+        </MainLayout>
+    );
 }
 
 export function OrgLayout({ children }) {
     const links = [
-        { to: '/org/dashboard',    icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/org/programs',     icon: Shield,           label: 'Programs' },
-        { to: '/org/applications', icon: Send,             label: 'Applications' },
-        { to: '/org/reports',      icon: FileText,         label: 'Reports' },
-        { to: '/org/team',         icon: Users,            label: 'Team' },
-        { to: '/org/documents',    icon: FolderOpen,       label: 'Documents' },
-        { to: '/org/wallet',       icon: Wallet,           label: 'Wallet' },
-        { to: '/org/payments',     icon: CreditCard,       label: 'Payments' },
+        { to: '/org/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/org/programs', icon: Shield, label: 'Programs' },
+        { to: '/org/applications', icon: Send, label: 'Applications' },
+        { to: '/org/reports', icon: FileText, label: 'Reports' },
+        { to: '/org/team', icon: Users, label: 'Team' },
+        { to: '/org/documents', icon: FolderOpen, label: 'Documents' },
+        { to: '/org/wallet', icon: Wallet, label: 'Wallet' },
+        { to: '/org/payments', icon: CreditCard, label: 'Payments' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Organization" settingsPath="/org/settings" />}>{children}</MainLayout>;
+    return (
+        <MainLayout sidebar={<Sidebar links={links} title="Organization" />} title="Organization">
+            {children}
+        </MainLayout>
+    );
 }
-
 
 export function TriageLayout({ children }) {
     const links = [
         { to: '/triage/queue', icon: LayoutDashboard, label: 'Queue' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Triage" settingsPath="/triage/settings" />}>{children}</MainLayout>;
+    return (
+        <MainLayout sidebar={<Sidebar links={links} title="Triage" />} title="Triage">
+            {children}
+        </MainLayout>
+    );
 }
 
 export function AdminLayout({ children }) {
     const links = [
-        { to: '/admin/dashboard',      icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/admin/command-center', icon: BarChart2,        label: 'Command Center' },
-        { to: '/admin/reports',        icon: FileText,         label: 'Reports' },
-        { to: '/admin/organizations',  icon: Building2,        label: 'Organizations' },
-        { to: '/admin/finance',        icon: DollarSign,       label: 'Finance' },
-        { to: '/admin/documents',      icon: ShieldCheck,      label: 'Validation' },
-        { to: '/admin/users',          icon: User,             label: 'Users' },
-        { to: '/admin/disputes',       icon: AlertCircle,      label: 'Disputes' },
-        { to: '/admin/management',     icon: Shield,           label: 'Super Admin' },
-        { to: '/admin/notifications',  icon: Bell,             label: 'Notifications' },
-        { to: '/admin/audit-logs',     icon: ScrollText,       label: 'Audit Logs' },
-        { to: '/admin/support',        icon: LifeBuoy,         label: 'Support' },
-        { to: '/admin/vpn',            icon: Wifi,             label: 'VPN Security' },
+        { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/admin/command-center', icon: BarChart2, label: 'Command Center' },
+        { to: '/admin/reports', icon: FileText, label: 'Reports' },
+        { to: '/admin/organizations', icon: Building2, label: 'Organizations' },
+        { to: '/admin/finance', icon: DollarSign, label: 'Finance' },
+        { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
+        { to: '/admin/users', icon: User, label: 'Users' },
+        { to: '/admin/disputes', icon: AlertCircle, label: 'Disputes' },
+        { to: '/admin/management', icon: Shield, label: 'Super Admin' },
+        { to: '/admin/notifications', icon: Bell, label: 'Notifications' },
+        { to: '/admin/audit-logs', icon: ScrollText, label: 'Audit Logs' },
+        { to: '/admin/support', icon: LifeBuoy, label: 'Support' },
+        { to: '/admin/vpn', icon: Wifi, label: 'VPN Security' },
     ];
-    return <MainLayout sidebar={<Sidebar links={links} title="Admin" settingsPath="/admin/settings" />}>{children}</MainLayout>;
+    return (
+        <MainLayout sidebar={<Sidebar links={links} title="Admin" />} title="Admin">
+            {children}
+        </MainLayout>
+    );
 }

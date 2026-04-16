@@ -10,6 +10,7 @@ export default function PublicLayout({ children }) {
 
   const navLinks = [
     { to: '/', label: 'Home' },
+    { to: '/explore', label: 'Explore' },
     { to: '/about', label: 'About Us' },
     { to: '/faq', label: 'FAQ' },
   ];
@@ -35,20 +36,25 @@ export default function PublicLayout({ children }) {
 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-1">
-            {navLinks.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-              className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                  location.pathname === to
-                    ? 'font-[510]'
-                    : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
-                }`}
-                style={location.pathname === to ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
-              >
-                {label}
-              </Link>
-            ))}
+            {navLinks.map(({ to, label }) => {
+              const active = to === '/'
+                ? location.pathname === '/'
+                : location.pathname === to || location.pathname.startsWith(to + '/');
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                    active
+                      ? 'font-[510]'
+                      : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
+                  }`}
+                  style={active ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </div>
 
           {/* CTA */}
@@ -77,21 +83,26 @@ export default function PublicLayout({ children }) {
         {/* Mobile Menu */}
         {mobileOpen && (
           <div className="md:hidden px-6 py-4 space-y-1" style={{ backgroundColor: 'var(--panel)', borderTop: '1px solid var(--border-subtle)' }}>
-            {navLinks.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                onClick={() => setMobileOpen(false)}
-                className={`block px-4 py-2 rounded-lg text-sm transition-all ${
-                  location.pathname === to
-                    ? 'font-[510]'
-                    : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
-                }`}
-                style={location.pathname === to ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
-              >
-                {label}
-              </Link>
-            ))}
+            {navLinks.map(({ to, label }) => {
+              const active = to === '/'
+                ? location.pathname === '/'
+                : location.pathname === to || location.pathname.startsWith(to + '/');
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileOpen(false)}
+                  className={`block px-4 py-2 rounded-lg text-sm transition-all ${
+                    active
+                      ? 'font-[510]'
+                      : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
+                  }`}
+                  style={active ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
+                >
+                  {label}
+                </Link>
+              );
+            })}
             <div className="pt-3 flex flex-col gap-2">
               {token ? (
                 <Link to={dashboardPath} className="btn-primary text-sm text-center">Go to Dashboard</Link>

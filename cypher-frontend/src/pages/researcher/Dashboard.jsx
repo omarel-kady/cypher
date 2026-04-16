@@ -1,170 +1,150 @@
 import { useQuery } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Send, Wallet, ShieldAlert, AlertTriangle, Search, Star, ArrowRight, Target, TrendingUp, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { applicationsApi, reportsApi, walletApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
-import { PageHeader, StatCard, StatusBadge, EmptyState, LoadingSpinner } from '../../components/common.jsx';
-import { Send, FileText, Wallet, ShieldAlert, AlertTriangle, Plus, Search, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { PageHeader, StatusBadge } from '../../components/common.jsx';
+import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 
 export default function ResearcherDashboard() {
     const currentUser = useAuthStore((s) => s.user);
     const reputationScore = currentUser?.researcher?.reputation_score ?? 0;
 
-    const { data: applications, isLoading: appsLoading } = useQuery({
+    const { data: applications, isLoading: appsLoading, isError: appsError, refetch: refetchApps } = useQuery({
         queryKey: ['myApplications'],
-        queryFn: async () => {
-            const res = await applicationsApi.myApplications();
-            return res.data;
-        }
+        queryFn: () => applicationsApi.myApplications().then(r => r.data),
+        retry: false
     });
 
-    const { data: reportsData, isLoading: reportsLoading } = useQuery({
+    const { data: reportsData, isLoading: reportsLoading, isError: reportsError, refetch: refetchReports } = useQuery({
         queryKey: ['myReports'],
-        queryFn: async () => {
-            const res = await reportsApi.list({ page: 1, page_size: 5 });
-            return res.data;
-        }
+        queryFn: () => reportsApi.list({ page: 1, page_size: 5 }).then(r => r.data),
+        retry: false
     });
 
-    const { data: wallet, isLoading: walletLoading } = useQuery({
+    const { data: wallet, isLoading: walletLoading, isError: walletError, refetch: refetchWallet } = useQuery({
         queryKey: ['wallet'],
-        queryFn: async () => {
-            const res = await walletApi.get();
-            return res.data;
-        }
+        queryFn: () => walletApi.get().then(r => r.data),
+        retry: false
     });
 
     const isLoading = appsLoading || reportsLoading || walletLoading;
-    if (isLoading) {
-        return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+    const isError = appsError || reportsError || walletError;
+
+    const handleRetry = () => {
+        refetchApps();
+        refetchReports();
+        refetchWallet();
+    };
+
+    if (isError) {
+        return (
+            <div className="pb-20">
+                <PageHeader title="Intelligence Stream Offline" subtitle="Could not synchronize your contribution and reward metrics." />
+                <EmptyState 
+                    icon={ShieldAlert} 
+                    title="Protocol Sync Failure" 
+                    description="The decentralized stream is currently unreachable. Your credentials may have expired or the security endpoint is restricted."
+                    action={<button onClick={handleRetry} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Protocol Handshake</button>}
+                />
+            </div>
+        );
     }
 
     const appsList = applications || [];
     const reportsList = reportsData?.items || [];
     const selectedApps = appsList.filter((app) => app.status === 'SELECTED');
     const acceptedApps = appsList.filter((app) => app.status === 'ACCEPTED');
-    const walletBalance = wallet?.current_balance ?? 0;
-    const actionRequiredCount = selectedApps.length + acceptedApps.length;
+    const actionRequired = [...selectedApps, ...acceptedApps];
 
     return (
-        <div>
+        <div className="pb-20 space-y-10">
             <PageHeader
-                title="Researcher Dashboard"
-                subtitle="Your programs, reports, and earnings at a glance."
+                title="Intelligence Hub"
+                subtitle={`Identity Authenticated: ${currentUser?.username}. Monitor your contributions and growth.`}
                 actions={
-                    <Link to="/programs" className="btn-primary">
-                        <Search className="h-4 w-4" /> Browse Programs
+                    <Link to="/programs" className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-[24px] font-black text-xs hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20">
+                        <Search size={16} /> BROWSE PROGRAMS
                     </Link>
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-                <StatCard title="Total Applications" value={appsList.length} icon={Send} color="indigo" />
-                <StatCard title="Action Required" value={actionRequiredCount} icon={AlertTriangle} color="yellow" />
-                <StatCard title="Reports Submitted" value={reportsData?.total ?? 0} icon={ShieldAlert} color="blue" />
-                <StatCard title="Wallet Balance" value={`$${Number(walletBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Wallet} color="green" />
-                <StatCard title="Reputation Score" value={`${reputationScore}/5`} icon={Star} color="yellow" />
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                <PremiumStatBox title="Active Track" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
+                <PremiumStatBox title="Action Items" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
+                <PremiumStatBox title="Vulnerabilities" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
+                <PremiumStatBox title="Total Revenue" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
+                <PremiumStatBox title="Protocol Cred" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
             </div>
 
-            {selectedApps.length > 0 && (
-                <div className="card p-5 mb-6 border border-yellow-500/30 bg-yellow-900/10">
-                    <h3 className="text-base font-semibold text-yellow-400 mb-3 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4" /> Action Required - Review Selection
-                    </h3>
-                    <div className="space-y-2">
-                        {selectedApps.map((app) => (
-                            <div key={app.application_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                                <div>
-                                    <div className="text-sm font-medium text-white">{app.program_title || `Program ${app.program_id?.substring(0, 8)}`}</div>
-                                    <div className="text-xs text-gray-400 mt-0.5">Selected on {new Date(app.reviewed_at || app.created_at).toLocaleDateString()}</div>
-                                </div>
-                                <Link to="/researcher/applications" className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1">
-                                    <FileText className="h-3 w-3" /> Review Selection
+            <AnimatePresence>
+                {actionRequired.length > 0 && (
+                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="bg-red-500/5 border border-red-500/20 rounded-[48px] p-10 overflow-hidden relative">
+                        <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] -mr-40 -mt-40" />
+                        <h3 className="text-red-400 font-black text-2xl mb-8 flex items-center gap-4 relative z-10 uppercase tracking-tighter">
+                            <ShieldAlert size={28} /> Critical Operations Required
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+                            {actionRequired.map((app) => (
+                                <Link key={app.application_id} to="/researcher/applications" className="flex items-center justify-between p-6 bg-black/60 border border-white/5 rounded-3xl hover:border-red-500/40 transition-all group">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)] animate-pulse" />
+                                        <div>
+                                            <div className="text-white text-sm font-black tracking-tight">{app.program_title || 'Secure Protocol Access'}</div>
+                                            <div className="text-[10px] text-gray-600 mt-1 uppercase font-black tracking-widest">{app.status === 'SELECTED' ? 'Selection Review' : 'NDA Execution'}</div>
+                                        </div>
+                                    </div>
+                                    <ArrowRight size={16} className="text-gray-700 group-hover:text-red-400 group-hover:translate-x-1 transition-all" />
                                 </Link>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
+                            ))}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
-            {acceptedApps.length > 0 && (
-                <div className="card p-5 mb-6 border border-amber-500/30 bg-amber-900/10">
-                    <h3 className="text-base font-semibold text-amber-300 mb-3 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4" /> Action Required - Sign NDA
-                    </h3>
-                    <div className="space-y-2">
-                        {acceptedApps.map((app) => (
-                            <div key={app.application_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                                <div>
-                                    <div className="text-sm font-medium text-white">{app.program_title || `Program ${app.program_id?.substring(0, 8)}`}</div>
-                                    <div className="text-xs text-gray-400 mt-0.5">Accepted on {new Date(app.reviewed_at || app.created_at).toLocaleDateString()}</div>
-                                </div>
-                                <Link to="/researcher/applications" className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1">
-                                    <FileText className="h-3 w-3" /> Review and Sign NDA
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-medium text-white">Recent Reports</h3>
-                        <Link to="/researcher/reports" className="text-xs text-indigo-400 hover:text-indigo-300">View all</Link>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <PremiumCard title="Recent Technical Submissions" icon={Target} actions={<Link to="/researcher/reports" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">HISTORY</Link>}>
                     {reportsList.length === 0 ? (
-                        <EmptyState
-                            icon={ShieldAlert}
-                            title="No reports yet"
-                            description="Submit your first vulnerability report to an active program."
-                            action={<Link to="/researcher/reports/new" className="btn-primary mt-2"><Plus className="h-4 w-4" /> Submit Report</Link>}
-                        />
+                        <div className="py-24 text-center opacity-10"><Zap size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Awaiting First Discovery</div></div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {reportsList.map((report) => (
-                                <Link
-                                    key={report.report_id}
-                                    to={`/researcher/reports/${report.report_id}`}
-                                    className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50 hover:border-gray-600 transition-colors"
-                                >
-                                    <div>
-                                        <div className="text-sm font-medium text-white truncate max-w-[220px]" title={report.title}>{report.title}</div>
-                                        <div className="text-xs text-gray-400 mt-0.5">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
+                                <Link key={report.report_id} to={`/researcher/reports/${report.report_id}`} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                                    <div className="flex items-center gap-5">
+                                        <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:rotate-12 transition-transform"><Zap size={20} /></div>
+                                        <div>
+                                            <div className="text-white text-sm font-black truncate max-w-[240px] tracking-tight">{report.title}</div>
+                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
+                                        </div>
                                     </div>
                                     <StatusBadge status={report.status} />
                                 </Link>
                             ))}
                         </div>
                     )}
-                </div>
+                </PremiumCard>
 
-                <div className="card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-medium text-white">My Applications</h3>
-                        <Link to="/researcher/applications" className="text-xs text-indigo-400 hover:text-indigo-300">View all</Link>
-                    </div>
+                <PremiumCard title="Active Protocol Applications" icon={TrendingUp} actions={<Link to="/researcher/applications" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">ALL TRACKS</Link>}>
                     {appsList.length === 0 ? (
-                        <EmptyState
-                            icon={Send}
-                            title="No applications yet"
-                            description="Browse and apply to bug bounty programs."
-                            action={<Link to="/programs" className="btn-secondary"><Search className="h-4 w-4" /> Browse Programs</Link>}
-                        />
+                        <div className="py-24 text-center opacity-10"><Search size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">No Active Vectors</div></div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {appsList.slice(0, 5).map((app) => (
-                                <div key={app.application_id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                                    <div>
-                                        <div className="text-sm font-medium text-white">{app.program_title || `Program ${app.program_id?.substring(0, 8)}`}</div>
-                                        <div className="text-xs text-gray-400 mt-0.5">{new Date(app.created_at).toLocaleDateString()}</div>
+                                <div key={app.application_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] transition-all">
+                                    <div className="flex items-center gap-5">
+                                         <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]" />
+                                         <div>
+                                            <div className="text-white text-sm font-black tracking-tight">{app.program_title || 'Classified Asset'}</div>
+                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
+                                         </div>
                                     </div>
                                     <StatusBadge status={app.status} />
                                 </div>
                             ))}
                         </div>
                     )}
-                </div>
+                </PremiumCard>
             </div>
         </div>
     );

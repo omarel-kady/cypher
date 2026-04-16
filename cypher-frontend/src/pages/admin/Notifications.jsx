@@ -1,28 +1,30 @@
 import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Bell, Send, Users } from 'lucide-react'
+import { Bell, Send, Users, ShieldAlert, Monitor, Mail, Search, Activity, CheckCircle2, History } from 'lucide-react'
 import { adminApi } from '../../api/index'
-import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common'
+import { PageHeader, EmptyState } from '../../components/common'
+import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
+import { motion, AnimatePresence } from 'framer-motion'
 
 const TARGETS = [
-  { value: 'ALL', label: 'All Users' },
-  { value: 'RESEARCHER', label: 'Researchers' },
-  { value: 'ORG_MEMBER', label: 'Organizations' },
-  { value: 'STAFF', label: 'Staff' },
-  { value: 'SPECIFIC_USER', label: 'Specific User' },
+  { value: 'ALL', label: 'All Agents', icon: Users, desc: 'Global Broadcast' },
+  { value: 'RESEARCHER', label: 'Researchers', icon: Activity, desc: 'Security Experts' },
+  { value: 'ORG_MEMBER', label: 'Organizations', icon: ShieldAlert, desc: 'Partners & Owners' },
+  { value: 'STAFF', label: 'Staff', icon: Monitor, desc: 'Protocol Ops' },
+  { value: 'SPECIFIC_USER', label: 'Direct Entry', icon: Mail, desc: 'Point-to-Point' },
 ]
 
 const CHANNELS = [
-  { value: 'EMAIL', label: 'Email' },
-  { value: 'IN_APP', label: 'In-App' },
+  { value: 'EMAIL', label: 'Secure Email', icon: Mail },
+  { value: 'IN_APP', label: 'Protocol Signal', icon: Bell },
 ]
 
 export default function Notifications() {
   const [target, setTarget] = useState('ALL')
   const [userSearch, setUserSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState(null)
-  const [channel, setChannel] = useState('EMAIL')
+  const [channel, setChannel] = useState('IN_APP')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -54,82 +56,89 @@ export default function Notifications() {
   const sendMutation = useMutation({
     mutationFn: () => adminApi.sendNotification({ target, user_email: selectedUser?.email, subject, message, channel }),
     onSuccess: () => {
-      toast.success('Notification queued successfully')
+      toast.success('Signal Queued Successfully')
       setConfirmOpen(false)
       setSubject('')
       setMessage('')
     },
     onError: err => {
       setConfirmOpen(false)
-      toast.error(err.response?.data?.detail || 'Failed to send notification')
+      toast.error(err.response?.data?.detail || 'Handshake Failed')
     },
   })
 
   const canSend = subject.trim() && message.trim() && (target === 'SPECIFIC_USER' ? !!selectedUser : true)
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Notification Center" subtitle="Broadcast messages to platform users" />
+    <div className="pb-20 space-y-10 leading-none">
+      <PageHeader title="Protocol Broadcast Hub" subtitle="Initiate global transmissions across the administrative network." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Compose panel */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="card space-y-5">
-            <h3 className="text-white font-semibold">Compose Notification</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        <div className="lg:col-span-2 space-y-10">
+          <PremiumCard title="Signal Composition" icon={Send}>
+            <div className="space-y-10">
+              {/* Audience Grid */}
+              <div>
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 border-l-2 border-indigo-500 pl-4">Audience Classification</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {TARGETS.map(t => (
+                    <button
+                      key={t.value}
+                      onClick={() => setTarget(t.value)}
+                      className={`p-4 rounded-2xl border transition-all text-left flex flex-col gap-3 group ${
+                        target === t.value 
+                        ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20' 
+                        : 'bg-black/40 border-white/5 hover:border-white/10'
+                      }`}
+                    >
+                      <t.icon size={18} className={target === t.value ? 'text-white' : 'text-gray-400 group-hover:text-indigo-400 transition-colors'} />
+                      <div>
+                        <div className={`text-[10px] font-black uppercase tracking-tight ${target === t.value ? 'text-white' : 'text-gray-200'}`}>{t.label}</div>
+                        <div className={`text-[8px] font-bold mt-1 ${target === t.value ? 'text-indigo-200' : 'text-gray-500'}`}>{t.desc}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
 
-            {/* Target */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-2">Audience</label>
-              <div className="flex gap-3 flex-wrap">
-                {TARGETS.map(t => (
-                  <label key={t.value} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="target"
-                      value={t.value}
-                      checked={target === t.value}
-                      onChange={() => setTarget(t.value)}
-                      className="accent-indigo-500"
-                    />
-                    <span className="text-gray-300 text-sm">{t.label}</span>
-                  </label>
-                ))}
+                <div className="mt-8 flex items-center gap-3 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl">
+                    <History size={16} className="text-indigo-400" />
+                    <span className="text-xs font-black text-indigo-300 uppercase tracking-tighter">
+                        {target === 'SPECIFIC_USER' ? 'Point-to-Point Protocol Engaged' : `APPROXIMATELY ${recipientCount} NODES TARGETED`}
+                    </span>
+                </div>
               </div>
-              <div className="mt-2 flex items-center gap-2">
-                <Users className="h-4 w-4 text-indigo-400" />
-                <span className="text-indigo-400 text-sm font-medium">
-                  {target === 'SPECIFIC_USER' ? '1 recipient' : `~${recipientCount} recipients`}
-                </span>
-              </div>
+
+              {/* Specific User Search */}
               {target === 'SPECIFIC_USER' && (
-                <div className="mt-4 relative">
-                  <label className="block text-xs text-gray-400 mb-1">Search User <span className="text-red-400">*</span></label>
+                <div className="animate-fadeIn">
+                  <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-4">Identify Destination Agent</label>
                   {!selectedUser ? (
-                    <div className="relative">
+                    <div className="relative flex items-center bg-black/40 border border-white/5 rounded-2xl p-4 focus-within:border-indigo-500/50 transition-colors">
+                      <Search size={16} className="text-gray-600 mr-4" />
                       <input
-                        className="input w-full"
-                        placeholder="Type name or email to search..."
+                        className="bg-transparent border-none outline-none text-xs text-white placeholder-gray-700 w-full font-bold uppercase tracking-tight"
+                        placeholder="ENTER AGENT HASH OR IDENTIFIER (MIN 2 CHARS)..."
                         value={userSearch}
                         onChange={e => setUserSearch(e.target.value)}
                       />
                       {userSearch.length >= 2 && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden z-10">
+                        <div className="absolute top-full left-0 right-0 mt-2 bg-[#0d0e10] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-20">
                           {usersLoading ? (
-                            <div className="p-3 text-center text-gray-400 text-sm">Searching...</div>
+                             <div className="p-4"><PremiumShimmer className="h-4 rounded" /></div>
                           ) : searchedUsers.length === 0 ? (
-                            <div className="p-3 text-center text-gray-400 text-sm">No users found</div>
+                            <div className="p-4 text-center text-xs text-gray-600 font-black uppercase tracking-widest">No Matches Found</div>
                           ) : (
                             searchedUsers.map(u => (
                               <button
                                 key={u.user_id}
-                                className="w-full text-left px-3 py-2 hover:bg-gray-800 border-b border-gray-800 last:border-0 transition-colors"
-                                onClick={() => {
-                                  setSelectedUser(u)
-                                  setUserSearch('')
-                                }}
+                                className="w-full text-left p-4 hover:bg-white/5 border-b border-white/5 last:border-0 transition-colors flex items-center gap-4"
+                                onClick={() => { setSelectedUser(u); setUserSearch(''); }}
                               >
-                                <div className="text-sm text-white font-medium">{u.full_name}</div>
-                                <div className="text-xs text-gray-400">{u.email}</div>
+                                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-black text-[10px]">{u.full_name[0]}</div>
+                                <div>
+                                  <div className="text-xs text-white font-black tracking-tight">{u.full_name}</div>
+                                  <div className="text-[10px] text-gray-600 font-bold uppercase">{u.email}</div>
+                                </div>
                               </button>
                             ))
                           )}
@@ -137,124 +146,126 @@ export default function Notifications() {
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                      <div>
-                        <div className="text-sm font-medium text-white">{selectedUser.full_name}</div>
-                        <div className="text-xs text-gray-400">{selectedUser.email}</div>
-                      </div>
-                      <button 
-                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium px-2 py-1 bg-white/5 rounded"
-                        onClick={() => setSelectedUser(null)}
-                      >
-                        Change
-                      </button>
+                    <div className="flex items-center justify-between p-4 bg-indigo-600/10 border border-indigo-500/30 rounded-2xl">
+                        <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs">{selectedUser.full_name[0]}</div>
+                            <div>
+                                <div className="text-xs text-white font-black tracking-tight uppercase">{selectedUser.full_name}</div>
+                                <div className="text-[10px] text-gray-500 font-bold">{selectedUser.email}</div>
+                            </div>
+                        </div>
+                        <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-[9px] font-black text-indigo-400 uppercase tracking-widest" onClick={() => setSelectedUser(null)}>Reset</button>
                     </div>
                   )}
                 </div>
               )}
-            </div>
 
-            {/* Channel */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-2">Channel</label>
-              <div className="flex gap-3">
-                {CHANNELS.map(c => (
-                  <label key={c.value} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="channel"
-                      value={c.value}
-                      checked={channel === c.value}
-                      onChange={() => setChannel(c.value)}
-                      className="accent-indigo-500"
-                    />
-                    <span className="text-gray-300 text-sm">{c.label}</span>
-                  </label>
-                ))}
+              {/* Channel & Input */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Channel</label>
+                   <div className="flex gap-4">
+                     {CHANNELS.map(c => (
+                       <button
+                         key={c.value}
+                         onClick={() => setChannel(c.value)}
+                         className={`flex-1 p-4 rounded-2xl border transition-all flex items-center gap-3 ${
+                           channel === c.value ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/10 hover:text-white'
+                         }`}
+                       >
+                         <c.icon size={16} />
+                         <span className="text-[10px] font-black uppercase tracking-tight">{c.label}</span>
+                       </button>
+                     ))}
+                   </div>
+                </div>
+                <div>
+                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Subject</label>
+                   <input
+                    className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-600"
+                    placeholder="ENTER PROTOCOL SUBJECT..."
+                    value={subject}
+                    onChange={e => setSubject(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Content</label>
+                <textarea
+                  className="w-full bg-black/40 border border-white/5 rounded-2xl p-6 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors h-48 resize-none leading-relaxed placeholder-gray-600"
+                  placeholder="COMPOSE BROADCAST MESSAGE..."
+                  value={message}
+                  onChange={e => setMessage(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end border-t border-white/5 pt-10">
+                <button
+                  className="px-10 py-4 bg-indigo-600 text-white rounded-[24px] font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-20 flex items-center gap-3 group"
+                  disabled={!canSend}
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  <Send size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> 
+                  Initiate Broadcast
+                </button>
               </div>
             </div>
-
-            {/* Subject */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Subject</label>
-              <input
-                className="input w-full"
-                placeholder="e.g. Platform Maintenance Scheduled"
-                value={subject}
-                onChange={e => setSubject(e.target.value)}
-              />
-            </div>
-
-            {/* Message */}
-            <div>
-              <label className="block text-xs text-gray-400 mb-1">Message</label>
-              <textarea
-                className="input w-full h-36 resize-none"
-                placeholder="Write your message here…"
-                value={message}
-                onChange={e => setMessage(e.target.value)}
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                className="btn-primary flex items-center gap-2"
-                disabled={!canSend}
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Send className="h-4 w-4" /> Send Notification
-              </button>
-            </div>
-          </div>
+          </PremiumCard>
         </div>
 
-        {/* Recent log */}
-        <div className="card space-y-3">
-          <h3 className="text-white font-semibold text-sm">Recent Broadcasts</h3>
-          {logsLoading ? (
-            <LoadingSpinner />
-          ) : recentNotifications.length === 0 ? (
-            <EmptyState icon={Bell} title="No broadcasts yet" description="" />
-          ) : (
-            <div className="space-y-3">
-              {recentNotifications.map(log => (
-                <div key={log.log_id} className="border-b border-white/10 pb-3 last:border-0">
-                  <div className="text-xs text-gray-400">{new Date(log.timestamp).toLocaleString()}</div>
-                  <div className="text-xs text-white mt-0.5">
-                    Target: <span className="text-indigo-400">{log.new_payload?.target}</span>
+        <div className="space-y-10">
+          <PremiumCard title="Broadcast Logs" icon={History}>
+            {logsLoading ? (
+               <div className="space-y-4">
+                 {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-20 rounded-2xl" />)}
+               </div>
+            ) : recentNotifications.length === 0 ? (
+              <EmptyState icon={Bell} title="No logs found" description="The transmission log is currently empty." />
+            ) : (
+              <div className="space-y-4 overflow-y-auto max-h-[600px] pr-2 custom-scrollbar">
+                {recentNotifications.map(log => (
+                  <div key={log.log_id} className="p-5 bg-black/40 border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                    <div className="flex justify-between items-start mb-3">
+                       <div className="text-[9px] font-black text-indigo-300 uppercase tracking-widest bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/20">{log.new_payload?.target}</div>
+                       <div className="text-[8px] font-black text-gray-500 uppercase tracking-widest leading-none">{new Date(log.timestamp).toLocaleDateString()}</div>
+                    </div>
+                    <div className="text-xs font-black text-gray-100 tracking-tight mb-2 truncate group-hover:text-indigo-400 transition-colors uppercase">{log.new_payload?.subject}</div>
+                    <div className="text-[9px] text-gray-400 font-black uppercase tracking-widest flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-indigo-500" />
+                        {log.new_payload?.recipient_count} NODES · {log.new_payload?.channel}
+                    </div>
                   </div>
-                  <div className="text-xs text-gray-500 truncate">{log.new_payload?.subject}</div>
-                  <div className="text-xs text-gray-600">{log.new_payload?.recipient_count} recipients · {log.new_payload?.channel}</div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </PremiumCard>
         </div>
       </div>
 
-      {/* Confirm modal */}
-      {confirmOpen && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="card max-w-md w-full mx-4 space-y-4">
-            <h3 className="text-white font-semibold text-lg">Confirm Broadcast</h3>
-            <p className="text-gray-400 text-sm">
-              Send <strong className="text-white">"{subject}"</strong> to{' '}
-              <strong className="text-indigo-400">~{recipientCount} {TARGETS.find(t => t.value === target)?.label}</strong>{' '}
-              via <strong className="text-white">{channel}</strong>?
-            </p>
-            <div className="flex justify-end gap-3">
-              <button className="btn-secondary" onClick={() => setConfirmOpen(false)}>Cancel</button>
-              <button
-                className="btn-primary flex items-center gap-2"
-                disabled={sendMutation.isPending}
-                onClick={() => sendMutation.mutate()}
-              >
-                {sendMutation.isPending ? 'Sending…' : <><Send className="h-4 w-4" /> Confirm Send</>}
-              </button>
-            </div>
+      <AnimatePresence>
+        {confirmOpen && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-6 leading-none">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-[#0f1012] border border-white/10 p-12 rounded-[48px] max-w-lg w-full shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] pointer-events-none" />
+              <h3 className="text-white font-black text-3xl mb-4 tracking-tighter uppercase">Confirm Broadcast</h3>
+              <p className="text-gray-400 text-sm leading-relaxed mb-10 font-bold">
+                You are about to synchronize <span className="text-white font-black">"{subject}"</span> to <span className="text-indigo-400 font-black">~{recipientCount} nodes</span> across the <span className="text-white">{channel}</span> channel. This operation cannot be reversed.
+              </p>
+              <div className="flex gap-4">
+                <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest transition-all" onClick={() => setConfirmOpen(false)}>Abort Command</button>
+                <button
+                  className="flex-1 py-4 bg-red-600 hover:bg-red-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2"
+                  disabled={sendMutation.isPending}
+                  onClick={() => sendMutation.mutate()}
+                >
+                  {sendMutation.isPending ? 'TRANSMITTING...' : <><CheckCircle2 size={16} /> CONFIRM SIGNAL</>}
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   )
 }

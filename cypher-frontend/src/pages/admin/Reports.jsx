@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { FileText, ExternalLink } from 'lucide-react'
+import { FileText, ExternalLink, Search, Filter, ShieldCheck, Zap } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState, StatusBadge, SeverityBadge } from '../../components/common'
-import { toast } from 'react-toastify'
+import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
 
 const STATUS_TABS = ['All', 'SUBMITTED', 'IN_REVIEW', 'ACCEPTED', 'REJECTED', 'RESOLVED']
 const SEVERITIES = ['', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE']
@@ -15,7 +15,6 @@ export default function Reports() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const navigate = useNavigate()
-  const qc = useQueryClient()
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-reports', activeTab, severity, search, page],
@@ -33,108 +32,106 @@ export default function Reports() {
   const pages = data?.data?.pages ?? 1
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Report Management" subtitle={`${total} total reports`} />
+    <div className="pb-20 space-y-10 leading-none">
+      <PageHeader 
+        title="Protocol Reports" 
+        subtitle={`${total} classified vulnerability submissions in the system.`} 
+      />
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-white/10 pb-0">
-        {STATUS_TABS.map(tab => (
-          <button
-            key={tab}
-            onClick={() => { setActiveTab(tab); setPage(1) }}
-            className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
-              activeTab === tab
-                ? 'bg-indigo-600 text-white'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            {tab === 'All' ? 'All' : tab.replace('_', ' ')}
-          </button>
-        ))}
-      </div>
+      <PremiumCard title="Operational Intelligence" icon={ShieldCheck}>
+        <div className="flex flex-col gap-8">
+            {/* Tabs & Search */}
+            <div className="flex flex-col md:flex-row justify-between gap-6 border-b border-white/5 pb-8">
+                <div className="flex gap-2 p-1 bg-black/40 border border-white/5 rounded-2xl overflow-x-auto no-scrollbar">
+                    {STATUS_TABS.map(tab => (
+                        <button
+                            key={tab}
+                            onClick={() => { setActiveTab(tab); setPage(1) }}
+                            className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                                activeTab === tab ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-500 hover:text-white'
+                            }`}
+                        >
+                            {tab === 'All' ? 'ALL STREAMS' : tab.replace('_', ' ')}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex items-center gap-4 bg-black/40 border border-white/5 rounded-2xl px-5 py-2 group focus-within:border-indigo-500/50 transition-colors">
+                    <Search size={16} className="text-gray-600 group-focus-within:text-indigo-400" />
+                    <input
+                        className="bg-transparent border-none outline-none text-xs text-white placeholder-gray-600 w-full font-bold"
+                        placeholder="IDENTIFY BY TITLE OR HASH..."
+                        value={search}
+                        onChange={e => { setSearch(e.target.value); setPage(1) }}
+                    />
+                </div>
+            </div>
 
-      {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
-        <input
-          className="input flex-1 min-w-[200px]"
-          placeholder="Search by title or program…"
-          value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1) }}
-        />
-        <select className="input" value={severity} onChange={e => { setSeverity(e.target.value); setPage(1) }}>
-          <option value="">All Severities</option>
-          {SEVERITIES.filter(Boolean).map(s => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </div>
+            {/* Table */}
+            <div className="overflow-x-auto">
+                {isLoading ? (
+                    <div className="space-y-4">
+                        {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-16 rounded-2xl" />)}
+                    </div>
+                ) : reports.length === 0 ? (
+                    <div className="py-40 text-center opacity-10"><Zap size={80} className="mx-auto mb-6" /><div className="font-black text-xl uppercase tracking-tighter">No Active Signals Detected</div></div>
+                ) : (
+                    <table className="w-full">
+                        <thead>
+                            <tr className="text-left">
+                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Classification</th>
+                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Asset</th>
+                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Agent</th>
+                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest text-center">Protocol Status</th>
+                                <th className="pb-6 text-right text-[10px] font-black text-gray-600 uppercase tracking-widest">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                            {reports.map(r => (
+                                <tr key={r.report_id} className="group hover:bg-white/[0.02] transition-colors">
+                                    <td className="py-6">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(94,106,210,0.5)]" />
+                                            <div>
+                                                <div className="text-sm font-black text-white tracking-tight group-hover:text-indigo-400 transition-colors">{r.title}</div>
+                                                <div className="text-[9px] text-gray-600 font-extrabold mt-1.5 uppercase tracking-widest">{new Date(r.submitted_at).toLocaleDateString()}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="py-6 text-xs font-bold text-gray-400 uppercase tracking-tighter max-w-[150px] truncate">{r.program_title}</td>
+                                    <td className="py-6">
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-black text-gray-300 tracking-tight">{r.researcher_alias}</span>
+                                            <span className="text-[9px] text-gray-600 font-black uppercase mt-0.5 tracking-widest">{r.researcher_name}</span>
+                                        </div>
+                                    </td>
+                                    <td className="py-6 text-center">
+                                        <div className="inline-flex justify-center scale-90"><StatusBadge status={r.status} /></div>
+                                    </td>
+                                    <td className="py-6 text-right">
+                                        <button
+                                            className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all hover:border-white/20"
+                                            onClick={() => navigate(`/triage/reports/${r.report_id}`)}
+                                        >
+                                            IDENTIFY
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </div>
 
-      {/* Table */}
-      <div className="card overflow-x-auto">
-        {isLoading ? (
-          <div className="flex justify-center py-12"><LoadingSpinner size="lg" /></div>
-        ) : reports.length === 0 ? (
-          <EmptyState icon={FileText} title="No reports found" description="Adjust your filters to see reports." />
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-left text-gray-400">
-                <th className="pb-3 pr-4">Report</th>
-                <th className="pb-3 pr-4">Program</th>
-                <th className="pb-3 pr-4">Researcher</th>
-                <th className="pb-3 pr-4">Status</th>
-                <th className="pb-3 pr-4">Triage</th>
-                <th className="pb-3 pr-4">Bugs</th>
-                <th className="pb-3 pr-4">Submitted</th>
-                <th className="pb-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {reports.map(r => (
-                <tr key={r.report_id} className="hover:bg-white/5">
-                  <td className="py-3 pr-4">
-                    <div className="text-white font-medium max-w-[200px] truncate">{r.title}</div>
-                    {r.is_locked && (
-                      <span className="text-xs text-red-400 font-medium">Locked</span>
-                    )}
-                  </td>
-                  <td className="py-3 pr-4 text-gray-400 text-xs max-w-[140px] truncate">{r.program_title}</td>
-                  <td className="py-3 pr-4">
-                    <div className="text-gray-300 text-xs">{r.researcher_name}</div>
-                    <div className="text-gray-500 text-xs">{r.researcher_alias}</div>
-                  </td>
-                  <td className="py-3 pr-4"><StatusBadge status={r.status} /></td>
-                  <td className="py-3 pr-4">
-                    {r.triage_decision
-                      ? <StatusBadge status={r.triage_decision} />
-                      : <span className="text-gray-600 text-xs">—</span>}
-                  </td>
-                  <td className="py-3 pr-4 text-gray-400 text-center">{r.total_bugs}</td>
-                  <td className="py-3 pr-4 text-gray-500 text-xs">
-                    {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString() : '—'}
-                  </td>
-                  <td className="py-3">
-                    <button
-                      className="btn-secondary text-xs flex items-center gap-1"
-                      onClick={() => navigate(`/triage/reports/${r.report_id}`)}
-                    >
-                      <ExternalLink className="h-3 w-3" /> View
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {pages > 1 && (
-        <div className="flex justify-center gap-2">
-          <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button>
-          <span className="text-gray-400 text-sm self-center">Page {page} of {pages}</span>
-          <button className="btn-secondary" disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next</button>
+            {/* Pagination */}
+            {pages > 1 && (
+                <div className="flex justify-center items-center gap-8 border-t border-white/5 pt-10 mt-6">
+                    <button className="p-3 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all disabled:opacity-20" disabled={page <= 1} onClick={() => setPage(p => p - 1)}><ArrowRight size={18} className="rotate-180" /></button>
+                    <span className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Sector {page} of {pages}</span>
+                    <button className="p-3 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all disabled:opacity-20" disabled={page >= pages} onClick={() => setPage(p => p + 1)}><ArrowRight size={18} /></button>
+                </div>
+            )}
         </div>
-      )}
+      </PremiumCard>
     </div>
   )
 }

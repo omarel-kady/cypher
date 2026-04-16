@@ -201,8 +201,8 @@ export default function Home() {
                 <Link to="/register" className="btn-primary px-6 py-3 text-base">
                   Start Hunting <ArrowRight size={18} />
                 </Link>
-                <Link to="/about" className="btn-secondary px-6 py-3 text-base">
-                  How It Works
+                <Link to="/explore" className="btn-secondary px-6 py-3 text-base">
+                  Explore the Platform
                 </Link>
               </div>
               <div className="mt-10 flex items-center gap-6">

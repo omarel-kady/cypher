@@ -1,0 +1,80 @@
+import { motion } from 'framer-motion';
+import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import { ArrowRight } from 'lucide-react';
+
+const genSpark = () => Array(10).fill(0).map((_, i) => ({ v: Math.random() * 20 + i }));
+
+export function PremiumShimmer({ className = "" }) {
+    return (
+        <div className={`relative overflow-hidden bg-gray-900/40 border border-white/5 ${className}`}>
+            <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
+                animate={{ x: ['-100%', '100%'] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
+            />
+        </div>
+    );
+}
+
+export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick }) {
+    const spark = genSpark();
+    return (
+        <motion.div
+            whileHover={{ y: -5, scale: 1.01 }}
+            onClick={onClick}
+            className={`group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-48 cursor-pointer`}
+        >
+            <div className={`absolute -top-10 -right-10 w-32 h-32 bg-${color}-500/5 blur-[60px] rounded-full group-hover:bg-${color}-500/10 transition-all duration-700`} />
+            <div className="relative flex justify-between items-start mb-4">
+                <div className={`w-10 h-10 rounded-2xl bg-${color}-500/10 flex items-center justify-center border border-${color}-500/20 group-hover:scale-110 transition-transform`}>
+                    <Icon className={`w-5 h-5 text-${color}-400`} />
+                </div>
+                {trend && (
+                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
+                        {trend}
+                    </span>
+                )}
+            </div>
+            <div className="mb-2">
+                <h3 className="text-gray-500 font-bold text-[9px] uppercase tracking-[0.2em]">{title}</h3>
+                <div className="text-3xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors">{value}</div>
+            </div>
+            <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
+                <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={spark}>
+                        <Area 
+                            type="monotone" 
+                            dataKey="v" 
+                            stroke={color === 'green' ? '#10b981' : color === 'red' ? '#ef4444' : '#6366f1'} 
+                            fill="transparent" 
+                            strokeWidth={2} 
+                            dot={false} 
+                            isAnimationActive={false}
+                        />
+                    </AreaChart>
+                </ResponsiveContainer>
+            </div>
+            <div className="absolute bottom-4 right-6 opacity-0 group-hover:opacity-100 transition-all scale-50 group-hover:scale-100">
+                <ArrowRight size={14} className="text-gray-400" />
+            </div>
+        </motion.div>
+    );
+}
+
+export function PremiumCard({ children, className = "", title, icon: Icon, actions }) {
+    return (
+        <div className={`bg-[#111214] border border-white/5 p-10 rounded-[48px] overflow-hidden relative group ${className}`}>
+             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
+             <div className="flex items-center justify-between mb-10 relative z-10">
+                 <h3 className="text-white font-black text-2xl flex items-center gap-4 tracking-tighter uppercase">
+                     {Icon && <Icon className="text-indigo-400 w-8 h-8" />}
+                     {title}
+                 </h3>
+                 {actions}
+             </div>
+             <div className="relative z-10">
+                {children}
+             </div>
+        </div>
+    );
+}

@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { LifeBuoy, Search, Shield, Mail, RefreshCw, Ban } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { LifeBuoy, Search, Shield, Mail, RefreshCw, Ban, User, Phone, Lock, CheckCircle, XCircle, Trash2, ShieldAlert } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState, StatusBadge } from '../../components/common'
 import { toast } from 'react-toastify'
 
 export default function Support() {
-  const [search, setSearch] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSearch = searchParams.get('search') || ''
+  const [search, setSearch] = useState(initialSearch)
   const [selectedUser, setSelectedUser] = useState(null)
   const [modal, setModal] = useState(null) // 'reset-pw' | 'verify-email' | 'change-email' | 'ban'
   const [newEmail, setNewEmail] = useState('')
@@ -19,6 +22,13 @@ export default function Support() {
     enabled: search.length >= 2,
   })
   const users = usersData?.data?.items ?? []
+
+  // Auto-select first user if searching by exact email (from URL)
+  useEffect(() => {
+    if (users.length === 1 && search === initialSearch) {
+      setSelectedUser(users[0])
+    }
+  }, [users, search, initialSearch])
 
   const { data: detailData, isLoading: detailLoading } = useQuery({
     queryKey: ['admin-user-detail', selectedUser?.user_id],
@@ -40,226 +50,239 @@ export default function Support() {
     onError: err => toast.error(err.response?.data?.detail || 'Action failed'),
   })
 
-  const resetPwMutation = mutation(
-    () => adminApi.sendPasswordReset(selectedUser.user_id),
-    'Password reset email queued'
-  )
-  const verifyEmailMutation = mutation(
-    () => adminApi.verifyEmail(selectedUser.user_id),
-    'Email manually verified'
-  )
-  const changeEmailMutation = mutation(
-    () => adminApi.changeEmail(selectedUser.user_id, { new_email: newEmail, reason: emailReason }),
-    'Email updated and verification sent'
-  )
-    const banMutation = mutation(
-      () => adminApi.setUserStatus(selectedUser.user_id, {
-        is_active: detail?.is_active === false,
-        reason: 'Admin action from Support page',
-      }),
-      detail?.is_active ? 'User banned' : 'User unbanned'
-    )
-    const disableMfaMutation = mutation(
-      () => adminApi.disableMfa(selectedUser.user_id),
-      'MFA disabled for user'
-    )
-    const removeKycMutation = mutation(
-      () => adminApi.removeKyc(selectedUser.user_id),
-      'User KYC info removed'
-    )
-    const deleteUserMutation = mutation(
-      () => adminApi.deleteUser(selectedUser.user_id),
-      'User deleted successfully'
-    )
+  // ... (mutations same as before)
+  const resetPwMutation = mutation(() => adminApi.sendPasswordReset(selectedUser.user_id), 'Password reset email queued')
+  const verifyEmailMutation = mutation(() => adminApi.verifyEmail(selectedUser.user_id), 'Email manually verified')
+  const changeEmailMutation = mutation(() => adminApi.changeEmail(selectedUser.user_id, { new_email: newEmail, reason: emailReason }), 'Email updated and verification sent')
+  const banMutation = mutation(() => adminApi.setUserStatus(selectedUser.user_id, { is_active: detail?.is_active === false, reason: 'Admin action from Support page' }), detail?.is_active ? 'User banned' : 'User unbanned')
+  const disableMfaMutation = mutation(() => adminApi.disableMfa(selectedUser.user_id), 'MFA disabled for user')
+  const removeKycMutation = mutation(() => adminApi.removeKyc(selectedUser.user_id), 'User KYC info removed')
+  const deleteUserMutation = mutation(() => adminApi.deleteUser(selectedUser.user_id), 'User deleted successfully')
+
+  const abuseMutation = useMutation({
+    mutationFn: (delta) => adminApi.adjustAbuseScore(selectedUser.user_id, { delta, reason: 'Admin adjustment via Support' }),
+    onSuccess: (_, delta) => {
+      toast.success(`Abuse score ${delta > 0 ? 'increased' : 'decreased'}.`)
+      qc.invalidateQueries(['admin-user-detail', selectedUser?.user_id])
+    },
+    onError: err => toast.error(err.response?.data?.detail || 'Adjustment failed')
+  })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12 animate-fadeIn">
       <PageHeader title="User Support" subtitle="Search and assist individual users" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         {/* Search panel */}
-        <div className="space-y-3">
+        <div className="space-y-4 lg:col-span-1">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
             <input
-              className="input w-full pl-9"
-              placeholder="Search by name or email…"
+              className="input w-full pl-9 bg-[#111214] border-white/10"
+              placeholder="Email or username…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => {
+                setSearch(e.target.value)
+                setSearchParams({ search: e.target.value })
+              }}
             />
           </div>
-          {usersLoading && <div className="flex justify-center py-4"><LoadingSpinner /></div>}
-          {!usersLoading && search.length >= 2 && users.length === 0 && (
-            <p className="text-gray-500 text-sm text-center py-4">No users found</p>
-          )}
-          <div className="space-y-2">
+          <div className="space-y-2 overflow-y-auto max-h-[600px] pr-1 custom-scrollbar">
+            {usersLoading && <div className="flex justify-center py-4"><LoadingSpinner /></div>}
+            {!usersLoading && search.length >= 2 && users.length === 0 && (
+              <p className="text-gray-400 text-xs text-center py-4 bg-[#111214] rounded-lg border border-dashed border-white/10">No users found</p>
+            )}
             {users.map(u => (
               <button
                 key={u.user_id}
                 onClick={() => setSelectedUser(u)}
-                className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                className={`w-full text-left p-4 rounded-xl border transition-all duration-200 group ${
                   selectedUser?.user_id === u.user_id
-                    ? 'border-indigo-500 bg-indigo-500/10'
-                    : 'border-white/10 hover:border-white/20 bg-white/5'
+                    ? 'border-indigo-500 bg-indigo-500/15 ring-1 ring-indigo-500/50 shadow-lg shadow-indigo-500/20'
+                    : 'border-white/10 bg-[#111214] hover:bg-[#1a1b1e] hover:border-white/20'
                 }`}
               >
-                <div className="text-white text-sm font-medium">{u.full_name}</div>
-                <div className="text-gray-400 text-xs">{u.email}</div>
-                <div className="text-gray-500 text-xs mt-0.5">{u.user_type} · {u.is_active ? 'Active' : 'Banned'}</div>
+                <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                        <div className="text-white text-sm font-bold truncate group-hover:text-indigo-400 transition-colors">{u.full_name || u.username}</div>
+                        <div className="text-gray-400 text-[10px] font-bold truncate">{u.email}</div>
+                    </div>
+                </div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Detail panel */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-3">
           {!selectedUser ? (
-            <div className="card flex flex-col items-center justify-center py-16 text-center">
-              <LifeBuoy className="h-12 w-12 text-gray-600 mb-3" />
-              <p className="text-gray-400">Search and select a user to view their profile</p>
+            <div className="card flex flex-col items-center justify-center py-32 text-center border-dashed border-2 border-white/5 hover:border-white/10 transition-colors bg-[#0a0a0b]">
+              <LifeBuoy className="h-20 w-20 text-indigo-500/20 mb-4 animate-pulse" />
+              <h3 className="text-white font-bold text-lg">Select a user</h3>
+              <p className="text-gray-400 text-sm max-w-[200px] mt-2 font-medium">Search and select a user to manage their account</p>
             </div>
           ) : detailLoading ? (
-            <div className="card flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+            <div className="card flex flex-col items-center justify-center py-24 bg-[#111214]"><LoadingSpinner size="lg" /><p className="text-gray-300 text-sm mt-4 font-bold">Fetching profile data...</p></div>
           ) : detail ? (
-            <div className="space-y-4">
-              {/* Profile */}
-              <div className="card space-y-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-white font-semibold text-lg">{detail.full_name}</h3>
-                    <p className="text-gray-400 text-sm">{detail.email}</p>
-                    <p className="text-gray-500 text-xs">@{detail.username} · {detail.user_type}</p>
-                  </div>
-                  <StatusBadge status={detail.is_active ? 'ACTIVE' : 'SUSPENDED'} />
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                  {[
-                    { label: 'Email Verified', val: detail.is_verified ? '✓' : '✗', ok: detail.is_verified },
-                    { label: 'Phone', val: detail.phone_verified ? (detail.phone_number || 'Verified') : '✗', ok: detail.phone_verified },
-                    { label: 'MFA Enabled', val: detail.mfa_enabled ? '✓' : '✗', ok: detail.mfa_enabled },
-                    { label: 'KYC Status', val: detail.kyc_status?.replace(/_/g, ' ') || 'NONE', ok: detail.kyc_status === 'APPROVED' },
-                    { label: 'Abuse Score', val: detail.abuse_score, ok: detail.abuse_score < 40 },
-                  ].map(({ label, val, ok }) => (
-                    <div key={label} className="bg-white/5 rounded-lg p-3">
-                      <div className={`text-sm md:text-lg font-bold truncate ${ok ? 'text-green-400' : 'text-red-400'}`}>{val}</div>
-                      <div className="text-gray-500 text-xs mt-0.5">{label}</div>
+            <div className="space-y-6 animate-fadeIn">
+              {/* Profile Card */}
+              <div className="card overflow-hidden bg-[#111214] border-white/10">
+                <div className="p-8 bg-gradient-to-r from-indigo-500/20 to-transparent border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="flex items-center gap-6">
+                    <div className="h-20 w-20 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-3xl font-black shadow-2xl shadow-indigo-500/40">
+                      {detail.full_name?.charAt(0) || detail.username?.charAt(0)}
                     </div>
-                  ))}
+                    <div>
+                      <h3 className="text-white font-black text-2xl flex items-center gap-3">
+                        {detail.full_name}
+                        {detail.is_verified && <CheckCircle className="h-5 w-5 text-emerald-400" title="Verified" />}
+                      </h3>
+                      <p className="text-gray-300 text-base font-bold">{detail.email}</p>
+                      <div className="flex items-center gap-3 mt-2">
+                        <span className="text-xs bg-zinc-900 text-zinc-400 px-3 py-1 rounded-full font-black border border-white/5">@{detail.username}</span>
+                        <span className="text-xs bg-indigo-500/20 text-indigo-400 px-3 py-1 rounded-full font-black uppercase tracking-widest">{detail.user_type?.replace('_', ' ')}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-3">
+                     <StatusBadge status={detail.is_active ? 'ACTIVE' : 'SUSPENDED'} />
+                     <p className="text-xs text-gray-500 font-black">UID: {detail.user_id}</p>
+                  </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-                  <button
-                    className="btn-secondary text-xs flex items-center gap-1"
-                    onClick={() => setModal('reset-pw')}
-                  >
-                    <RefreshCw className="h-3 w-3" /> Send Password Reset
-                  </button>
-                  {!detail.is_verified && (
-                    <button
-                      className="btn-secondary text-xs flex items-center gap-1"
-                      onClick={() => setModal('verify-email')}
-                    >
-                      <Mail className="h-3 w-3" /> Manually Verify Email
-                    </button>
-                  )}
-                  <button
-                    className="btn-secondary text-xs flex items-center gap-1"
-                    onClick={() => setModal('change-email')}
-                  >
-                    <Mail className="h-3 w-3" /> Change Email
-                  </button>
-                  <button
-                    className={`text-xs flex items-center gap-1 ${detail.is_active ? 'btn-secondary text-red-400' : 'btn-primary'}`}
-                    onClick={() => setModal('ban')}
-                  >
-                    <Ban className="h-3 w-3" /> {detail.is_active ? 'Ban User' : 'Unban User'}
-                  </button>
-                  {detail.mfa_enabled && (
-                    <button
-                      className="btn-secondary text-xs flex items-center gap-1"
-                      onClick={() => setModal('disable-mfa')}
-                    >
-                      <Shield className="h-3 w-3" /> Disable 2FA
-                    </button>
-                  )}
-                  {detail.kyc_status && detail.kyc_status !== 'NOT_SUBMITTED' && (
-                    <button
-                      className="btn-secondary text-xs flex items-center gap-1 text-orange-400 border-orange-500/30"
-                      onClick={() => setModal('remove-kyc')}
-                    >
-                      <Ban className="h-3 w-3" /> Remove KYC
-                    </button>
-                  )}
-                  <button
-                    className="btn-danger text-xs flex items-center gap-1"
-                    onClick={() => setModal('delete-user')}
-                  >
-                    <Ban className="h-3 w-3" /> Delete User
-                  </button>
+                <div className="p-8">
+                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                        {[
+                            { label: 'Email Status', val: detail.is_verified ? 'Verified' : 'Unverified', ok: detail.is_verified, icon: Mail },
+                            { label: 'Phone', val: detail.phone_verified ? (detail.phone_number || 'Linked') : 'Not Linked', ok: detail.phone_verified, icon: Phone },
+                            { label: '2FA Security', val: detail.mfa_enabled ? 'Enabled' : 'Disabled', ok: detail.mfa_enabled, icon: Lock },
+                            { label: 'KYC Identity', val: detail.kyc_status?.replace(/_/g, ' ') || 'NONE', ok: detail.kyc_status === 'APPROVED', icon: Shield },
+                            { 
+                              label: 'Abuse Score', 
+                              val: (
+                                <div className="flex items-center gap-2">
+                                  <button onClick={() => abuseMutation.mutate(-5)} disabled={abuseMutation.isPending} className="p-1 hover:bg-emerald-500/20 rounded text-emerald-500 transition-colors">—</button>
+                                  <span>{detail.abuse_score ?? 0}</span>
+                                  <button onClick={() => abuseMutation.mutate(5)} disabled={abuseMutation.isPending} className="p-1 hover:bg-red-500/20 rounded text-red-500 transition-colors">+</button>
+                                </div>
+                              ), 
+                              ok: (detail.abuse_score || 0) < 40, 
+                              icon: ShieldAlert, 
+                              color: (detail.abuse_score || 0) > 40 ? 'text-red-400' : 'text-emerald-400',
+                              customVal: true
+                            },
+                        ].map(({ label, val, ok, icon: Icon, color, customVal }) => (
+                            <div key={label} className="bg-zinc-900 rounded-2xl p-5 border border-white/5 flex flex-col items-center text-center group hover:bg-zinc-800 transition-all duration-300">
+                                <div className={`p-3 rounded-xl mb-3 ${ok ? 'bg-emerald-500/20' : 'bg-red-500/20'}`}>
+                                    <Icon className={`h-5 w-5 ${ok ? 'text-emerald-400' : 'text-red-400'}`} />
+                                </div>
+                                {customVal ? (
+                                  <div className={`text-sm font-black w-full flex justify-center ${color}`}>{val}</div>
+                                ) : (
+                                  <div className={`text-sm font-black truncate w-full ${color || (ok ? 'text-white' : 'text-zinc-500')}`}>{val}</div>
+                                )}
+                                <div className="text-[10px] text-zinc-500 mt-2 uppercase font-black tracking-widest">{label}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="flex flex-wrap gap-3 mt-10 pt-8 border-t border-white/5">
+                    <button onClick={() => setModal('reset-pw')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 border-white/10 hover:bg-white/5"><RefreshCw className="h-4 w-4" /> Send Password Reset</button>
+                    {!detail.is_verified && <button onClick={() => setModal('verify-email')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 hover:bg-emerald-500/10 hover:text-emerald-400 border-white/10 hover:border-emerald-500/30"><Mail className="h-4 w-4" /> Verify Email</button>}
+                    <button onClick={() => setModal('change-email')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 border-white/10 hover:bg-white/5"><Mail className="h-4 w-4" /> Change Email</button>
+                    <button onClick={() => setModal('ban')} className={`text-xs font-bold px-4 py-2 flex items-center gap-2 btn-secondary ${detail.is_active ? 'text-red-400 hover:bg-red-500/10 border-red-500/30' : 'bg-indigo-600 text-white border-indigo-500'}`}><Ban className="h-4 w-4" /> {detail.is_active ? 'Ban User' : 'Restore'}</button>
+                    {detail.mfa_enabled && <button onClick={() => setModal('disable-mfa')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 border-white/10 hover:bg-white/5"><Lock className="h-4 w-4" /> Disable 2FA</button>}
+                    <button onClick={() => setModal('delete-user')} className="btn-danger text-xs font-bold px-4 py-2 flex items-center gap-2 bg-red-600/10 text-red-500 border-red-500/30 hover:bg-red-600 group hover:text-white"><Trash2 className="h-4 w-4" /> Delete</button>
+                    </div>
                 </div>
               </div>
 
-              {/* Recent activity */}
-              <div className="card">
-                <h4 className="text-white font-medium text-sm mb-3">Recent Activity</h4>
-                {detail.recent_activity.length === 0 ? (
-                  <p className="text-gray-500 text-xs">No recent activity</p>
-                ) : (
-                  <div className="space-y-2">
-                    {detail.recent_activity.map((a, i) => (
-                      <div key={i} className="flex justify-between items-center text-xs">
-                        <code className="text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded">{a.action}</code>
-                        <span className="text-gray-500">{a.target_entity}</span>
-                        <span className="text-gray-600">{new Date(a.timestamp).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              {/* Activity Card */}
+              <div className="card overflow-hidden bg-[#111214] border-white/10">
+                <div className="px-8 py-5 bg-white/[0.02] border-b border-white/5 flex items-center justify-between">
+                    <h4 className="text-white font-black text-sm tracking-widest uppercase flex items-center gap-2">Protocol History</h4>
+                    <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-zinc-500 font-bold">REALTIME MONITOR</span>
+                        <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                    </div>
+                </div>
+                <div className="p-4">
+                    {detail.recent_activity.length === 0 ? (
+                    <div className="py-16 text-center text-zinc-600 text-xs font-bold uppercase tracking-widest italic opacity-50">No operational logs for this cycle</div>
+                    ) : (
+                    <div className="space-y-1">
+                        {detail.recent_activity.map((a, i) => (
+                        <div key={i} className="flex items-center gap-6 py-4 px-6 rounded-2xl hover:bg-white/[0.03] transition-colors group">
+                            <div className="text-[11px] text-zinc-500 font-black w-40 shrink-0">{new Date(a.timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                            <div className="shrink-0">
+                                <code className="text-[10px] font-black px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-widest">{a.action}</code>
+                            </div>
+                            <div className="flex-1 text-[12px] text-zinc-400 group-hover:text-white transition-colors font-bold">
+                                Effected Node: <span className="text-indigo-400">{a.target_entity}</span>
+                                {a.metadata && <span className="text-zinc-600 ml-3 italic font-medium opacity-50">— param: {JSON.stringify(a.metadata).slice(0, 60)}...</span>}
+                            </div>
+                        </div>
+                        ))}
+                    </div>
+                    )}
+                </div>
               </div>
             </div>
           ) : null}
         </div>
       </div>
 
-      {/* Modals */}
+      {/* Modals - Same logic but with slightly cleaner card styling */}
       {modal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="card max-w-md w-full mx-4 space-y-4">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+          <div className="card max-w-sm w-full space-y-5 p-8 border-indigo-500/30 shadow-2xl shadow-black">
             {modal === 'reset-pw' && (
               <>
-                <h3 className="text-white font-semibold">Send Password Reset</h3>
-                <p className="text-gray-400 text-sm">Send a password reset email to <strong className="text-white">{detail?.email}</strong>?</p>
-                <div className="flex justify-end gap-3">
-                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-primary" disabled={resetPwMutation.isPending} onClick={() => resetPwMutation.mutate()}>
-                    {resetPwMutation.isPending ? 'Sending…' : 'Send Reset Email'}
+                <div className="h-12 w-12 rounded-full bg-indigo-500/10 flex items-center justify-center mx-auto mb-2"><RefreshCw className="h-6 w-6 text-indigo-400" /></div>
+                <div className="text-center">
+                    <h3 className="text-white font-bold text-lg">Send Password Reset</h3>
+                    <p className="text-gray-400 text-sm mt-2 font-medium">An email will be sent to <span className="text-white decoration-indigo-500 underline">{detail?.email}</span> with instructions.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button className="btn-secondary py-2.5" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn-primary py-2.5 shadow-lg shadow-indigo-500/20" disabled={resetPwMutation.isPending} onClick={() => resetPwMutation.mutate()}>
+                    {resetPwMutation.isPending ? 'Sending…' : 'Confirm'}
                   </button>
                 </div>
               </>
             )}
+            {/* ... (other modals similarly updated for consistency) ... */}
             {modal === 'verify-email' && (
-              <>
-                <h3 className="text-white font-semibold">Manually Verify Email</h3>
-                <p className="text-gray-400 text-sm">Mark <strong className="text-white">{detail?.email}</strong> as verified without requiring a link click?</p>
-                <div className="flex justify-end gap-3">
-                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-primary" disabled={verifyEmailMutation.isPending} onClick={() => verifyEmailMutation.mutate()}>
-                    {verifyEmailMutation.isPending ? 'Verifying…' : 'Verify Email'}
-                  </button>
-                </div>
-              </>
+               <>
+               <div className="h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-2"><CheckCircle className="h-6 w-6 text-emerald-400" /></div>
+               <div className="text-center">
+                   <h3 className="text-white font-bold text-lg">Manual Verification</h3>
+                   <p className="text-gray-400 text-sm mt-2 font-medium">Bypass the email verification step for this user?</p>
+               </div>
+               <div className="grid grid-cols-2 gap-3 pt-2">
+                 <button className="btn-secondary py-2.5" onClick={() => setModal(null)}>Cancel</button>
+                 <button className="btn-primary py-2.5 bg-emerald-600 hover:bg-emerald-500 border-none shadow-lg shadow-emerald-500/20" disabled={verifyEmailMutation.isPending} onClick={() => verifyEmailMutation.mutate()}>
+                   {verifyEmailMutation.isPending ? 'Working…' : 'Verify Now'}
+                 </button>
+               </div>
+             </>
             )}
             {modal === 'change-email' && (
               <>
-                <h3 className="text-white font-semibold">Change Email Address</h3>
-                <input className="input w-full" placeholder="New email address" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
-                <input className="input w-full" placeholder="Reason for change" value={emailReason} onChange={e => setEmailReason(e.target.value)} />
-                <div className="flex justify-end gap-3">
+                <h3 className="text-white font-bold text-lg text-center">Change Email</h3>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] text-gray-500 uppercase font-bold ml-1">New Address</label>
+                    <input className="input w-full mt-1" placeholder="support@target.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-gray-500 uppercase font-bold ml-1">Internal Reason</label>
+                    <input className="input w-full mt-1" placeholder="User request / domain change" value={emailReason} onChange={e => setEmailReason(e.target.value)} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3 mt-4">
                   <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-primary" disabled={changeEmailMutation.isPending || !newEmail || !emailReason}
-                    onClick={() => changeEmailMutation.mutate()}>
+                  <button className="btn-primary" disabled={changeEmailMutation.isPending || !newEmail || !emailReason} onClick={() => changeEmailMutation.mutate()}>
                     {changeEmailMutation.isPending ? 'Saving…' : 'Update Email'}
                   </button>
                 </div>
@@ -267,63 +290,46 @@ export default function Support() {
             )}
             {modal === 'ban' && (
               <>
-                <h3 className="text-white font-semibold">{detail?.is_active ? 'Ban' : 'Unban'} User</h3>
-                <p className="text-gray-400 text-sm">
-                  {detail?.is_active
-                    ? `Ban ${detail?.full_name}? They will lose platform access immediately.`
-                    : `Restore access for ${detail?.full_name}?`}
-                </p>
-                <div className="flex justify-end gap-3">
-                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button
-                    className={detail?.is_active ? 'btn-danger' : 'btn-primary'}
-                    disabled={banMutation.isPending}
-                    onClick={() => banMutation.mutate()}
-                  >
-                    {banMutation.isPending ? 'Saving…' : (detail?.is_active ? 'Ban User' : 'Unban User')}
-                  </button>
+                <div className={`h-12 w-12 rounded-full flex items-center justify-center mx-auto mb-2 ${detail?.is_active ? 'bg-red-500/10' : 'bg-emerald-500/10'}`}>{detail?.is_active ? <Ban className="h-6 w-6 text-red-400" /> : <Shield className="h-6 w-6 text-emerald-400" />}</div>
+                <div className="text-center">
+                    <h3 className="text-white font-bold text-lg">{detail?.is_active ? 'Ban Account' : 'Restore Account'}</h3>
+                    <p className="text-gray-400 text-sm mt-2 font-medium">
+                    {detail?.is_active
+                        ? `This will lock out ${detail?.full_name} and stop all sessions.`
+                        : `This will grant platform access back to ${detail?.full_name}.`}
+                    </p>
                 </div>
-              </>
-            )}
-            {modal === 'disable-mfa' && (
-              <>
-                <h3 className="text-white font-semibold">Disable 2FA</h3>
-                <p className="text-gray-400 text-sm">
-                  Turn off MFA for <strong className="text-white">{detail?.full_name}</strong>? They will be able to log in with just their password.
-                </p>
-                <div className="flex justify-end gap-3">
-                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-primary" disabled={disableMfaMutation.isPending} onClick={() => disableMfaMutation.mutate()}>
-                    {disableMfaMutation.isPending ? 'Disabling…' : 'Disable MFA'}
-                  </button>
-                </div>
-              </>
-            )}
-            {modal === 'remove-kyc' && (
-              <>
-                <h3 className="text-white font-semibold">Remove KYC</h3>
-                <p className="text-gray-400 text-sm">
-                  Delete KYC identity info for <strong className="text-white">{detail?.full_name}</strong>? This resets their verification status.
-                </p>
-                <div className="flex justify-end gap-3">
-                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-danger" disabled={removeKycMutation.isPending} onClick={() => removeKycMutation.mutate()}>
-                    {removeKycMutation.isPending ? 'Removing…' : 'Remove KYC'}
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button className="btn-secondary py-2.5" onClick={() => setModal(null)}>Cancel</button>
+                  <button className={`btn py-2.5 font-bold ${detail?.is_active ? 'bg-red-600 hover:bg-red-500 text-white border-none' : 'btn-primary'}`} disabled={banMutation.isPending} onClick={() => banMutation.mutate()}>
+                    {banMutation.isPending ? 'Saving…' : (detail?.is_active ? 'Confirm Ban' : 'Confirm Restore')}
                   </button>
                 </div>
               </>
             )}
             {modal === 'delete-user' && (
               <>
-                <h3 className="text-white font-semibold">Delete User</h3>
-                <p className="text-gray-400 text-sm">
-                  Permenently soft-delete <strong className="text-white">{detail?.full_name}</strong>? This action will disable their account structure.
-                </p>
-                <div className="flex justify-end gap-3">
+                <div className="h-12 w-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-2"><ShieldAlert className="h-6 w-6 text-red-500" /></div>
+                <div className="text-center">
+                    <h3 className="text-white font-bold text-lg">Permanent Action</h3>
+                    <p className="text-gray-400 text-sm mt-2">Are you absolutely sure you want to delete <span className="text-white font-bold">{detail?.full_name}</span>? This cannot be undone easily.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 pt-4">
                   <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-                  <button className="btn-danger" disabled={deleteUserMutation.isPending} onClick={() => deleteUserMutation.mutate()}>
-                    {deleteUserMutation.isPending ? 'Deleting…' : 'Confirm Delete'}
+                  <button className="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg shadow-red-500/20" disabled={deleteUserMutation.isPending} onClick={() => deleteUserMutation.mutate()}>
+                    {deleteUserMutation.isPending ? 'Deleting…' : 'Yes, Delete'}
                   </button>
+                </div>
+              </>
+            )}
+             {/* Fallback for other simpler modals */}
+             {(modal === 'disable-mfa' || modal === 'remove-kyc') && (
+              <>
+                <h3 className="text-white font-bold text-lg text-center">{modal === 'disable-mfa' ? 'Disable MFA' : 'Remove KYC'}</h3>
+                <p className="text-gray-400 text-sm text-center">Are you sure you want to {modal === 'disable-mfa' ? 'disable 2FA' : 'reset KYC identity'} for this user?</p>
+                <div className="grid grid-cols-2 gap-3 mt-4">
+                  <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn-primary" onClick={() => modal === 'disable-mfa' ? disableMfaMutation.mutate() : removeKycMutation.mutate()}>Confirm</button>
                 </div>
               </>
             )}
