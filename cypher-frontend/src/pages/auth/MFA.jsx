@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { Shield, Loader2 } from 'lucide-react';
+import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 import { sendPhoneOTP, confirmPhoneOTP } from '../../utils/phoneAuth';
 
@@ -96,7 +97,16 @@ export default function MFA() {
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
 
-            <div className="max-w-md w-full space-y-8 card p-8 text-center">
+            <BorderGlow
+                animated
+                borderRadius={16}
+                glowRadius={50}
+                glowIntensity={1.1}
+                edgeSensitivity={25}
+                coneSpread={22}
+                className="max-w-md w-full"
+            >
+            <div className="space-y-8 p-8 text-center">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                     <Shield className="h-6 w-6 text-white" />
                 </div>
@@ -136,6 +146,7 @@ export default function MFA() {
                     )}
                 </form>
             </div>
+            </BorderGlow>
         </div>
     );
 }

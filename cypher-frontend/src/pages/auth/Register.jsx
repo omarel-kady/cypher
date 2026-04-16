@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Shield, Loader2, Lock, KeyRound, Building2, UserRound, AlertCircle } from 'lucide-react';
+import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 
 // ── Schema ──────────────────────────────────────────────────────────────────
@@ -92,7 +93,16 @@ export default function Register() {
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-xl w-full space-y-8 card p-8">
+            <BorderGlow
+                animated
+                borderRadius={16}
+                glowRadius={50}
+                glowIntensity={1.1}
+                edgeSensitivity={25}
+                coneSpread={22}
+                className="max-w-xl w-full"
+            >
+            <div className="space-y-8 p-8">
 
                 {/* Header */}
                 <div className="text-center">
@@ -275,6 +285,7 @@ export default function Register() {
                     </button>
                 </form>
             </div>
+            </BorderGlow>
         </div>
     );
 }

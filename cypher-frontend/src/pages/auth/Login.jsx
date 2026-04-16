@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Shield, Loader2 } from 'lucide-react';
+import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 
 const loginSchema = z.object({
@@ -51,7 +52,16 @@ export default function Login() {
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-8 card p-8">
+            <BorderGlow
+                animated
+                borderRadius={16}
+                glowRadius={50}
+                glowIntensity={1.1}
+                edgeSensitivity={25}
+                coneSpread={22}
+                className="max-w-md w-full"
+            >
+            <div className="space-y-8 p-8">
                 <div className="text-center">
                     <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                         <Shield className="h-6 w-6 text-white" />
@@ -93,6 +103,7 @@ export default function Login() {
                     </button>
                 </form>
             </div>
+            </BorderGlow>
         </div>
     );
 }

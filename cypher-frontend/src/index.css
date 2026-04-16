@@ -203,3 +203,6 @@
   50%       { opacity: 0.6; }
 }
 .animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+
+/* Hide the Stepper footer when the inner step handles its own navigation */
+.kyc-hidden-footer { display: none !important; }

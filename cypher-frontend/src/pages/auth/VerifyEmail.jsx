@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { authApi } from '../../api';
 import { Shield, CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
+import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 
 export default function VerifyEmail() {
@@ -52,7 +53,16 @@ export default function VerifyEmail() {
 
     return (
         <div className="min-h-screen flex items-center justify-center py-12 px-4">
-            <div className="max-w-md w-full card p-8 text-center space-y-6">
+            <BorderGlow
+                animated
+                borderRadius={16}
+                glowRadius={50}
+                glowIntensity={1.1}
+                edgeSensitivity={25}
+                coneSpread={22}
+                className="max-w-md w-full"
+            >
+            <div className="p-8 text-center space-y-6">
                 <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex">
                     <Shield className="h-6 w-6 text-white" />
                 </div>
@@ -145,6 +155,7 @@ export default function VerifyEmail() {
                     </>
                 )}
             </div>
+            </BorderGlow>
         </div>
     );
 }

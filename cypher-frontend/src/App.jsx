@@ -14,6 +14,9 @@ import FAQ from './pages/public/FAQ';
 import Privacy from './pages/public/Privacy';
 import Terms from './pages/public/Terms';
 
+// Global Nav
+import GlobalNavDock from './components/GlobalNavDock';
+
 // Layouts
 import { ResearcherLayout, OrgLayout, TriageLayout, AdminLayout } from './layouts/DashboardLayout';
 
@@ -266,6 +269,7 @@ function App() {
     <>
       <ThemeApplier />
       <InitialRouter />
+      <GlobalNavDock />
       <ToastContainer
         theme="dark"
         position="bottom-right"
