@@ -17,7 +17,7 @@ function StarRating({ rating }) {
                     className={`${n <= rating ? 'text-amber-400 fill-amber-400' : 'text-gray-700'}`}
                 />
             ))}
-            <span className="text-[10px] font-black text-gray-500 ml-2 uppercase tracking-widest">{rating}/5 PROTOCOL RATING</span>
+            <span className="text-[10px] font-black text-zinc-400 ml-2 uppercase tracking-widest">{rating}/5 PROTOCOL RATING</span>
         </div>
     );
 }
@@ -194,7 +194,7 @@ export default function Disputes() {
                                             </div>
                                             <div>
                                                 <div className="text-lg font-black text-white tracking-tighter uppercase">Dispute Protocol #{dispute.dispute_id.substring(0, 8)}</div>
-                                                <div className="text-[10px] text-gray-600 font-black mt-1 uppercase tracking-widest leading-none">Transmission initiated: {new Date(dispute.created_at).toLocaleString()}</div>
+                                                <div className="text-[10px] text-zinc-500 font-black mt-1 uppercase tracking-widest leading-none">Transmission initiated: {new Date(dispute.created_at).toLocaleString()}</div>
                                             </div>
                                         </div>
                                         <div className="px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black uppercase tracking-widest rounded-full">Manual Adjudication Required</div>
@@ -207,16 +207,13 @@ export default function Disputes() {
                                             {activeTab === 'report' && dispute.report_detail ? (
                                                 <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[32px] space-y-4">
                                                     <h4 className="text-xl font-black text-white tracking-tight">{dispute.report_detail.title}</h4>
-                                                    <p className="text-sm text-gray-400 leading-relaxed font-medium">{dispute.report_detail.overview}</p>
+                                                    <p className="text-sm text-zinc-300 leading-relaxed font-medium">{dispute.report_detail.overview}</p>
                                                     <div className="flex items-center gap-6 pt-4 mt-4 border-t border-white/5">
                                                         <div className="flex flex-col gap-1">
-                                                            <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Triage CVSS</span>
+                                                            <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Triage CVSS</span>
                                                             <span className="text-xs font-black text-indigo-400 font-mono tracking-widest bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">{dispute.report_detail.ai_cvss || 'PENDING'}</span>
                                                         </div>
-                                                        <div className="flex flex-col gap-1">
-                                                             <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">AI Assessment State</span>
-                                                             <span className="text-xs font-black text-emerald-400 tracking-tighter">AUTHENTICATED</span>
-                                                        </div>
+                                                        <span className="text-xs font-black text-emerald-400 tracking-tighter">AUTHENTICATED</span>
                                                     </div>
                                                 </div>
                                             ) : activeTab === 'review' ? (

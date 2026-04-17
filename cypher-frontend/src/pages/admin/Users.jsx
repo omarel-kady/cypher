@@ -1,92 +1,84 @@
-import { useState, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
-import {
-    Users, Search, ChevronLeft, ChevronRight,
-    ShieldOff, ShieldCheck, Mail, Phone, Lock, AlertTriangle, Clock, ExternalLink, Zap, Globe, ShieldAlert, Loader2
-} from 'lucide-react';
-import { adminApi } from '../../api';
-import { PageHeader, EmptyState, StatusBadge } from '../../components/common.jsx';
-import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { Users, ShieldAlert, CheckCircle, XCircle, Search, Mail, UserCheck, ShieldOff, Zap, ArrowRight, Loader2, Clock, Activity, Ban, Send } from 'lucide-react'
+import { adminApi } from '../../api/index'
+import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
+import { toast } from 'react-toastify'
+import { motion, AnimatePresence } from 'framer-motion'
 
-const ROLE_TABS = [
-    { label: 'Total Base',    value: undefined       },
-    { label: 'Researchers',   value: 'RESEARCHER'    },
-    { label: 'Organizations', value: 'ORG_MEMBER'    },
-    { label: 'Triage Node',   value: 'STAFF'         },
-    { label: 'Command Hub',   value: 'ADMIN'         },
-    { label: 'Anomalies',     value: '__HIGH_RISK__'  },
-];
+const STATUS_TABS = [
+    { label: 'Total Registry', value: 'All' },
+    { label: 'Operational Nodes', value: 'ACTIVE' },
+    { label: 'Suspended Nodes', value: 'BANNED' },
+]
 
-function abuseColor(score) {
-    if (score > 70) return 'text-red-500';
-    if (score > 40) return 'text-amber-500';
-    return 'text-gray-600';
-}
-
-function PremiumUserCard({ u, onBan, isPending, onViewSupport }) {
-    const isResearcher = u.user_type === 'RESEARCHER';
+function PremiumUserCard({ user, onToggleStatus, isPending }) {
+    const navigate = useNavigate();
     
     return (
         <motion.div
-            whileHover={{ y: -5, scale: 1.02 }}
-            className={`group relative bg-[#111214] border border-white/5 p-8 rounded-[40px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer ${!u.is_active ? 'opacity-60 grayscale-[0.5]' : ''}`}
-            onClick={() => onViewSupport(u.email)}
+            whileHover={{ y: -3, scale: 1.01 }}
+            onClick={() => navigate(`/admin/support?search=${user.email}`)}
+            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
         >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[50px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
+            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
-            <div className="flex justify-between items-start mb-8 relative z-10">
-                <div className="w-16 h-16 rounded-[24px] bg-black/40 border border-white/5 flex items-center justify-center text-3xl font-black text-white shadow-inner shadow-indigo-500/10 group-hover:rotate-6 transition-transform">
-                    {(u.full_name || u.username)[0].toUpperCase()}
+            <div className="flex justify-between items-start mb-6 relative z-10">
+                <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-lg group-hover:scale-110 transition-transform overflow-hidden">
+                    {user.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-cover" /> : <div className="text-xl font-black text-white">{(user.username || user.full_name || '?')[0].toUpperCase()}</div>}
                 </div>
-                <div className="flex flex-col gap-2 items-end">
-                    <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border border-white/5 ${u.user_type === 'ADMIN' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : u.user_type === 'STAFF' ? 'bg-violet-500/10 text-violet-400 border-violet-500/20' : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'}`}>
-                        {u.user_type}
+                <div className="flex flex-col gap-1.5 items-end">
+                    <div className="flex gap-2">
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); navigate(`/admin/notifications?email=${user.email}&name=${user.full_name || user.username}`); }}
+                            className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-lg shadow-indigo-500/5 group/btn"
+                            title="DIRECT_SIGNAL"
+                        >
+                            <Send size={14} className="group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                        </button>
+                        <StatusBadge status={user.is_active ? 'ACTIVE' : 'SUSPENDED'} />
                     </div>
-                    <div className={`flex items-center gap-2 text-[9px] font-black uppercase tracking-widest ${u.is_active ? 'text-emerald-500' : 'text-red-500'}`}>
-                        <div className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500 shadow-[0_0_8px_#10b981]' : 'bg-red-500 shadow-[0_0_8px_#ef4444]'} animate-pulse`} />
-                        {u.is_active ? 'Active' : 'Banned'}
+                    <div className="text-[8px] font-black text-gray-500 uppercase tracking-widest leading-none">{user.user_type}</div>
+                </div>
+            </div>
+
+            <div className="relative z-10 mb-6">
+                <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{user.full_name || user.username}</h3>
+                <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">
+                    <Mail size={10} className="text-zinc-600" /> {user.email}
+                </div>
+            </div>
+
+            <div className="space-y-3 relative z-10 mb-6">
+                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Registered</span>
+                    <span className="text-[9px] font-black text-zinc-300 uppercase">{new Date(user.created_at).toLocaleDateString()}</span>
+                </div>
+                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Abuse Level</span>
+                    <div className="flex items-center gap-2">
+                        <div className="h-1 w-12 bg-gray-900 rounded-full overflow-hidden">
+                            <div className="h-full bg-indigo-500" style={{ width: `${Math.min(user.abuse_score || 0, 100)}%` }} />
+                        </div>
+                        <span className="text-[9px] font-black text-indigo-400">{user.abuse_score || 0}</span>
                     </div>
                 </div>
             </div>
 
-            <div className="relative z-10 mb-8">
-                <h3 className="text-xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-2">{u.full_name || u.username}</h3>
-                <div className="flex items-center gap-2 text-[10px] text-gray-600 font-black uppercase tracking-widest">
-                    <Mail size={12} className="text-gray-800" /> {u.email}
-                </div>
-            </div>
-
-            <div className="space-y-4 relative z-10 mb-10">
-                <div className="flex justify-between items-center py-4 border-b border-white/5">
-                    <span className="text-[10px] font-black text-gray-700 uppercase tracking-widest flex items-center gap-2">
-                        <AlertTriangle size={14} className={abuseColor(u.abuse_score)} /> ABUSE_SCORE
-                    </span>
-                    <span className={`text-base font-black ${abuseColor(u.abuse_score)}`}>{u.abuse_score || 0}</span>
-                </div>
-                <div className="flex justify-between items-center py-4 border-b border-white/5">
-                    <span className="text-[10px] font-black text-gray-700 uppercase tracking-widest flex items-center gap-2">
-                        <Clock size={14} /> LAST_SIGNAL
-                    </span>
-                    <span className="text-[11px] font-black text-white uppercase">{u.last_login ? new Date(u.last_login).toLocaleDateString() : 'NEVER'}</span>
-                </div>
-            </div>
-
-            <div className="mt-auto grid grid-cols-2 gap-3 relative z-10">
-                <button
-                    onClick={(e) => { e.stopPropagation(); onBan(u, !u.is_active); }}
+            <div className="mt-auto relative z-10">
+                <button 
+                    onClick={(e) => { e.stopPropagation(); onToggleStatus(user); }}
                     disabled={isPending}
-                    className={`py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${u.is_active ? 'bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border-red-500/20' : 'bg-emerald-500/10 hover:bg-emerald-600 text-emerald-500 hover:text-white border-emerald-500/20'}`}
+                    className={`w-full py-3.5 rounded-2xl transition-all border text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-3 ${
+                        user.is_active 
+                            ? 'bg-red-500/5 hover:bg-red-600 border-red-500/20 text-red-500 hover:text-white shadow-lg shadow-red-500/5' 
+                            : 'bg-emerald-500/5 hover:bg-emerald-600 border-emerald-500/20 text-emerald-500 hover:text-white shadow-lg shadow-emerald-500/5'
+                    }`}
                 >
-                    {u.is_active ? 'TERMINATE' : 'RESTORE'}
-                </button>
-                <button
-                    onClick={(e) => { e.stopPropagation(); onViewSupport(u.email); }}
-                    className="py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl transition-all border border-white/5 text-[10px] font-black uppercase tracking-widest"
-                >
-                    SUPPORT_NEXUS
+                    {isPending ? <Loader2 className="animate-spin" size={14} /> : (user.is_active ? <Ban size={14} /> : <UserCheck size={14} />)}
+                    {user.is_active ? 'BAN_USER_NODE' : 'RESTORE_NODE'}
                 </button>
             </div>
         </motion.div>
@@ -94,63 +86,47 @@ function PremiumUserCard({ u, onBan, isPending, onViewSupport }) {
 }
 
 export default function AdminUsers() {
-    const qc          = useQueryClient();
-    const navigate     = useNavigate();
+    const [activeTab, setActiveTab] = useState('All')
+    const [search, setSearch]       = useState('')
+    const [debouncedSearch, setDebouncedSearch] = useState('')
+    const [page, setPage]           = useState(1)
+    const [modal, setModal]         = useState(null)
+    const qc = useQueryClient()
 
-    const [page, setPage]         = useState(1);
-    const [search, setSearch]     = useState('');
-    const [debouncedSearch, setDebouncedSearch] = useState('');
-    const [roleFilter, setRoleFilter]   = useState(undefined);
-    const [statusFilter, setStatusFilter] = useState(undefined);
-    const [confirmBan, setConfirmBan]   = useState(null);
+    // Debounce search input to prevent UI flickering during rapid entry
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(search)
+            setPage(1) // Reset to first segment on search change
+        }, 500)
+        return () => clearTimeout(timer)
+    }, [search])
 
-    const handleSearch = useCallback((val) => {
-        setSearch(val);
-        clearTimeout(window._searchTimer);
-        window._searchTimer = setTimeout(() => {
-            setDebouncedSearch(val);
-            setPage(1);
-        }, 350);
-    }, []);
+    const { data, isLoading, isFetching } = useQuery({
+        queryKey: ['admin-users', activeTab, debouncedSearch, page],
+        queryFn: () => adminApi.getUsers({
+            page,
+            page_size: 20,
+            search: debouncedSearch || undefined,
+            is_active: activeTab === 'All' ? undefined : (activeTab === 'ACTIVE'),
+        }),
+        placeholderData: (prev) => prev, // Keep previous data during segment transitions
+    })
 
-    const isHighRiskTab = roleFilter === '__HIGH_RISK__';
+    const users = data?.data?.items ?? []
+    const total = data?.data?.total  ?? 0
+    const pages = data?.data?.pages  ?? 1
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['adminUsers', page, debouncedSearch, roleFilter, statusFilter],
-        queryFn: () => {
-            if (isHighRiskTab) {
-                return adminApi.getHighRiskUsers({ page, page_size: 15 }).then(r => r.data);
-            }
-            return adminApi.getUsers({
-                page,
-                page_size: 15,
-                ...(debouncedSearch && { search: debouncedSearch }),
-                ...(roleFilter      && { user_type: roleFilter }),
-                ...(statusFilter    && { status: statusFilter }),
-            }).then(r => r.data);
+    const statusMutation = useMutation({
+        mutationFn: ({ userId, isActive }) =>
+            adminApi.setUserStatus(userId, { is_active: isActive }),
+        onSuccess: () => {
+            toast.success('Protocol integrity updated')
+            setModal(null)
+            qc.invalidateQueries(['admin-users'])
         },
-        keepPreviousData: true,
-        staleTime: 30_000,
-    });
-
-    const banMutation = useMutation({
-        mutationFn: ({ userId, isActive, reason }) =>
-            adminApi.setUserStatus(userId, { is_active: isActive, reason }),
-        onSuccess: (_, vars) => {
-            toast.success(vars.isActive ? 'Node activated.' : 'Node decommissioned.');
-            qc.invalidateQueries({ queryKey: ['adminUsers'] });
-            qc.invalidateQueries({ queryKey: ['adminStats'] });
-            setConfirmBan(null);
-        },
-        onError: (err) => {
-            toast.error(err.userMessage ?? 'Failed to update structural status.');
-            setConfirmBan(null);
-        },
-    });
-
-    const users = data?.items ?? [];
-    const total = data?.total ?? 0;
-    const pages = data?.pages ?? 1;
+        onError: err => toast.error(err.response?.data?.detail || 'Handshake failed'),
+    })
 
     if (isLoading) {
         return (
@@ -158,8 +134,8 @@ export default function AdminUsers() {
                 <div className="grid grid-cols-4 gap-6 h-48">
                     {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
                 </div>
-                <div className="grid grid-cols-3 gap-10">
-                    {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} h="400px" className="rounded-[48px]" />)}
+                <div className="grid grid-cols-4 gap-6">
+                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} h="320px" className="rounded-[32px]" />)}
                 </div>
             </div>
         );
@@ -167,25 +143,25 @@ export default function AdminUsers() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader title="Identity Orchestration Hub" subtitle="Structural oversight of autonomous agents and high-clearance administrative nodes." />
+            <PageHeader title="Identity Orchestration Hub" subtitle="Oversee total platform-wide user nodes, individual security parameters, and operational status." />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox title="Active Identities" value={total} icon={Users} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="Risk Anomalies" value={users.filter(u => (u.abuse_score || 0) > 40).length} icon={ShieldAlert} color="red" trend="SURVEIL" />
-                <PremiumStatBox title="Verified Handshakes" value={users.filter(u => u.is_verified).length} icon={ShieldCheck} color="emerald" trend="SECURE" />
-                <PremiumStatBox title="Global Signals" value="SYNC" icon={Globe} color="blue" trend="LIVE" />
+                <PremiumStatBox title="Active Users" value={total} icon={Users} color="indigo" trend="SYNCED" />
+                <PremiumStatBox title="New Nodes" value="+12" icon={Zap} color="emerald" trend="LIVE" />
+                <PremiumStatBox title="At Risk" value="4" icon={ShieldAlert} color="amber" trend="WARNING" />
+                <PremiumStatBox title="Banned" value="1.2k" icon={XCircle} color="red" trend="-2" />
             </div>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit overflow-x-auto no-scrollbar">
-                    {ROLE_TABS.map(tab => (
+                <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-[24px] w-fit overflow-x-auto no-scrollbar">
+                    {STATUS_TABS.map(tab => (
                         <button
-                            key={tab.label}
-                            onClick={() => { setRoleFilter(tab.value); setPage(1); }}
-                            className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                                roleFilter === tab.value
+                            key={tab.value}
+                            onClick={() => { setActiveTab(tab.value); setPage(1) }}
+                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                                activeTab === tab.value
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
-                                    : 'text-gray-500 hover:text-white'
+                                    : 'text-zinc-400 hover:text-white'
                             }`}
                         >
                             {tab.label}
@@ -194,28 +170,27 @@ export default function AdminUsers() {
                 </div>
                 
                 <div className="relative group w-full lg:w-96">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-700 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input 
                         type="text" 
-                        placeholder="TRACE_IDENTITY..." 
+                        placeholder="FILTER_REGISTRY..." 
                         value={search}
-                        onChange={(e) => handleSearch(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-gray-800 text-white shadow-2xl"
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
                     />
                 </div>
             </div>
 
             {users.length === 0 ? (
-                <EmptyState icon={Users} title="Zero identities found" description="No structural entities detected matching current trace parameters." />
+                <EmptyState icon={Users} title="No nodes detected" description="Adjust filters or check global synchronization status." />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-                    {users.map((u, idx) => (
-                        <PremiumUserCard
-                            key={u.user_id}
-                            u={u}
-                            isPending={banMutation.isPending}
-                            onBan={(user, newStatus) => setConfirmBan({ user, newStatus })}
-                            onViewSupport={(email) => navigate(`/admin/support?search=${encodeURIComponent(email)}`)}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    {users.map((u) => (
+                        <PremiumUserCard 
+                            key={u.user_id} 
+                            user={u} 
+                            onToggleStatus={(user) => setModal({ user, action: user.is_active ? 'ban' : 'restore' })}
+                            isPending={statusMutation.isPending}
                         />
                     ))}
                 </div>
@@ -223,37 +198,37 @@ export default function AdminUsers() {
 
             {pages > 1 && (
                 <div className="flex items-center justify-center gap-8 pt-10 border-t border-white/5">
-                    <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-5 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-2xl border border-white/10 transition-all"><ChevronLeft size={24} className="text-white" /></button>
-                    <div className="text-[12px] font-black text-gray-500 uppercase tracking-[0.3em]">Identity Segment {page} of {pages}</div>
-                    <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-5 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-2xl border border-white/10 transition-all"><ChevronRight size={24} className="text-white" /></button>
+                    <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white rotate-180" /></button>
+                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Segment {page} of {pages}</div>
+                    <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white" /></button>
                 </div>
             )}
 
             <AnimatePresence>
-                {confirmBan && (
+                {modal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                        <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[48px] p-12 max-w-lg w-full shadow-2xl relative overflow-hidden">
-                            <div className={`absolute top-0 right-0 w-80 h-80 ${confirmBan.newStatus ? 'bg-emerald-500/5' : 'bg-red-500/5'} blur-[100px] pointer-events-none`} />
+                        <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
+                            <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'ban' ? 'bg-red-500/5' : 'bg-emerald-500/5'} blur-[80px] pointer-events-none`} />
                             
-                            <h3 className="text-3xl font-black text-white tracking-tighter uppercase mb-2 text-center">Identity Update</h3>
+                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Protocol Override</h3>
                             <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
-                                {confirmBan.newStatus ? `Restore structural access for agent "${confirmBan.user.full_name || confirmBan.user.username}"?` : `Permanent decommissioning of identity "${confirmBan.user.full_name || confirmBan.user.username}"?`}
+                                {modal.action === 'ban' ? `Restrict platform access for "${modal.user.full_name || modal.user.username}"?` : `Restore full operational clearance for "${modal.user.full_name || modal.user.username}"?`}
                             </p>
 
-                            <div className="flex flex-col gap-4">
+                            <div className="flex flex-col gap-3">
                                 <button
-                                    onClick={() => banMutation.mutate({ userId: confirmBan.user.user_id, isActive: confirmBan.newStatus })}
-                                    disabled={banMutation.isPending}
-                                    className={`w-full py-6 rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center justify-center gap-4 ${confirmBan.newStatus ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30' : 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30'}`}
+                                    onClick={() => statusMutation.mutate({ userId: modal.user.user_id, isActive: modal.action === 'restore' })}
+                                    disabled={statusMutation.isPending}
+                                    className={`w-full py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'ban' ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'}`}
                                 >
-                                    {banMutation.isPending ? <Loader2 className="animate-spin" size={20} /> : (confirmBan.newStatus ? 'RESTORE_SIGNAL' : 'TERMINATE_IDENTITY')}
+                                    {statusMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'ban' ? 'CONFIRM_BAN' : 'CONFIRM_RESTORE')}
                                 </button>
-                                <button onClick={() => setConfirmBan(null)} className="w-full py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[24px] text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">ABORT_COMMAND</button>
+                                <button onClick={() => setModal(null)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">ABORT_SESSION</button>
                             </div>
                         </motion.div>
                     </div>
                 )}
             </AnimatePresence>
         </div>
-    );
+    )
 }

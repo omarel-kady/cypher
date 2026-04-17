@@ -58,11 +58,11 @@ export default function AuditLogs() {
           />
         </div>
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-gray-400 shrink-0" />
-          <input type="date" className="input text-sm bg-[#111214] border-white/10" value={dateFrom}
+          <Calendar className="h-4 w-4 text-zinc-300 shrink-0" />
+          <input type="date" className="input text-sm bg-[#111214] border-white/10 text-white" value={dateFrom}
             onChange={e => { setDateFrom(e.target.value); setPage(1) }} />
-          <span className="text-gray-400 text-sm">—</span>
-          <input type="date" className="input text-sm bg-[#111214] border-white/10" value={dateTo}
+          <span className="text-zinc-400 text-sm">—</span>
+          <input type="date" className="input text-sm bg-[#111214] border-white/10 text-white" value={dateTo}
             onChange={e => { setDateTo(e.target.value); setPage(1) }} />
         </div>
         <button className="btn-secondary text-sm border-white/10" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setPage(1) }}>
@@ -115,7 +115,7 @@ export default function AuditLogs() {
                     {log.full_name ? (
                       <div>
                         <span className="text-sm font-bold text-white">{log.full_name}</span>
-                        <span className="text-xs ml-2 text-gray-400 font-medium">{log.email}</span>
+                        <span className="text-xs ml-2 text-zinc-400 font-black uppercase tracking-tight">{log.email}</span>
                       </div>
                     ) : (
                       <span className="text-sm font-bold text-gray-500">System</span>
@@ -134,7 +134,7 @@ export default function AuditLogs() {
                   <span className="audit-ip hidden lg:block text-gray-400 font-medium">{log.ip_address ?? '—'}</span>
 
                   {/* Timestamp */}
-                  <span className="audit-ts shrink-0 text-gray-300 font-bold">{new Date(log.timestamp).toLocaleString()}</span>
+                  <span className="audit-ts shrink-0 text-zinc-300 font-black uppercase tracking-tighter">{new Date(log.timestamp).toLocaleString()}</span>
                 </button>
 
                 {/* ── Expanded payload ── */}

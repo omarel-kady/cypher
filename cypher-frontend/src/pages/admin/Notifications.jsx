@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { Bell, Send, Users, ShieldAlert, Monitor, Mail, Search, Activity, CheckCircle2, History } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, EmptyState } from '../../components/common'
@@ -21,9 +22,12 @@ const CHANNELS = [
 ]
 
 export default function Notifications() {
-  const [target, setTarget] = useState('ALL')
+  const [searchParams] = useSearchParams()
+  const [target, setTarget] = useState(searchParams.get('email') ? 'SPECIFIC_USER' : 'ALL')
   const [userSearch, setUserSearch] = useState('')
-  const [selectedUser, setSelectedUser] = useState(null)
+  const [selectedUser, setSelectedUser] = useState(
+    searchParams.get('email') ? { email: searchParams.get('email'), full_name: searchParams.get('name') || 'IDENTIFIED_NODE' } : null
+  )
   const [channel, setChannel] = useState('IN_APP')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')

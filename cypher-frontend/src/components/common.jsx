@@ -16,9 +16,16 @@ export function SeverityBadge({ severity }) {
 
 export function StatusBadge({ status }) {
     if (!status) return null;
+    
+    // Normalize status strings (handling potential enum-like strings from backend)
+    const normalizedStatus = String(status).includes('.') 
+        ? String(status).split('.').pop() 
+        : String(status);
+
     const classMap = {
         PUBLISHED: 'badge-published',
         ACTIVE: 'badge-active',
+        VERIFIED: 'badge-active', // Added for Org verification
         DRAFT: 'badge-draft',
         PENDING: 'badge-pending',
         PENDING_ESCROW: 'badge-pending',
@@ -33,6 +40,7 @@ export function StatusBadge({ status }) {
         SELECTED: 'badge-published',
         COMPLETED: 'badge-resolved',
         SUSPENDED: 'badge-rejected',
+        BANNED: 'badge-rejected',
         WITHDRAWN: 'badge-closed',
         PAID: 'badge-resolved',
         SENT: 'badge-pending',
@@ -46,8 +54,8 @@ export function StatusBadge({ status }) {
         NEW: 'badge-pending',
     };
     return (
-        <span className={classMap[status] || 'badge-none'}>
-            {status?.replace('_', ' ')}
+        <span className={classMap[normalizedStatus] || 'badge-none'}>
+            {normalizedStatus.replace('_', ' ')}
         </span>
     );
 }
@@ -64,7 +72,7 @@ export function PageHeader({ title, subtitle, actions }) {
         <div className="flex items-start justify-between mb-6">
             <div>
                 <h1 className="text-xl tracking-[-0.24px]" style={{ color: '#f7f8f8', fontWeight: 590 }}>{title}</h1>
-                {subtitle && <p className="text-sm text-gray-400 mt-0.5">{subtitle}</p>}
+                {subtitle && <p className="text-sm text-zinc-300 mt-0.5">{subtitle}</p>}
             </div>
             {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
@@ -75,8 +83,8 @@ export function EmptyState({ icon: Icon, title, description, action }) {
     return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
             {Icon && <Icon className="h-12 w-12 mb-4" style={{ color: '#34343a' }} />}
-            <h3 className="text-sm font-medium text-gray-300 mb-1">{title}</h3>
-            {description && <p className="text-xs text-gray-500 mb-4">{description}</p>}
+            <h3 className="text-sm font-medium text-gray-200 mb-1">{title}</h3>
+            {description && <p className="text-xs text-zinc-400 mb-4">{description}</p>}
             {action}
         </div>
     );
@@ -93,7 +101,7 @@ export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) 
     return (
         <div className="card p-5">
             <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-gray-400">{title}</span>
+                <span className="text-sm text-zinc-300">{title}</span>
                 {Icon && (
                     <span className={`p-2 rounded-lg ${colors[color]}`}>
                         <Icon className="h-4 w-4" />

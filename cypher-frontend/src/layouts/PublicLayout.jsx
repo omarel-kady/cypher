@@ -1,18 +1,27 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Shield, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { Shield, Menu, X, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 
 export default function PublicLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled]     = useState(false);
   const { token, user } = useAuthStore();
   const location = useLocation();
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+
   const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/explore', label: 'Explore' },
-    { to: '/about', label: 'About Us' },
-    { to: '/faq', label: 'FAQ' },
+    { to: '/',        label: 'Home' },
+    { to: '/explore', label: 'Programs' },
+    { to: '/about',   label: 'About' },
+    { to: '/faq',     label: 'FAQ' },
   ];
 
   const dashboardPath =
@@ -23,15 +32,38 @@ export default function PublicLayout({ children }) {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50" style={{ backgroundColor: 'var(--panel)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border-subtle)', opacity: 0.97 }}>
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+
+      {/* ── Navbar ── */}
+      <nav
+        className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+        style={{
+          backgroundColor: scrolled ? 'rgba(10,11,13,0.92)' : 'rgba(10,11,13,0.6)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          borderBottom: scrolled ? '1px solid rgba(255,255,255,0.07)' : '1px solid transparent',
+          boxShadow: scrolled ? '0 4px 30px rgba(0,0,0,0.4)' : 'none',
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center group-hover:bg-indigo-500 transition-colors">
-              <Shield size={18} className="text-white" />
+          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center transition-all group-hover:scale-110"
+              style={{
+                background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                boxShadow: '0 0 16px rgba(99,102,241,0.35)',
+              }}
+            >
+              <Shield size={16} className="text-white" />
             </div>
-            <span className="text-lg font-bold text-white tracking-tight">Cypher</span>
+            <span className="text-base font-extrabold tracking-tight" style={{
+              background: 'linear-gradient(90deg,#ffffff,#c7c9ff)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}>
+              CYPHER
+            </span>
           </Link>
 
           {/* Desktop Nav */}
@@ -44,12 +76,16 @@ export default function PublicLayout({ children }) {
                 <Link
                   key={to}
                   to={to}
-                  className={`px-4 py-2 rounded-lg text-sm transition-all ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                     active
-                      ? 'font-[510]'
-                      : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
+                      ? ''
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
-                  style={active ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
+                  style={active ? {
+                    color: '#a5b4fc',
+                    background: 'rgba(99,102,241,0.1)',
+                    fontWeight: 600,
+                  } : {}}
                 >
                   {label}
                 </Link>
@@ -58,31 +94,56 @@ export default function PublicLayout({ children }) {
           </div>
 
           {/* CTA */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-3 shrink-0">
             {token ? (
-              <Link to={dashboardPath} className="btn-primary text-sm">
-                Go to Dashboard
+              <Link
+                to={dashboardPath}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all hover:scale-105"
+                style={{
+                  background: 'linear-gradient(135deg,#6366f1,#4f46e5)',
+                  boxShadow: '0 0 20px rgba(99,102,241,0.25)',
+                }}
+              >
+                Dashboard <ChevronRight size={14} />
               </Link>
             ) : (
               <>
-                <Link to="/login" className="btn-secondary text-sm">Sign In</Link>
-                <Link to="/register" className="btn-primary text-sm">Get Started</Link>
+                <Link to="/login" className="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all hover:scale-105"
+                  style={{
+                    background: 'linear-gradient(135deg,#6366f1,#4f46e5)',
+                    boxShadow: '0 0 20px rgba(99,102,241,0.25)',
+                  }}
+                >
+                  Get Started <ChevronRight size={14} />
+                </Link>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
+          {/* Mobile Toggle */}
           <button
-            className="md:hidden p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
+            className="md:hidden p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all"
             onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle menu"
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
         {/* Mobile Menu */}
-        {mobileOpen && (
-          <div className="md:hidden px-6 py-4 space-y-1" style={{ backgroundColor: 'var(--panel)', borderTop: '1px solid var(--border-subtle)' }}>
+        <div
+          className="md:hidden overflow-hidden transition-all duration-300"
+          style={{
+            maxHeight: mobileOpen ? '400px' : '0',
+            opacity: mobileOpen ? 1 : 0,
+          }}
+        >
+          <div className="px-4 py-4 space-y-1 border-t border-white/5">
             {navLinks.map(({ to, label }) => {
               const active = to === '/'
                 ? location.pathname === '/'
@@ -91,30 +152,41 @@ export default function PublicLayout({ children }) {
                 <Link
                   key={to}
                   to={to}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block px-4 py-2 rounded-lg text-sm transition-all ${
-                    active
-                      ? 'font-[510]'
-                      : 'text-[#8a8f98] hover:text-[#f7f8f8] hover:bg-white/5'
+                  className={`block px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    active ? '' : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
-                  style={active ? { color: '#828fff', background: 'rgba(94,106,210,0.08)', fontWeight: 510 } : {}}
+                  style={active ? { color: '#a5b4fc', background: 'rgba(99,102,241,0.1)', fontWeight: 600 } : {}}
                 >
                   {label}
                 </Link>
               );
             })}
-            <div className="pt-3 flex flex-col gap-2">
+            <div className="pt-3 flex flex-col gap-2 border-t border-white/5">
               {token ? (
-                <Link to={dashboardPath} className="btn-primary text-sm text-center">Go to Dashboard</Link>
+                <Link
+                  to={dashboardPath}
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
+                  style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
+                >
+                  Dashboard <ChevronRight size={14} />
+                </Link>
               ) : (
                 <>
-                  <Link to="/login" className="btn-secondary text-sm text-center">Sign In</Link>
-                  <Link to="/register" className="btn-primary text-sm text-center">Get Started</Link>
+                  <Link to="/login" className="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all text-center">
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
+                    style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
+                  >
+                    Get Started Free <ChevronRight size={14} />
+                  </Link>
                 </>
               )}
             </div>
           </div>
-        )}
+        </div>
       </nav>
 
       {/* Page Content */}
@@ -123,40 +195,52 @@ export default function PublicLayout({ children }) {
       </div>
 
       {/* Footer */}
-      <footer className="mt-20" style={{ backgroundColor: 'var(--panel)', borderTop: '1px solid var(--border-subtle)' }}>
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-            <div className="col-span-1 md:col-span-2">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-                  <Shield size={18} className="text-white" />
+      <footer className="mt-20 border-t border-white/5" style={{ backgroundColor: '#09090b' }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+            <div className="col-span-2">
+              <Link to="/" className="flex items-center gap-2.5 mb-4 w-fit">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
+                  <Shield size={15} className="text-white" />
                 </div>
-                <span className="text-lg font-bold text-white">Cypher</span>
-              </div>
+                <span className="font-extrabold tracking-tight" style={{ background: 'linear-gradient(90deg,#fff,#c7c9ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  CYPHER
+                </span>
+              </Link>
               <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
-                The trusted bug bounty platform connecting elite security researchers with organizations to build a safer digital world.
+                The trusted bug bounty platform connecting ethical security researchers with organizations to build a safer digital world.
               </p>
+              <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium" style={{ borderColor: 'rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.05)', color: '#34d399' }}>
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Ethical · Legal · Authorized
+              </div>
             </div>
+
             <div>
-              <h4 className="text-sm mb-4" style={{ color: '#d0d6e0', fontWeight: 510 }}>Platform</h4>
-              <ul className="space-y-2">
-                {['Home', 'About Us', 'FAQ', 'Programs'].map(item => (
-                  <li key={item}><a href="#" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">{item}</a></li>
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Platform</h4>
+              <ul className="space-y-2.5">
+                {[['/', 'Home'], ['/explore', 'Programs'], ['/about', 'About Us'], ['/faq', 'FAQ']].map(([to, label]) => (
+                  <li key={to}>
+                    <Link to={to} className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{label}</Link>
+                  </li>
                 ))}
               </ul>
             </div>
+
             <div>
-              <h4 className="text-sm mb-4" style={{ color: '#d0d6e0', fontWeight: 510 }}>Legal</h4>
-              <ul className="space-y-2">
-                <li><Link to="/privacy" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Privacy Policy</Link></li>
-                <li><Link to="/terms" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Terms of Service</Link></li>
-                <li><a href="#" className="text-gray-500 hover:text-gray-300 text-sm transition-colors">Responsible Disclosure</a></li>
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Legal</h4>
+              <ul className="space-y-2.5">
+                <li><Link to="/privacy" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Privacy Policy</Link></li>
+                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Terms of Service</Link></li>
+                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Responsible Disclosure</Link></li>
+                <li><Link to="/faq" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Security Policy</Link></li>
               </ul>
             </div>
           </div>
-          <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-            <p className="text-gray-600 text-sm">&copy; {new Date().getFullYear()} Cypher Security Platform. All rights reserved.</p>
-            <p className="text-gray-600 text-xs">Built with security at its core.</p>
+
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5">
+            <p className="text-gray-600 text-xs">&copy; {new Date().getFullYear()} Cypher Security Platform. All rights reserved.</p>
+            <p className="text-gray-600 text-xs">All testing is authorized, ethical, and legally protected.</p>
           </div>
         </div>
       </footer>

@@ -51,20 +51,20 @@ function DualMatrixRain() {
     init();
 
     const draw = () => {
-      ctx.fillStyle = 'rgba(5,5,6,0.052)';
+      ctx.fillStyle = 'rgba(5,5,6,0.038)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.font = '13px "Courier New",monospace';
 
       drops.forEach((y, i) => {
         const ch    = CHARS[Math.floor(Math.random() * CHARS.length)];
-        const alpha = 0.09 + Math.random() * 0.38;
+        const alpha = 0.22 + Math.random() * 0.55;
         const [r, g, b] = dropCols[i] === 0 ? INDIGO : EMERALD;
-        ctx.fillStyle = Math.random() > 0.991
-          ? 'rgba(255,255,255,0.85)'
+        ctx.fillStyle = Math.random() > 0.992
+          ? 'rgba(255,255,255,0.95)'
           : `rgba(${r},${g},${b},${alpha})`;
         ctx.fillText(ch, i * 14, y * 14);
         if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i] += 0.5;
+        drops[i] += 0.6;
       });
 
       frame = requestAnimationFrame(draw);

@@ -95,7 +95,7 @@ export default function Finance() {
                     key={t}
                     onClick={() => { setTab(t); setPage(1) }}
                     className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                        tab === t ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'text-gray-500 hover:text-white'
+                        tab === t ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'
                     }`}
                   >
                     {t === 'invoices' ? <Globe size={16} /> : <ArrowDownLeft size={16} />}
@@ -123,7 +123,7 @@ export default function Finance() {
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
                                     <div className="text-base font-black text-emerald-400 tracking-tighter">${inv.amount.toLocaleString()}</div>
-                                    <div className="text-[9px] text-gray-700 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
+                                    <div className="text-[9px] text-zinc-500 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
                                 </div>
                                 <StatusBadge status={inv.status} />
                             </div>
@@ -148,7 +148,7 @@ export default function Finance() {
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
                                     <div className="text-base font-black text-amber-500 tracking-tighter">${w.amount.toLocaleString()} {w.currency}</div>
-                                    <div className="text-[9px] text-gray-700 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
+                                    <div className="text-[9px] text-zinc-500 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
                                 </div>
                                 {w.status === 'PENDING' ? (
                                     <div className="flex gap-2">
@@ -174,7 +174,7 @@ export default function Finance() {
                     <div className="opacity-10 py-10 text-center"><DollarSign size={40} className="mx-auto" /></div>
                   ) : topOrgs.map((o, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all">
-                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
+                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
                       <span className="text-xs font-black text-emerald-400 tracking-tighter">${o.total_paid.toLocaleString()}</span>
                     </div>
                   ))}
@@ -187,7 +187,7 @@ export default function Finance() {
                     <div className="opacity-10 py-10 text-center"><Users size={40} className="mx-auto" /></div>
                   ) : topResearchers.map((r, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
-                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter truncate max-w-[120px]">{r.alias}</span>
+                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.alias}</span>
                       <span className="text-xs font-black text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
                     </div>
                   ))}
