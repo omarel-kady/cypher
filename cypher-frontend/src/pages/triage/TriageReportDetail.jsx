@@ -92,6 +92,15 @@ export default function TriageReportDetail() {
         onError: (err) => toast.error(err.userMessage || 'Failed to deploy AI verifier'),
     });
 
+    const vpnTestMutation = useMutation({
+        mutationFn: (bugId) => triageApi.vpnTest(bugId),
+        onSuccess: (res) => {
+            toast.info(`VPN Test: ${res.data.result} - ${res.data.note}`);
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
+        },
+        onError: (err) => toast.error(err.userMessage || 'VPN Test failed'),
+    });
+
     if (isLoading) {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
@@ -276,9 +285,9 @@ export default function TriageReportDetail() {
                     <div className="card p-5 space-y-4">
                         <h3 className="font-bold text-white flex items-center justify-between border-b border-gray-800 pb-2">
                             <span>Final Severity</span>
-                            {currentBug.ai_cvss_suggestion && (
+                            {report.triage?.[currentBug.bug_id]?.ai_cvss && (
                                 <span className="flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded outline outline-1 outline-indigo-500/50">
-                                    <Sparkles className="h-3 w-3" /> AI Suggestion: {currentBug.ai_cvss_suggestion}
+                                    <Sparkles className="h-3 w-3" /> AI Suggestion: {report.triage[currentBug.bug_id].ai_cvss}
                                 </span>
                             )}
                         </h3>
@@ -307,7 +316,7 @@ export default function TriageReportDetail() {
                                         min="0"
                                         max="10"
                                         className="input text-sm font-mono"
-                                        defaultValue={currentBug.cvss_score || currentBug.ai_cvss_suggestion || 0}
+                                        defaultValue={currentBug.cvss_score || report.triage?.[currentBug.bug_id]?.ai_cvss || 0}
                                         onBlur={(e) => handleSetSeverity(currentBug.bug_id, currentBug.final_severity || currentBug.claimed_severity, parseFloat(e.target.value))}
                                     />
                                 </div>
@@ -373,6 +382,16 @@ export default function TriageReportDetail() {
                                         : <><Bot className="h-4 w-4" /> Deploy AI Verifier</>
                                     }
                                 </button>
+                                <button
+                                    onClick={() => vpnTestMutation.mutate(currentBug.bug_id)}
+                                    disabled={vpnTestMutation.isPending}
+                                    className="w-full btn bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-600/30 justify-center py-1.5 text-sm"
+                                >
+                                    {vpnTestMutation.isPending
+                                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                                        : <><Wifi className="h-4 w-4" /> AI VPN Tunnel Test</>
+                                    }
+                                </button>
                                 <p className="text-xs text-gray-600 text-center">Requires admin approval before execution</p>
                             </div>
                         )}
@@ -388,25 +407,27 @@ export default function TriageReportDetail() {
 
                     {isSimilarLoading ? (
                         <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div>
-                    ) : similarBugs?.length > 0 ? (
+                    ) : (similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs?.length > 0) ? (
                         <ul className="space-y-3">
-                            {similarBugs.map((sim, idx) => (
+                            {similarBugs.find(sb => sb.bug_id === currentBug?.bug_id).similar_bugs.map((sim, idx) => (
                                 <li key={idx} className="p-3 bg-gray-800/50 border border-gray-700/50 rounded-lg">
                                     <div className="flex justify-between items-start mb-1">
-                                        <Link to={`/triage/reports/${sim.similar_report_id}`} className="text-sm font-medium text-indigo-400 hover:text-indigo-300">
-                                            View Report {sim.similar_report_id.substring(0, 6)}
-                                        </Link>
+                                        <div className="text-sm font-medium text-indigo-400">
+                                            Bug {sim.similar_bug_id.substring(0, 8)}
+                                        </div>
                                         <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                                            {(sim.similarity_score * 100).toFixed(0)}% Match
+                                            {(sim.score * 100).toFixed(0)}% Match
                                         </span>
                                     </div>
-                                    <div className="text-xs text-gray-400">Marked as: <span className="text-gray-300">{sim.is_duplicate ? 'Duplicate' : 'Related'}</span></div>
+                                    <div className="text-xs text-gray-400 italic mt-1">
+                                        Potential Duplicate detected via TF-IDF
+                                    </div>
                                 </li>
                             ))}
                         </ul>
                     ) : (
                         <div className="text-sm text-gray-400 text-center py-8">
-                            No similar bugs detected in this program using TF-IDF analysis.
+                            No similar bugs detected for this specific bug in this program.
                         </div>
                     )}
                 </div>
