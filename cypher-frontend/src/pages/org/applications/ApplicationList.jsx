@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { programsApi, applicationsApi, usersApi } from '../../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../../components/common';
-import { Users, CheckCircle, XCircle, Star, Bug, Target, Mail, UserPlus, ChevronLeft, ChevronRight, Lock, Shield, Zap, Search, Globe, Fingerprint, ArrowRight, Loader2 } from 'lucide-react';
+import { Users, CheckCircle, XCircle, Star, Bug, Target, Mail, UserPlus, ChevronLeft, ChevronRight, Lock, Shield, Zap, Search, Globe, Fingerprint, ArrowRight, Loader2, ChevronDown, Plus, X, ShieldCheck, Clock } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,7 +12,7 @@ function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
     return (
         <div className="flex items-center gap-1.5 px-3 py-1 bg-white/[0.03] border border-white/5 rounded-full">
             <Icon size={12} className={color} />
-            <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{label}:</span>
+            <span className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest">{label}:</span>
             <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{value ?? '—'}</span>
         </div>
     );
@@ -84,12 +84,12 @@ function ResearcherCard({ app, onSelect, onReject, onCancelSelection }) {
 
             <div className="flex items-center gap-12">
                 <div className="text-center">
-                    <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1.5">Submitted</div>
+                    <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1.5">Submitted</div>
                     <div className="text-[10px] font-black text-white uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
                 </div>
                 
                 <div className="text-center">
-                    <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1.5">Lifecycle</div>
+                    <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1.5">Lifecycle</div>
                     <StatusBadge status={app.status} />
                 </div>
 
@@ -376,10 +376,10 @@ export default function OrgApplicationList() {
     const sorted = [...pending, ...others];
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <PageHeader
                 title="Node Recruitment Registry"
-                subtitle="Evaluate obfuscated researcher signatures and authorize access to structural vulnerability protocols."
+                subtitle="Evaluate obfuscated researcher signatures and authorize access."
             />
 
             {programs.length === 0 ? (
@@ -387,48 +387,74 @@ export default function OrgApplicationList() {
                     <EmptyState
                         icon={Users}
                         title="NO PROTOCOLS DETECTED"
-                        description="Registry requires an active program deployment before processing researcher applications."
+                        description="Registry requires an active program deployment."
                     />
                 </PremiumCard>
             ) : (
-                <div className="space-y-10">
-                    <PremiumCard title="Protocol Selection" icon={Target}>
-                        <div className="flex items-center gap-8">
-                            <div className="flex-1 max-w-xl">
-                                <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-3 ml-4">Deployment Vector</label>
-                                <select
-                                    value={selectedProgram}
-                                    onChange={(e) => setSelectedProgram(e.target.value)}
-                                    className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
-                                >
-                                    {programs.map(p => (
-                                        <option key={p.program_id} value={p.program_id}>{p.title}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {isPrivate && (
-                                <div className="flex-1 flex flex-col gap-3">
-                                    <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-1 ml-4">Elite Recruitment</label>
-                                    <button
-                                        onClick={() => setShowBrowser(true)}
-                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4"
-                                    >
-                                        <Shield size={16} />
-                                        <UserPlus size={16} />
-                                        INITIATE DIRECT RECRUITMENT
-                                    </button>
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                        <div className="lg:col-span-8 bg-[#111214] border border-white/5 p-6 rounded-[32px] relative overflow-hidden group">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
+                            <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8">
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-4 ml-1">
+                                        <Target className="text-indigo-400" size={16} />
+                                        <h3 className="text-white font-black text-[10px] uppercase tracking-widest">Active Vector</h3>
+                                    </div>
+                                    <div className="relative group/select">
+                                        <select
+                                            value={selectedProgram}
+                                            onChange={(e) => setSelectedProgram(e.target.value)}
+                                            className="w-full bg-black/40 border border-white/5 rounded-2xl pl-6 pr-12 py-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer shadow-2xl hover:bg-black/60"
+                                        >
+                                            {programs.map(p => (
+                                                <option key={p.program_id} value={p.program_id} className="bg-[#111214] text-white py-4">{p.title}</option>
+                                            ))}
+                                        </select>
+                                        <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-600 group-hover/select:text-indigo-400 transition-colors">
+                                            <ChevronDown size={14} />
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
+
+                                {isPrivate && (
+                                    <div className="flex flex-col gap-3 border-t md:border-t-0 md:border-l border-white/5 pt-6 md:pt-0 md:pl-8 min-w-[240px]">
+                                        <button
+                                            onClick={() => setShowBrowser(true)}
+                                            className="w-full px-6 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 group"
+                                        >
+                                            <UserPlus size={16} className="group-hover:scale-110 transition-transform" />
+                                            DIRECT_RECRUIT
+                                        </button>
+                                        <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/5 border border-amber-500/10 rounded-xl">
+                                            <Lock className="text-amber-500" size={10} />
+                                            <span className="text-[8px] font-black text-amber-500/80 uppercase tracking-widest">PRIVATE_ONLY</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
-                        {isPrivate && (
-                            <div className="mt-6 flex items-center gap-3 px-6 py-4 bg-amber-500/5 border border-amber-500/10 rounded-2xl">
-                                <Lock className="text-amber-500" size={14} />
-                                <span className="text-[10px] font-black text-amber-500/80 uppercase tracking-widest">PRIVATE PROTOCOL — RESTRICTED TO DIRECT INVITATIONS ONLY</span>
+                        <div className="lg:col-span-4 bg-[#111214] border border-white/5 p-6 rounded-[32px] flex flex-col justify-center gap-4">
+                            <div className="flex justify-between items-center px-2">
+                                <span className="text-[9px] font-black text-gray-600 uppercase tracking-[0.2em]">Live Registry</span>
+                                <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">{pending.length} New Requests</span>
                             </div>
-                        )}
-                    </PremiumCard>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="bg-white/[0.01] border border-white/5 rounded-2xl p-4">
+                                    <div className="text-[8px] font-black text-gray-600 uppercase tracking-widest mb-1 opacity-50">Total Nodes</div>
+                                    <div className="text-xl font-black text-white">{applications?.length || 0}</div>
+                                </div>
+                                <div className="bg-white/[0.01] border border-white/5 rounded-2xl p-4">
+                                    <div className="text-[8px] font-black text-gray-600 uppercase tracking-widest mb-1 opacity-50">Status</div>
+                                    <div className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mt-2 flex items-center gap-2">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        SYNCED
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <PremiumCard title="Applicant Registry" icon={Users}>
                         {isAppsLoading ? (

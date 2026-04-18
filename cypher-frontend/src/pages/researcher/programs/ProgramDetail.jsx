@@ -41,7 +41,7 @@ function InvitationsPanel({ programId }) {
                 <Lock className="h-5 w-5 text-amber-400" />
                 Private Program Invitations
             </h3>
-            <p className="text-sm text-gray-400">Invite researchers by email. They'll receive a notification to apply.</p>
+            <p className="text-sm text-indigo-400/60 font-medium">Invite researchers by email. They'll receive a notification to apply.</p>
 
             <div className="flex gap-2">
                 <input
@@ -137,7 +137,7 @@ export default function ProgramDetail() {
                 />
 
                 <div className="prose prose-invert max-w-none mt-6">
-                    <p className="text-gray-300 whitespace-pre-wrap font-mono text-sm leading-relaxed p-4 bg-black/20 rounded-lg">
+                    <p className="text-slate-300 whitespace-pre-wrap font-mono text-sm leading-relaxed p-4 bg-black/20 rounded-lg">
                         {program.description || 'No detailed description provided.'}
                     </p>
                 </div>
@@ -189,7 +189,7 @@ export default function ProgramDetail() {
                                 {scopes.filter(s => s.is_in_scope).map((scope, idx) => (
                                     <li key={idx} className="flex flex-col p-3 rounded-lg border border-gray-800 bg-gray-800/30">
                                         <span className="font-mono text-sm text-emerald-300 font-bold tracking-wide">{scope.asset_identifier}</span>
-                                        {scope.instruction_notes && <span className="text-xs text-gray-400 mt-1">{scope.instruction_notes}</span>}
+                                        {scope.instruction_notes && <span className="text-xs text-indigo-400/60 mt-1 font-medium italic">{scope.instruction_notes}</span>}
                                     </li>
                                 ))}
                             </ul>

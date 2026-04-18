@@ -5,8 +5,10 @@ import { authApi } from '../api';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
-    Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X
+    Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X, Sun, Moon,
+    UsersRound, TrendingUp, BrainCircuit
 } from 'lucide-react';
+import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsApi } from '../api';
 import { useState } from 'react';
@@ -69,8 +71,13 @@ function Sidebar({ links }) {
 /* ─── Top Header ───────────────────────────────────────────── */
 function TopHeader({ title }) {
     const { user, clearAuth } = useAuthStore();
+    const { theme, setTheme } = useThemeStore();
     const navigate = useNavigate();
     const location = useLocation();
+
+    const toggleTheme = () => {
+        setTheme(theme === 'dark' ? 'light' : 'dark');
+    };
 
     const { data } = useQuery({
         queryKey: ['notifications'],
@@ -102,6 +109,13 @@ function TopHeader({ title }) {
                 <span className="dash-breadcrumb">{breadcrumb}</span>
             </div>
             <div className="dash-header-right">
+                <button
+                    className="dash-header-btn"
+                    onClick={toggleTheme}
+                    aria-label="Toggle Theme"
+                >
+                    {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                </button>
                 <button
                     className="dash-header-btn"
                     onClick={() => navigate(getNotificationsRoute())}
@@ -174,7 +188,10 @@ export function OrgLayout({ children }) {
 
 export function TriageLayout({ children }) {
     const links = [
-        { to: '/triage/queue', icon: LayoutDashboard, label: 'Queue' },
+        { to: '/triage/queue',       icon: LayoutDashboard, label: 'Queue' },
+        { to: '/triage/team',        icon: UsersRound,      label: 'Team Load' },
+        { to: '/triage/performance', icon: TrendingUp,      label: 'My Performance' },
+        { to: '/triage/ai-logs',     icon: BrainCircuit,    label: 'AI Logs' },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Triage" />} title="Triage">

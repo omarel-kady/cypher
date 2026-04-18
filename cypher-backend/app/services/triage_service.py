@@ -1,0 +1,140 @@
+from sqlalchemy.orm import Session
+from app.models.user import Staff, User, StaffType
+from app.models.report import Vulnerability_Report, ReportStatus
+from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
+import logging
+
+_log = logging.getLogger(__name__)
+
+TERMINAL_STATUSES = {ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED}
+
+
+def get_active_triage_staff(db: Session) -> list[Staff]:
+    """Return all active TRIAGE staff ordered by current_load ascending."""
+    return (
+        db.query(Staff)
+        .filter(Staff.staff_type == StaffType.TRIAGE, Staff.is_active == True)
+        .order_by(Staff.current_load.asc())
+        .all()
+    )
+
+
+def auto_assign_report(db: Session, report: Vulnerability_Report) -> Staff | None:
+    """
+    Assign report to the TRIAGE staff member with the lowest current load.
+    Returns the assigned Staff row, or None if no active triage staff exist.
+    """
+    candidates = get_active_triage_staff(db)
+    if not candidates:
+        _log.warning("auto_assign_report: no active triage staff available")
+        return None
+
+    assignee = candidates[0]
+    report.assigned_staff_id = assignee.staff_id
+    assignee.current_load += 1
+    db.flush()
+    _log.info(
+        "Report %s auto-assigned to staff %s (load now %d)",
+        bin_to_uuid(report.report_id),
+        bin_to_uuid(assignee.staff_id),
+        assignee.current_load,
+    )
+    return assignee
+
+
+def reassign_report(db: Session, report: Vulnerability_Report, new_staff_id: str) -> Staff:
+    """
+    Manually reassign a report to a specific staff member.
+    Decrements old assignee's load and increments new assignee's load.
+    """
+    new_staff = db.query(Staff).filter(
+        Staff.staff_id == uuid_to_bin(new_staff_id)
+    ).first()
+    if not new_staff:
+        raise ValueError("Staff member not found")
+
+    # Decrement old assignee load
+    if report.assigned_staff_id:
+        old_staff = db.query(Staff).filter(
+            Staff.staff_id == report.assigned_staff_id
+        ).first()
+        if old_staff and old_staff.current_load > 0:
+            old_staff.current_load -= 1
+
+    report.assigned_staff_id = new_staff.staff_id
+    new_staff.current_load += 1
+    db.flush()
+    return new_staff
+
+
+def release_report_load(db: Session, report: Vulnerability_Report) -> None:
+    """
+    Called when a report reaches a terminal status.
+    Decrements the assigned staff member's current_load and increments total_reviewed.
+    """
+    if not report.assigned_staff_id:
+        return
+    staff = db.query(Staff).filter(
+        Staff.staff_id == report.assigned_staff_id
+    ).first()
+    if staff:
+        if staff.current_load > 0:
+            staff.current_load -= 1
+        staff.total_reviewed += 1
+        db.flush()
+
+
+def get_team_stats(db: Session) -> list[dict]:
+    """Return all triage staff with their load and user details."""
+    staff_rows = (
+        db.query(Staff, User)
+        .join(User, User.user_id == Staff.user_id)
+        .filter(Staff.staff_type == StaffType.TRIAGE)
+        .all()
+    )
+    result = []
+    for staff, user in staff_rows:
+        result.append({
+            "staff_id": bin_to_uuid(staff.staff_id),
+            "user_id": bin_to_uuid(user.user_id),
+            "full_name": user.full_name,
+            "username": user.username,
+            "email": user.email,
+            "is_active": staff.is_active,
+            "current_load": staff.current_load,
+            "total_reviewed": staff.total_reviewed,
+            "hire_date": staff.hire_date.isoformat() if staff.hire_date else None,
+        })
+    return result
+
+
+def get_my_stats(db: Session, staff_id: bytes) -> dict:
+    """Return performance stats for a specific staff member."""
+    from app.models.report import Vulnerability_Report as VR
+    from sqlalchemy import func
+
+    staff = db.query(Staff).filter(Staff.staff_id == staff_id).first()
+    if not staff:
+        return {}
+
+    total_assigned = db.query(func.count(VR.report_id)).filter(
+        VR.assigned_staff_id == staff_id
+    ).scalar() or 0
+
+    resolved = db.query(func.count(VR.report_id)).filter(
+        VR.assigned_staff_id == staff_id,
+        VR.status.in_([ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED])
+    ).scalar() or 0
+
+    pending = db.query(func.count(VR.report_id)).filter(
+        VR.assigned_staff_id == staff_id,
+        VR.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO])
+    ).scalar() or 0
+
+    return {
+        "current_load": staff.current_load,
+        "total_reviewed": staff.total_reviewed,
+        "total_assigned": total_assigned,
+        "resolved": resolved,
+        "pending": pending,
+    }

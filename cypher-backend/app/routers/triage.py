@@ -6,19 +6,22 @@ from pydantic import BaseModel
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User, UserType
+from app.models.user import User, UserType, Staff
 from app.models.report import Vulnerability_Report, Bug, ReportStatus, BugStatus, Severity
 from app.models.triage import Triage, Similar_Bug, TriageDecision, TriageReviewStatus, CypherAIVerification, AIVerificationStatus
-from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
+from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.models.user import Researcher as ResearcherModel
 from app.models.org import Organization_Member
+from app.services import triage_service
 import logging
 
 _log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/triage", tags=["Triage"])
 
+
+# ── Request schemas ──────────────────────────────────────────────────────────
 
 class TriageReviewRequest(BaseModel):
     action: TriageDecision
@@ -32,17 +35,32 @@ class SetSeverityRequest(BaseModel):
     bug_id: str
 
 
+class AssignReportRequest(BaseModel):
+    staff_id: str
+
+
+class DeployAiVerifyRequest(BaseModel):
+    bug_id: str
+
+
+# ── Guards ───────────────────────────────────────────────────────────────────
+
 def _require_triage_or_admin(user: User):
     if user.user_type not in [UserType.STAFF, UserType.ADMIN]:
         raise HTTPException(403, "Triage staff or admin only")
 
 
+def _require_admin(user: User):
+    if user.user_type != UserType.ADMIN:
+        raise HTTPException(403, "Admin only")
+
+
+# ── Helpers ──────────────────────────────────────────────────────────────────
+
 def _notify_report_status(db: Session, report: "Vulnerability_Report", new_status: str):
-    """Fire email notifications to researcher and org owner on report status change."""
     try:
         from app.tasks.email_tasks import send_report_status_notification
 
-        # Researcher email
         researcher = db.query(ResearcherModel).filter(
             ResearcherModel.researcher_id == report.researcher_id
         ).first()
@@ -55,7 +73,6 @@ def _notify_report_status(db: Session, report: "Vulnerability_Report", new_statu
                     new_status=new_status,
                 )
 
-        # Org owner email
         from app.models.program import Program
         program = db.query(Program).filter(Program.program_id == report.program_id).first()
         if program:
@@ -76,10 +93,28 @@ def _notify_report_status(db: Session, report: "Vulnerability_Report", new_statu
         _log.warning("Failed to dispatch report status notifications: %s", e)
 
 
+def _staff_display(db: Session, staff_id) -> dict | None:
+    if not staff_id:
+        return None
+    staff = db.query(Staff).filter(Staff.staff_id == staff_id).first()
+    if not staff:
+        return None
+    user = db.query(User).filter(User.user_id == staff.user_id).first()
+    return {
+        "staff_id": bin_to_uuid(staff.staff_id),
+        "full_name": user.full_name if user else "Unknown",
+        "username": user.username if user else "",
+    }
+
+
+# ── Queue ────────────────────────────────────────────────────────────────────
+
 @router.get("/queue")
 def get_triage_queue(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    my_queue: bool = Query(False, description="Show only reports assigned to me"),
+    status_filter: Optional[str] = Query(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -88,8 +123,20 @@ def get_triage_queue(
     query = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO])
     )
+
+    if my_queue and current_user.user_type == UserType.STAFF:
+        staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+        if staff:
+            query = query.filter(Vulnerability_Report.assigned_staff_id == staff.staff_id)
+
+    if status_filter and status_filter != "ALL":
+        try:
+            query = query.filter(Vulnerability_Report.status == ReportStatus(status_filter))
+        except ValueError:
+            pass
+
     total = query.count()
-    reports = query.offset((page - 1) * page_size).limit(page_size).all()
+    reports = query.order_by(Vulnerability_Report.submitted_at.asc()).offset((page - 1) * page_size).limit(page_size).all()
 
     result = []
     for r in reports:
@@ -110,11 +157,14 @@ def get_triage_queue(
             "total_bugs": r.total_bugs_submitted,
             "claimed_severity": claimed_severity,
             "ai_flags": ai_flags,
+            "assigned_to": _staff_display(db, r.assigned_staff_id),
         })
 
     return {"items": result, "total": total, "page": page, "page_size": page_size,
             "pages": (total + page_size - 1) // page_size}
 
+
+# ── Review ───────────────────────────────────────────────────────────────────
 
 @router.post("/{report_id}/review")
 def review_report(
@@ -131,15 +181,12 @@ def review_report(
     if not report:
         raise HTTPException(404, "Report not found")
 
-    # Idempotency: reject re-review of already-decided reports
     terminal_statuses = [ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED]
     if report.status in terminal_statuses:
         raise HTTPException(409, f"Report is already in terminal status: {report.status.value}")
 
-    # State transition
     if body.action == TriageDecision.ACCEPTED:
         report.status = ReportStatus.ACCEPTED
-        # Update all NEW bugs to CONFIRMED
         db.query(Bug).filter(Bug.report_id == report.report_id, Bug.status == BugStatus.NEW).update(
             {"status": BugStatus.CONFIRMED}
         )
@@ -154,7 +201,10 @@ def review_report(
 
     report.updated_at = datetime.now(timezone.utc)
 
-    # Update triage records
+    # Release load when report reaches terminal status
+    if report.status in terminal_statuses:
+        triage_service.release_report_load(db, report)
+
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
     for bug in bugs:
         t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
@@ -174,6 +224,8 @@ def review_report(
     db.commit()
     return {"message": f"Report {body.action.value.lower()}"}
 
+
+# ── Severity ─────────────────────────────────────────────────────────────────
 
 @router.post("/{report_id}/set-severity")
 def set_severity(
@@ -196,7 +248,6 @@ def set_severity(
     bug.finalized_at = datetime.now(timezone.utc)
     db.commit()
 
-    # B4 — MLOps: queue training data append for finalized bugs
     if bug.final_severity and not getattr(bug, 'contributed_to_training', False):
         try:
             from app.tasks.finance_tasks import append_to_ml_training
@@ -210,6 +261,8 @@ def set_severity(
 
     return {"message": "Severity and CVSS score set"}
 
+
+# ── Similar bugs ──────────────────────────────────────────────────────────────
 
 @router.get("/{report_id}/similar")
 def get_similar_bugs(
@@ -244,18 +297,18 @@ def get_similar_bugs(
     return result
 
 
+# ── AI Verification ───────────────────────────────────────────────────────────
+
 @router.get("/bugs/{bug_id}/ai-verification")
 def get_ai_verification_for_bug(
     bug_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Return the most recent AI verification record for a bug."""
     _require_triage_or_admin(current_user)
     from app.services.cypher_ai_service import get_verification_for_bug
     record = get_verification_for_bug(db, bug_id)
     if not record:
-        from fastapi import HTTPException
         raise HTTPException(404, "No AI verification found for this bug")
     return {
         "verification_id": bin_to_uuid(record.verification_id),
@@ -269,10 +322,6 @@ def get_ai_verification_for_bug(
     }
 
 
-class DeployAiVerifyRequest(BaseModel):
-    bug_id: str
-
-
 @router.post("/{report_id}/deploy-ai-verify")
 def deploy_ai_verify(
     report_id: str,
@@ -280,7 +329,6 @@ def deploy_ai_verify(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Request admin-gated AI verification for a specific bug."""
     _require_triage_or_admin(current_user)
 
     report = db.query(Vulnerability_Report).filter(
@@ -296,7 +344,6 @@ def deploy_ai_verify(
     if not getattr(bug, 'endpoint_url', None):
         raise HTTPException(400, "Bug has no endpoint_url — cannot deploy AI verifier")
 
-    # Check for existing pending/running verification
     existing = db.query(CypherAIVerification).filter(
         CypherAIVerification.bug_id == uuid_to_bin(body.bug_id),
         CypherAIVerification.status.in_([
@@ -325,3 +372,73 @@ def deploy_ai_verify(
         "status": record.status.value,
         "message": "AI verification request submitted — pending admin approval",
     }
+
+
+# ── Team management ───────────────────────────────────────────────────────────
+
+@router.get("/team/members")
+def get_team_members(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List all triage staff with their current load and stats."""
+    _require_triage_or_admin(current_user)
+    return triage_service.get_team_stats(db)
+
+
+@router.patch("/reports/{report_id}/assign")
+def assign_report(
+    report_id: str,
+    body: AssignReportRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Manually (re)assign a report to a specific triage staff member. Admin only."""
+    _require_admin(current_user)
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    try:
+        new_staff = triage_service.reassign_report(db, report, body.staff_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+    db.commit()
+
+    write_audit(db, action="REPORT_REASSIGNED",
+                user_id=bin_to_uuid(current_user.user_id),
+                target_entity="vulnerability_report", target_entity_id=report_id,
+                new_payload={"new_staff_id": body.staff_id})
+    db.commit()
+
+    user = db.query(User).filter(User.user_id == new_staff.user_id).first()
+    return {
+        "message": "Report reassigned",
+        "assigned_to": {
+            "staff_id": bin_to_uuid(new_staff.staff_id),
+            "full_name": user.full_name if user else "",
+        },
+    }
+
+
+@router.get("/my-stats")
+def get_my_stats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return performance stats for the calling triage staff member."""
+    _require_triage_or_admin(current_user)
+
+    staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+    if not staff:
+        raise HTTPException(404, "Staff record not found")
+
+    stats = triage_service.get_my_stats(db, staff.staff_id)
+    stats["full_name"] = current_user.full_name
+    stats["username"] = current_user.username
+    stats["staff_type"] = staff.staff_type.value
+    return stats

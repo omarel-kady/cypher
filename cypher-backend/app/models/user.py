@@ -118,6 +118,8 @@ class Staff(Base):
     staff_type = Column(Enum(StaffType), nullable=False)
     hire_date = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    current_load = Column(Integer, default=0, nullable=False)
+    total_reviewed = Column(Integer, default=0, nullable=False)
 
 
 class Admin(Base):

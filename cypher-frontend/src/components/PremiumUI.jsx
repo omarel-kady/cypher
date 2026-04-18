@@ -42,13 +42,13 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={spark}>
-                        <Area 
-                            type="monotone" 
-                            dataKey="v" 
-                            stroke={color === 'green' ? '#10b981' : color === 'red' ? '#ef4444' : '#6366f1'} 
-                            fill="transparent" 
-                            strokeWidth={2} 
-                            dot={false} 
+                        <Area
+                            type="monotone"
+                            dataKey="v"
+                            stroke={color === 'green' ? '#10b981' : color === 'red' ? '#ef4444' : '#6366f1'}
+                            fill="transparent"
+                            strokeWidth={2}
+                            dot={false}
                             isAnimationActive={false}
                         />
                     </AreaChart>
@@ -64,17 +64,17 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
 export function PremiumCard({ children, className = "", title, icon: Icon, actions }) {
     return (
         <div className={`bg-[#111214] border border-white/5 p-10 rounded-[48px] overflow-hidden relative group ${className}`}>
-             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
-             <div className="flex items-center justify-between mb-10 relative z-10">
-                 <h3 className="text-white font-black text-2xl flex items-center gap-4 tracking-tighter uppercase">
-                     {Icon && <Icon className="text-indigo-400 w-8 h-8" />}
-                     {title}
-                 </h3>
-                 {actions}
-             </div>
-             <div className="relative z-10">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
+            <div className="flex items-center justify-between mb-10 relative z-10">
+                <h3 className="text-white font-black text-2xl flex items-center gap-4 tracking-tighter uppercase">
+                    {Icon && <Icon className="text-indigo-400 w-8 h-8" />}
+                    {title}
+                </h3>
+                {actions}
+            </div>
+            <div className="relative z-10">
                 {children}
-             </div>
+            </div>
         </div>
     );
 }

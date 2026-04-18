@@ -60,6 +60,7 @@ class Vulnerability_Report(Base):
     )
     status = Column(Enum(ReportStatus), default=ReportStatus.DRAFT, nullable=False)
     is_locked = Column(Boolean, default=False, nullable=False)
+    assigned_staff_id = Column(UUIDType, ForeignKey("staff.staff_id"), nullable=True)
 
 
 class Bug(Base):
