@@ -547,7 +547,7 @@ def _get_program_health(db: Session):
     from app.models.program import Program, ProgramStatus
     from datetime import date, timedelta
     today = datetime.now(timezone.utc).date()
-    cutoff_30d = datetime.now(timezone.utc) - timedelta(days=30)
+    cutoff_30d = datetime.utcnow() - timedelta(days=30)
     cutoff_7d = today + timedelta(days=7)
 
     published = db.query(Program).filter(Program.status == ProgramStatus.PUBLISHED).all()
