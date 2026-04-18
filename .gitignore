@@ -43,11 +43,15 @@ cypher-frontend/.vite/
 Thumbs.db
 desktop.ini
 
-# IDE
+# IDE / tools
 .vscode/settings.json
 .idea/
 *.swp
 *.swo
+
+# Obsidian — only workspace state changes constantly; config files are kept
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
 
 # Alembic compiled
 alembic/__pycache__/
