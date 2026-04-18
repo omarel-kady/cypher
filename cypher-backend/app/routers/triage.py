@@ -13,7 +13,7 @@ from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.models.user import Researcher as ResearcherModel
 from app.models.org import Organization_Member
-from app.services import triage_service
+from app.services import triage_service, ai_vpn_tester
 import logging
 
 _log = logging.getLogger(__name__)
@@ -372,6 +372,37 @@ def deploy_ai_verify(
         "status": record.status.value,
         "message": "AI verification request submitted — pending admin approval",
     }
+
+
+@router.post("/bugs/{bug_id}/vpn-test")
+def trigger_vpn_ai_test(
+    bug_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_triage_or_admin(current_user)
+    
+    # Check if bug exists
+    bug = db.query(Bug).filter(Bug.bug_id == uuid_to_bin(bug_id)).first()
+    if not bug:
+        raise HTTPException(404, "Bug not found")
+        
+    result = ai_vpn_tester.run_vpn_ai_analysis(db, bug_id)
+    
+    if not result["success"]:
+        raise HTTPException(400, result["error"])
+        
+    # Write audit log
+    write_audit(
+        db, action="AI_VPN_TEST_TRIGGERED",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="bug",
+        target_entity_id=bug_id,
+        new_payload=result,
+    )
+    db.commit()
+    
+    return result
 
 
 # ── Team management ───────────────────────────────────────────────────────────

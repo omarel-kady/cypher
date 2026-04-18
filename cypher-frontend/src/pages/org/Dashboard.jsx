@@ -64,43 +64,53 @@ export default function OrgDashboard() {
                 <PremiumStatBox title="Talent Pool" value={stats?.active_researchers ?? 0} icon={Users} color="blue" trend="TOP 1%" />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                <PremiumCard title="Talent Acquisition Acquisition" icon={Activity} actions={<Link to="/org/applications" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">REVIEW ALL</Link>}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
+                <PremiumCard title="Strategic Talent Intake" icon={Activity} actions={<Link to="/org/applications" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">INTEL_FEED</Link>}>
                     {recentApplications.length === 0 ? (
-                        <div className="py-24 text-center opacity-10"><Users size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Awaiting Verification Applications</div></div>
+                        <div className="py-24 text-center opacity-10">
+                            <Users size={48} className="mx-auto mb-6 text-indigo-500" />
+                            <div className="font-black text-[10px] uppercase tracking-[0.2em] text-indigo-400">Awaiting node synchronization</div>
+                        </div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                             {recentApplications.map((app) => (
-                                <div key={app.application_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
-                                    <div className="flex items-center gap-5">
-                                        <div className="w-2 h-2 rounded-full bg-indigo-500 group-hover:scale-150 transition-all shadow-[0_0_10px_rgba(94,106,210,0.5)]" />
-                                        <div>
-                                            <div className="text-white text-sm font-black tracking-tight">{app.program_title || 'Secure Protocol Asset'}</div>
-                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 tracking-widest uppercase">{new Date(app.created_at).toLocaleDateString()}</div>
+                                <div key={app.application_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/[0.04] transition-all group gap-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(94,106,210,0.5)] shrink-0" />
+                                        <div className="min-w-0">
+                                            <div className="text-white text-xs font-black tracking-tight truncate max-w-[180px] sm:max-w-none uppercase">{app.program_title || 'Secure Protocol Asset'}</div>
+                                            <div className="text-[9px] text-gray-700 font-black mt-1 tracking-widest uppercase italic">{new Date(app.created_at).toLocaleDateString()} &bull; NODE_REC</div>
                                         </div>
                                     </div>
-                                    <StatusBadge status={app.status} />
+                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-none border-white/5">
+                                        <StatusBadge status={app.status} size="sm" />
+                                    </div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </PremiumCard>
 
-                <PremiumCard title="Incident Response Stream" icon={ShieldAlert} actions={<Link to="/org/reports" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">FULL ACCESS</Link>}>
+                <PremiumCard title="Threat Vector Stream" icon={ShieldAlert} actions={<Link to="/org/reports" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">ACCESS_ALL</Link>}>
                     {recentReports.length === 0 ? (
-                         <div className="py-24 text-center opacity-10"><ShieldAlert size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Infiltration Secure</div></div>
+                         <div className="py-24 text-center opacity-10">
+                            <ShieldAlert size={48} className="mx-auto mb-6 text-emerald-500" />
+                            <div className="font-black text-[10px] uppercase tracking-[0.2em] text-emerald-400">Structural integrity 100%</div>
+                         </div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                             {recentReports.map((report) => (
-                                <div key={report.report_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-emerald-500/20 transition-all group">
-                                    <div className="flex items-center gap-5">
-                                        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 group-hover:rotate-12 transition-all"><FileText size={20} /></div>
-                                        <div>
-                                            <div className="text-white text-sm font-black truncate max-w-[240px] tracking-tight">{report.title}</div>
-                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at).toLocaleDateString()}</div>
+                                <div key={report.report_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/[0.04] transition-all group gap-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0"><FileText size={18} /></div>
+                                        <div className="min-w-0">
+                                            <div className="text-white text-xs font-black truncate max-w-[180px] sm:max-w-none tracking-tight uppercase italic">{report.title}</div>
+                                            <div className="text-[9px] text-gray-700 font-black mt-1 uppercase tracking-widest italic">{new Date(report.submitted_at).toLocaleDateString()} &bull; VECTOR_SYNC</div>
                                         </div>
                                     </div>
-                                    <StatusBadge status={report.status} />
+                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-none border-white/5">
+                                        <StatusBadge status={report.status} size="sm" />
+                                    </div>
                                 </div>
                             ))}
                         </div>

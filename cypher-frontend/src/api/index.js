@@ -119,6 +119,7 @@ export const triageApi = {
     getVpnActivity: (reportId) => api.get(`/triage/reports/${reportId}/vpn-activity`),
     deployAiVerify: (reportId, data) => api.post(`/triage/${reportId}/deploy-ai-verify`, data),
     getAiVerificationForBug: (bugId) => api.get(`/triage/bugs/${bugId}/ai-verification`),
+    vpnTest: (bugId) => api.post(`/triage/bugs/${bugId}/vpn-test`),
     // Team management
     getTeamMembers: () => api.get('/triage/team/members'),
     assignReport: (reportId, staffId) => api.patch(`/triage/reports/${reportId}/assign`, { staff_id: staffId }),

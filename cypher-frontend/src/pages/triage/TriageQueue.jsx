@@ -44,42 +44,42 @@ export default function TriageQueue() {
                 subtitle="Evaluate incoming vulnerability telemetry, manage operational priority, and orchestrate disclosure workflows."
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                 <PremiumStatBox title="Active Ingress" value={data?.total ?? reports.length} icon={Activity} color="indigo" trend="MONITORED" />
                 <PremiumStatBox title="Newly Submitted" value={pendingCount} icon={Zap} color="amber" trend="PRIORITY" />
-                <PremiumStatBox title="Under Review" value={reviewCount} icon={Shield} color="emerald" trend="OPTIMIZED" />
+                <PremiumStatBox title="Under Review" value={reviewCount} icon={Shield} color="emerald" trend="OPTIMIZED" className="col-span-2 md:col-span-1" />
             </div>
 
             <PremiumCard
                 title="Vulnerability Command Queue"
                 icon={FileText}
                 actions={
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                         {/* My Queue toggle */}
                         <button
                             onClick={() => setMyQueue(v => !v)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${
+                            className={`flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest border transition-all ${
                                 myQueue
-                                    ? 'bg-indigo-600/20 border-indigo-500/40 text-indigo-300'
+                                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20'
                                     : 'bg-black/40 border-white/5 text-gray-500 hover:text-white'
                             }`}
                         >
                             <User size={12} />
-                            {myQueue ? 'My Queue' : 'Team Queue'}
+                            {myQueue ? 'Personal Queue' : 'Collective'}
                         </button>
 
                         {/* Status filter */}
-                        <div className="flex items-center gap-3 bg-black/40 border border-white/5 rounded-2xl px-4 py-2">
-                            <Filter size={14} className="text-gray-600" />
+                        <div className="flex items-center gap-3 bg-black/40 border border-white/5 rounded-2xl px-5 py-3">
+                            <Filter size={14} className="text-gray-600 shrink-0" />
                             <select
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
-                                className="bg-transparent text-[10px] font-black text-white uppercase tracking-widest outline-none cursor-pointer"
+                                className="bg-transparent text-[10px] font-black text-white uppercase tracking-widest outline-none cursor-pointer w-full"
                             >
-                                <option value="">ALL ACTIVE</option>
-                                <option value="SUBMITTED">NEWLY SUBMITTED</option>
-                                <option value="IN_REVIEW">IN REVIEW</option>
-                                <option value="NEEDS_INFO">NEEDS INFO</option>
+                                <option value="">ALL_SECTORS</option>
+                                <option value="SUBMITTED">NEW_INGRESS</option>
+                                <option value="IN_REVIEW">ACTIVE_REVIEW</option>
+                                <option value="NEEDS_INFO">PENDING_INTEL</option>
                             </select>
                         </div>
                     </div>
@@ -93,13 +93,13 @@ export default function TriageQueue() {
                     />
                 ) : (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400/80 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
-                            <div className="col-span-4">Report Manifest</div>
-                            <div className="col-span-2 text-center">Assigned To</div>
-                            <div className="col-span-2 text-center">Severity</div>
+                        <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400/80 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
+                            <div className="col-span-4">Vulnerability Manifest</div>
+                            <div className="col-span-2 text-center">Dispatcher</div>
+                            <div className="col-span-2 text-center">Threat Level</div>
                             <div className="col-span-2 text-center">Status</div>
                             <div className="col-span-1 text-center">Date</div>
-                            <div className="col-span-1 text-right">Open</div>
+                            <div className="col-span-1 text-right">Link</div>
                         </div>
 
                         <div className="space-y-3">
@@ -109,65 +109,69 @@ export default function TriageQueue() {
                                     initial={{ opacity: 0, scale: 0.98 }}
                                     whileInView={{ opacity: 1, scale: 1 }}
                                     viewport={{ once: true }}
-                                    className="grid grid-cols-12 items-center px-8 py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[32px] transition-all group"
+                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-8 py-5 sm:py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] sm:rounded-[32px] transition-all group gap-4 sm:gap-6"
                                 >
                                     {/* Title */}
-                                    <div className="col-span-4 flex items-center gap-4">
-                                        <div className="h-10 w-10 rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center text-gray-500 group-hover:text-indigo-400 transition-colors shrink-0">
-                                            <FileText size={18} />
+                                    <div className="lg:col-span-4 flex items-center gap-4">
+                                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-colors shrink-0">
+                                            <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
-                                            <div className="text-sm font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none truncate mb-1" title={report.title}>
+                                            <div className="text-sm font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-tight mb-1 truncate" title={report.title}>
                                                 {report.title}
                                             </div>
-                                            <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest leading-none">
-                                                RID_{report.report_id.substring(0, 8)}
+                                            <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest leading-none">
+                                                ID_SEC_{report.report_id.substring(0, 12)}
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Assigned to */}
-                                    <div className="col-span-2 flex justify-center">
-                                        {report.assigned_to ? (
-                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/5">
-                                                <div className="w-5 h-5 rounded-full bg-indigo-600/40 flex items-center justify-center text-[9px] font-black text-indigo-300">
-                                                    {report.assigned_to.full_name?.charAt(0) ?? '?'}
+                                    {/* Middle info container for mobile */}
+                                    <div className="flex flex-wrap items-center justify-between gap-4 lg:contents pt-4 lg:pt-0 border-t lg:border-none border-white/5">
+                                        {/* Assigned to */}
+                                        <div className="lg:col-span-2 flex justify-start lg:justify-center">
+                                            {report.assigned_to ? (
+                                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                                                    <div className="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-[9px] font-black text-indigo-400">
+                                                        {report.assigned_to.full_name?.charAt(0) ?? '?'}
+                                                    </div>
+                                                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate max-w-[80px]">
+                                                        {report.assigned_to.username}
+                                                    </span>
                                                 </div>
-                                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest truncate max-w-[60px]">
-                                                    {report.assigned_to.username}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <span className="text-[10px] font-black text-gray-700 uppercase tracking-widest">UNASSIGNED</span>
-                                        )}
-                                    </div>
-
-                                    {/* Severity */}
-                                    <div className="col-span-2 flex justify-center leading-none">
-                                        <SeverityBadge severity={report.claimed_severity || 'NONE'} />
-                                    </div>
-
-                                    {/* Status */}
-                                    <div className="col-span-2 flex justify-center leading-none">
-                                        <StatusBadge status={report.status} />
-                                    </div>
-
-                                    {/* Date */}
-                                    <div className="col-span-1 text-center leading-none">
-                                        <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center justify-center gap-1">
-                                            <Clock size={11} className="text-indigo-400/40" />
-                                            {new Date(report.created_at).toLocaleDateString()}
+                                            ) : (
+                                                <span className="text-[9px] font-black text-gray-700 uppercase tracking-widest italic">UNASSIGNED</span>
+                                            )}
                                         </div>
-                                    </div>
 
-                                    {/* Action */}
-                                    <div className="col-span-1 flex justify-end leading-none">
-                                        <Link
-                                            to={`/triage/reports/${report.report_id}`}
-                                            className="p-3 bg-white/5 hover:bg-indigo-600/20 text-gray-700 hover:text-indigo-400 rounded-xl transition-all"
-                                        >
-                                            <ChevronRight size={18} />
-                                        </Link>
+                                        {/* Severity */}
+                                        <div className="lg:col-span-2 flex justify-center">
+                                            <SeverityBadge severity={report.claimed_severity || 'NONE'} />
+                                        </div>
+
+                                        {/* Status */}
+                                        <div className="lg:col-span-2 flex justify-center">
+                                            <StatusBadge status={report.status} />
+                                        </div>
+
+                                        {/* Date */}
+                                        <div className="lg:col-span-1 text-right lg:text-center">
+                                            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest flex items-center justify-end lg:justify-center gap-1.5">
+                                                <Clock size={11} className="text-indigo-400/30" />
+                                                {new Date(report.created_at).toLocaleDateString()}
+                                            </div>
+                                        </div>
+
+                                        {/* Action */}
+                                        <div className="lg:col-span-1 flex justify-end">
+                                            <Link
+                                                to={`/triage/reports/${report.report_id}`}
+                                                className="w-full lg:w-auto flex items-center justify-center gap-3 px-5 py-3 lg:p-3 bg-white/5 hover:bg-indigo-600 hover:text-white rounded-xl text-[9px] font-black uppercase tracking-widest lg:text-transparent lg:group-hover:text-indigo-400 transition-all border border-white/5 lg:border-none"
+                                            >
+                                                <span className="lg:hidden">EXPLORE DATA</span>
+                                                <ChevronRight size={18} />
+                                            </Link>
+                                        </div>
                                     </div>
                                 </motion.div>
                             ))}

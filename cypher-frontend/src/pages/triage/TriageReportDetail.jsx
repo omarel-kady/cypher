@@ -92,6 +92,15 @@ export default function TriageReportDetail() {
         onError: (err) => toast.error(err.userMessage || 'Failed to deploy AI verifier'),
     });
 
+    const vpnTestMutation = useMutation({
+        mutationFn: (bugId) => triageApi.vpnTest(bugId),
+        onSuccess: (res) => {
+            toast.info(`VPN Test: ${res.data.result} - ${res.data.note}`);
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
+        },
+        onError: (err) => toast.error(err.userMessage || 'VPN Test failed'),
+    });
+
     if (isLoading) {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
@@ -145,11 +154,11 @@ export default function TriageReportDetail() {
     };
 
     return (
-        <div className="flex h-[calc(100vh-100px)] gap-6 overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-100px)] gap-6 lg:overflow-hidden pb-10 sm:pb-0">
 
             {/* Left Pane - Report Content */}
-            <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
-                <div className="card p-6 border-l-4 border-indigo-500">
+            <div className="flex-1 flex flex-col gap-4 lg:overflow-y-auto lg:pr-2 custom-scrollbar no-scrollbar">
+                <div className="card p-6 border-l-4 border-indigo-500 rounded-[24px] sm:rounded-[32px]">
                     <div className="flex justify-between items-start mb-4">
                         <div>
                             <h2 className="text-xl font-bold text-white leading-tight mb-2">{report.title}</h2>
@@ -166,17 +175,17 @@ export default function TriageReportDetail() {
 
                 {/* Bug Navigation Tabs */}
                 {bugs.length > 1 && (
-                    <div className="flex gap-2 overflow-x-auto pb-2">
+                    <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
                         {bugs.map((b, idx) => (
                             <button
                                 key={b.bug_id}
                                 onClick={() => setActiveBug(idx)}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeBug === idx
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                                className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${activeBug === idx
+                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                                    : 'bg-[#111214] border border-white/5 text-gray-500 hover:text-white'
                                     }`}
                             >
-                                Bug #{idx + 1} ({b.bug_type})
+                                Bug #{idx + 1}
                             </button>
                         ))}
                     </div>
@@ -191,45 +200,45 @@ export default function TriageReportDetail() {
                     </div>
                 )}
                 {currentBug && (
-                    <div className="card p-6 flex-1 space-y-6">
-                        <div className="flex justify-between items-center border-b border-gray-800 pb-4">
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 bg-red-500/10 rounded-lg flex items-center justify-center border border-red-500/20">
-                                    <ShieldAlert className="h-5 w-5 text-red-400" />
+                    <div className="card p-6 flex-1 space-y-8 rounded-[24px] sm:rounded-[32px]">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-800/50 pb-6 gap-6">
+                            <div className="flex items-center gap-4">
+                                <div className="h-12 w-12 sm:h-14 sm:w-14 bg-red-500/10 rounded-2xl flex items-center justify-center border border-red-500/20">
+                                    <ShieldAlert className="h-6 w-6 text-red-400" />
                                 </div>
-                                <div>
-                                    <h3 className="font-bold text-white text-lg">{currentBug.bug_type}</h3>
-                                    <div className="text-sm font-mono text-indigo-400">{currentBug.asset_identifier}</div>
+                                <div className="min-w-0">
+                                    <h3 className="font-black text-white text-lg sm:text-xl uppercase tracking-tight truncate">{currentBug.bug_type}</h3>
+                                    <div className="text-[10px] font-black font-mono text-indigo-400 uppercase tracking-widest truncate">{currentBug.asset_identifier}</div>
                                 </div>
                             </div>
-                            <div className="text-right">
-                                <div className="text-xs text-gray-500 mb-1 uppercase font-semibold tracking-wider">Claimed Severity</div>
+                            <div className="flex flex-col sm:items-end gap-1.5 sm:gap-2 pt-4 sm:pt-0 border-t sm:border-none border-white/5">
+                                <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Researcher Claim</div>
                                 <SeverityBadge severity={currentBug.claimed_severity} />
                             </div>
                         </div>
 
-                        <div>
-                            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Description</h4>
-                            <div className="bg-black/30 p-4 rounded-lg border border-gray-800 font-mono text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest px-2">Description_Protocol</h4>
+                            <div className="bg-black/40 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/5 font-mono text-[11px] sm:text-xs text-gray-400 leading-relaxed whitespace-pre-wrap">
                                 {currentBug.description}
                             </div>
                         </div>
 
-                        <div>
-                            <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Steps to Reproduce</h4>
-                            <div className="bg-black/30 p-4 rounded-lg border border-gray-800 font-mono text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                        <div className="space-y-4">
+                            <h4 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest px-2">Reproduction_Steps</h4>
+                            <div className="bg-black/40 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/5 font-mono text-[11px] sm:text-xs text-gray-400 leading-relaxed whitespace-pre-wrap">
                                 {currentBug.steps_to_reproduce}
                             </div>
                         </div>
 
                         {report.attachments?.length > 0 && (
-                            <div>
-                                <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-2">Attachments</h4>
+                            <div className="space-y-4">
+                                <h4 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest px-2">Evidence_Cache</h4>
                                 <div className="flex gap-3 flex-wrap">
                                     {report.attachments.map((att) => (
-                                        <a key={att.attachment_id} href={`/static/${att.file_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded border border-gray-700 transition-colors text-sm text-indigo-400 font-medium">
-                                            <FileText className="h-4 w-4" />
-                                            {att.file_url.split('/').pop()}
+                                        <a key={att.attachment_id} href={`/static/${att.file_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-[#0f1113] hover:bg-indigo-600/10 px-5 py-3 rounded-2xl border border-white/5 transition-all text-[11px] text-gray-400 hover:text-indigo-400 font-black uppercase tracking-widest">
+                                            <FileText className="h-4 w-4 shrink-0" />
+                                            <span className="truncate max-w-[120px]">{att.file_url.split('/').pop()}</span>
                                         </a>
                                     ))}
                                 </div>
@@ -240,7 +249,7 @@ export default function TriageReportDetail() {
             </div>
 
             {/* Right Pane - Triage Controls & AI Insights */}
-            <div className="w-96 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
+            <div className="w-full lg:w-96 flex flex-col gap-6 lg:overflow-y-auto lg:pr-2 custom-scrollbar no-scrollbar">
 
                 {/* Actions Card */}
                 <div className="card p-5 space-y-4 shadow-lg shadow-black/50 border-gray-700">
@@ -276,9 +285,9 @@ export default function TriageReportDetail() {
                     <div className="card p-5 space-y-4">
                         <h3 className="font-bold text-white flex items-center justify-between border-b border-gray-800 pb-2">
                             <span>Final Severity</span>
-                            {currentBug.ai_cvss_suggestion && (
+                            {report.triage?.[currentBug.bug_id]?.ai_cvss && (
                                 <span className="flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded outline outline-1 outline-indigo-500/50">
-                                    <Sparkles className="h-3 w-3" /> AI Suggestion: {currentBug.ai_cvss_suggestion}
+                                    <Sparkles className="h-3 w-3" /> AI Suggestion: {report.triage[currentBug.bug_id].ai_cvss}
                                 </span>
                             )}
                         </h3>
@@ -307,7 +316,7 @@ export default function TriageReportDetail() {
                                         min="0"
                                         max="10"
                                         className="input text-sm font-mono"
-                                        defaultValue={currentBug.cvss_score || currentBug.ai_cvss_suggestion || 0}
+                                        defaultValue={currentBug.cvss_score || report.triage?.[currentBug.bug_id]?.ai_cvss || 0}
                                         onBlur={(e) => handleSetSeverity(currentBug.bug_id, currentBug.final_severity || currentBug.claimed_severity, parseFloat(e.target.value))}
                                     />
                                 </div>
@@ -373,6 +382,16 @@ export default function TriageReportDetail() {
                                         : <><Bot className="h-4 w-4" /> Deploy AI Verifier</>
                                     }
                                 </button>
+                                <button
+                                    onClick={() => vpnTestMutation.mutate(currentBug.bug_id)}
+                                    disabled={vpnTestMutation.isPending}
+                                    className="w-full btn bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-600/30 justify-center py-1.5 text-sm"
+                                >
+                                    {vpnTestMutation.isPending
+                                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                                        : <><Wifi className="h-4 w-4" /> AI VPN Tunnel Test</>
+                                    }
+                                </button>
                                 <p className="text-xs text-gray-600 text-center">Requires admin approval before execution</p>
                             </div>
                         )}
@@ -388,25 +407,27 @@ export default function TriageReportDetail() {
 
                     {isSimilarLoading ? (
                         <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div>
-                    ) : similarBugs?.length > 0 ? (
+                    ) : (similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs?.length > 0) ? (
                         <ul className="space-y-3">
-                            {similarBugs.map((sim, idx) => (
+                            {similarBugs.find(sb => sb.bug_id === currentBug?.bug_id).similar_bugs.map((sim, idx) => (
                                 <li key={idx} className="p-3 bg-gray-800/50 border border-gray-700/50 rounded-lg">
                                     <div className="flex justify-between items-start mb-1">
-                                        <Link to={`/triage/reports/${sim.similar_report_id}`} className="text-sm font-medium text-indigo-400 hover:text-indigo-300">
-                                            View Report {sim.similar_report_id.substring(0, 6)}
-                                        </Link>
+                                        <div className="text-sm font-medium text-indigo-400">
+                                            Bug {sim.similar_bug_id.substring(0, 8)}
+                                        </div>
                                         <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                                            {(sim.similarity_score * 100).toFixed(0)}% Match
+                                            {(sim.score * 100).toFixed(0)}% Match
                                         </span>
                                     </div>
-                                    <div className="text-xs text-gray-400">Marked as: <span className="text-gray-300">{sim.is_duplicate ? 'Duplicate' : 'Related'}</span></div>
+                                    <div className="text-xs text-gray-400 italic mt-1">
+                                        Potential Duplicate detected via TF-IDF
+                                    </div>
                                 </li>
                             ))}
                         </ul>
                     ) : (
                         <div className="text-sm text-gray-400 text-center py-8">
-                            No similar bugs detected in this program using TF-IDF analysis.
+                            No similar bugs detected for this specific bug in this program.
                         </div>
                     )}
                 </div>
