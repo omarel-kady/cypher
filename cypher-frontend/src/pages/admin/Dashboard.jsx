@@ -41,13 +41,13 @@ export default function AdminDashboard() {
 
     if (isStatsLoading && activeTab === 'overview') {
         return (
-            <div className="space-y-10">
-                <div className="h-10 w-72 bg-white/5 rounded-lg" />
-                <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+            <div className="space-y-6 sm:space-y-10">
+                <div className="h-10 w-48 sm:w-72 bg-white/5 rounded-lg" />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-48 rounded-[24px] sm:rounded-[32px]" />)}
                 </div>
-                <div className="grid grid-cols-3 gap-6 h-32">
-                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-[32px]" />)}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 sm:h-32 rounded-[24px] sm:rounded-[32px]" />)}
                 </div>
             </div>
         );
@@ -99,41 +99,39 @@ export default function AdminDashboard() {
                         <PremiumStatBox title="Protocol Liquidity" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" />
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         <Link to="/admin/users" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-indigo-500/30 transition-all group flex items-center justify-between">
                             <div className="flex items-center gap-4 sm:gap-5">
-                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={18} className="sm:size-22" /></div>
-                                <div>
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Identity Management</div>
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={18} /></div>
+                                <div className="min-w-0">
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Identity Management</div>
                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">Access Controls</div>
                                 </div>
                             </div>
-                            <ArrowRight size={18} className="text-gray-800 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
+                            <ArrowRight size={18} className="text-gray-800 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all shrink-0" />
                         </Link>
 
                         <Link to="/admin/organizations" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-sky-500/30 transition-all group flex items-center justify-between">
                             <div className="flex items-center gap-4 sm:gap-5">
-                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={18} className="sm:size-22" /></div>
-                                <div>
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Org Authorization</div>
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={18} /></div>
+                                <div className="min-w-0">
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Org Authorization</div>
                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open</div>
                                 </div>
                             </div>
-                            <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all" />
+                            <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all shrink-0" />
                         </Link>
 
-                        <Link to="/admin/disputes" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-red-500/30 transition-all group flex items-center justify-between md:col-span-2 lg:col-span-1">
+                        <Link to="/admin/disputes" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-red-500/30 transition-all group flex items-center justify-between sm:col-span-2 lg:col-span-1">
                             <div className="flex items-center gap-4 sm:gap-5">
-                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={18} className="sm:size-22" /></div>
-                                <div>
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Conflict Resolution</div>
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={18} /></div>
+                                <div className="min-w-0">
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Conflict Resolution</div>
                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority</div>
                                 </div>
                             </div>
-                            <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all" />
+                            <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all shrink-0" />
                         </Link>
-                    </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">

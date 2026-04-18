@@ -117,27 +117,37 @@ export default function SubmitReport() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
 
                 {/* Core Report Info */}
-                <div className="card p-6">
-                    <h3 className="text-lg font-medium text-white border-b border-gray-800 pb-2 mb-4">Report Details</h3>
+                <div className="card p-6 sm:p-8 rounded-[32px] border border-white/5 relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
+                    <h3 className="text-lg font-black text-white border-b border-white/5 pb-4 mb-6 uppercase tracking-tighter">Report Parameters</h3>
 
-                    <div className="space-y-4">
+                    <div className="space-y-6 relative z-10">
                         <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Target Program</label>
-                            <select {...register('program_id', { required: 'Please select a program' })} className="input">
-                                <option value="">Select a program...</option>
-                                {activePrograms.map(app => (
-                                    <option key={app.program_id} value={app.program_id}>
-                                        Program {app.program_id.substring(0, 8)} (Application: {app.application_id.substring(0, 8)})
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.program_id && <p className="mt-1 text-sm text-red-500">{errors.program_id.message}</p>}
+                            <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Authorized Target Vector</label>
+                            <div className="relative group/select">
+                                <select 
+                                    {...register('program_id', { required: 'Target vector selection required' })} 
+                                    className="w-full bg-black/40 border border-white/5 rounded-2xl pl-6 pr-12 py-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer shadow-2xl hover:bg-black/60"
+                                >
+                                    <option value="" className="bg-[#111214]">SELECT_AUTHORIZED_PROGRAM</option>
+                                    {activePrograms.map(app => (
+                                        <option key={app.program_id} value={app.program_id} className="bg-[#111214]">
+                                            PRTCL_{app.program_id.substring(0, 12).toUpperCase()}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            {errors.program_id && <p className="mt-2 text-[10px] font-black text-red-500 uppercase tracking-widest px-2">{errors.program_id.message}</p>}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Report Title</label>
-                            <input {...register('title', { required: 'Title is required' })} className="input font-medium" placeholder="e.g. Broken Access Control leading to PII disclosure in /api/v1/users" />
-                            {errors.title && <p className="mt-1 text-sm text-red-500">{errors.title.message}</p>}
+                            <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Operational Title</label>
+                            <input 
+                                {...register('title', { required: 'Tactical title required' })} 
+                                className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-700" 
+                                placeholder="E.G. UNAUTHORIZED_DATA_EXFILTRATION_VIA_API_V1" 
+                            />
+                            {errors.title && <p className="mt-2 text-[10px] font-black text-red-500 uppercase tracking-widest px-2">{errors.title.message}</p>}
                         </div>
                     </div>
                 </div>
@@ -156,72 +166,72 @@ export default function SubmitReport() {
                     </div>
 
                     {fields.map((field, index) => (
-                        <div key={field.id} className="card p-6 border border-indigo-900/40 relative">
+                        <div key={field.id} className="card p-6 sm:p-8 border border-white/5 rounded-[32px] relative group hover:border-indigo-500/20 transition-all bg-[#0d0e10]">
                             {index > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => remove(index)}
-                                    className="absolute top-4 right-4 text-gray-500 hover:text-red-400 transition-colors"
+                                    className="absolute top-6 right-6 p-2 text-gray-700 hover:text-red-500 transition-colors bg-white/5 rounded-xl border border-white/5"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
                             )}
 
-                            <h4 className="text-sm font-bold text-indigo-400 mb-4 flex items-center gap-2">
-                                <ShieldAlert className="h-4 w-4" /> Bug #{index + 1}
+                            <h4 className="text-xs font-black text-indigo-400 mb-8 flex items-center gap-3 uppercase tracking-widest italic">
+                                <ShieldAlert className="h-5 w-5" /> Vulnerability_Node_{index + 1}
                             </h4>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Asset Identifier</label>
-                                    <input {...register(`bugs.${index}.asset_identifier`, { required: true })} className="input text-sm font-mono" placeholder="app.acme.com / endpoint URL" />
+                                    <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 px-1">Target Asset ID</label>
+                                    <input {...register(`bugs.${index}.asset_identifier`, { required: true })} className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs text-white font-mono outline-none focus:border-indigo-500/50 transition-all" placeholder="ERI-GATEWAY-01 / API_ENDPOINT" />
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Bug Type</label>
-                                        <select {...register(`bugs.${index}.bug_type`)} className="input text-sm">
-                                            <option value="SQLI">SQL Injection</option>
-                                            <option value="XSS">XSS</option>
-                                            <option value="IDOR">IDOR</option>
-                                            <option value="CSRF">CSRF</option>
-                                            <option value="SSRF">SSRF</option>
-                                            <option value="LFI">LFI / RFI</option>
-                                            <option value="BUSINESS_LOGIC">Business Logic</option>
-                                            <option value="INFO_DISCLOSURE">Info Disclosure</option>
-                                            <option value="OTHER">Other</option>
+                                        <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 px-1">Class</label>
+                                        <select {...register(`bugs.${index}.bug_type`)} className="w-full bg-black/40 border border-white/5 rounded-2xl px-4 py-4 text-[10px] text-white font-black uppercase outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer">
+                                            <option value="SQLI">SQL_INJECTION</option>
+                                            <option value="XSS">XSS_INJECTION</option>
+                                            <option value="IDOR">IDOR_ACCESS</option>
+                                            <option value="CSRF">CSRF_VECTOR</option>
+                                            <option value="SSRF">SSRF_LEAK</option>
+                                            <option value="RCE">RCE_EXECUTION</option>
+                                            <option value="BUSINESS_LOGIC">LOGIC_FAILURE</option>
+                                            <option value="INFO_DISCLOSURE">INTEL_LEAK</option>
+                                            <option value="OTHER">UNCLASSIFIED</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Claimed Severity</label>
-                                        <select {...register(`bugs.${index}.severity`)} className="input text-sm">
-                                            <option value="NONE">None / Informational</option>
-                                            <option value="LOW">Low</option>
-                                            <option value="MEDIUM">Medium</option>
-                                            <option value="HIGH">High</option>
-                                            <option value="CRITICAL">Critical</option>
+                                        <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 px-1">Priority</label>
+                                        <select {...register(`bugs.${index}.severity`)} className="w-full bg-black/40 border border-white/5 rounded-2xl px-4 py-4 text-[10px] text-white font-black uppercase outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer">
+                                            <option value="NONE">INFORMATIONAL</option>
+                                            <option value="LOW">LOW_PRIORITY</option>
+                                            <option value="MEDIUM">MEDIUM_PRIORITY</option>
+                                            <option value="HIGH">HIGH_PRIORITY</option>
+                                            <option value="CRITICAL">CRITICAL_THREAT</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">CWE Type <span className="text-gray-600 normal-case">(optional)</span></label>
-                                        <input {...register(`bugs.${index}.cwe_type`)} className="input text-sm font-mono" placeholder="e.g. CWE-79" />
+                                        <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 px-1">CWE Linkage <span className="text-gray-800 lowercase">(optional)</span></label>
+                                        <input {...register(`bugs.${index}.cwe_type`)} className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs text-white font-mono outline-none focus:border-indigo-500/50 transition-all" placeholder="CWE-79" />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Vulnerable Endpoint <span className="text-gray-600 normal-case">(optional)</span></label>
-                                        <input {...register(`bugs.${index}.endpoint_url`)} className="input text-sm font-mono" placeholder="https://target.com/api/..." type="url" />
+                                        <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 px-1">Verification URL <span className="text-gray-800 lowercase">(optional)</span></label>
+                                        <input {...register(`bugs.${index}.endpoint_url`)} className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs text-white font-mono outline-none focus:border-indigo-500/50 transition-all" placeholder="HTTPS://TARGET.SEC/API/..." type="url" />
                                     </div>
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Description</label>
-                                    <textarea {...register(`bugs.${index}.description`, { required: true })} rows={3} className="input font-mono text-sm leading-relaxed" placeholder="Detailed description of the vulnerability... (Markdown supported)"></textarea>
+                                <div className="space-y-4">
+                                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Intelligence_Summary</label>
+                                    <textarea {...register(`bugs.${index}.description`, { required: true })} rows={3} className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 text-xs text-gray-400 font-mono outline-none focus:border-indigo-500/50 transition-all leading-relaxed" placeholder="DOCUMENT_THE_THREAT_HERE..."></textarea>
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Steps to Reproduce</label>
-                                    <textarea {...register(`bugs.${index}.steps_to_reproduce`, { required: true })} rows={4} className="input font-mono text-sm leading-relaxed" placeholder="1. Go to...\n2. Intercept request...\n3. Modify payload to..."></textarea>
+                                <div className="space-y-4">
+                                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Execution_Log</label>
+                                    <textarea {...register(`bugs.${index}.steps_to_reproduce`, { required: true })} rows={4} className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 text-xs text-gray-400 font-mono outline-none focus:border-indigo-500/50 transition-all leading-relaxed" placeholder="1. INITIALIZE_SESSION\n2. INTERCEPT_TELEMETRY\n3. ALTER_PAYLOAD"></textarea>
                                 </div>
                             </div>
                         </div>
