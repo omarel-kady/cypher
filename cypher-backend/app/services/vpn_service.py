@@ -18,6 +18,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List, TYPE_CHECKING
 
 import pyotp
+from app.config import settings
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -28,8 +29,8 @@ logger = logging.getLogger(__name__)
 # Phase 1 · Infrastructure – VPN Server Configuration
 # ---------------------------------------------------------------------------
 # WireGuard server settings (override via env in production)
-VPN_SERVER_ENDPOINT = "vpn.cypher.io:51820"
-VPN_SERVER_PUBLIC_KEY = "<SERVER_PUBLIC_KEY>"          # set in .env → VPN_SERVER_PUBLIC_KEY
+VPN_SERVER_ENDPOINT = settings.VPN_SERVER_ENDPOINT
+VPN_SERVER_PUBLIC_KEY = settings.VPN_SERVER_PUBLIC_KEY
 VPN_CLIENT_IP_POOL = ipaddress.ip_network("10.100.0.0/16")
 VPN_DNS_SERVERS = "10.100.0.1, 1.1.1.1"               # split-tunnel: internal DNS first
 
