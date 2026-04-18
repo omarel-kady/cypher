@@ -1,8 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { testingApi } from '../../../api';
 import { PageHeader, LoadingSpinner } from '../../../components/common';
-import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft } from 'lucide-react';
+import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft, Shield } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 export default function ProgramActivity() {
     const { id: programId } = useParams();
@@ -15,6 +16,19 @@ export default function ProgramActivity() {
             return res.data;
         },
         enabled: !!programId,
+    });
+
+    const qc = useQueryClient();
+
+    const provisionMutation = useMutation({
+        mutationFn: () => testingApi.setupTesting(programId),
+        onSuccess: (res) => {
+            const count = res.data?.provisioned ?? 0;
+            toast.success(`VPN provisioned for ${count} researcher(s).`);
+            qc.invalidateQueries(['programActivity', programId]);
+        },
+        onError: (err) =>
+            toast.error(err?.response?.data?.detail || 'VPN provisioning failed.'),
     });
 
     if (isLoading) {
@@ -44,10 +58,21 @@ export default function ProgramActivity() {
                 </button>
             </div>
 
-            <PageHeader
-                title="Researcher Activity Monitor"
-                subtitle="Anonymized daily activity for this program. Researcher identities and methods are never disclosed."
-            />
+            <div className="flex items-start justify-between gap-4 mb-2">
+                <PageHeader
+                    title="Researcher Activity Monitor"
+                    subtitle="Anonymized daily activity for this program. Researcher identities and methods are never disclosed."
+                />
+                <button
+                    onClick={() => provisionMutation.mutate()}
+                    disabled={provisionMutation.isPending}
+                    className="btn-primary shrink-0 flex items-center gap-2 mt-1"
+                    title="Provision or refresh VPN credentials for all active researchers in this program"
+                >
+                    <Shield className="h-4 w-4" />
+                    {provisionMutation.isPending ? 'Provisioning…' : 'Provision VPN'}
+                </button>
+            </div>
 
             {/* Summary cards */}
             <div className="grid grid-cols-3 gap-4 mt-6 mb-8">
