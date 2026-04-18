@@ -31,40 +31,78 @@ function SidebarLink({ to, icon: Icon, label, collapsed }) {
 
 /* ─── Sidebar ──────────────────────────────────────────────── */
 function Sidebar({ links }) {
-    const { sidebarOpen, toggleSidebar } = useUIStore();
+    const { sidebarOpen, toggleSidebar, mobileSidebarOpen, toggleMobileSidebar } = useUIStore();
     const collapsed = !sidebarOpen;
 
     return (
-        <aside className={`dash-sidebar ${collapsed ? 'dash-sidebar--collapsed' : ''}`}>
-            <div className="dash-sidebar-header">
-                <div className="dash-brand">
-                    <div className="dash-brand-icon">
-                        <Shield size={16} strokeWidth={2.5} />
+        <>
+            {/* Desktop Sidebar */}
+            <aside className={`dash-sidebar hidden lg:flex ${collapsed ? 'dash-sidebar--collapsed' : ''}`}>
+                <div className="dash-sidebar-header">
+                    <div className="dash-brand">
+                        <div className="dash-brand-icon">
+                            <Shield size={16} strokeWidth={2.5} />
+                        </div>
+                        {!collapsed && <span className="dash-brand-name">CYPHER</span>}
                     </div>
-                    {!collapsed && <span className="dash-brand-name">CYPHER</span>}
+                    
+                    <button
+                        onClick={toggleSidebar}
+                        className="dash-collapse-toggle-top"
+                        title={collapsed ? 'Expand' : 'Collapse'}
+                    >
+                        {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+                    </button>
                 </div>
-                
-                <button
-                    onClick={toggleSidebar}
-                    className="dash-collapse-toggle-top"
-                    title={collapsed ? 'Expand' : 'Collapse'}
-                >
-                    {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-                </button>
-            </div>
 
-            <nav className="dash-nav">
-                {links.map((link) => (
-                    <SidebarLink
-                        key={link.to}
-                        to={link.to}
-                        icon={link.icon}
-                        label={link.label}
-                        collapsed={collapsed}
-                    />
-                ))}
-            </nav>
-        </aside>
+                <nav className="dash-nav">
+                    {links.map((link) => (
+                        <SidebarLink
+                            key={link.to}
+                            to={link.to}
+                            icon={link.icon}
+                            label={link.label}
+                            collapsed={collapsed}
+                        />
+                    ))}
+                </nav>
+            </aside>
+
+            {/* Mobile Drawer Overlay */}
+            <div 
+                className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${mobileSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                onClick={toggleMobileSidebar}
+            />
+
+            {/* Mobile Sidebar (Drawer) */}
+            <aside className={`fixed inset-y-0 left-0 z-[70] w-64 bg-[#0d0e10] border-r border-white/5 lg:hidden transform transition-transform duration-300 ease-in-out ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="flex flex-col h-full">
+                    <div className="dash-sidebar-header">
+                        <div className="dash-brand">
+                            <div className="dash-brand-icon">
+                                <Shield size={16} strokeWidth={2.5} />
+                            </div>
+                            <span className="dash-brand-name">CYPHER</span>
+                        </div>
+                        <button onClick={toggleMobileSidebar} className="dash-collapse-toggle-top">
+                            <X size={16} />
+                        </button>
+                    </div>
+                    <nav className="dash-nav">
+                        {links.map((link) => (
+                            <SidebarLink
+                                key={link.to}
+                                to={link.to}
+                                icon={link.icon}
+                                label={link.label}
+                                collapsed={false}
+                                onClick={() => toggleMobileSidebar()}
+                            />
+                        ))}
+                    </nav>
+                </div>
+            </aside>
+        </>
     );
 }
 
@@ -106,7 +144,13 @@ function TopHeader({ title }) {
     return (
         <header className="dash-header">
             <div className="dash-header-left">
-                <span className="dash-breadcrumb">{breadcrumb}</span>
+                <button 
+                    onClick={() => useUIStore.getState().toggleMobileSidebar()} 
+                    className="dash-header-btn lg:hidden mr-2"
+                >
+                    <Menu size={18} />
+                </button>
+                <span className="dash-breadcrumb hidden sm:inline-block">{breadcrumb}</span>
             </div>
             <div className="dash-header-right">
                 <button

@@ -22,7 +22,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
         <motion.div
             whileHover={{ y: -5, scale: 1.01 }}
             onClick={onClick}
-            className={`group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-48 cursor-pointer`}
+            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-40 sm:h-48 cursor-pointer`}
         >
             <div className={`absolute -top-10 -right-10 w-32 h-32 bg-${color}-500/5 blur-[60px] rounded-full group-hover:bg-${color}-500/10 transition-all duration-700`} />
             <div className="relative flex justify-between items-start mb-4">
@@ -36,8 +36,8 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-[11px] uppercase tracking-[0.25em] mb-2 leading-none">{title}</h3>
-                <div className="text-4xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
+                <h3 className="text-indigo-400 font-extrabold text-[9px] sm:text-[11px] uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
+                <div className="text-2xl sm:text-4xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
@@ -63,14 +63,14 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
 
 export function PremiumCard({ children, className = "", title, icon: Icon, actions }) {
     return (
-        <div className={`bg-[#111214] border border-white/5 p-10 rounded-[48px] overflow-hidden relative group ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
-            <div className="flex items-center justify-between mb-10 relative z-10">
-                <h3 className="text-white font-black text-2xl flex items-center gap-4 tracking-tighter uppercase">
-                    {Icon && <Icon className="text-indigo-400 w-8 h-8" />}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-10">
+                <h3 className="text-white font-black text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
+                    {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8" />}
                     {title}
                 </h3>
-                {actions}
+                {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>
             <div className="relative z-10">
                 {children}

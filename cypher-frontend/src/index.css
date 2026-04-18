@@ -597,6 +597,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
+  position: relative;
 }
 
 /* ── Top Header ─────────────────────────────────────────────── */
@@ -696,9 +697,15 @@
 }
 
 .dash-page {
-  padding: 28px 28px 0;
+  padding: 16px 16px 0;
   max-width: 1400px;
   margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .dash-page {
+    padding: 28px 28px 0;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════

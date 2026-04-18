@@ -74,7 +74,7 @@ export default function AdminDashboard() {
                 subtitle="Root level access for platform health, security audits, and administrative overrides."
             />
 
-            <div className="flex gap-2 p-1 bg-[#111214] border border-white/5 rounded-2xl w-fit">
+            <div className="flex gap-2 p-1 bg-[#111214] border border-white/5 rounded-2xl w-full overflow-x-auto no-scrollbar">
                 {[
                     { key: 'overview',         label: 'Protocol Base' },
                     { key: 'edit-requests',    label: 'Override Tickets' },
@@ -82,7 +82,7 @@ export default function AdminDashboard() {
                 ].map(({ key, label }) => (
                     <button
                         key={key}
-                        className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === key ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}
+                        className={`px-4 sm:px-6 py-2.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === key ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}
                         onClick={() => setActiveTab(key)}
                     >
                         {label}
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
 
             {activeTab === 'overview' && stats && (
                 <div className="space-y-10 animate-fadeIn">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         <PremiumStatBox title="Active Agents" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" />
                         <PremiumStatBox title="Live Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" />
                         <PremiumStatBox title="Vulnerability Stream" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" />
@@ -100,38 +100,40 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <Link to="/admin/users" className="p-8 bg-[#111214] border border-white/5 rounded-[32px] hover:border-indigo-500/30 transition-all group flex items-center justify-between">
-                            <div className="flex items-center gap-5">
-                                <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={22} /></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                        <Link to="/admin/users" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-indigo-500/30 transition-all group flex items-center justify-between">
+                            <div className="flex items-center gap-4 sm:gap-5">
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={18} className="sm:size-22" /></div>
                                 <div>
-                                    <div className="text-white text-sm font-black uppercase tracking-tighter">Identity Management</div>
-                                    <div className="text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">Access Controls & KYC</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Identity Management</div>
+                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">Access Controls</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
                         </Link>
 
-                        <Link to="/admin/organizations" className="p-8 bg-[#111214] border border-white/5 rounded-[32px] hover:border-sky-500/30 transition-all group flex items-center justify-between">
-                            <div className="flex items-center gap-5">
-                                <div className="w-12 h-12 rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={22} /></div>
+                        <Link to="/admin/organizations" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-sky-500/30 transition-all group flex items-center justify-between">
+                            <div className="flex items-center gap-4 sm:gap-5">
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={18} className="sm:size-22" /></div>
                                 <div>
-                                    <div className="text-white text-sm font-black uppercase tracking-tighter">Org Authorization</div>
-                                    <div className="text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open Verifications</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Org Authorization</div>
+                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all" />
                         </Link>
 
-                        <Link to="/admin/disputes" className="p-8 bg-[#111214] border border-white/5 rounded-[32px] hover:border-red-500/30 transition-all group flex items-center justify-between">
-                            <div className="flex items-center gap-5">
-                                <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={22} /></div>
+                        <Link to="/admin/disputes" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-red-500/30 transition-all group flex items-center justify-between md:col-span-2 lg:col-span-1">
+                            <div className="flex items-center gap-4 sm:gap-5">
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={18} className="sm:size-22" /></div>
                                 <div>
-                                    <div className="text-white text-sm font-black uppercase tracking-tighter">Conflict Resolution</div>
-                                    <div className="text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority Disputes</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter">Conflict Resolution</div>
+                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all" />
                         </Link>
+                    </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -144,14 +146,14 @@ export default function AdminDashboard() {
                          </PremiumCard>
                          
                          <PremiumCard title="Administrative Heat" icon={Activity} className="lg:col-span-2">
-                             <div className="grid grid-cols-2 gap-8">
-                                 <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
-                                     <div className="text-4xl font-black text-white mb-2">{stats.reports_in_triage || 0}</div>
-                                     <div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">Triage Backlog</div>
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
+                                 <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
+                                     <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.reports_in_triage || 0}</div>
+                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Triage Backlog</div>
                                  </div>
-                                 <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
-                                     <div className="text-4xl font-black text-white mb-2">{stats.open_disputes || 0}</div>
-                                     <div className="text-[10px] text-indigo-400 font-black uppercase tracking-widest">Active Conflicts</div>
+                                 <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
+                                     <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.open_disputes || 0}</div>
+                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Active Conflicts</div>
                                  </div>
                              </div>
                          </PremiumCard>

@@ -69,12 +69,12 @@ export function LoadingSpinner({ size = 'md' }) {
 
 export function PageHeader({ title, subtitle, actions }) {
     return (
-        <div className="flex items-start justify-between mb-6">
-            <div>
-                <h1 className="text-xl tracking-[-0.24px]" style={{ color: 'var(--text)', fontWeight: 590 }}>{title}</h1>
-                {subtitle && <p className="text-sm text-[var(--text-3)] mt-0.5">{subtitle}</p>}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 sm:mb-8">
+            <div className="max-w-2xl">
+                <h1 className="text-lg sm:text-xl md:text-2xl tracking-[-0.24px] uppercase font-black" style={{ color: 'var(--text)' }}>{title}</h1>
+                {subtitle && <p className="text-xs sm:text-sm text-[var(--text-3)] mt-1 sm:mt-2 leading-relaxed">{subtitle}</p>}
             </div>
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && <div className="flex items-center gap-2 self-start sm:self-auto">{actions}</div>}
         </div>
     );
 }

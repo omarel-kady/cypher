@@ -70,7 +70,7 @@ export default function ResearcherDashboard() {
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
                 <PremiumStatBox title="Active Track" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
                 <PremiumStatBox title="Action Items" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
                 <PremiumStatBox title="Vulnerabilities" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
@@ -85,14 +85,14 @@ export default function ResearcherDashboard() {
                         <h3 className="text-red-400 font-black text-2xl mb-8 flex items-center gap-4 relative z-10 uppercase tracking-tighter">
                             <ShieldAlert size={28} /> Critical Operations Required
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 relative z-10">
                             {actionRequired.map((app) => (
-                                <Link key={app.application_id} to="/researcher/applications" className="flex items-center justify-between p-6 bg-black/60 border border-white/5 rounded-3xl hover:border-red-500/40 transition-all group">
-                                    <div className="flex items-center gap-4">
+                                <Link key={app.application_id} to="/researcher/applications" className="flex items-center justify-between p-4 sm:p-6 bg-black/60 border border-white/5 rounded-2xl sm:rounded-3xl hover:border-red-500/40 transition-all group">
+                                    <div className="flex items-center gap-3 sm:gap-4">
                                         <div className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)] animate-pulse" />
                                         <div>
-                                            <div className="text-white text-sm font-black tracking-tight">{app.program_title || 'Secure Protocol Access'}</div>
-                                            <div className="text-[10px] text-gray-600 mt-1 uppercase font-black tracking-widest">{app.status === 'SELECTED' ? 'Selection Review' : 'NDA Execution'}</div>
+                                            <div className="text-white text-xs sm:text-sm font-black tracking-tight">{app.program_title || 'Secure Protocol Access'}</div>
+                                            <div className="text-[9px] sm:text-[10px] text-gray-600 mt-1 uppercase font-black tracking-widest">{app.status === 'SELECTED' ? 'Selection Review' : 'NDA Execution'}</div>
                                         </div>
                                     </div>
                                     <ArrowRight size={16} className="text-gray-700 group-hover:text-red-400 group-hover:translate-x-1 transition-all" />

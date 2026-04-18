@@ -27,117 +27,103 @@ function ResearcherCard({ app, onSelect, onReject, onCancelSelection }) {
             initial={{ opacity: 0, scale: 0.98 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="group px-8 py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[32px] transition-all flex items-center justify-between"
+            className="group px-4 sm:px-8 py-5 sm:py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] sm:rounded-[32px] transition-all flex flex-col xl:flex-row xl:items-center justify-between gap-6 sm:gap-8"
         >
-            <div className="flex items-center gap-6">
-                <div className="relative">
+            <div className="flex items-center gap-4 sm:gap-6">
+                <div className="relative shrink-0">
                     {revealed && r.profile_pic_url ? (
                         <img
                             src={r.profile_pic_url}
                             alt={r.real_name}
-                            className="h-16 w-16 rounded-[20px] object-cover border-2 border-indigo-500/20 shadow-xl shadow-indigo-500/10"
+                            className="h-12 w-12 sm:h-16 sm:w-16 rounded-[16px] sm:rounded-[20px] object-cover border-2 border-indigo-500/20 shadow-xl shadow-indigo-500/10"
                         />
                     ) : (
-                        <div className="h-16 w-16 rounded-[20px] bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] border border-white/10 flex items-center justify-center shadow-inner relative overflow-hidden">
+                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-[16px] sm:rounded-[20px] bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] border border-white/10 flex items-center justify-center shadow-inner relative overflow-hidden">
                             <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                             {revealed ? (
-                                <span className="text-xl font-black text-white">{r.real_name?.[0] ?? '?'}</span>
+                                <span className="text-lg sm:text-xl font-black text-white">{r.real_name?.[0] ?? '?'}</span>
                             ) : (
-                                <Fingerprint className="text-gray-700 group-hover:text-indigo-500/40 transition-colors" size={32} />
+                                <Fingerprint className="text-gray-700 group-hover:text-indigo-400/40 transition-colors" size={24} />
                             )}
                         </div>
                     )}
                     {revealed && (
-                        <div className="absolute -bottom-1 -right-1 p-1 bg-[#0a0a0b] rounded-full border border-white/5 shadow-lg">
-                            <ShieldCheck className="text-emerald-500" size={12} />
+                        <div className="absolute -bottom-1 -right-1 p-0.5 sm:p-1 bg-[#0a0a0b] rounded-full border border-white/5 shadow-lg">
+                            <ShieldCheck className="text-emerald-500" size={10} />
                         </div>
                     )}
                 </div>
 
-                <div className="space-y-3">
-                    <div>
+                <div className="space-y-3 min-w-0">
+                    <div className="truncate">
                         {revealed ? (
                             <div className="flex flex-col">
-                                <span className="text-sm font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1">{r.real_name}</span>
-                                <span className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-1">
-                                    <Mail size={10} /> {r.real_email}
+                                <span className="text-xs sm:text-sm font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{r.real_name}</span>
+                                <span className="text-[8px] sm:text-[9px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-1 truncate">
+                                    <Mail size={10} className="shrink-0" /> {r.real_email}
                                 </span>
                             </div>
                         ) : (
                             <div className="flex flex-col">
-                                <span className="text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1">{r.hacker_alias}</span>
-                                <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Structural Identity Obfuscated</span>
+                                <span className="text-xs sm:text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{r.hacker_alias}</span>
+                                <span className="text-[8px] sm:text-[9px] font-black text-gray-600 uppercase tracking-widest truncate">Structural Identity Obfuscated</span>
                             </div>
                         )}
                     </div>
                     
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
                         <StatPill icon={Star} label="REP" value={r.reputation_score ? `${r.reputation_score}` : '0'} color="text-amber-400" />
                         <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
                         <StatPill icon={Target} label="ACC" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '---'} color="text-blue-400" />
-                        {r.expertise_area && (
-                            <div className="px-3 py-1 bg-indigo-500/5 border border-indigo-500/10 rounded-full text-[9px] font-black text-indigo-400 uppercase tracking-widest">{r.expertise_area}</div>
-                        )}
                     </div>
                 </div>
             </div>
 
-            <div className="flex items-center gap-12">
-                <div className="text-center">
-                    <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1.5">Submitted</div>
-                    <div className="text-[10px] font-black text-white uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
+            <div className="flex flex-wrap items-center gap-4 sm:gap-10 xl:gap-12 pt-4 sm:pt-0 border-t border-white/5 xl:border-none">
+                <div className="text-left sm:text-center">
+                    <div className="text-[8px] sm:text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1 sm:mb-1.5">Submitted</div>
+                    <div className="text-[9px] sm:text-[10px] font-black text-white uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
                 </div>
                 
-                <div className="text-center">
-                    <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1.5">Lifecycle</div>
+                <div className="text-left sm:text-center">
+                    <div className="text-[8px] sm:text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-1 sm:mb-1.5">Lifecycle</div>
                     <StatusBadge status={app.status} />
                 </div>
 
-                <div className="flex items-center gap-3 ml-6 min-w-[200px] justify-end">
+                <div className="flex items-center gap-3 ml-auto xl:ml-6 min-w-[140px] sm:min-w-[200px] justify-end">
                     {app.status === 'PENDING' && (
-                        <>
+                        <div className="flex items-center gap-2">
                             <button
                                 onClick={() => onSelect(app.application_id)}
-                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20"
+                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg sm:rounded-xl text-[8px] sm:text-[9px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20"
                             >
-                                GRANT ACCESS
+                                GRANT
                             </button>
                             <button
                                 onClick={() => onReject(app.application_id)}
-                                className="px-6 py-3 bg-white/5 hover:bg-red-500/10 text-gray-500 hover:text-red-400 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border border-white/5"
+                                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-white/5 hover:bg-red-500/10 text-gray-500 hover:text-red-400 rounded-lg sm:rounded-xl text-[8px] sm:text-[9px] font-black uppercase tracking-widest transition-all border border-white/5"
                             >
                                 REJECT
                             </button>
-                        </>
+                        </div>
                     )}
                     {app.status === 'SELECTED' && (
-                        <div className="flex flex-col items-end gap-2">
-                            <span className="text-amber-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,1)]" />
-                                Awaiting Handshake
+                        <div className="flex flex-col items-end gap-1.5">
+                            <span className="text-amber-400 text-[8px] sm:text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
+                                <span className="h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                Handshake
                             </span>
                             <button
                                 onClick={() => onCancelSelection(app.application_id)}
-                                className="text-[9px] text-gray-600 hover:text-red-400 font-black uppercase tracking-widest transition-colors border-b border-white/5"
+                                className="text-[8px] text-gray-600 hover:text-red-400 font-black uppercase tracking-widest transition-colors border-b border-white/5"
                             >
-                                TERMINATE SELECTION
+                                TERMINATE
                             </button>
                         </div>
                     )}
-                    {app.status === 'ACCEPTED' && (
-                        <span className="text-indigo-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse shadow-[0_0_8px_rgba(129,140,248,1)]" />
-                            Synchronizing NDA
-                        </span>
-                    )}
                     {(app.status === 'ACTIVE' || revealed) && (
-                        <div className="flex items-center gap-3 px-6 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                            <CheckCircle size={14} /> ACTIVE NODE
-                        </div>
-                    )}
-                    {app.status === 'WITHDRAWN' && (
-                        <div className="flex items-center gap-3 px-6 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[9px] font-black uppercase tracking-widest">
-                            <XCircle size={14} /> WITHDRAWN
+                        <div className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg sm:rounded-xl text-emerald-400 text-[8px] sm:text-[9px] font-black uppercase tracking-widest">
+                            <CheckCircle size={12} className="shrink-0" /> <span className="truncate">ACTIVE NODE</span>
                         </div>
                     )}
                 </div>
@@ -192,25 +178,25 @@ function ResearcherBrowserModal({ programId, existingApplications, onClose, onIn
             >
                 <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
                 
-                <div className="p-10 border-b border-white/5 flex items-center justify-between relative z-10 shrink-0">
-                    <div className="flex items-center gap-6 leading-none">
-                        <div className="h-16 w-16 rounded-3xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-                            <UserPlus size={28} />
+                <div className="p-6 sm:p-10 border-b border-white/5 flex items-center justify-between relative z-10 shrink-0">
+                    <div className="flex items-center gap-4 sm:gap-6 leading-none">
+                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-2xl sm:rounded-3xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                            <UserPlus size={24} className="sm:size-28" />
                         </div>
                         <div className="leading-none">
-                            <h2 className="text-2xl font-black text-white uppercase tracking-tighter mb-2">Elite Node Procurement</h2>
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">DIRECT RECRUITMENT FROM GLOBAL OVERWATCH REGISTRY</p>
+                            <h2 className="text-lg sm:text-2xl font-black text-white uppercase tracking-tighter mb-1.5 sm:mb-2 italic">Elite Procurement</h2>
+                            <p className="text-[8px] sm:text-[10px] font-black text-gray-500 uppercase tracking-widest">GLOBAL OVERWATCH REGISTRY</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-4 hover:bg-white/5 rounded-2xl text-gray-700 hover:text-white transition-all leading-none">
-                        <X size={24} />
+                    <button onClick={onClose} className="p-2 sm:p-4 hover:bg-white/5 rounded-xl sm:rounded-2xl text-gray-700 hover:text-white transition-all leading-none">
+                        <X size={20} className="sm:size-24" />
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-10 relative z-10">
+                <div className="flex-1 overflow-y-auto p-6 sm:p-10 relative z-10">
                     {isLoading ? (
                         <div className="space-y-4">
-                            {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-3xl" />)}
+                            {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-20 sm:h-24 rounded-2xl sm:rounded-3xl" />)}
                         </div>
                     ) : researchers.length === 0 ? (
                         <EmptyState icon={Users} title="NO REGISTERED NODES DETECTED" description="Registry synchronization failed to locate active researcher signatures." />
@@ -222,40 +208,41 @@ function ResearcherBrowserModal({ programId, existingApplications, onClose, onIn
                                 return (
                                     <div
                                         key={r.researcher_id}
-                                        className="flex items-center gap-6 p-6 rounded-[32px] border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all group"
+                                        className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-5 sm:p-6 rounded-[24px] sm:rounded-[32px] border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all group"
                                     >
-                                        <div className="h-14 w-14 rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center relative overflow-hidden shrink-0">
-                                            <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            <Fingerprint size={28} className="text-gray-700 group-hover:text-indigo-400/40 transition-colors" />
-                                        </div>
+                                        <div className="flex items-center gap-4 flex-1">
+                                            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center relative overflow-hidden shrink-0">
+                                                <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                <Fingerprint size={24} className="text-gray-700 group-hover:text-indigo-400/40 transition-colors" />
+                                            </div>
 
-                                        <div className="flex-1">
-                                            <div className="text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors mb-2">{r.hacker_alias}</div>
-                                            <div className="flex flex-wrap gap-2">
-                                                <StatPill icon={Star} label="REP" value={r.reputation_score} color="text-amber-400" />
-                                                <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
-                                                <StatPill icon={Target} label="ACC" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '---'} color="text-blue-400" />
+                                            <div className="flex-1 min-w-0">
+                                                <div className="text-xs sm:text-sm font-black text-white font-mono uppercase tracking-tight group-hover:text-indigo-400 transition-colors mb-2 truncate">{r.hacker_alias}</div>
+                                                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                                                    <StatPill icon={Star} label="REP" value={r.reputation_score} color="text-amber-400" />
+                                                    <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center gap-6">
-                                            <div className="text-right">
-                                                <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1">Operational Area</div>
-                                                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{r.expertise_area || 'CLASSIFIED'}</div>
+                                        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 pt-3 sm:pt-0 border-t sm:border-none border-white/5">
+                                            <div className="text-left sm:text-right shrink-0">
+                                                <div className="text-[8px] sm:text-[9px] font-black text-indigo-400/40 uppercase tracking-widest mb-0.5">Area</div>
+                                                <div className="text-[9px] sm:text-[10px] font-black text-gray-500 uppercase tracking-widest">{r.expertise_area || 'CLASSIFIED'}</div>
                                             </div>
 
                                             {alreadyInvited ? (
-                                                <div className="px-6 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-[9px] font-black uppercase tracking-widest flex items-center gap-2">
-                                                    <CheckCircle size={14} /> ALREADY RECRUITED
+                                                <div className="px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-[8px] sm:text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shrink-0">
+                                                    <CheckCircle size={12} /> SYNCED
                                                 </div>
                                             ) : (
                                                 <button
                                                     onClick={() => handleInvite(r.researcher_id)}
                                                     disabled={isThisInviting}
-                                                    className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50"
+                                                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[8px] sm:text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50 shrink-0"
                                                 >
-                                                    {isThisInviting ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                                                    INITIALIZE RECRUITMENT
+                                                    {isThisInviting ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+                                                    RECRUIT
                                                 </button>
                                             )}
                                         </div>

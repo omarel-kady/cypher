@@ -130,14 +130,14 @@ export default function ProgramDetail() {
 
     return (
         <div className="max-w-5xl mx-auto space-y-6">
-            <div className="card p-8 bg-gradient-to-br from-gray-900 to-[#12182B] border-indigo-900/30">
+            <div className="card p-6 sm:p-10 bg-gradient-to-br from-gray-900 to-[#12182B] border-indigo-900/30 rounded-[32px] sm:rounded-[48px]">
                 <PageHeader
                     title={program.title}
                     subtitle="Review program rules, scopes, and rewards before testing."
                 />
 
                 <div className="prose prose-invert max-w-none mt-6">
-                    <p className="text-slate-300 whitespace-pre-wrap font-mono text-sm leading-relaxed p-4 bg-black/20 rounded-lg">
+                    <p className="text-slate-300 whitespace-pre-wrap font-mono text-xs sm:text-sm leading-relaxed p-4 sm:p-6 bg-black/20 rounded-2xl border border-white/5">
                         {program.description || 'No detailed description provided.'}
                     </p>
                 </div>
@@ -146,34 +146,33 @@ export default function ProgramDetail() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
                     {/* Rewards Module */}
-                    <div className="card p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                    <div className="card p-6 sm:p-8 rounded-[32px]">
+                        <h3 className="text-lg font-black text-white mb-6 flex items-center gap-3 uppercase tracking-tighter">
                             <ShieldAlert className="h-5 w-5 text-indigo-400" />
                             Bounty Rewards (USD)
                         </h3>
 
                         {program.reward_config ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
-                                    <div className="text-xs font-semibold text-blue-400 mb-1">Low</div>
-                                    <div className="font-bold text-white">${program.reward_config.low[0]} - ${program.reward_config.low[1]}</div>
+                            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-4">
+                                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center group hover:bg-white/[0.04] transition-all">
+                                    <div className="text-[9px] font-black text-blue-400 mb-2 uppercase tracking-[0.2em]">Low</div>
+                                    <div className="text-base sm:text-lg font-black text-white tracking-tight">${program.reward_config.low[0]} - ${program.reward_config.low[1]}</div>
                                 </div>
-                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
-                                    <div className="text-xs font-semibold text-yellow-400 mb-1">Medium</div>
-                                    <div className="font-bold text-white">${program.reward_config.medium[0]} - ${program.reward_config.medium[1]}</div>
+                                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center group hover:bg-white/[0.04] transition-all">
+                                    <div className="text-[9px] font-black text-yellow-400 mb-2 uppercase tracking-[0.2em]">Medium</div>
+                                    <div className="text-base sm:text-lg font-black text-white tracking-tight">${program.reward_config.medium[0]} - ${program.reward_config.medium[1]}</div>
                                 </div>
-                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center">
-                                    <div className="text-xs font-semibold text-orange-400 mb-1">High</div>
-                                    <div className="font-bold text-white">${program.reward_config.high[0]} - ${program.reward_config.high[1]}</div>
+                                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center group hover:bg-white/[0.04] transition-all">
+                                    <div className="text-[9px] font-black text-orange-400 mb-2 uppercase tracking-[0.2em]">High</div>
+                                    <div className="text-base sm:text-lg font-black text-white tracking-tight">${program.reward_config.high[0]} - ${program.reward_config.high[1]}</div>
                                 </div>
-                                <div className="p-4 rounded-lg bg-gray-800/50 border border-gray-700/50 text-center relative overflow-hidden">
-                                    <div className="absolute inset-0 bg-red-500/10 pointer-events-none"></div>
-                                    <div className="text-xs font-semibold text-red-500 mb-1 relative z-10">Critical</div>
-                                    <div className="font-bold text-white relative z-10">${program.reward_config.critical[0]} - ${program.reward_config.critical[1]}</div>
+                                <div className="p-5 rounded-2xl bg-red-500/5 border border-red-500/20 text-center relative overflow-hidden group hover:bg-red-500/10 transition-all">
+                                    <div className="text-[9px] font-black text-red-500 mb-2 uppercase tracking-[0.2em] relative z-10">Critical</div>
+                                    <div className="text-base sm:text-lg font-black text-white tracking-tight relative z-10">${program.reward_config.critical[0]} - ${program.reward_config.critical[1]}</div>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-sm text-gray-400">Reward configuration pending.</p>
+                            <p className="text-xs font-black text-gray-600 uppercase tracking-widest">Reward configuration pending synchronization.</p>
                         )}
                     </div>
 

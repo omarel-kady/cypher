@@ -14,14 +14,14 @@ export default function OrgDashboard() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6 sm:space-y-10">
                 <div className="h-10 w-72 bg-white/5 rounded-lg" />
-                <div className="grid grid-cols-4 gap-6 h-52">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-[32px]" />)}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-52 rounded-[24px] sm:rounded-[32px]" />)}
                 </div>
-                <div className="grid grid-cols-2 gap-6 h-[500px]">
-                    <PremiumShimmer className="rounded-[48px]" />
-                    <PremiumShimmer className="rounded-[48px]" />
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
+                    <PremiumShimmer className="h-[400px] sm:h-[500px] rounded-[32px] sm:rounded-[48px]" />
+                    <PremiumShimmer className="h-[400px] sm:h-[500px] rounded-[32px] sm:rounded-[48px]" />
                 </div>
             </div>
         );
@@ -57,7 +57,7 @@ export default function OrgDashboard() {
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 <PremiumStatBox title="Active Assets" value={stats?.active_programs ?? 0} icon={Briefcase} color="indigo" trend="OPTIMIZED" />
                 <PremiumStatBox title="Open Incidents" value={stats?.open_reports ?? 0} icon={ShieldAlert} color="red" trend="URGENT" />
                 <PremiumStatBox title="Capital Outflow" value={totalPayouts} icon={DollarSign} color="green" trend="STABLE" />

@@ -93,7 +93,7 @@ function RoleCards() {
   ];
 
   return (
-    <div className="flex flex-col gap-3" style={{ width: 220 }}>
+    <div className="flex flex-col gap-3 w-[240px]">
       <p
         className="text-xs font-mono font-semibold tracking-widest mb-1 text-center"
         style={{ color: 'rgba(255,255,255,0.22)', letterSpacing: '0.12em' }}
@@ -137,7 +137,7 @@ function StatCards() {
   ];
 
   return (
-    <div className="flex flex-col gap-3" style={{ width: 200 }}>
+    <div className="flex flex-col gap-3 w-52">
       <p
         className="text-xs font-mono font-semibold tracking-widest mb-1 text-center"
         style={{ color: 'rgba(255,255,255,0.22)', letterSpacing: '0.12em' }}
@@ -276,36 +276,15 @@ export default function Login() {
         </header>
 
         {/* Main content row — [roles] [card] [stats] */}
-        <main
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 36,
-            padding: '0 40px 32px',
-          }}
-        >
+        <main className="flex-1 flex items-center justify-center gap-6 xl:gap-14 px-4 sm:px-10 pb-10 overflow-y-auto">
           {/* Left: role cards — hidden below xl */}
           <div className="hidden xl:flex" style={{ alignItems: 'center' }}>
             <RoleCards />
           </div>
 
           {/* Centre: floating login card */}
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 420,
-              borderRadius: 24,
-              background: 'rgba(10,11,13,0.82)',
-              backdropFilter: 'blur(28px)',
-              border: '1px solid rgba(255,255,255,0.09)',
-              boxShadow:
-                '0 0 0 1px rgba(255,255,255,0.04), 0 8px 40px rgba(0,0,0,0.55), 0 0 80px rgba(113,112,255,0.08)',
-              padding: '36px 36px 30px',
-              flexShrink: 0,
-            }}
-          >
+          <div className="w-full max-w-[420px] rounded-[32px] bg-[#0a0b0d]/80 backdrop-blur-3xl border border-white/10 shadow-2xl p-6 sm:p-10 flex-shrink-0 relative z-20 overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
             {/* Card header */}
             <div style={{ marginBottom: 28 }}>
               <h1 style={{ fontSize: 26, fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', marginBottom: 6 }}>

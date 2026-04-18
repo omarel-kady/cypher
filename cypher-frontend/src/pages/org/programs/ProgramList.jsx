@@ -124,12 +124,12 @@ export default function OrgProgramList() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
-                <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+            <div className="space-y-6 sm:space-y-10">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-48 rounded-[24px] sm:rounded-3xl" />)}
                 </div>
-                <div className="grid grid-cols-4 gap-6">
-                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} h="320px" className="rounded-[32px]" />)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-80 rounded-[32px]" />)}
                 </div>
             </div>
         );
@@ -168,7 +168,7 @@ export default function OrgProgramList() {
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 <PremiumStatBox title="Total Protocols" value={programs.length} icon={Shield} color="indigo" trend="SYNCED" />
                 <PremiumStatBox title="Active Deployments" value={activeCount} icon={Zap} color="emerald" trend="OPTIMIZED" />
                 <PremiumStatBox title="Shadow Ops" value={privateCount} icon={Lock} color="amber" trend="RESTRICTED" />
@@ -197,7 +197,7 @@ export default function OrgProgramList() {
                     action={<Link to="/org/programs/create" className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest mt-6 shadow-xl shadow-indigo-600/30 transition-all inline-block">INITIALIZE</Link>}
                 />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
                     {filteredPrograms.map((prog) => (
                         <PremiumProgramCard key={prog.program_id} prog={prog} onDelete={(p) => setDeleteTarget(p)} />
                     ))}
