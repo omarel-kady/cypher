@@ -10,7 +10,7 @@ Trade-offs: Developers must still call `bin_to_uuid()` when returning IDs to the
 
 ---
 
-## SQLAlchemy 2.0 Over Raw SQL
+## SQLAlchemy (2.0) Over Raw SQL
 Date: early 2025
 Decision: All database interaction goes through SQLAlchemy 2.0 ORM. Raw SQL is not used in application code.
 Reason: Type-safe queries reduce runtime errors, ORM relationships simplify join logic, Alembic integration provides a structured migration workflow, and declarative models serve as documentation of the schema.
