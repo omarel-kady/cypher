@@ -63,7 +63,7 @@ export function StatusBadge({ status }) {
 export function LoadingSpinner({ size = 'md' }) {
     const sizes = { sm: 'h-4 w-4', md: 'h-6 w-6', lg: 'h-10 w-10' };
     return (
-    <div className={`animate-spin rounded-full border-2 border-t-[#7170ff] ${sizes[size]}`} style={{ borderColor: 'rgba(255,255,255,0.08)', borderTopColor: '#7170ff' }} />
+    <div className={`animate-spin rounded-full border-2 border-t-[var(--accent)] ${sizes[size]}`} style={{ borderColor: 'var(--border)', borderTopColor: 'var(--accent)' }} />
     );
 }
 
@@ -71,8 +71,8 @@ export function PageHeader({ title, subtitle, actions }) {
     return (
         <div className="flex items-start justify-between mb-6">
             <div>
-                <h1 className="text-xl tracking-[-0.24px]" style={{ color: '#f7f8f8', fontWeight: 590 }}>{title}</h1>
-                {subtitle && <p className="text-sm text-zinc-300 mt-0.5">{subtitle}</p>}
+                <h1 className="text-xl tracking-[-0.24px]" style={{ color: 'var(--text)', fontWeight: 590 }}>{title}</h1>
+                {subtitle && <p className="text-sm text-[var(--text-3)] mt-0.5">{subtitle}</p>}
             </div>
             {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
@@ -82,9 +82,9 @@ export function PageHeader({ title, subtitle, actions }) {
 export function EmptyState({ icon: Icon, title, description, action }) {
     return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-            {Icon && <Icon className="h-12 w-12 mb-4" style={{ color: '#34343a' }} />}
-            <h3 className="text-sm font-medium text-gray-200 mb-1">{title}</h3>
-            {description && <p className="text-xs text-zinc-400 mb-4">{description}</p>}
+            {Icon && <Icon className="h-12 w-12 mb-4 text-[var(--text-4)]" />}
+            <h3 className="text-sm font-medium text-[var(--text-2)] mb-1">{title}</h3>
+            {description && <p className="text-xs text-[var(--text-4)] mb-4">{description}</p>}
             {action}
         </div>
     );
@@ -92,25 +92,25 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 
 export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) {
     const colors = {
-        indigo: 'text-indigo-400 bg-indigo-900/30',
-        green: 'text-emerald-400 bg-emerald-900/30',
-        red: 'text-red-400 bg-red-900/30',
-        yellow: 'text-yellow-400 bg-yellow-900/30',
-        blue: 'text-blue-400 bg-blue-900/30',
+        indigo: 'text-indigo-400 bg-indigo-500/10',
+        green: 'text-emerald-400 bg-emerald-500/10',
+        red: 'text-red-400 bg-red-500/10',
+        yellow: 'text-yellow-400 bg-yellow-500/10',
+        blue: 'text-blue-400 bg-blue-500/10',
     };
     return (
         <div className="card p-5">
             <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-zinc-300">{title}</span>
+                <span className="text-sm text-[var(--text-3)]">{title}</span>
                 {Icon && (
-                    <span className={`p-2 rounded-lg ${colors[color]}`}>
+                    <span className={`p-2 rounded-lg ${colors[color]} border border-white/5`}>
                         <Icon className="h-4 w-4" />
                     </span>
                 )}
             </div>
-            <div className="text-2xl" style={{ color: '#f7f8f8', fontWeight: 590 }}>{value}</div>
+            <div className="text-2xl font-black" style={{ color: 'var(--text)', fontWeight: 590 }}>{value}</div>
             {trend !== undefined && (
-                <div className={`text-xs mt-1 ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className={`text-xs mt-1 ${trend >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
                     {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%
                 </div>
             )}

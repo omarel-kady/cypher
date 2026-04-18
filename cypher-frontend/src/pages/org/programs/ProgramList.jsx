@@ -70,16 +70,16 @@ function PremiumProgramCard({ prog, onDelete }) {
 
             <div className="relative z-10 mb-6">
                 <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{prog.title}</h3>
-                <div className="text-[9px] text-zinc-500 font-black uppercase tracking-widest truncate">PROT_ID_{prog.program_id.substring(0, 8)}</div>
+                <div className="text-[9px] text-indigo-400/40 font-black uppercase tracking-widest truncate">PROT_ID_{prog.program_id.substring(0, 8)}</div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Users size={12} /> Researchers</span>
+                    <span className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2"><Users size={12} /> Researchers</span>
                     <span className="text-[9px] font-black text-white uppercase tracking-tight">SYNCED</span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Cycle Start</span>
+                    <span className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Cycle Start</span>
                     <span className="text-[9px] font-black text-zinc-300 uppercase">{new Date(prog.created_at).toLocaleDateString()}</span>
                 </div>
             </div>

@@ -16,7 +16,7 @@ const STATUS_TABS = [
 
 function PremiumUserCard({ user, onToggleStatus, isPending }) {
     const navigate = useNavigate();
-    
+
     return (
         <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
@@ -24,14 +24,14 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
             className="group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
         >
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
-            
+
             <div className="flex justify-between items-start mb-6 relative z-10">
                 <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-lg group-hover:scale-110 transition-transform overflow-hidden">
                     {user.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-cover" /> : <div className="text-xl font-black text-white">{(user.username || user.full_name || '?')[0].toUpperCase()}</div>}
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
                     <div className="flex gap-2">
-                        <button 
+                        <button
                             onClick={(e) => { e.stopPropagation(); navigate(`/admin/notifications?email=${user.email}&name=${user.full_name || user.username}`); }}
                             className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-lg shadow-indigo-500/5 group/btn"
                             title="DIRECT_SIGNAL"
@@ -68,14 +68,13 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
             </div>
 
             <div className="mt-auto relative z-10">
-                <button 
+                <button
                     onClick={(e) => { e.stopPropagation(); onToggleStatus(user); }}
                     disabled={isPending}
-                    className={`w-full py-3.5 rounded-2xl transition-all border text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-3 ${
-                        user.is_active 
-                            ? 'bg-red-500/5 hover:bg-red-600 border-red-500/20 text-red-500 hover:text-white shadow-lg shadow-red-500/5' 
+                    className={`w-full py-3.5 rounded-2xl transition-all border text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-3 ${user.is_active
+                            ? 'bg-red-500/5 hover:bg-red-600 border-red-500/20 text-red-500 hover:text-white shadow-lg shadow-red-500/5'
                             : 'bg-emerald-500/5 hover:bg-emerald-600 border-emerald-500/20 text-emerald-500 hover:text-white shadow-lg shadow-emerald-500/5'
-                    }`}
+                        }`}
                 >
                     {isPending ? <Loader2 className="animate-spin" size={14} /> : (user.is_active ? <Ban size={14} /> : <UserCheck size={14} />)}
                     {user.is_active ? 'BAN_USER_NODE' : 'RESTORE_NODE'}
@@ -87,10 +86,10 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
 
 export default function AdminUsers() {
     const [activeTab, setActiveTab] = useState('All')
-    const [search, setSearch]       = useState('')
+    const [search, setSearch] = useState('')
     const [debouncedSearch, setDebouncedSearch] = useState('')
-    const [page, setPage]           = useState(1)
-    const [modal, setModal]         = useState(null)
+    const [page, setPage] = useState(1)
+    const [modal, setModal] = useState(null)
     const qc = useQueryClient()
 
     // Debounce search input to prevent UI flickering during rapid entry
@@ -114,8 +113,8 @@ export default function AdminUsers() {
     })
 
     const users = data?.data?.items ?? []
-    const total = data?.data?.total  ?? 0
-    const pages = data?.data?.pages  ?? 1
+    const total = data?.data?.total ?? 0
+    const pages = data?.data?.pages ?? 1
 
     const statusMutation = useMutation({
         mutationFn: ({ userId, isActive }) =>
@@ -158,22 +157,21 @@ export default function AdminUsers() {
                         <button
                             key={tab.value}
                             onClick={() => { setActiveTab(tab.value); setPage(1) }}
-                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                                activeTab === tab.value
+                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab.value
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                                     : 'text-zinc-400 hover:text-white'
-                            }`}
+                                }`}
                         >
                             {tab.label}
                         </button>
                     ))}
                 </div>
-                
+
                 <div className="relative group w-full lg:w-96">
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
-                    <input 
-                        type="text" 
-                        placeholder="FILTER_REGISTRY..." 
+                    <input
+                        type="text"
+                        placeholder="FILTER_REGISTRY..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
@@ -186,9 +184,9 @@ export default function AdminUsers() {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                     {users.map((u) => (
-                        <PremiumUserCard 
-                            key={u.user_id} 
-                            user={u} 
+                        <PremiumUserCard
+                            key={u.user_id}
+                            user={u}
                             onToggleStatus={(user) => setModal({ user, action: user.is_active ? 'ban' : 'restore' })}
                             isPending={statusMutation.isPending}
                         />
@@ -209,7 +207,7 @@ export default function AdminUsers() {
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
                         <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
                             <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'ban' ? 'bg-red-500/5' : 'bg-emerald-500/5'} blur-[80px] pointer-events-none`} />
-                            
+
                             <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Protocol Override</h3>
                             <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
                                 {modal.action === 'ban' ? `Restrict platform access for "${modal.user.full_name || modal.user.username}"?` : `Restore full operational clearance for "${modal.user.full_name || modal.user.username}"?`}
