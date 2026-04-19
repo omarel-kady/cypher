@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Shield, Plus, UserPlus, Trash, ShieldCheck } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Shield, Plus, UserPlus, Trash, ShieldCheck, Loader2 } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common'
+import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
 
 export default function AdminManagement() {
@@ -67,10 +69,10 @@ export default function AdminManagement() {
                 <div key={admin.admin_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group gap-4">
                   <div className="flex items-center gap-4">
                     <div className="h-10 w-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-black text-sm">
-                        {admin.full_name[0].toUpperCase()}
+                        {admin.full_name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div>
-                      <div className="text-white font-black text-xs uppercase tracking-tight">{admin.full_name}</div>
+                      <div className="text-white font-black text-xs uppercase tracking-tight">{admin.full_name || 'Unknown'}</div>
                       <div className="text-gray-600 font-black text-[9px] uppercase tracking-widest mt-1 italic">{admin.email}</div>
                     </div>
                   </div>
@@ -97,10 +99,10 @@ export default function AdminManagement() {
                 <div key={s.staff_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group gap-4">
                   <div className="flex items-center gap-4">
                     <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 font-black text-sm">
-                        {s.full_name[0].toUpperCase()}
+                        {s.full_name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div>
-                      <div className="text-white font-black text-xs uppercase tracking-tight">{s.full_name}</div>
+                      <div className="text-white font-black text-xs uppercase tracking-tight">{s.full_name || 'Unknown'}</div>
                       <div className="text-gray-600 font-black text-[9px] uppercase tracking-widest mt-1 italic">{s.email}</div>
                     </div>
                   </div>
