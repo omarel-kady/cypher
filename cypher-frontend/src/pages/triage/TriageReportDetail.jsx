@@ -370,9 +370,10 @@ export default function TriageReportDetail() {
 
     if (isLoading) return <div className="py-32 flex flex-col items-center gap-4"><LoadingSpinner size="lg" /><span className="text-[10px] font-black text-indigo-400 uppercase">Synchronizing with secure vault...</span></div>;
     if (isError || !report) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-red-500" /><h2 className="text-xl font-black text-white uppercase">Access Denied or Report Not Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-black uppercase text-[10px]">Return to Queue</button></div>;
+    if (!report.bugs?.length) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-amber-500" /><h2 className="text-xl font-black text-white uppercase">No Bug Data Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-black uppercase text-[10px]">Return to Queue</button></div>;
 
     const currentBug = report.bugs[activeBug];
-    const triageInfo = report.triage?.[currentBug.bug_id];
+    const triageInfo = report.triage?.[currentBug?.bug_id];
 
     return (
         <div className="flex flex-col gap-6 pb-20">

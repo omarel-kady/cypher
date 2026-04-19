@@ -21,7 +21,7 @@ export function ProtectedRoute({ children, allowedRoles }) {
     }
 
     if (!user) {
-        return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-indigo-500" /></div>;
+        return <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-indigo-500" /></div>;
     }
 
     const dashboardMap = {

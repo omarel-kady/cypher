@@ -2,6 +2,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
@@ -187,7 +188,9 @@ function MainLayout({ sidebar, children, title }) {
                 <TopHeader title={title} />
                 <main className="dash-main">
                     <div className="dash-page animate-fadeIn">
-                        {children}
+                        <ErrorBoundary key={typeof children === 'object' ? children?.type?.name : undefined}>
+                            {children}
+                        </ErrorBoundary>
                     </div>
                 </main>
             </div>
