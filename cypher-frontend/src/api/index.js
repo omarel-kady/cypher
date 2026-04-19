@@ -124,6 +124,9 @@ export const triageApi = {
     getTeamMembers: () => api.get('/triage/team/members'),
     assignReport: (reportId, staffId) => api.patch(`/triage/reports/${reportId}/assign`, { staff_id: staffId }),
     getMyStats: () => api.get('/triage/my-stats'),
+    // Messaging
+    getMessages: (reportId) => api.get(`/triage/${reportId}/messages`),
+    sendMessage: (reportId, data) => api.post(`/triage/${reportId}/messages`, data),
 };
 
 export const reportsApi = {
@@ -142,6 +145,9 @@ export const reportsApi = {
     },
     // B1
     requestEdit: (id, data) => api.post(`/reports/${id}/request-edit`, data),
+    // Messaging (researcher side)
+    getMessages: (reportId) => api.get(`/reports/${reportId}/messages`),
+    sendMessage: (reportId, data) => api.post(`/reports/${reportId}/messages`, data),
 };
 
 export const paymentsApi = {

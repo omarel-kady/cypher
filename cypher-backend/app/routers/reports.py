@@ -285,6 +285,30 @@ def get_report(
                 }
         result["triage"] = triages
 
+        # Researcher profile for triage dashboard
+        # Use pre-calculated fields where available to avoid COUNT on every request
+        r_rec = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == report.researcher_id
+        ).first()
+        if r_rec:
+            r_user = db.query(User).filter(User.user_id == r_rec.user_id).first()
+            total_sub = db.query(Vulnerability_Report).filter(
+                Vulnerability_Report.researcher_id == report.researcher_id
+            ).count()
+            accepted_sub = db.query(Vulnerability_Report).filter(
+                Vulnerability_Report.researcher_id == report.researcher_id,
+                Vulnerability_Report.status == ReportStatus.ACCEPTED,
+            ).count()
+            result["researcher_profile"] = {
+                "full_name":        r_user.full_name if r_user else "Unknown",
+                "alias":            r_rec.alias or "",
+                "reputation_score": float(r_rec.reputation_score or 0),
+                "experience_level": str(r_rec.experience_level or "N/A"),
+                "past_submissions": total_sub,
+                "acceptance_rate":  round(accepted_sub / total_sub * 100, 1) if total_sub > 0 else 0,
+                "mfa_enabled":      r_user.mfa_enabled if r_user else False,
+            }
+
     return result
 
 
@@ -559,3 +583,120 @@ def request_edit_permission(
                 new_payload={"reason": body.reason})
     db.commit()
     return {"message": "Edit permission request submitted"}
+
+
+# ── Researcher ↔ Triage Messaging ─────────────────────────────────────────────
+
+class ResearcherMessageRequest(BaseModel):
+    content: str
+
+
+@router.get("/{report_id}/messages")
+def get_researcher_messages(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Researcher retrieves the triage message thread for their report."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+
+    from app.models.triage import TriageMessage
+    messages = (
+        db.query(TriageMessage)
+        .filter(TriageMessage.report_id == uuid_to_bin(report_id))
+        .order_by(TriageMessage.created_at.asc())
+        .all()
+    )
+
+    # Mark triage messages as read since researcher is viewing
+    unread = [m for m in messages if m.is_from_triage and not m.is_read]
+    for m in unread:
+        m.is_read = True
+    if unread:
+        db.commit()
+
+    result = []
+    for m in messages:
+        sender = db.query(User).filter(User.user_id == m.sender_id).first()
+        result.append({
+            "message_id":     bin_to_uuid(m.message_id),
+            "sender_name":    sender.full_name if sender else ("Triage Team" if m.is_from_triage else current_user.full_name),
+            "content":        m.content,
+            "is_from_triage": m.is_from_triage,
+            "is_read":        m.is_read,
+            "created_at":     m.created_at.isoformat() if m.created_at else None,
+        })
+    return result
+
+
+@router.post("/{report_id}/messages", status_code=201)
+def send_researcher_message(
+    report_id: str,
+    body: ResearcherMessageRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Researcher sends a reply in the triage message thread."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    if not body.content.strip():
+        raise HTTPException(400, "Message content cannot be empty")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+
+    from app.models.triage import TriageMessage
+    from app.models.user import Staff
+    from app.models.notification import Notification, NotificationType
+    import logging
+    _log = logging.getLogger(__name__)
+
+    msg = TriageMessage(
+        report_id=report.report_id,
+        sender_id=current_user.user_id,
+        content=body.content.strip(),
+        is_from_triage=False,
+        is_read=False,
+    )
+    db.add(msg)
+    db.flush()
+
+    # Notify the assigned triage staff member
+    try:
+        if report.assigned_staff_id:
+            staff = db.query(Staff).filter(Staff.staff_id == report.assigned_staff_id).first()
+            if staff:
+                staff_user = db.query(User).filter(User.user_id == staff.user_id).first()
+                if staff_user:
+                    db.add(Notification(
+                        user_id=staff_user.user_id,
+                        title="Researcher replied to your message",
+                        message=f"{current_user.full_name} replied on '{report.title[:50]}'.",
+                        notification_type=NotificationType.MESSAGE,
+                    ))
+    except Exception as e:
+        _log.warning("Failed to create staff notification: %s", e)
+
+    db.commit()
+    return {
+        "message_id": bin_to_uuid(msg.message_id),
+        "created_at": msg.created_at.isoformat(),
+        "message": "Reply sent",
+    }

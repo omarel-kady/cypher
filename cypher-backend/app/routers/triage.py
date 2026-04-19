@@ -43,6 +43,10 @@ class DeployAiVerifyRequest(BaseModel):
     bug_id: str
 
 
+class SendMessageRequest(BaseModel):
+    content: str
+
+
 # ── Guards ───────────────────────────────────────────────────────────────────
 
 def _require_triage_or_admin(user: User):
@@ -473,3 +477,106 @@ def get_my_stats(
     stats["username"] = current_user.username
     stats["staff_type"] = staff.staff_type.value
     return stats
+
+
+# ── Triage ↔ Researcher Messaging ────────────────────────────────────────────
+
+@router.get("/{report_id}/messages")
+def get_triage_messages(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the full message thread for a report (triage/admin view)."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import TriageMessage
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    messages = (
+        db.query(TriageMessage)
+        .filter(TriageMessage.report_id == uuid_to_bin(report_id))
+        .order_by(TriageMessage.created_at.asc())
+        .all()
+    )
+
+    # Mark researcher replies as read since triage is viewing
+    unread = [m for m in messages if not m.is_from_triage and not m.is_read]
+    for m in unread:
+        m.is_read = True
+    if unread:
+        db.commit()
+
+    result = []
+    for m in messages:
+        sender = db.query(User).filter(User.user_id == m.sender_id).first()
+        result.append({
+            "message_id":     bin_to_uuid(m.message_id),
+            "sender_name":    sender.full_name if sender else "Unknown",
+            "content":        m.content,
+            "is_from_triage": m.is_from_triage,
+            "is_read":        m.is_read,
+            "created_at":     m.created_at.isoformat() if m.created_at else None,
+        })
+    return result
+
+
+@router.post("/{report_id}/messages", status_code=201)
+def send_triage_message(
+    report_id: str,
+    body: SendMessageRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Triage staff sends a message to the researcher on a report."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import TriageMessage
+    from app.models.notification import Notification, NotificationType
+
+    if not body.content.strip():
+        raise HTTPException(400, "Message content cannot be empty")
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    msg = TriageMessage(
+        report_id=report.report_id,
+        sender_id=current_user.user_id,
+        content=body.content.strip(),
+        is_from_triage=True,
+        is_read=False,
+    )
+    db.add(msg)
+    db.flush()
+
+    # Notify researcher in-app
+    try:
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == report.researcher_id
+        ).first()
+        if researcher:
+            r_user = db.query(User).filter(User.user_id == researcher.user_id).first()
+            if r_user:
+                db.add(Notification(
+                    user_id=r_user.user_id,
+                    title=f"New message on your report",
+                    message=f"{current_user.full_name} sent you a message on '{report.title[:50]}'.",
+                    notification_type=NotificationType.MESSAGE,
+                ))
+    except Exception as e:
+        _log.warning("Failed to create researcher notification: %s", e)
+
+    db.commit()
+
+    return {
+        "message_id": bin_to_uuid(msg.message_id),
+        "created_at": msg.created_at.isoformat(),
+        "message": "Message sent",
+    }

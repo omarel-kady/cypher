@@ -119,3 +119,15 @@ class CypherAIVerification(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     approved_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
+
+
+class TriageMessage(Base):
+    __tablename__ = "triage_message"
+
+    message_id     = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    report_id      = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=False, index=True)
+    sender_id      = Column(UUIDType, ForeignKey("user.user_id"), nullable=False)
+    content        = Column(Text, nullable=False)
+    is_from_triage = Column(Boolean, default=False, nullable=False)
+    is_read        = Column(Boolean, default=False, nullable=False)
+    created_at     = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
