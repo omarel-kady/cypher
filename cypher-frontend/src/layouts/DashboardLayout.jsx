@@ -236,7 +236,6 @@ export function TriageLayout({ children }) {
         { to: '/triage/team',          icon: UsersRound,      label: 'Team Load' },
         { to: '/triage/performance',   icon: TrendingUp,      label: 'My Performance' },
         { to: '/triage/ai-logs',       icon: BrainCircuit,    label: 'AI Logs' },
-        { to: '/triage/my-team',       icon: Users,           label: 'My Team' },
         { to: '/triage/notifications', icon: Bell,            label: 'Notifications' },
     ];
     return (

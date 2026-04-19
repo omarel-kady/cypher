@@ -14,6 +14,7 @@ MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "sentence_transfo
 # Global cache to prevent model reloading
 _CACHE = {
     "clf": None,
+    "le": None,
     "embedder": None,
     "last_loaded": None
 }
@@ -30,14 +31,21 @@ def _load_models():
             if not os.path.exists(MODEL_PATH):
                 return False
             
-            _CACHE["clf"] = joblib.load(MODEL_PATH)
+            payload = joblib.load(MODEL_PATH)
+            if isinstance(payload, dict):
+                _CACHE["clf"] = payload["model"]
+                _CACHE["le"] = payload["label_encoder"]
+            else:
+                # Fallback for old single-object models
+                _CACHE["clf"] = payload
+                _CACHE["le"] = None
             
             if _CACHE["embedder"] is None:
                 # Use CPU for single-item inference to avoid VRAM overhead in worker processes
                 _CACHE["embedder"] = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
             
             _CACHE["last_loaded"] = current_mtime
-            logger.info("ML models loaded/refreshed in memory.")
+            logger.info("ML models (Neural + Encoder) loaded/refreshed in memory.")
         
         return True
     except Exception as e:
@@ -57,6 +65,7 @@ def predict_severity(description: str, cwe_type: str = "", bug_type: str = "") -
 
     try:
         clf = _CACHE["clf"]
+        le = _CACHE["le"]
         embedder = _CACHE["embedder"]
 
         # Build combined text input
@@ -67,7 +76,11 @@ def predict_severity(description: str, cwe_type: str = "", bug_type: str = "") -
         # Single string encoding
         embedding = embedder.encode([combined], show_progress_bar=False)
 
-        label = clf.predict(embedding)[0]
+        pred_idx = clf.predict(embedding)[0]
+        
+        # Convert back to label string if encoder exists
+        label = le.inverse_transform([pred_idx])[0] if le else pred_idx
+        
         proba = clf.predict_proba(embedding)[0]
         confidence = float(max(proba))
 

@@ -516,6 +516,7 @@ def get_triage_messages(
         sender = db.query(User).filter(User.user_id == m.sender_id).first()
         result.append({
             "message_id":     bin_to_uuid(m.message_id),
+            "sender_id":      bin_to_uuid(m.sender_id),
             "sender_name":    sender.full_name if sender else "Unknown",
             "content":        m.content,
             "is_from_triage": m.is_from_triage,

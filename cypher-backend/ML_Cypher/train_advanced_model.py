@@ -60,6 +60,13 @@ def train_advanced_model() -> dict:
     # --- Embedding Logic (with Cache) ---
     embeddings = None
     if os.path.exists(EMBED_PATH):
+        # Auto-delete stale cache if CSV is newer
+        if os.path.getmtime(DATA_PATH) > os.path.getmtime(EMBED_PATH):
+            logger.info("CSV newer than cache — deleting stale embeddings")
+            try: os.remove(EMBED_PATH)
+            except: pass
+            
+    if os.path.exists(EMBED_PATH):
         try:
             cached_embeds = np.load(EMBED_PATH)
             if len(cached_embeds) == len(df):
@@ -89,21 +96,50 @@ def train_advanced_model() -> dict:
 
     labels = df["final_severity"].tolist()
 
+    # --- Label Encoding ---
+    from sklearn.preprocessing import LabelEncoder
+    le = LabelEncoder()
+    y_encoded = le.fit_transform(labels)
+    logger.info(f"Encoded labels: {dict(zip(le.classes_, le.transform(le.classes_)))}")
+
     X_train, X_test, y_train, y_test = train_test_split(
-        embeddings, labels, test_size=0.2, random_state=42, stratify=labels if len(set(labels)) > 1 else None
+        embeddings, y_encoded, test_size=0.2, random_state=42, stratify=y_encoded if len(set(y_encoded)) > 1 else None
     )
 
-    logger.info(f"Training SGDClassifier (loss='log_loss') on {len(X_train)} samples...")
-    # SGDClassifier is much faster for large datasets (~200k samples)
-    clf = SGDClassifier(loss="log_loss", max_iter=1000, tol=1e-3, random_state=42)
-    clf.fit(X_train, y_train)
+    # --- Class Balancing ---
+    try:
+        from imblearn.over_sampling import RandomOverSampler
+        logger.info("Oversampling to balance classes...")
+        ros = RandomOverSampler(random_state=42)
+        X_train_bal, y_train_bal = ros.fit_resample(X_train, y_train)
+    except ImportError:
+        logger.warning("imbalanced-learn not installed — skipping oversampling")
+        X_train_bal, y_train_bal = X_train, y_train
 
-    accuracy = accuracy_score(y_test, clf.predict(X_test))
+    # --- MLP Training ---
+    from sklearn.neural_network import MLPClassifier
+    logger.info(f"Training MLPClassifier (512, 256) on {len(X_train_bal)} balanced samples...")
+    clf = MLPClassifier(
+        hidden_layer_sizes=(512, 256),
+        activation="relu",
+        max_iter=200,
+        random_state=42,
+        early_stopping=True,
+        validation_fraction=0.1,
+        verbose=True,
+    )
+    clf.fit(X_train_bal, y_train_bal)
+
+    y_pred = clf.predict(X_test)
+    accuracy = accuracy_score(y_test, y_pred)
 
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-    joblib.dump(clf, MODEL_PATH)
+    
+    # Save both model and encoder
+    payload = {"model": clf, "label_encoder": le}
+    joblib.dump(payload, MODEL_PATH)
 
-    logger.info(f"Model saved to {MODEL_PATH} — accuracy={accuracy:.3f}, samples={len(df)}")
+    logger.info(f"Neural model + encoder saved to {MODEL_PATH} — accuracy={accuracy:.3f}, samples={len(df)}")
     return {"accuracy": round(accuracy, 4), "samples": len(df)}
 
 

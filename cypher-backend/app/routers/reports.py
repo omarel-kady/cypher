@@ -630,6 +630,7 @@ def get_researcher_messages(
         sender = db.query(User).filter(User.user_id == m.sender_id).first()
         result.append({
             "message_id":     bin_to_uuid(m.message_id),
+            "sender_id":      bin_to_uuid(m.sender_id),
             "sender_name":    sender.full_name if sender else ("Triage Team" if m.is_from_triage else current_user.full_name),
             "content":        m.content,
             "is_from_triage": m.is_from_triage,
