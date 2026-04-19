@@ -1,6 +1,7 @@
 """
-NLP-based severity classifier using SentenceTransformers + LogisticRegression.
+NLP-based severity classifier using SentenceTransformers + SGDClassifier.
 Falls back gracefully if model file or dependencies are unavailable.
+Uses global caching to ensure sub-millisecond inference after first load.
 """
 
 import os
@@ -10,6 +11,38 @@ logger = logging.getLogger(__name__)
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "sentence_transformer_clf.joblib")
 
+# Global cache to prevent model reloading
+_CACHE = {
+    "clf": None,
+    "embedder": None,
+    "last_loaded": None
+}
+
+def _load_models():
+    """Load models into global cache if not already loaded or if file changed."""
+    try:
+        import joblib
+        from sentence_transformers import SentenceTransformer
+        
+        current_mtime = os.path.getmtime(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
+        
+        if _CACHE["clf"] is None or _CACHE["last_loaded"] != current_mtime:
+            if not os.path.exists(MODEL_PATH):
+                return False
+            
+            _CACHE["clf"] = joblib.load(MODEL_PATH)
+            
+            if _CACHE["embedder"] is None:
+                # Use CPU for single-item inference to avoid VRAM overhead in worker processes
+                _CACHE["embedder"] = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
+            
+            _CACHE["last_loaded"] = current_mtime
+            logger.info("ML models loaded/refreshed in memory.")
+        
+        return True
+    except Exception as e:
+        logger.warning(f"Failed to load ML models: {e}")
+        return False
 
 def predict_severity(description: str, cwe_type: str = "", bug_type: str = "") -> tuple:
     """
@@ -19,23 +52,20 @@ def predict_severity(description: str, cwe_type: str = "", bug_type: str = "") -
         (severity_label, confidence) where severity_label is one of
         CRITICAL, HIGH, MEDIUM, LOW, NONE — or (None, None) on failure.
     """
+    if not _load_models():
+        return (None, None)
+
     try:
-        import joblib
-        from sentence_transformers import SentenceTransformer
-
-        if not os.path.exists(MODEL_PATH):
-            return (None, None)
-
-        clf = joblib.load(MODEL_PATH)
+        clf = _CACHE["clf"]
+        embedder = _CACHE["embedder"]
 
         # Build combined text input
         combined = f"{bug_type} {cwe_type} {description}".strip()
         if not combined:
             return (None, None)
 
-        # Use a lightweight model for embedding
-        embedder = SentenceTransformer("all-MiniLM-L6-v2")
-        embedding = embedder.encode([combined])
+        # Single string encoding
+        embedding = embedder.encode([combined], show_progress_bar=False)
 
         label = clf.predict(embedding)[0]
         proba = clf.predict_proba(embedding)[0]
@@ -43,9 +73,6 @@ def predict_severity(description: str, cwe_type: str = "", bug_type: str = "") -
 
         return (label, confidence)
 
-    except ImportError:
-        # sentence-transformers / torch not installed in this environment
-        return (None, None)
     except Exception as e:
         logger.warning(f"NLP severity prediction failed: {e}")
         return (None, None)

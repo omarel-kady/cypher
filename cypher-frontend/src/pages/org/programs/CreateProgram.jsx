@@ -419,6 +419,16 @@ function StepSettings({ programId, data, onChange, onNext, onBack }) {
 }
 
 // ── Step 5: Review & Publish ──────────────────────────────────────────────────
+function Row({ label, value }) {
+    if (!value) return null;
+    return (
+        <div className="flex justify-between py-2 border-b border-gray-800 last:border-0">
+            <span className="text-sm text-gray-400">{label}</span>
+            <span className="text-sm text-white font-medium max-w-xs text-right">{value}</span>
+        </div>
+    );
+}
+
 function StepReview({ programId, basics, bounty, settings, scopes, onBack, navigate }) {
     const [publishing, setPublishing] = useState(false);
 
@@ -438,13 +448,6 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack, navig
         toast.success('Program saved as draft');
         navigate('/org/programs');
     };
-
-    const Row = ({ label, value }) => value ? (
-        <div className="flex justify-between py-2 border-b border-gray-800 last:border-0">
-            <span className="text-sm text-gray-400">{label}</span>
-            <span className="text-sm text-white font-medium max-w-xs text-right">{value}</span>
-        </div>
-    ) : null;
 
     return (
         <div className="space-y-10 relative z-10 pb-10">

@@ -57,8 +57,7 @@ export default function GlobalNavDock() {
     navigate('/login');
   };
 
-  // Badge wrapper component for cleaner mapping
-  const NotificationIcon = () => (
+  const notificationIcon = (
     <div className="relative">
       <Bell size={22} />
       {unreadCount > 0 && (
@@ -70,7 +69,7 @@ export default function GlobalNavDock() {
   const loggedInItems = [
     { icon: <Home size={22} />, label: 'Home', onClick: () => navigate('/') },
     { icon: <LayoutDashboard size={22} />, label: 'Dashboard', onClick: () => navigate(getDashboardRoute()) },
-    { icon: <NotificationIcon />, label: 'Notifications', onClick: () => navigate(getNotificationsRoute()) },
+    { icon: notificationIcon, label: 'Notifications', onClick: () => navigate(getNotificationsRoute()) },
     { icon: <Settings size={22} />, label: 'Settings', onClick: () => navigate(getSettingsRoute()) },
     { icon: <LogOut size={22} />, label: 'Logout', onClick: handleLogout },
   ];
