@@ -61,6 +61,8 @@ export default function ResearcherVPN() {
         },
         enabled: !!selectedProgram,
         retry: false,
+        staleTime: 0,           // always re-validate
+        gcTime: 0,              // do not keep stale data in cache
     });
 
     // ── Mutations ─────────────────────────────────────────────────────────────
@@ -68,11 +70,14 @@ export default function ResearcherVPN() {
     // Phase 1 — generate credentials
     const generateMutation = useMutation({
         mutationFn: () => testingApi.setupTesting(selectedProgram),
-        onSuccess: () => {
+        onSuccess: async () => {
             toast.success('VPN credentials generated successfully.');
-            refetchVpn();
+            // Invalidate the cached null result so the refetch gets fresh data
+            await qc.invalidateQueries({ queryKey: ['vpnCreds', selectedProgram] });
+            // Small delay to let the backend commit the new record
+            setTimeout(() => refetchVpn(), 600);
         },
-        onError: () => toast.error('Failed to generate VPN credentials.'),
+        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to generate VPN credentials.'),
     });
 
     // Phase 2 — confirm MFA

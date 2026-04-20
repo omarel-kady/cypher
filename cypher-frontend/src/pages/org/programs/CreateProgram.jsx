@@ -1,31 +1,90 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { programsApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
-import { Check, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
+import {
+    Check, ChevronRight, ChevronLeft, Loader2, Plus, X, Shield,
+    ShieldCheck, Globe, Lock, Zap, FileText, Target, Settings2,
+    ClipboardList, Trash2, AlertTriangle, DollarSign, Calendar,
+    Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 
-const STEPS = ['Basics', 'Scope', 'Bounty', 'Settings', 'Review'];
+/* ── Style tokens ────────────────────────────────────────────── */
+const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500 font-medium';
+const SEL = F + ' appearance-none cursor-pointer';
+const LBL = 'block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2';
+const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden';
 
+const STEPS = [
+    { label: 'Basics',   icon: FileText   },
+    { label: 'Scope',    icon: Target     },
+    { label: 'Bounty',   icon: DollarSign },
+    { label: 'Settings', icon: Settings2  },
+    { label: 'Review',   icon: ClipboardList },
+];
+
+const ASSET_TYPES = [
+    { v: 'URL',      label: 'Web URL',         icon: Globe },
+    { v: 'WILDCARD', label: 'Wildcard Domain',  icon: Globe },
+    { v: 'API',      label: 'API Endpoint',     icon: Code2 },
+    { v: 'MOBILE',   label: 'Mobile App',       icon: Smartphone },
+    { v: 'IP',       label: 'IP / IP Range',    icon: Wifi },
+    { v: 'CLOUD',    label: 'Cloud / S3',       icon: Cloud },
+    { v: 'SOURCE',   label: 'Source Code',      icon: Database },
+    { v: 'OTHER',    label: 'Other',            icon: Bug },
+];
+
+const PROGRAM_TYPES = [
+    { v: 'WEB',     label: 'Web Application', icon: Globe },
+    { v: 'API',     label: 'API / Backend',   icon: Code2 },
+    { v: 'MOBILE',  label: 'Mobile App',      icon: Smartphone },
+    { v: 'NETWORK', label: 'Network / Infra', icon: Wifi },
+    { v: 'CLOUD',   label: 'Cloud Services',  icon: Cloud },
+    { v: 'OTHER',   label: 'Other',           icon: Bug },
+];
+
+const BOUNTY_PRESETS = {
+    starter:    { low_min:50,   low_max:200,  medium_min:200,  medium_max:1000,  high_min:1000,  high_max:3000,  critical_min:3000,  critical_max:10000 },
+    standard:   { low_min:100,  low_max:500,  medium_min:500,  medium_max:2500,  high_min:2500,  high_max:7500,  critical_min:7500,  critical_max:25000 },
+    premium:    { low_min:300,  low_max:1500, medium_min:1500, medium_max:7500,  high_min:7500,  high_max:20000, critical_min:20000, critical_max:75000 },
+    enterprise: { low_min:1000, low_max:5000, medium_min:5000, medium_max:20000, high_min:20000, high_max:60000, critical_min:60000, critical_max:200000 },
+};
+
+/* ── Toggle ──────────────────────────────────────────────────── */
+function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
+    return (
+        <button type="button" onClick={() => onChange(!checked)} className="flex items-center gap-3">
+            <div className={`relative h-6 w-11 rounded-full transition-all duration-300 ${checked ? 'bg-indigo-600' : 'bg-white/10'}`}>
+                <div className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-all duration-300 ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+            </div>
+            <span className={`text-sm font-black uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-600'}`}>
+                {checked ? labelOn : labelOff}
+            </span>
+        </button>
+    );
+}
+
+/* ── Step indicator ──────────────────────────────────────────── */
 function StepIndicator({ current }) {
     return (
-        <div className="flex items-center justify-between mb-12 px-2 overflow-x-auto no-scrollbar pb-4 sm:pb-0">
-            {STEPS.map((label, i) => (
+        <div className="flex items-center justify-between mb-10 overflow-x-auto pb-2">
+            {STEPS.map(({ label, icon: Icon }, i) => (
                 <div key={i} className="flex items-center shrink-0">
-                    <div className="flex flex-col items-center">
-                        <div className={`h-10 w-10 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center text-[10px] sm:text-xs font-black border-2 transition-all duration-500 ${
-                            i < current ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                            : i === current ? 'border-indigo-500 text-indigo-400 bg-indigo-500/5 shadow-xl shadow-indigo-500/10'
-                            : 'border-white/5 text-gray-700 bg-white/[0.02]'
+                    <div className="flex flex-col items-center gap-2">
+                        <div className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all duration-500 border-2 ${
+                            i < current  ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/30'
+                            : i === current ? 'border-indigo-400 text-indigo-300 bg-indigo-500/10'
+                            : 'border-white/10 text-gray-600 bg-white/[0.02]'
                         }`}>
-                            {i < current ? <Check size={18} /> : i + 1}
+                            {i < current ? <Check size={16} /> : <Icon size={15} />}
                         </div>
-                        <span className={`text-[8px] sm:text-[9px] mt-3 font-black uppercase tracking-[0.2em] transition-colors duration-500 ${i === current ? 'text-indigo-400' : i < current ? 'text-gray-600' : 'text-gray-800'}`}>
-                            {label}
-                        </span>
+                        <span className={`text-[9px] font-black uppercase tracking-widest ${
+                            i === current ? 'text-indigo-300' : i < current ? 'text-indigo-500' : 'text-gray-600'
+                        }`}>{label}</span>
                     </div>
                     {i < STEPS.length - 1 && (
-                        <div className={`h-px w-6 sm:w-10 md:w-16 mb-6 mx-2 sm:mx-4 transition-colors duration-700 ${i < current ? 'bg-indigo-600' : 'bg-white/5'}`} />
+                        <div className={`h-px w-8 sm:w-12 mb-5 mx-2 transition-colors duration-700 ${i < current ? 'bg-indigo-500' : 'bg-white/10'}`} />
                     )}
                 </div>
             ))}
@@ -33,410 +92,650 @@ function StepIndicator({ current }) {
     );
 }
 
-// ── Step 1: Basics ────────────────────────────────────────────────────────────
+/* ── Navigation buttons ──────────────────────────────────────── */
+function NavButtons({ onBack, onNext, nextLabel = 'Next', loading, hideBack }) {
+    return (
+        <div className="flex justify-between pt-6 mt-6 border-t border-white/5">
+            {!hideBack
+                ? <button type="button" onClick={onBack} className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                    <ChevronLeft size={14} /> Back
+                  </button>
+                : <div />}
+            <button type="button" onClick={onNext} disabled={loading}
+                className="flex items-center gap-2 px-8 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-sm font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all group">
+                {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <>{nextLabel} <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" /></>}
+            </button>
+        </div>
+    );
+}
+
+/* ════════════════════════════════════════════════════════════════
+   STEP 1 — BASICS
+════════════════════════════════════════════════════════════════ */
+function TagInput({ tags, onChange }) {
+    const [input, setInput] = useState('');
+    const inputRef = useRef(null);
+
+    const addTag = (raw) => {
+        const tag = raw.trim().toLowerCase().replace(/[^a-z0-9-_.]/g, '');
+        if (tag && !tags.includes(tag) && tags.length < 10) {
+            onChange([...tags, tag]);
+        }
+        setInput('');
+    };
+
+    const handleKey = (e) => {
+        if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(input); }
+        if (e.key === 'Backspace' && !input && tags.length > 0) onChange(tags.slice(0, -1));
+    };
+
+    return (
+        <div
+            className="flex flex-wrap gap-2 min-h-[48px] bg-black/50 border border-white/10 rounded-2xl px-4 py-2.5 cursor-text focus-within:border-indigo-500/60 transition-all"
+            onClick={() => inputRef.current?.focus()}
+        >
+            {tags.map((t, i) => (
+                <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                    <Tag size={9} />{t}
+                    <button type="button" onClick={() => onChange(tags.filter((_, idx) => idx !== i))} className="text-indigo-400/60 hover:text-red-400 transition-colors ml-0.5">
+                        <X size={9} />
+                    </button>
+                </span>
+            ))}
+            <input
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={handleKey}
+                onBlur={() => input && addTag(input)}
+                placeholder={tags.length === 0 ? 'Add keywords… (Enter or comma to add)' : ''}
+                className="flex-1 min-w-[140px] bg-transparent text-sm text-white outline-none placeholder:text-gray-600 font-medium py-0.5"
+            />
+        </div>
+    );
+}
+
 function StepBasics({ data, onChange, onNext }) {
     const [loading, setLoading] = useState(false);
     const [err, setErr] = useState('');
 
     const handleNext = async () => {
-        if (!data.title.trim()) { setErr('Title is required'); return; }
+        if (!data.title.trim()) { setErr('Program title is required'); return; }
         setErr('');
         setLoading(true);
         try {
-            const res = await programsApi.create({
+            const payload = {
                 title: data.title,
                 description: data.description,
                 visibility: data.visibility,
-            });
+                ...(data.start_date && { start_date: data.start_date }),
+                ...(data.end_date   && { end_date:   data.end_date   }),
+            };
+            const res = await programsApi.create(payload);
             onNext(res.data.program_id);
         } catch (e) {
             toast.error(e.response?.data?.detail || 'Failed to create program');
-        } finally {
-            setLoading(false);
-        }
+        } finally { setLoading(false); }
     };
 
     return (
-        <div className="card p-6 sm:p-10 space-y-8 rounded-[40px] border border-white/5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.02] blur-[80px] pointer-events-none group-hover:bg-indigo-500/5 transition-all" />
-            <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">CORE_PARAMETERS</h3>
+        <div className={CARD}>
+            <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none" />
+            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2">
+                <span className="text-indigo-400">01</span> Basic Information
+            </h3>
 
             <div className="space-y-6 relative z-10">
+                {/* Program type selector */}
                 <div>
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-3 px-1">Protocol Designation</label>
-                    <input
-                        className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs sm:text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800"
-                        placeholder="E.G. MAIN_CORE_NET_V2"
-                        value={data.title}
-                        onChange={e => onChange({ title: e.target.value })}
-                    />
-                    {err && <p className="mt-2 text-[10px] font-black text-red-500 uppercase tracking-widest px-2">{err}</p>}
-                </div>
-
-                <div>
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-3 px-1">Engagement Intelligence</label>
-                    <textarea
-                        rows={6}
-                        className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 text-xs sm:text-sm text-gray-400 font-mono outline-none focus:border-indigo-500/50 transition-all leading-relaxed placeholder:text-gray-800"
-                        placeholder="DEFINE PROTOCOL RULES, SCOPE TARGETS, AND REMEDIATION EXPECTATIONS..."
-                        value={data.description}
-                        onChange={e => onChange({ description: e.target.value })}
-                    />
-                </div>
-
-                <div>
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-3 px-1">Visibility_Protocol</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {['PUBLIC', 'PRIVATE'].map(v => (
-                            <button
-                                key={v}
-                                type="button"
-                                onClick={() => onChange({ visibility: v })}
-                                className={`rounded-2xl border-2 p-4 transition-all duration-300 flex flex-col items-center gap-2 group/btn ${
-                                    data.visibility === v
-                                        ? 'border-indigo-500/50 bg-indigo-500/10 text-white shadow-xl shadow-indigo-500/10'
-                                        : 'border-white/5 bg-white/[0.02] text-gray-600 hover:border-white/10'
-                                }`}
-                            >
-                                <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${data.visibility === v ? 'text-indigo-400' : 'text-gray-600'}`}>{v}</span>
-                                <span className="text-[9px] font-black opacity-40 italic">{v === 'PUBLIC' ? 'Global Node Availability' : 'Restricted Ops Overlay'}</span>
+                    <label className={LBL}>Program Type</label>
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {PROGRAM_TYPES.map(({ v, label, icon: Icon }) => (
+                            <button key={v} type="button" onClick={() => onChange({ program_type: v })}
+                                className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-center transition-all ${
+                                    data.program_type === v
+                                        ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-300'
+                                        : 'border-white/10 bg-white/[0.02] text-gray-500 hover:border-white/20 hover:text-gray-300'
+                                }`}>
+                                <Icon size={16} />
+                                <span className="text-[9px] font-black uppercase tracking-widest leading-tight">{label}</span>
                             </button>
                         ))}
                     </div>
                 </div>
+
+                {/* Title */}
+                <div>
+                    <label className={LBL}>Program Title <span className="text-red-400">*</span></label>
+                    <input className={F} placeholder="e.g. Main Web Application Bug Bounty Program"
+                        value={data.title} onChange={e => onChange({ title: e.target.value })} />
+                    {err && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">{err}</p>}
+                </div>
+
+                {/* Description */}
+                <div>
+                    <label className={LBL}>Description</label>
+                    <textarea rows={5} className={F + ' leading-relaxed resize-none'}
+                        placeholder={"Describe the program goals, what you want researchers to find, remediation expectations, and any special rules.\n\nExample:\n- Focus on authentication, authorization, and data exposure\n- All findings must include a working proof of concept\n- No automated scanning or denial-of-service testing"}
+                        value={data.description} onChange={e => onChange({ description: e.target.value })} />
+                </div>
+
+                {/* Tags */}
+                <div>
+                    <label className={LBL}>Tags / Keywords <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— helps researchers find your program</span></label>
+                    <TagInput tags={data.tags || []} onChange={v => onChange({ tags: v })} />
+                    <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Up to 10 tags · letters, numbers, hyphens only</p>
+                </div>
+
+                {/* Visibility */}
+                <div>
+                    <label className={LBL}>Visibility</label>
+                    <div className="grid grid-cols-2 gap-4">
+                        {[
+                            { v: 'PUBLIC',  icon: Globe, title: 'Public',  sub: 'Listed — any researcher can apply' },
+                            { v: 'PRIVATE', icon: Lock,  title: 'Private', sub: 'Unlisted — invite only' },
+                        ].map(({ v, icon: Icon, title, sub }) => (
+                            <button key={v} type="button" onClick={() => onChange({ visibility: v })}
+                                className={`flex flex-col items-start gap-3 p-5 rounded-[20px] border-2 transition-all ${
+                                    data.visibility === v
+                                        ? 'border-indigo-500/60 bg-indigo-500/10'
+                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                }`}>
+                                <Icon size={18} className={data.visibility === v ? 'text-indigo-400' : 'text-gray-500'} />
+                                <div>
+                                    <div className={`text-sm font-black uppercase tracking-widest ${data.visibility === v ? 'text-white' : 'text-gray-400'}`}>{title}</div>
+                                    <div className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${data.visibility === v ? 'text-indigo-400/70' : 'text-gray-600'}`}>{sub}</div>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Program Duration — moved here from Step 4 */}
+                <div>
+                    <label className={LBL}>Program Duration <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— both fields optional</span></label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div className="relative">
+                                <Calendar size={13} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none z-10" />
+                                <input type="date" className={F + ' pl-10'} value={data.start_date || ''}
+                                    onChange={e => onChange({ start_date: e.target.value })} />
+                            </div>
+                            <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Start date — blank = immediate</p>
+                        </div>
+                        <div>
+                            <div className="relative">
+                                <Calendar size={13} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none z-10" />
+                                <input type="date" className={F + ' pl-10'} value={data.end_date || ''}
+                                    onChange={e => onChange({ end_date: e.target.value })} />
+                            </div>
+                            <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">End date — blank = no expiry</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div className="flex justify-end pt-4 border-t border-white/5">
-                <button 
-                    onClick={handleNext} 
-                    disabled={loading} 
-                    className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group/next"
-                >
-                    {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <>Next_Phase <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" /></>}
-                </button>
-            </div>
+            <NavButtons hideBack onNext={handleNext} loading={loading} />
         </div>
     );
 }
 
-// ── Step 2: Scope ─────────────────────────────────────────────────────────────
+/* ════════════════════════════════════════════════════════════════
+   STEP 2 — SCOPE
+════════════════════════════════════════════════════════════════ */
 function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
-    const [form, setForm] = useState({ asset_identifier: '', instruction_notes: '', is_in_scope: true });
-    const [adding, setAdding] = useState(false);
-    const [showForm, setShowForm] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [showForm, setShowForm] = useState(scopes.length === 0);
+    const [form, setForm] = useState({ asset_identifier: '', asset_type: 'URL', instruction_notes: '', is_in_scope: true });
 
-    const handleAdd = async () => {
+    const addLocal = () => {
         if (!form.asset_identifier.trim()) return;
-        setAdding(true);
-        try {
-            const res = await programsApi.addScope(programId, form);
-            onScopesChange([...scopes, { ...form, scope_id: res.data.scope_id }]);
-            setForm({ asset_identifier: '', instruction_notes: '', is_in_scope: true });
-            setShowForm(false);
-        } catch (e) {
-            toast.error('Failed to add scope target');
-        } finally {
-            setAdding(false);
-        }
+        onScopesChange([...scopes, { ...form, _local: true }]);
+        setForm({ asset_identifier: '', asset_type: 'URL', instruction_notes: '', is_in_scope: true });
+        setShowForm(false);
     };
 
+    const removeLocal = (i) => onScopesChange(scopes.filter((_, idx) => idx !== i));
+
+    const handleNext = async () => {
+        if (scopes.length === 0) { onNext(); return; }
+        setSaving(true);
+        try {
+            for (const s of scopes) {
+                const notes = s.asset_type && s.asset_type !== 'OTHER'
+                    ? `[${s.asset_type}]${s.instruction_notes ? ' ' + s.instruction_notes : ''}`
+                    : s.instruction_notes || '';
+                await programsApi.addScope(programId, {
+                    asset_identifier: s.asset_identifier,
+                    instruction_notes: notes || null,
+                    is_in_scope: s.is_in_scope,
+                });
+            }
+            onNext();
+        } catch (e) {
+            toast.error('Failed to save scope — please try again');
+        } finally { setSaving(false); }
+    };
+
+    const inScope  = scopes.filter(s => s.is_in_scope);
+    const outScope = scopes.filter(s => !s.is_in_scope);
+
     return (
-        <div className="card p-6 sm:p-10 space-y-8 rounded-[40px] border border-white/5 relative overflow-hidden group min-h-[500px] flex flex-col">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/[0.02] blur-[100px] pointer-events-none group-hover:bg-emerald-500/5 transition-all" />
-            
-            <div className="space-y-2">
-                <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">VULNERABILITY_SCOPE</h3>
-                <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest px-1">Enumerate the tactical assets authorized for offensive testing.</p>
+        <div className={CARD + ' min-h-[480px] flex flex-col'}>
+            <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/5 blur-[80px] pointer-events-none" />
+            <div className="mb-6">
+                <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
+                    <span className="text-emerald-400">02</span> Scope Definition
+                </h3>
+                <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mt-1">
+                    Define exactly what researchers are authorized to test
+                </p>
             </div>
 
-            <div className="flex-1 space-y-6 relative z-10 pt-4">
-                {scopes.length > 0 && (
-                    <div className="space-y-3">
-                        {scopes.map((s, i) => (
-                            <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-2xl group/scope hover:bg-white/[0.04] transition-all gap-4">
-                                <div className="flex items-center gap-4">
-                                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 border ${s.is_in_scope ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
-                                        {s.is_in_scope ? <Shield size={14} /> : <X size={14} />}
+            <div className="flex-1 space-y-3 relative z-10">
+                {/* In-scope list */}
+                {inScope.length > 0 && (
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-emerald-500 uppercase tracking-widest px-1">In Scope ({inScope.length})</div>
+                        {inScope.map((s, i) => {
+                            const realIdx = scopes.indexOf(s);
+                            const TypeIcon = ASSET_TYPES.find(a => a.v === s.asset_type)?.icon ?? Globe;
+                            return (
+                                <div key={i} className="flex items-center gap-4 p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-[20px]">
+                                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+                                        <TypeIcon size={14} />
                                     </div>
-                                    <div className="min-w-0">
-                                        <div className="text-xs font-black text-white font-mono break-all">{s.asset_identifier}</div>
-                                        {s.instruction_notes && <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest mt-1 italic leading-none">{s.instruction_notes}</p>}
+                                    <div className="flex-1 min-w-0">
+                                        <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                        {s.instruction_notes && (
+                                            <div className="text-[10px] text-gray-500 font-black uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
+                                        )}
                                     </div>
+                                    <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                                        {ASSET_TYPES.find(a => a.v === s.asset_type)?.label ?? s.asset_type}
+                                    </span>
+                                    <button type="button" onClick={() => removeLocal(realIdx)} className="text-gray-700 hover:text-red-400 transition-colors shrink-0">
+                                        <Trash2 size={13} />
+                                    </button>
                                 </div>
-                                <div className="text-[9px] font-black uppercase tracking-widest text-indigo-400/40 sm:text-right italic">AUTHORIZED_TARGET</div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 
-                {showForm ? (
-                    <motion.div 
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="rounded-3xl border border-indigo-500/30 bg-indigo-500/5 p-6 sm:p-8 space-y-6 shadow-2xl shadow-indigo-500/10"
-                    >
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-[9px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Asset Identifier</label>
-                                <input
-                                    className="w-full bg-black/40 border border-white/5 rounded-xl px-5 py-4 text-[11px] text-white font-mono outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800"
-                                    placeholder="DESIGNATE_TARGET (E.G. *.DOMAIN.COM)"
-                                    value={form.asset_identifier}
-                                    onChange={e => setForm(f => ({ ...f, asset_identifier: e.target.value }))}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[9px] font-black text-indigo-400/60 uppercase tracking-widest mb-2 px-1">Operational Instructions</label>
-                                <input
-                                    className="w-full bg-black/40 border border-white/5 rounded-xl px-5 py-4 text-[11px] text-white font-mono outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800"
-                                    placeholder="E.G. EXCLUDE_API_V2 / 10K_RPM_LIMIT"
-                                    value={form.instruction_notes}
-                                    onChange={e => setForm(f => ({ ...f, instruction_notes: e.target.value }))}
-                                />
-                            </div>
-                            <label className="flex items-center gap-4 cursor-pointer group/check w-fit">
-                                <div className="relative">
-                                    <input
-                                        type="checkbox"
-                                        checked={form.is_in_scope}
-                                        onChange={e => setForm(f => ({ ...f, is_in_scope: e.target.checked }))}
-                                        className="sr-only"
-                                    />
-                                    <div className={`h-6 w-11 rounded-full transition-all duration-300 ${form.is_in_scope ? 'bg-indigo-600' : 'bg-gray-800'}`} />
-                                    <div className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-all duration-300 ${form.is_in_scope ? 'translate-x-5' : 'translate-x-0'}`} />
+                {/* Out-of-scope list */}
+                {outScope.length > 0 && (
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-red-500 uppercase tracking-widest px-1">Out of Scope ({outScope.length})</div>
+                        {outScope.map((s, i) => {
+                            const realIdx = scopes.indexOf(s);
+                            return (
+                                <div key={i} className="flex items-center gap-4 p-4 bg-red-500/5 border border-red-500/20 rounded-[20px]">
+                                    <div className="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-400 shrink-0">
+                                        <X size={14} />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                        {s.instruction_notes && (
+                                            <div className="text-[10px] text-gray-500 truncate mt-0.5">{s.instruction_notes}</div>
+                                        )}
+                                    </div>
+                                    <button type="button" onClick={() => removeLocal(realIdx)} className="text-gray-700 hover:text-red-400 transition-colors shrink-0">
+                                        <Trash2 size={13} />
+                                    </button>
                                 </div>
-                                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest group-hover/check:text-white transition-colors">Confirm Authority</span>
-                            </label>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {/* Add form */}
+                {showForm ? (
+                    <div className="rounded-[24px] border border-indigo-500/20 bg-indigo-500/5 p-5 space-y-4">
+                        {/* Asset type */}
+                        <div>
+                            <label className={LBL}>Asset Type</label>
+                            <div className="grid grid-cols-4 gap-2">
+                                {ASSET_TYPES.map(({ v, label, icon: Icon }) => (
+                                    <button key={v} type="button" onClick={() => setForm(f => ({ ...f, asset_type: v }))}
+                                        className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border text-center transition-all ${
+                                            form.asset_type === v
+                                                ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300'
+                                                : 'border-white/8 bg-white/[0.02] text-gray-600 hover:text-gray-400 hover:border-white/15'
+                                        }`}>
+                                        <Icon size={13} />
+                                        <span className="text-[8px] font-black uppercase tracking-widest leading-tight">{label}</span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                        <div className="flex gap-4 pt-4 border-t border-white/5">
-                            <button onClick={handleAdd} disabled={adding} className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
-                                {adding ? <Loader2 className="animate-spin" size={14} /> : 'APPEND_TARGET'}
-                            </button>
-                            <button onClick={() => setShowForm(false)} className="px-6 py-4 bg-white/5 hover:bg-white/10 text-gray-500 rounded-2xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap">ABORT</button>
+
+                        {/* Identifier */}
+                        <div>
+                            <label className={LBL}>Asset Identifier</label>
+                            <input className={F} value={form.asset_identifier}
+                                onChange={e => setForm(f => ({ ...f, asset_identifier: e.target.value }))}
+                                placeholder={
+                                    form.asset_type === 'WILDCARD' ? '*.example.com' :
+                                    form.asset_type === 'IP'       ? '10.0.0.0/24' :
+                                    form.asset_type === 'API'      ? 'https://api.example.com/v2' :
+                                    form.asset_type === 'MOBILE'   ? 'com.example.app (iOS & Android)' :
+                                    'https://app.example.com'
+                                }
+                                onKeyDown={e => e.key === 'Enter' && addLocal()}
+                            />
                         </div>
-                    </motion.div>
+
+                        {/* Notes */}
+                        <div>
+                            <label className={LBL}>Testing Notes / Limitations (optional)</label>
+                            <input className={F} value={form.instruction_notes}
+                                onChange={e => setForm(f => ({ ...f, instruction_notes: e.target.value }))}
+                                placeholder="e.g. Exclude /api/admin, rate limit to 10 req/s, no automated fuzzing" />
+                        </div>
+
+                        {/* In/Out scope toggle */}
+                        <div className="flex items-center justify-between pt-1">
+                            <Toggle checked={form.is_in_scope} onChange={v => setForm(f => ({ ...f, is_in_scope: v }))}
+                                labelOn="In Scope" labelOff="Out of Scope" />
+                            <div className="flex gap-2">
+                                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                    Cancel
+                                </button>
+                                <button type="button" onClick={addLocal}
+                                    disabled={!form.asset_identifier.trim()}
+                                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 ) : (
-                    <button onClick={() => setShowForm(true)} className="flex items-center gap-4 px-8 py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-[10px] font-black text-indigo-400 uppercase tracking-widest hover:bg-indigo-600/10 hover:border-indigo-500/30 transition-all group/add w-full sm:w-fit">
-                        <Plus size={16} className="group-hover:rotate-90 transition-transform" /> NEW_SCOPE_TARGET
+                    <button type="button" onClick={() => setShowForm(true)}
+                        className="flex items-center gap-2 px-5 py-3 bg-white/[0.03] border border-dashed border-white/10 rounded-2xl text-sm font-black text-gray-500 hover:text-indigo-400 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all">
+                        <Plus size={14} /> Add Scope Target
                     </button>
+                )}
+
+                {scopes.length === 0 && !showForm && (
+                    <div className="py-4 px-5 bg-amber-500/5 border border-amber-500/15 rounded-2xl flex items-start gap-3">
+                        <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                        <p className="text-[10px] font-black text-amber-400/80 uppercase tracking-widest leading-relaxed">
+                            No scope defined yet — researchers need to know what they're authorized to test. You can skip this step and add scope later from the program settings.
+                        </p>
+                    </div>
                 )}
             </div>
 
-            <div className="flex justify-between pt-8 border-t border-white/5 relative z-10">
-                <button onClick={onBack} className="px-8 py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">BACK_PROTOCOL</button>
-                <div className="flex gap-4 items-center">
-                    <button onClick={onNext} className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group/next">
-                        Next_Phase <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                    </button>
-                </div>
-            </div>
+            <NavButtons onBack={onBack} onNext={handleNext} loading={saving}
+                nextLabel={saving ? 'Saving…' : scopes.length === 0 ? 'Skip' : `Save ${scopes.length} Target${scopes.length > 1 ? 's' : ''}`} />
         </div>
     );
 }
 
-// ── Step 3: Bounty ────────────────────────────────────────────────────────────
+/* ════════════════════════════════════════════════════════════════
+   STEP 3 — BOUNTY
+════════════════════════════════════════════════════════════════ */
+const TIERS = [
+    { key: 'low',      label: 'Low',      color: 'text-sky-400',    border: 'border-sky-500/20',    bg: 'bg-sky-500/5'    },
+    { key: 'medium',   label: 'Medium',   color: 'text-amber-400',  border: 'border-amber-500/20',  bg: 'bg-amber-500/5'  },
+    { key: 'high',     label: 'High',     color: 'text-orange-400', border: 'border-orange-500/20', bg: 'bg-orange-500/5' },
+    { key: 'critical', label: 'Critical', color: 'text-red-400',    border: 'border-red-500/20',    bg: 'bg-red-500/5'    },
+];
+
 function StepBounty({ programId, data, onChange, onNext, onBack }) {
     const [loading, setLoading] = useState(false);
 
-    const tiers = [
-        { key: 'low', label: 'Low', color: 'text-blue-400' },
-        { key: 'medium', label: 'Medium', color: 'text-yellow-400' },
-        { key: 'high', label: 'High', color: 'text-orange-400' },
-        { key: 'critical', label: 'Critical', color: 'text-red-400' },
-    ];
+    const applyPreset = (name) => {
+        const p = BOUNTY_PRESETS[name];
+        const max = p.critical_max;
+        onChange({
+            ...p,
+            reward_range: `Up to $${max.toLocaleString()} per vulnerability`,
+        });
+    };
+
+    const autoRange = () => {
+        const max = Number(data.critical_max);
+        if (max > 0) onChange({ reward_range: `Up to $${max.toLocaleString()} per vulnerability` });
+    };
 
     const handleNext = async () => {
         setLoading(true);
         try {
             await programsApi.update(programId, {
                 reward_config: {
-                    low_bounty_min: Number(data.low_min), low_bounty_max: Number(data.low_max),
-                    medium_bounty_min: Number(data.medium_min), medium_bounty_max: Number(data.medium_max),
-                    high_bounty_min: Number(data.high_min), high_bounty_max: Number(data.high_max),
-                    critical_bounty_min: Number(data.critical_min), critical_bounty_max: Number(data.critical_max),
-                }
+                    low_bounty_min: Number(data.low_min) || 0,      low_bounty_max: Number(data.low_max) || 0,
+                    medium_bounty_min: Number(data.medium_min) || 0, medium_bounty_max: Number(data.medium_max) || 0,
+                    high_bounty_min: Number(data.high_min) || 0,    high_bounty_max: Number(data.high_max) || 0,
+                    critical_bounty_min: Number(data.critical_min) || 0, critical_bounty_max: Number(data.critical_max) || 0,
+                },
+                setting: { reward_range: data.reward_range },
             });
             onNext();
         } catch (e) {
             toast.error(e.response?.data?.detail || 'Failed to save bounty config');
-        } finally {
-            setLoading(false);
-        }
+        } finally { setLoading(false); }
     };
 
+    const totalMax = Number(data.critical_max) || 0;
+
     return (
-        <div className="card p-6 sm:p-10 space-y-8 rounded-[40px] border border-white/5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/[0.02] blur-[100px] pointer-events-none group-hover:bg-red-500/5 transition-all" />
-            <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">REWARD_CONFIGURATION</h3>
-            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest px-1">Define economic incentives for vulnerability disclosure (In Satoshi/USD).</p>
+        <div className={CARD}>
+            <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />
+            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+                <span className="text-amber-400">03</span> Bounty Configuration
+            </h3>
+            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-6">Set reward ranges per severity level (USD)</p>
 
-            <div className="space-y-10 relative z-10 pt-4">
-                {tiers.map(({ key, label, color }) => (
-                    <div key={key} className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-10 p-6 bg-white/[0.02] border border-white/5 rounded-3xl group/tier hover:border-white/10 hover:bg-white/[0.03] transition-all">
-                        <div className="flex items-center justify-between sm:w-24 shrink-0">
-                            <span className={`text-xs sm:text-sm font-black uppercase tracking-widest ${color}`}>{label}</span>
-                            <Zap size={14} className={`${color} opacity-20 sm:hidden`} />
-                        </div>
-                        <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6">
-                            <div className="relative group/input flex-1">
-                                <span className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-700 text-xs font-black">$</span>
-                                <input
-                                    type="number"
-                                    className="w-full bg-black/40 border border-white/5 rounded-2xl pl-12 pr-6 py-4 text-xs font-black text-white outline-none focus:border-indigo-500/50 transition-all font-mono"
-                                    placeholder="MIN"
-                                    value={data[`${key}_min`]}
-                                    onChange={e => onChange({ [`${key}_min`]: e.target.value })}
-                                />
-                            </div>
-                            <div className="hidden sm:block h-px w-6 bg-white/5" />
-                            <div className="relative group/input flex-1">
-                                <span className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-700 text-xs font-black">$</span>
-                                <input
-                                    type="number"
-                                    className="w-full bg-black/40 border border-white/5 rounded-2xl pl-12 pr-6 py-4 text-xs font-black text-white outline-none focus:border-indigo-500/50 transition-all font-mono"
-                                    placeholder="MAX"
-                                    value={data[`${key}_max`]}
-                                    onChange={e => onChange({ [`${key}_max`]: e.target.value })}
-                                />
-                            </div>
-                        </div>
+            <div className="space-y-6 relative z-10">
+                {/* Presets */}
+                <div>
+                    <label className={LBL}>Quick Presets</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {[
+                            { k: 'starter',    label: 'Starter',    sub: 'Up to $10K',   color: 'sky' },
+                            { k: 'standard',   label: 'Standard',   sub: 'Up to $25K',   color: 'indigo' },
+                            { k: 'premium',    label: 'Premium',    sub: 'Up to $75K',   color: 'violet' },
+                            { k: 'enterprise', label: 'Enterprise', sub: 'Up to $200K',  color: 'amber' },
+                        ].map(({ k, label, sub, color }) => (
+                            <button key={k} type="button" onClick={() => applyPreset(k)}
+                                className={`py-3 px-4 rounded-2xl border border-white/8 bg-white/[0.02] hover:border-${color}-500/30 hover:bg-${color}-500/5 transition-all text-center`}>
+                                <div className="text-xs font-black text-white uppercase tracking-widest">{label}</div>
+                                <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mt-0.5">{sub}</div>
+                            </button>
+                        ))}
                     </div>
-                ))}
+                </div>
+
+                {/* Per-tier inputs */}
+                <div className="space-y-3">
+                    {TIERS.map(({ key, label, color, border, bg }) => (
+                        <div key={key} className={`flex flex-col sm:flex-row sm:items-center gap-4 p-4 ${bg} border ${border} rounded-2xl`}>
+                            <div className="flex items-center gap-2 sm:w-24 shrink-0">
+                                <Zap size={13} className={color} />
+                                <span className={`text-sm font-black uppercase tracking-widest ${color}`}>{label}</span>
+                            </div>
+                            <div className="flex-1 flex items-center gap-3">
+                                <div className="relative flex-1">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-black">$</span>
+                                    <input type="number" min="0" className={F + ' pl-8'} placeholder="Min"
+                                        value={data[`${key}_min`]} onChange={e => onChange({ [`${key}_min`]: e.target.value })} />
+                                </div>
+                                <span className="text-gray-600 font-black shrink-0">—</span>
+                                <div className="relative flex-1">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-black">$</span>
+                                    <input type="number" min="0" className={F + ' pl-8'} placeholder="Max"
+                                        value={data[`${key}_max`]} onChange={e => { onChange({ [`${key}_max`]: e.target.value }); }} onBlur={autoRange} />
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Visual bar chart */}
+                {TIERS.some(({ key }) => Number(data[`${key}_max`]) > 0) && (() => {
+                    const maxVal = Math.max(...TIERS.map(({ key }) => Number(data[`${key}_max`]) || 0));
+                    const barColors = {
+                        low: 'bg-sky-500', medium: 'bg-amber-500',
+                        high: 'bg-orange-500', critical: 'bg-red-500',
+                    };
+                    return (
+                        <div className="p-4 bg-white/[0.02] border border-white/8 rounded-2xl">
+                            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-3">Reward Structure Preview</div>
+                            <div className="space-y-2.5">
+                                {TIERS.map(({ key, label, color }) => {
+                                    const max = Number(data[`${key}_max`]) || 0;
+                                    const pct = maxVal > 0 ? Math.round((max / maxVal) * 100) : 0;
+                                    return (
+                                        <div key={key} className="flex items-center gap-3">
+                                            <span className={`text-[9px] font-black uppercase tracking-widest w-14 shrink-0 ${color}`}>{label}</span>
+                                            <div className="flex-1 h-5 bg-white/5 rounded-full overflow-hidden">
+                                                <div
+                                                    className={`h-full rounded-full transition-all duration-500 ${barColors[key]}`}
+                                                    style={{ width: `${pct}%` }}
+                                                />
+                                            </div>
+                                            <span className="text-[10px] font-mono font-black text-gray-300 w-20 text-right shrink-0">
+                                                {max > 0 ? `$${max.toLocaleString()}` : '—'}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* Summary label */}
+                <div>
+                    <label className={LBL}>Bounty Summary (shown on public listing)</label>
+                    <div className="flex gap-3">
+                        <input className={F + ' flex-1'} placeholder="e.g. Up to $25,000 per vulnerability"
+                            value={data.reward_range} onChange={e => onChange({ reward_range: e.target.value })} />
+                        {totalMax > 0 && (
+                            <button type="button" onClick={autoRange}
+                                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shrink-0">
+                                Auto
+                            </button>
+                        )}
+                    </div>
+                    <p className="mt-1.5 text-[10px] font-black text-gray-600 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
+                </div>
             </div>
 
-            <div className="flex justify-between pt-8 border-t border-white/5 relative z-10">
-                <button onClick={onBack} className="px-8 py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">BACK_PROTOCOL</button>
-                <button 
-                    onClick={handleNext} 
-                    disabled={loading} 
-                    className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group/next"
-                >
-                    {loading ? <Loader2 className="animate-spin h-3 w-3" /> : <>Next_Phase <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" /></>}
-                </button>
-            </div>
+            <NavButtons onBack={onBack} onNext={handleNext} loading={loading} />
         </div>
     );
 }
 
-// ── Step 4: Settings ──────────────────────────────────────────────────────────
-function StepSettings({ programId, data, onChange, onNext, onBack }) {
+/* ════════════════════════════════════════════════════════════════
+   STEP 4 — SETTINGS
+════════════════════════════════════════════════════════════════ */
+function StepSettings({ programId, bountyData, data, onChange, onNext, onBack }) {
     const [loading, setLoading] = useState(false);
 
     const handleNext = async () => {
         setLoading(true);
         try {
             await programsApi.update(programId, {
-                start_date: data.start_date || undefined,
-                end_date: data.end_date || undefined,
                 setting: {
+                    reward_range: bountyData.reward_range,
                     disclosure_policy: data.disclosure_policy,
                     testing_limitation: data.testing_limitation,
                     allow_duplicates: data.allow_duplicates,
                     allow_public_disclosure: data.allow_public_disclosure,
-                }
+                    max_submissions_per_researcher: data.max_submissions || undefined,
+                    safe_harbor: data.safe_harbor,
+                },
             });
             onNext();
         } catch (e) {
             toast.error(e.response?.data?.detail || 'Failed to save settings');
-        } finally {
-            setLoading(false);
-        }
+        } finally { setLoading(false); }
     };
 
     return (
-        <div className="card p-6 sm:p-10 space-y-8 rounded-[40px] border border-white/5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/[0.02] blur-[100px] pointer-events-none group-hover:bg-purple-500/5 transition-all" />
-            <h3 className="text-lg font-black text-white uppercase tracking-tighter italic">CHRONOS_PARAMETERS</h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10 pt-4">
-                <div className="space-y-4">
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest px-1">Activation_Date</label>
-                    <input type="date" className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs font-black text-white outline-none focus:border-indigo-500/50 transition-all font-mono" value={data.start_date} onChange={e => onChange({ start_date: e.target.value })} />
-                </div>
-                <div className="space-y-4">
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest px-1">Expiry_Protocol</label>
-                    <input type="date" className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-xs font-black text-white outline-none focus:border-indigo-500/50 transition-all font-mono" value={data.end_date} onChange={e => onChange({ end_date: e.target.value })} />
-                </div>
-            </div>
+        <div className={CARD}>
+            <div className="absolute top-0 right-0 w-72 h-72 bg-violet-500/5 blur-[80px] pointer-events-none" />
+            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+                <span className="text-violet-400">04</span> Program Settings
+            </h3>
+            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-6"
+            >Dates were set in Step 1 — configure policies and rules here.</p>
 
             <div className="space-y-6 relative z-10">
-                <div className="space-y-4">
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-1 px-1">Disclosure_Protocol_Intelligence</label>
-                    <textarea
-                        rows={5}
-                        className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 text-xs sm:text-sm text-gray-400 font-mono outline-none focus:border-indigo-500/50 transition-all leading-relaxed placeholder:text-gray-800"
-                        placeholder="SPECIFY THE CONDITIONS FOR PROTOCOL INTELLIGENCE DISCLOSURE..."
-                        value={data.disclosure_policy}
-                        onChange={e => onChange({ disclosure_policy: e.target.value })}
-                    />
-                </div>
-
-                <div className="space-y-4">
-                    <label className="block text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-1 px-1">Tactical_Limitations</label>
-                    <textarea
-                        rows={4}
-                        className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 text-xs sm:text-sm text-gray-400 font-mono outline-none focus:border-indigo-500/50 transition-all leading-relaxed placeholder:text-gray-800"
-                        placeholder="E.G. NO_STRESS_TESTING / NO_DATA_EXFILTRATION_BEYOND_POC..."
-                        value={data.testing_limitation}
-                        onChange={e => onChange({ testing_limitation: e.target.value })}
-                    />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-                    {[
-                        { key: 'allow_duplicates', label: 'Allow Redundant Signals' },
-                        { key: 'allow_public_disclosure', label: 'Bypass Confidentiality Fix' },
-                    ].map(({ key, label }) => (
-                        <label key={key} className="flex items-center gap-4 px-6 py-5 bg-white/[0.02] border border-white/5 rounded-2xl cursor-pointer hover:bg-white/[0.05] transition-all group/opt">
-                            <div className="relative">
-                                <input
-                                    type="checkbox"
-                                    className="sr-only"
-                                    checked={data[key]}
-                                    onChange={e => onChange({ [key]: e.target.checked })}
-                                />
-                                <div className={`h-5 w-9 rounded-full transition-all duration-300 ${data[key] ? 'bg-indigo-600' : 'bg-gray-800'}`} />
-                                <div className={`absolute top-1 left-1 h-3 w-3 rounded-full bg-white transition-all duration-300 ${data[key] ? 'translate-x-4' : 'translate-x-0'}`} />
+                {/* Policies */}
+                <div>
+                    <label className={LBL}>Submission Policies</label>
+                    <div className="space-y-3">
+                        {[
+                            { key: 'allow_duplicates',        label: 'Accept Duplicate Reports',  sub: 'Allow researchers to submit reports for already-known issues' },
+                            { key: 'allow_public_disclosure', label: 'Allow Public Disclosure',    sub: 'Researchers may publish findings after remediation confirmation' },
+                            { key: 'safe_harbor',             label: 'Safe Harbor Guarantee',     sub: 'Legal protection for researchers acting in good faith within scope' },
+                        ].map(({ key, label, sub }) => (
+                            <div key={key} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
+                                <div>
+                                    <div className="text-sm font-black text-white uppercase tracking-widest">{label}</div>
+                                    <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
+                                </div>
+                                <Toggle checked={!!data[key]} onChange={v => onChange({ [key]: v })} labelOn="On" labelOff="Off" />
                             </div>
-                            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest group-hover/opt:text-white transition-colors">{label}</span>
-                        </label>
-                    ))}
+                        ))}
+                    </div>
+                </div>
+
+                {/* Max submissions per researcher */}
+                <div>
+                    <label className={LBL}>Max Submissions per Researcher <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                    <input type="number" min="1" max="1000" className={F} placeholder="e.g. 50 (leave blank for unlimited)"
+                        value={data.max_submissions || ''} onChange={e => onChange({ max_submissions: e.target.value })} />
+                </div>
+
+                {/* Disclosure policy */}
+                <div>
+                    <label className={LBL}>Disclosure Policy</label>
+                    <textarea rows={4} className={F + ' leading-relaxed resize-none'}
+                        placeholder={"Specify when and how researchers may disclose vulnerabilities publicly.\n\nExample: Researchers may disclose findings 90 days after the issue has been remediated and confirmed by our security team, provided that no customer data is revealed in the disclosure."}
+                        value={data.disclosure_policy} onChange={e => onChange({ disclosure_policy: e.target.value })} />
+                </div>
+
+                {/* Testing limitations */}
+                <div>
+                    <label className={LBL}>Testing Limitations & Safe Harbor Details</label>
+                    <textarea rows={5} className={F + ' leading-relaxed resize-none'}
+                        placeholder={"Outline what is prohibited during testing.\n\nExample:\n- No automated scanning or stress testing\n- No accessing, modifying, or exfiltrating real user data\n- No denial-of-service attacks\n- Testing must be limited to your own test accounts\n- Coordinated disclosure only — do not sell or share findings before remediation"}
+                        value={data.testing_limitation} onChange={e => onChange({ testing_limitation: e.target.value })} />
                 </div>
             </div>
 
-            <div className="flex justify-between pt-8 border-t border-white/5 relative z-10">
-                <button onClick={onBack} className="px-8 py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">BACK_PROTOCOL</button>
-                <button 
-                    onClick={handleNext} 
-                    disabled={loading} 
-                    className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group/next"
-                >
-                    {loading ? <Loader2 className="animate-spin h-3 w-3" /> : <>Finalize_Review <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" /></>}
-                </button>
-            </div>
+            <NavButtons onBack={onBack} onNext={handleNext} loading={loading} nextLabel="Review" />
         </div>
     );
 }
 
-// ── Step 5: Review & Publish ──────────────────────────────────────────────────
-function Row({ label, value }) {
+/* ════════════════════════════════════════════════════════════════
+   STEP 5 — REVIEW & PUBLISH
+════════════════════════════════════════════════════════════════ */
+function ReviewRow({ label, value, mono }) {
     if (!value) return null;
     return (
-        <div className="flex justify-between py-2 border-b border-gray-800 last:border-0">
-            <span className="text-sm text-gray-400">{label}</span>
-            <span className="text-sm text-white font-medium max-w-xs text-right">{value}</span>
+        <div className="flex justify-between py-3 border-b border-white/5 last:border-0 gap-6 items-start">
+            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest shrink-0 mt-0.5">{label}</span>
+            <span className={`text-sm text-gray-200 text-right max-w-xs ${mono ? 'font-mono' : 'font-medium'}`}>{value}</span>
         </div>
     );
 }
 
-function StepReview({ programId, basics, bounty, settings, scopes, onBack, navigate }) {
+function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
     const [publishing, setPublishing] = useState(false);
+    const navigate = useNavigate();
 
     const handlePublish = async () => {
         setPublishing(true);
         try {
             await programsApi.transitionStatus(programId, 'PUBLISHED');
-            toast.success('Program published!');
+            toast.success('Program published successfully!');
             navigate('/org/programs');
         } catch (e) {
             toast.error(e.response?.data?.detail || 'Failed to publish');
@@ -444,50 +743,117 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack, navig
         }
     };
 
-    const handleSaveDraft = () => {
-        toast.success('Program saved as draft');
-        navigate('/org/programs');
-    };
+    const inScope  = scopes.filter(s => s.is_in_scope);
+    const outScope = scopes.filter(s => !s.is_in_scope);
 
     return (
-        <div className="space-y-10 relative z-10 pb-10">
-            <div className="card p-6 sm:p-12 rounded-[48px] border border-white/5 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/[0.03] blur-[120px] pointer-events-none" />
-                <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tighter italic mb-10 border-b border-white/5 pb-8">PROTOCOL_INTEGRITY_AUDIT</h3>
-                
-                <div className="space-y-2">
-                    <Row label="CORE DESIGNATION" value={basics.title} />
-                    <Row label="VISIBILITY_OP" value={basics.visibility} />
-                    <Row label="ACTIVATION_ISO" value={settings.start_date} />
-                    <Row label="EXPIRY_ISO" value={settings.end_date} />
-                    <Row label="SCOPE_DENSITY" value={scopes.length > 0 ? `${scopes.length} TARGETS_VALIDATED` : 'CRITICAL_ERROR: NO_SCOPE'} />
+        <div className="space-y-4 pb-10">
+            <div className={CARD}>
+                <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/4 blur-[80px] pointer-events-none" />
+                <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2 pb-5 border-b border-white/5">
+                    <span className="text-emerald-400">05</span> Review & Publish
+                </h3>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Left: Program info */}
+                    <div>
+                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">Program</div>
+                        <div className="space-y-0">
+                            <ReviewRow label="Title"       value={basics.title} />
+                            <ReviewRow label="Type"        value={basics.program_type} />
+                            <ReviewRow label="Visibility"  value={basics.visibility} />
+                            <ReviewRow label="Start"       value={basics.start_date || 'Immediate'} />
+                            <ReviewRow label="End"         value={basics.end_date || 'No expiry'} />
+                            <ReviewRow label="Duplicates"  value={settings.allow_duplicates ? 'Accepted' : 'Rejected'} />
+                            <ReviewRow label="Disclosure"  value={settings.allow_public_disclosure ? 'Allowed after fix' : 'Not allowed'} />
+                            <ReviewRow label="Safe Harbor" value={settings.safe_harbor ? 'Guaranteed' : 'Not specified'} />
+                        </div>
+                        {(basics.tags || []).length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                {basics.tags.map((t, i) => (
+                                    <span key={i} className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded">
+                                        <Tag size={8} />{t}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Right: Bounty */}
+                    <div>
+                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">Bounty Ranges</div>
+                        <div className="space-y-2">
+                            {TIERS.map(({ key, label, color, bg, border }) => {
+                                const min = Number(bounty[`${key}_min`]) || 0;
+                                const max = Number(bounty[`${key}_max`]) || 0;
+                                if (!max) return null;
+                                return (
+                                    <div key={key} className={`flex items-center justify-between px-4 py-3 ${bg} border ${border} rounded-xl`}>
+                                        <span className={`text-xs font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                        <span className="text-sm font-mono font-black text-white">
+                                            ${min.toLocaleString()} — ${max.toLocaleString()}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                            {bounty.reward_range && (
+                                <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest px-1 pt-1">
+                                    Listing: "{bounty.reward_range}"
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8 pt-8 border-t border-white/5">
-                    <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl">
-                        <p className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-2">CRITICAL_CAP</p>
-                        <p className="text-xl font-black text-white">${bounty.critical_max}</p>
+                {/* Scope summary */}
+                {scopes.length > 0 && (
+                    <div className="mt-6 pt-5 border-t border-white/5">
+                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">
+                            Scope — {inScope.length} in / {outScope.length} out
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {scopes.map((s, i) => {
+                                const TypeIcon = ASSET_TYPES.find(a => a.v === s.asset_type)?.icon ?? Globe;
+                                return (
+                                    <div key={i} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-mono font-black truncate ${
+                                        s.is_in_scope
+                                            ? 'border-emerald-500/15 bg-emerald-500/5 text-emerald-300'
+                                            : 'border-red-500/15 bg-red-500/5 text-red-400'
+                                    }`}>
+                                        <TypeIcon size={12} className="shrink-0" />
+                                        <span className="truncate">{s.asset_identifier}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
-                    <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl">
-                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">VALIDATED_TARGETS</p>
-                        <p className="text-xl font-black text-white">{scopes.length}</p>
-                    </div>
-                </div>
+                )}
 
+                {/* Disclosure snippet */}
                 {settings.disclosure_policy && (
-                    <div className="mt-10 p-8 bg-black/40 border border-white/5 rounded-[32px]">
-                        <p className="text-[10px] font-black text-gray-700 uppercase tracking-widest mb-4 italic">Operational Policy Overview</p>
-                        <p className="text-[11px] sm:text-xs text-gray-500 font-mono leading-relaxed whitespace-pre-wrap line-clamp-6 italic">{settings.disclosure_policy}</p>
+                    <div className="mt-5 p-4 bg-white/[0.02] border border-white/5 rounded-2xl">
+                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2">Disclosure Policy</div>
+                        <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.disclosure_policy}</p>
                     </div>
                 )}
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-between gap-6 px-4">
-                <button onClick={onBack} className="px-10 py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">BACK_PROTOCOL</button>
-                <div className="flex flex-col sm:flex-row gap-4">
-                    <button onClick={handleSaveDraft} className="px-10 py-5 bg-white/[0.03] border border-white/5 text-gray-600 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">CACHE_AS_DRAFT</button>
-                    <button onClick={handlePublish} disabled={publishing} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-2xl shadow-indigo-600/40 transition-all flex items-center justify-center gap-4 group/publish">
-                        {publishing ? <Loader2 className="animate-spin" size={16} /> : <><ShieldCheck size={18} className="group-hover:scale-110 transition-transform" /> COMMIT_DEPLOYMENT</>}
+            {/* Action buttons */}
+            <div className="flex flex-col sm:flex-row justify-between gap-4 pt-2">
+                <button type="button" onClick={onBack}
+                    className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                    <ChevronLeft size={14} /> Back
+                </button>
+                <div className="flex gap-3">
+                    <button type="button" onClick={() => { toast.success('Program saved as draft.'); navigate('/org/programs'); }}
+                        className="px-8 py-3 bg-white/[0.03] border border-white/8 text-gray-500 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                        Save Draft
+                    </button>
+                    <button type="button" onClick={handlePublish} disabled={publishing}
+                        className="flex items-center gap-2 px-10 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-sm font-black uppercase tracking-widest shadow-lg shadow-emerald-600/20 transition-all group">
+                        {publishing
+                            ? <><Loader2 className="animate-spin h-4 w-4" />Publishing…</>
+                            : <><ShieldCheck size={16} className="group-hover:scale-110 transition-transform" />Publish Program</>}
                     </button>
                 </div>
             </div>
@@ -495,82 +861,47 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack, navig
     );
 }
 
-// ── Main wizard ───────────────────────────────────────────────────────────────
+/* ════════════════════════════════════════════════════════════════
+   MAIN WIZARD
+════════════════════════════════════════════════════════════════ */
 export default function CreateProgram() {
     const navigate = useNavigate();
     const [step, setStep] = useState(0);
     const [programId, setProgramId] = useState(null);
     const [scopes, setScopes] = useState([]);
 
-    const [basics, setBasics] = useState({ title: '', description: '', visibility: 'PUBLIC' });
+    const [basics, setBasics] = useState({
+        title: '', description: '', visibility: 'PUBLIC', program_type: 'WEB',
+        tags: [], start_date: '', end_date: '',
+    });
     const [bounty, setBounty] = useState({
-        low_min: 50, low_max: 200,
-        medium_min: 200, medium_max: 500,
-        high_min: 500, high_max: 1000,
-        critical_min: 1000, critical_max: 5000,
+        reward_range: '',
+        low_min: '', low_max: '', medium_min: '', medium_max: '',
+        high_min: '', high_max: '', critical_min: '', critical_max: '',
     });
     const [settings, setSettings] = useState({
-        start_date: '', end_date: '',
         disclosure_policy: '', testing_limitation: '',
         allow_duplicates: false, allow_public_disclosure: false,
+        safe_harbor: true, max_submissions: '',
     });
 
-    const merge = (setter) => (patch) => setter(prev => ({ ...prev, ...patch }));
+    const merge = setter => patch => setter(p => ({ ...p, ...patch }));
 
     return (
         <div className="max-w-2xl mx-auto">
             <PageHeader
                 title="Create New Program"
-                subtitle="Step-by-step program setup — your progress is saved automatically"
+                subtitle="Your progress is auto-saved at each step — you can publish or save as draft at the end."
             />
 
             <StepIndicator current={step} />
 
-            {step === 0 && (
-                <StepBasics
-                    data={basics}
-                    onChange={merge(setBasics)}
-                    onNext={(id) => { setProgramId(id); setStep(1); }}
-                />
-            )}
-            {step === 1 && (
-                <StepScope
-                    programId={programId}
-                    scopes={scopes}
-                    onScopesChange={setScopes}
-                    onNext={() => setStep(2)}
-                    onBack={() => setStep(0)}
-                />
-            )}
-            {step === 2 && (
-                <StepBounty
-                    programId={programId}
-                    data={bounty}
-                    onChange={merge(setBounty)}
-                    onNext={() => setStep(3)}
-                    onBack={() => setStep(1)}
-                />
-            )}
-            {step === 3 && (
-                <StepSettings
-                    programId={programId}
-                    data={settings}
-                    onChange={merge(setSettings)}
-                    onNext={() => setStep(4)}
-                    onBack={() => setStep(2)}
-                />
-            )}
-            {step === 4 && (
-                <StepReview
-                    programId={programId}
-                    basics={basics}
-                    bounty={bounty}
-                    settings={settings}
-                    scopes={scopes}
-                    onBack={() => setStep(3)}
-                    navigate={navigate}
-                />
-            )}
+            {step === 0 && <StepBasics data={basics} onChange={merge(setBasics)} onNext={id => { setProgramId(id); setStep(1); }} />}
+            {step === 1 && <StepScope programId={programId} scopes={scopes} onScopesChange={setScopes} onNext={() => setStep(2)} onBack={() => setStep(0)} />}
+            {step === 2 && <StepBounty programId={programId} data={bounty} onChange={merge(setBounty)} onNext={() => setStep(3)} onBack={() => setStep(1)} />}
+            {step === 3 && <StepSettings programId={programId} bountyData={bounty} data={settings} onChange={merge(setSettings)} onNext={() => setStep(4)} onBack={() => setStep(2)} />}
+            {step === 4 && <StepReview programId={programId} basics={basics} bounty={bounty} settings={settings} scopes={scopes} onBack={() => setStep(3)} />}
+
         </div>
     );
 }

@@ -33,12 +33,12 @@ export default function ReportList() {
     return (
         <div className="space-y-10 pb-20">
             <PageHeader
-                title="Intelligence Manifest"
-                subtitle="Repository of your submitted vulnerability discoveries and operational status."
+                title="My Reports"
+                subtitle="View and manage all your submitted reports and their status."
                 actions={
                     <Link to="/researcher/reports/new" className="btn-primary flex items-center gap-3 px-6 py-3 rounded-2xl shadow-lg shadow-indigo-600/20">
                         <Plus size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-widest italic">Initialize Discovery</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest italic">New Report</span>
                     </Link>
                 }
             />
@@ -51,7 +51,7 @@ export default function ReportList() {
 
             {isError && (
                 <div className="card p-10 text-center border-red-500/20 text-red-500 font-black uppercase tracking-widest text-xs">
-                    SYNCHRONIZATION_ERROR: Failed to retrieve report data
+                    ERROR: Failed to retrieve report data
                 </div>
             )}
 
@@ -59,11 +59,11 @@ export default function ReportList() {
                 <div className="card p-20 text-center space-y-6 rounded-[48px] border border-white/5">
                     <FileText className="h-16 w-16 text-gray-800 mx-auto" />
                     <div>
-                        <p className="text-gray-600 font-black uppercase tracking-[0.2em] text-xs">Vault Is Empty</p>
-                        <p className="text-[10px] text-gray-700 font-black uppercase tracking-widest mt-2 italic">No vulnerability signatures detected in your history.</p>
+                        <p className="text-gray-600 font-black uppercase tracking-[0.2em] text-xs">No Reports Found</p>
+                        <p className="text-[10px] text-gray-700 font-black uppercase tracking-widest mt-2 italic">You haven't submitted any reports yet.</p>
                     </div>
                     <Link to="/researcher/reports/new" className="inline-block text-indigo-400 hover:text-white transition-all text-[10px] font-black uppercase tracking-[0.3em] border-b border-indigo-400/30 pb-1">
-                        INITIALIZE_FIRST_SUBMISSION
+                        CREATE YOUR FIRST REPORT
                     </Link>
                 </div>
             )}
@@ -71,11 +71,11 @@ export default function ReportList() {
             {reports.length > 0 && (
                 <div className="space-y-4">
                     <div className="hidden lg:grid grid-cols-12 px-10 py-5 text-[10px] font-black text-indigo-400/60 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
-                        <div className="col-span-5">Discovery Objective</div>
-                        <div className="col-span-2 text-center">Nodes</div>
-                        <div className="col-span-2 text-center">Authorization</div>
-                        <div className="col-span-2 text-center">Protocol Date</div>
-                        <div className="col-span-1 text-right">Access</div>
+                        <div className="col-span-5">Report Title</div>
+                        <div className="col-span-2 text-center">Bugs</div>
+                        <div className="col-span-2 text-center">Status</div>
+                        <div className="col-span-2 text-center">Submitted At</div>
+                        <div className="col-span-1 text-right">View</div>
                     </div>
 
                     <div className="space-y-4">
@@ -99,7 +99,7 @@ export default function ReportList() {
                                             {report.title}
                                         </div>
                                         <div className="text-[9px] font-black text-indigo-400/30 uppercase tracking-[0.2em] mt-1.5 flex items-center gap-2">
-                                            <span className="px-2 py-0.5 bg-indigo-500/10 rounded-md border border-indigo-500/10">ID_SEC_{report.report_id.substring(0, 10)}</span>
+                                            <span className="px-2 py-0.5 bg-indigo-500/10 rounded-md border border-indigo-500/10">ID: {report.report_id.substring(0, 10)}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -109,7 +109,7 @@ export default function ReportList() {
                                     <div className="lg:col-span-2 flex justify-start lg:justify-center items-center gap-2">
                                         <Box size={14} className="text-gray-700 lg:hidden" />
                                         <span className="text-xs font-black text-white lg:text-gray-400">
-                                            {report.total_bugs_submitted} <span className="text-[10px] text-gray-700 lg:hidden">NODES</span>
+                                            {report.total_bugs_submitted} <span className="text-[10px] text-gray-700 lg:hidden">BUGS</span>
                                         </span>
                                     </div>
 
@@ -141,15 +141,15 @@ export default function ReportList() {
                                 disabled={page === 1}
                                 className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-600 hover:text-indigo-400 disabled:opacity-20 transition-all"
                             >
-                                PREVIOUS_SECTOR
+                                PREVIOUS
                             </button>
-                            <span className="text-[10px] font-black text-indigo-400/50 uppercase tracking-[0.4em]">DECRYPTION_PAGE {page} // {totalPages}</span>
+                            <span className="text-[10px] font-black text-indigo-400/50 uppercase tracking-[0.4em]">PAGE {page} // {totalPages}</span>
                             <button
                                 onClick={(e) => { e.stopPropagation(); setPage((p) => Math.min(totalPages, p + 1)); }}
                                 disabled={page === totalPages}
                                 className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-600 hover:text-indigo-400 disabled:opacity-20 transition-all"
                             >
-                                NEXT_SECTOR
+                                NEXT
                             </button>
                         </div>
                     )}

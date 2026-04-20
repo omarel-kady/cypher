@@ -18,6 +18,12 @@ export default function AdminDashboard() {
         retry: false
     });
 
+    const { data: analytics } = useQuery({
+        queryKey: ['adminAnalytics'],
+        queryFn: () => adminApi.getAnalytics(30).then(r => r.data),
+        retry: false,
+    });
+
     const { data: editReqData, isLoading: isEditReqLoading } = useQuery({
         queryKey: ['adminEditRequests'],
         queryFn: () => adminApi.getEditRequests({ status: 'PENDING', page_size: 50 }).then(r => r.data),
@@ -56,12 +62,12 @@ export default function AdminDashboard() {
     if (isStatsError && activeTab === 'overview') {
         return (
             <div className="pb-20">
-                <PageHeader title="Access Protocol Denied" subtitle="The system could not synchronize administrative metrics." />
+                <PageHeader title="Connection Error" subtitle="The system could not retrieve administrative data." />
                 <EmptyState 
                     icon={ShieldAlert} 
-                    title="Authorization Failure" 
-                    description="You do not have the required clearance to view platform-wide stats, or your session has expired."
-                    action={<button onClick={() => qc.invalidateQueries(['adminStats'])} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Synchronization</button>}
+                    title="Access Error" 
+                    description="We couldn't load the platform stats. Please check your connection or try again later."
+                    action={<button onClick={() => qc.invalidateQueries(['adminStats'])} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
                 />
             </div>
         );
@@ -70,15 +76,15 @@ export default function AdminDashboard() {
     return (
         <div className="pb-20 space-y-10">
             <PageHeader
-                title="Sovereign Control Center"
-                subtitle="Root level access for platform health, security audits, and administrative overrides."
+                title="Admin Dashboard"
+                subtitle="Manage platform users, organizations, and security audits."
             />
 
             <div className="flex gap-2 p-1 bg-[#111214] border border-white/5 rounded-2xl w-full overflow-x-auto no-scrollbar">
                 {[
-                    { key: 'overview',         label: 'Protocol Base' },
-                    { key: 'edit-requests',    label: 'Override Tickets' },
-                    { key: 'ai-verifications', label: 'Synthetic Intelligence' },
+                    { key: 'overview',         label: 'Overview' },
+                    { key: 'edit-requests',    label: 'Edit Requests' },
+                    { key: 'ai-verifications', label: 'AI Verifications' },
                 ].map(({ key, label }) => (
                     <button
                         key={key}
@@ -93,10 +99,10 @@ export default function AdminDashboard() {
             {activeTab === 'overview' && stats && (
                 <div className="space-y-10 animate-fadeIn">
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                        <PremiumStatBox title="Active Agents" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" />
-                        <PremiumStatBox title="Live Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" />
-                        <PremiumStatBox title="Vulnerability Stream" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" />
-                        <PremiumStatBox title="Protocol Liquidity" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" />
+                        <PremiumStatBox title="Users" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" />
+                        <PremiumStatBox title="Active Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" />
+                        <PremiumStatBox title="Reports" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" />
+                        <PremiumStatBox title="Paid Bounties" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -104,7 +110,7 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Identity Management</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">User Management</div>
                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">Access Controls</div>
                                 </div>
                             </div>
@@ -115,8 +121,8 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Org Authorization</div>
-                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Open</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Organization Verification</div>
+                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Pending</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all shrink-0" />
@@ -126,8 +132,8 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Conflict Resolution</div>
-                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Priority</div>
+                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Disputes</div>
+                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Active</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all shrink-0" />
@@ -135,23 +141,23 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                         <PremiumCard title="Synthetic Guard Analysis" icon={Bot} className="lg:col-span-1">
+                         <PremiumCard title="AI Analysis" icon={Bot} className="lg:col-span-1">
                              <div className="space-y-6">
-                                 <LoadMetric label="AI CONFIDENCE AVG" value="98.2%" percent={98} color="bg-indigo-500" />
-                                 <LoadMetric label="AUTONOMOUS TRIAGE" value="74%" percent={74} color="bg-blue-500" />
-                                 <LoadMetric label="GUARD UPTIME" value="99.9%" percent={99} color="bg-emerald-500" />
+                                 <LoadMetric label="ACCEPTANCE RATE" value={`${analytics?.triage_performance?.acceptance_rate ?? 0}%`} percent={analytics?.triage_performance?.acceptance_rate ?? 0} color="bg-indigo-500" />
+                                 <LoadMetric label="KYC APPROVAL RATE" value={`${analytics?.kyc_analytics?.approval_rate ?? 0}%`} percent={analytics?.kyc_analytics?.approval_rate ?? 0} color="bg-blue-500" />
+                                 <LoadMetric label="AVG RESOLUTION" value={`${analytics?.triage_performance?.avg_resolution_hours ?? 0}h`} percent={Math.min(100, 100 - Math.min(100, (analytics?.triage_performance?.avg_resolution_hours ?? 0) / 72 * 100))} color="bg-emerald-500" />
                              </div>
                          </PremiumCard>
                          
-                         <PremiumCard title="Administrative Heat" icon={Activity} className="lg:col-span-2">
+                         <PremiumCard title="Platform Activity" icon={Activity} className="lg:col-span-2">
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
                                  <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
                                      <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.reports_in_triage || 0}</div>
-                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Triage Backlog</div>
+                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Reports in Triage</div>
                                  </div>
                                  <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
                                      <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.open_disputes || 0}</div>
-                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Active Conflicts</div>
+                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Open Disputes</div>
                                  </div>
                              </div>
                          </PremiumCard>
@@ -160,10 +166,10 @@ export default function AdminDashboard() {
             )}
 
             {(activeTab === 'edit-requests' || activeTab === 'ai-verifications') && (
-                <PremiumCard title={activeTab === 'edit-requests' ? "Override Protocol Queue" : "AI Verification Sequence"}>
+                <PremiumCard title={activeTab === 'edit-requests' ? "Edit Requests" : "AI Verifications"}>
                     <div className="py-20 text-center opacity-10">
                         <FileText size={60} className="mx-auto mb-4" />
-                        <div className="font-black text-xs uppercase tracking-widest">Awaiting Command Input</div>
+                        <div className="font-black text-xs uppercase tracking-widest">No Items Pending</div>
                     </div>
                 </PremiumCard>
             )}

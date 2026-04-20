@@ -41,12 +41,12 @@ export default function ResearcherDashboard() {
     if (isError) {
         return (
             <div className="pb-20">
-                <PageHeader title="Intelligence Stream Offline" subtitle="Could not synchronize your contribution and reward metrics." />
+                <PageHeader title="Could Not Load Dashboard" subtitle="We couldn't retrieve your recent activity and wallet data." />
                 <EmptyState 
                     icon={ShieldAlert} 
-                    title="Protocol Sync Failure" 
-                    description="The decentralized stream is currently unreachable. Your credentials may have expired or the security endpoint is restricted."
-                    action={<button onClick={handleRetry} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Protocol Handshake</button>}
+                    title="Connection Error" 
+                    description="We're having trouble connecting to the server. Please check your connection or try logging in again."
+                    action={<button onClick={handleRetry} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
                 />
             </div>
         );
@@ -61,8 +61,8 @@ export default function ResearcherDashboard() {
     return (
         <div className="pb-20 space-y-10">
             <PageHeader
-                title="Intelligence Hub"
-                subtitle={`Identity Authenticated: ${currentUser?.username}. Monitor your contributions and growth.`}
+                title="Researcher Dashboard"
+                subtitle={`Welcome back, ${currentUser?.username}. Monitor your reports and rewards.`}
                 actions={
                     <Link to="/programs" className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-[24px] font-black text-xs hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20">
                         <Search size={16} /> BROWSE PROGRAMS
@@ -71,11 +71,11 @@ export default function ResearcherDashboard() {
             />
 
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
-                <PremiumStatBox title="Active Track" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
-                <PremiumStatBox title="Action Items" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
-                <PremiumStatBox title="Vulnerabilities" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
-                <PremiumStatBox title="Total Revenue" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
-                <PremiumStatBox title="Protocol Cred" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
+                <PremiumStatBox title="My Applications" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
+                <PremiumStatBox title="Needs Action" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
+                <PremiumStatBox title="Reports Submitted" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
+                <PremiumStatBox title="Total Balance" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
+                <PremiumStatBox title="Reputation" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
             </div>
 
             <AnimatePresence>
@@ -83,7 +83,7 @@ export default function ResearcherDashboard() {
                     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="bg-red-500/5 border border-red-500/20 rounded-[48px] p-10 overflow-hidden relative">
                         <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] -mr-40 -mt-40" />
                         <h3 className="text-red-400 font-black text-2xl mb-8 flex items-center gap-4 relative z-10 uppercase tracking-tighter">
-                            <ShieldAlert size={28} /> Critical Operations Required
+                            <ShieldAlert size={28} /> Action Required
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 relative z-10">
                             {actionRequired.map((app) => (
@@ -104,9 +104,9 @@ export default function ResearcherDashboard() {
             </AnimatePresence>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                <PremiumCard title="Recent Technical Submissions" icon={Target} actions={<Link to="/researcher/reports" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">HISTORY</Link>}>
+                <PremiumCard title="Recent Reports" icon={Target} actions={<Link to="/researcher/reports" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">HISTORY</Link>}>
                     {reportsList.length === 0 ? (
-                        <div className="py-24 text-center opacity-10"><Zap size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">Awaiting First Discovery</div></div>
+                        <div className="py-24 text-center opacity-10"><Zap size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">No Reports Yet</div></div>
                     ) : (
                         <div className="space-y-4">
                             {reportsList.map((report) => (
@@ -115,7 +115,7 @@ export default function ResearcherDashboard() {
                                         <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:rotate-12 transition-transform"><Zap size={20} /></div>
                                         <div>
                                             <div className="text-white text-sm font-black truncate max-w-[240px] tracking-tight">{report.title}</div>
-                                            <div className="text-[10px] text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
+                                            <div className="text-[10px] text-gray-400 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
                                         </div>
                                     </div>
                                     <StatusBadge status={report.status} />
@@ -125,9 +125,9 @@ export default function ResearcherDashboard() {
                     )}
                 </PremiumCard>
 
-                <PremiumCard title="Active Protocol Applications" icon={TrendingUp} actions={<Link to="/researcher/applications" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">ALL TRACKS</Link>}>
+                <PremiumCard title="Active Applications" icon={TrendingUp} actions={<Link to="/researcher/applications" className="text-[10px] font-black text-emerald-400 tracking-widest hover:text-white transition-colors">ALL APPLICATIONS</Link>}>
                     {appsList.length === 0 ? (
-                        <div className="py-24 text-center opacity-10"><Search size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">No Active Vectors</div></div>
+                        <div className="py-24 text-center opacity-10"><Search size={60} className="mx-auto mb-4" /><div className="font-black text-xs uppercase tracking-widest">No Active Applications</div></div>
                     ) : (
                         <div className="space-y-4">
                             {appsList.slice(0, 5).map((app) => (

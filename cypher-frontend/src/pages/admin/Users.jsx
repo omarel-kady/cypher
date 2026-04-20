@@ -9,9 +9,9 @@ import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const STATUS_TABS = [
-    { label: 'Total Registry', value: 'All' },
-    { label: 'Operational Nodes', value: 'ACTIVE' },
-    { label: 'Suspended Nodes', value: 'BANNED' },
+    { label: 'All Users', value: 'All' },
+    { label: 'Active Users', value: 'ACTIVE' },
+    { label: 'Banned Users', value: 'BANNED' },
 ]
 
 function PremiumUserCard({ user, onToggleStatus, isPending }) {
@@ -34,7 +34,7 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
                         <button
                             onClick={(e) => { e.stopPropagation(); navigate(`/admin/notifications?email=${user.email}&name=${user.full_name || user.username}`); }}
                             className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-lg shadow-indigo-500/5 group/btn"
-                            title="DIRECT_SIGNAL"
+                            title="Send Message"
                         >
                             <Send size={14} className="group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                         </button>
@@ -57,7 +57,7 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
                     <span className="text-[9px] font-black text-zinc-300 uppercase">{new Date(user.created_at).toLocaleDateString()}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Abuse Level</span>
+                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Risk Score</span>
                     <div className="flex items-center gap-2">
                         <div className="h-1 w-12 bg-gray-900 rounded-full overflow-hidden">
                             <div className="h-full bg-indigo-500" style={{ width: `${Math.min(user.abuse_score || 0, 100)}%` }} />
@@ -77,7 +77,7 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
                         }`}
                 >
                     {isPending ? <Loader2 className="animate-spin" size={14} /> : (user.is_active ? <Ban size={14} /> : <UserCheck size={14} />)}
-                    {user.is_active ? 'BAN_USER_NODE' : 'RESTORE_NODE'}
+                    {user.is_active ? 'BAN USER' : 'RESTORE USER'}
                 </button>
             </div>
         </motion.div>
@@ -120,11 +120,11 @@ export default function AdminUsers() {
         mutationFn: ({ userId, isActive }) =>
             adminApi.setUserStatus(userId, { is_active: isActive }),
         onSuccess: () => {
-            toast.success('Protocol integrity updated')
+            toast.success('User status updated')
             setModal(null)
             qc.invalidateQueries(['admin-users'])
         },
-        onError: err => toast.error(err.response?.data?.detail || 'Handshake failed'),
+        onError: err => toast.error(err.response?.data?.detail || 'Verification failed'),
     })
 
     if (isLoading) {
@@ -142,11 +142,11 @@ export default function AdminUsers() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader title="Identity Orchestration Hub" subtitle="Oversee total platform-wide user nodes, individual security parameters, and operational status." />
+            <PageHeader title="User Management" subtitle="Manage all platform users, their security scores, and account status." />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Active Users" value={total} icon={Users} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="New Nodes" value="+12" icon={Zap} color="emerald" trend="LIVE" />
+                <PremiumStatBox title="New Users" value="+12" icon={Zap} color="emerald" trend="LIVE" />
                 <PremiumStatBox title="At Risk" value="4" icon={ShieldAlert} color="amber" trend="WARNING" />
                 <PremiumStatBox title="Banned" value="1.2k" icon={XCircle} color="red" trend="-2" />
             </div>
@@ -171,7 +171,7 @@ export default function AdminUsers() {
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input
                         type="text"
-                        placeholder="FILTER_REGISTRY..."
+                        placeholder="SEARCH USERS..." 
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
@@ -180,7 +180,7 @@ export default function AdminUsers() {
             </div>
 
             {users.length === 0 ? (
-                <EmptyState icon={Users} title="No nodes detected" description="Adjust filters or check global synchronization status." />
+                <EmptyState icon={Users} title="No users found" description="Adjust your filters to find specific users." />
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                     {users.map((u) => (
@@ -197,7 +197,7 @@ export default function AdminUsers() {
             {pages > 1 && (
                 <div className="flex items-center justify-center gap-8 pt-10 border-t border-white/5">
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white rotate-180" /></button>
-                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Segment {page} of {pages}</div>
+                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Page {page} of {pages}</div>
                     <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white" /></button>
                 </div>
             )}
@@ -208,9 +208,9 @@ export default function AdminUsers() {
                         <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
                             <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'ban' ? 'bg-red-500/5' : 'bg-emerald-500/5'} blur-[80px] pointer-events-none`} />
 
-                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Protocol Override</h3>
+                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Update User Status</h3>
                             <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
-                                {modal.action === 'ban' ? `Restrict platform access for "${modal.user.full_name || modal.user.username}"?` : `Restore full operational clearance for "${modal.user.full_name || modal.user.username}"?`}
+                                {modal.action === 'ban' ? `Ban the user "${modal.user.full_name || modal.user.username}"?` : `Restore account access for "${modal.user.full_name || modal.user.username}"?`}
                             </p>
 
                             <div className="flex flex-col gap-3">
@@ -219,9 +219,9 @@ export default function AdminUsers() {
                                     disabled={statusMutation.isPending}
                                     className={`w-full py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'ban' ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'}`}
                                 >
-                                    {statusMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'ban' ? 'CONFIRM_BAN' : 'CONFIRM_RESTORE')}
+                                    {statusMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'ban' ? 'BAN USER' : 'RESTORE USER')}
                                 </button>
-                                <button onClick={() => setModal(null)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">ABORT_SESSION</button>
+                                <button onClick={() => setModal(null)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">CANCEL</button>
                             </div>
                         </motion.div>
                     </div>

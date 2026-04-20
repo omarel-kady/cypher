@@ -108,7 +108,9 @@ export const applicationsApi = {
     getNdaDetails: (appId) => api.get(`/applications/${appId}/nda-details`),
     cancelSelection: (appId) => api.post(`/applications/${appId}/cancel-selection`),
     myApplications: () => api.get('/researcher/applications'),
+    listAllForOrg: () => api.get('/org/applications'),
     directInvite: (programId, researcherId) => api.post(`/programs/${programId}/direct-invite`, { researcher_id: researcherId }),
+    cancelEscrow: (appId) => api.post(`/applications/${appId}/cancel-escrow`),
 };
 
 export const triageApi = {

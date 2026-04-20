@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, Check } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
 
 const genSpark = () => Array(10).fill(0).map((_, i) => ({ v: Math.random() * 20 + i }));
 
@@ -75,6 +76,72 @@ export function PremiumCard({ children, className = "", title, icon: Icon, actio
             <div className="relative z-10">
                 {children}
             </div>
+        </div>
+    );
+}
+
+export function PremiumDropdown({ options, value, onChange, placeholder, icon: Icon, className = "" }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (containerRef.current && !containerRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const selectedOption = options.find((opt) => opt.value === value);
+
+    return (
+        <div className={`relative ${className}`} ref={containerRef}>
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-full flex items-center justify-between px-4 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 rounded-xl text-sm text-white transition-all outline-none focus:border-indigo-500/50"
+            >
+                <div className="flex items-center gap-3">
+                    {Icon && <Icon size={16} className="text-gray-500" />}
+                    <span className="font-medium whitespace-nowrap">{selectedOption ? selectedOption.label : placeholder}</span>
+                </div>
+                <ChevronDown size={14} className={`text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        className="absolute z-[100] left-0 right-0 mt-2 bg-[#0a0a0c]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+                    >
+                        <div className="max-h-[300px] overflow-y-auto p-2 custom-scrollbar">
+                            {options.map((option) => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(option.value);
+                                        setIsOpen(false);
+                                    }}
+                                    className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-sm text-left transition-all ${
+                                        value === option.value
+                                            ? 'bg-indigo-600/10 text-indigo-400 font-bold'
+                                            : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                    }`}
+                                >
+                                    <span>{option.label}</span>
+                                    {value === option.value && <Check size={14} />}
+                                </button>
+                            ))}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

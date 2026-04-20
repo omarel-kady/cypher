@@ -235,7 +235,8 @@ export function OrgLayout({ children }) {
 
 export function TriageLayout({ children }) {
     const links = [
-        { to: '/triage/queue',         icon: LayoutDashboard, label: 'Queue' },
+        { to: '/triage/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/triage/queue',         icon: Search,          label: 'Queue' },
         { to: '/triage/team',          icon: UsersRound,      label: 'Team Load' },
         { to: '/triage/performance',   icon: TrendingUp,      label: 'My Performance' },
         { to: '/triage/ai-logs',       icon: BrainCircuit,    label: 'AI Logs' },

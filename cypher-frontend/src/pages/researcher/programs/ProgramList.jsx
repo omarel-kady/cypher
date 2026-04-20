@@ -1,19 +1,93 @@
 import { useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
-import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Shield, Search, X } from 'lucide-react';
+import { PageHeader, EmptyState } from '../../../components/common';
+import { PremiumShimmer } from '../../../components/PremiumUI';
+import {
+    Shield, Search, X, Globe, Code2, Smartphone, Wifi, Cloud, Bug, Zap,
+    ArrowRight, Lock, ChevronLeft, ChevronRight, Tag
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 
-function useDebounce(value, delay = 400) {
-    const [debounced, setDebounced] = useState(value);
-    const timerRef = { current: null };
-    const update = useCallback((v) => {
-        clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => setDebounced(v), delay);
-    }, [delay]);
-    // Simple inline debounce without useEffect to keep dependency minimal
-    return [debounced, update];
+const PROGRAM_TYPE_ICONS = {
+    WEB:     { icon: Globe,       color: 'text-sky-400',    bg: 'bg-sky-500/10',    border: 'border-sky-500/20'    },
+    API:     { icon: Code2,       color: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20' },
+    MOBILE:  { icon: Smartphone,  color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
+    NETWORK: { icon: Wifi,        color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20'  },
+    CLOUD:   { icon: Cloud,       color: 'text-cyan-400',   bg: 'bg-cyan-500/10',   border: 'border-cyan-500/20'   },
+    OTHER:   { icon: Bug,         color: 'text-gray-400',   bg: 'bg-gray-500/10',   border: 'border-gray-500/20'   },
+};
+
+function ProgramCard({ prog }) {
+    const typeInfo = PROGRAM_TYPE_ICONS[prog.program_type] || PROGRAM_TYPE_ICONS.OTHER;
+    const TypeIcon = typeInfo.icon;
+    const maxBounty = prog.max_bounty;
+    const tags = prog.tags || [];
+
+    return (
+        <Link
+            to={`/programs/${prog.program_id}`}
+            className="group relative bg-[#0b0d14] border border-white/10 rounded-[28px] p-6 flex flex-col gap-4 overflow-hidden transition-all duration-300 hover:border-indigo-500/50 hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-1"
+        >
+            {/* Ambient Base Glow (Always visible, expands on hover) */}
+            <div className={`absolute -top-10 -right-10 w-48 h-48 ${typeInfo.bg} opacity-20 blur-[60px] pointer-events-none transition-all duration-500 group-hover:opacity-40 group-hover:scale-150`} />
+
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 relative z-10">
+                <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border ${typeInfo.bg} ${typeInfo.border} shadow-lg transition-transform group-hover:scale-110 duration-300`}>
+                    <TypeIcon size={20} className={typeInfo.color} />
+                </div>
+                <div className="flex items-center gap-2">
+                    {prog.visibility === 'PRIVATE' && (
+                        <span className="flex items-center gap-1 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                            <Lock size={8} /> Private
+                        </span>
+                    )}
+                    <span className="flex items-center gap-1 text-[9px] font-black text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                        Active
+                    </span>
+                </div>
+            </div>
+
+            {/* Title & description */}
+            <div className="flex-1 relative z-10 mt-2">
+                <h3 className="font-black text-white text-lg sm:text-xl tracking-tight leading-snug group-hover:text-indigo-300 transition-colors line-clamp-2 mb-2 drop-shadow-sm">
+                    {prog.title}
+                </h3>
+                <p className="text-sm text-gray-400 line-clamp-2 leading-relaxed font-medium">
+                    {prog.description || 'No description provided.'}
+                </p>
+
+                {/* Tags */}
+                {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-4">
+                        {tags.slice(0, 3).map((t, i) => (
+                            <span key={i} className="flex items-center gap-1 bg-white/10 border border-white/20 text-gray-300 text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-lg">
+                                <Tag size={8} />{t}
+                            </span>
+                        ))}
+                        {tags.length > 3 && (
+                            <span className="text-[9px] font-black text-gray-500 uppercase tracking-wider px-2 py-1">+{tags.length - 3}</span>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Footer */}
+            <div className="pt-4 mt-2 border-t border-white/10 flex items-center justify-between relative z-10">
+                <div className="flex items-center gap-1.5">
+                    <Zap size={14} className="text-indigo-400 drop-shadow-md" />
+                    <span className="text-sm font-black text-indigo-300">
+                        {maxBounty ? `Up to $${Number(maxBounty).toLocaleString()}` : 'Bounty TBD'}
+                    </span>
+                </div>
+                <div className="flex items-center gap-1 text-[10px] font-black text-gray-400 group-hover:text-indigo-400 uppercase tracking-widest transition-colors bg-white/5 px-3 py-1.5 rounded-full border border-white/10 group-hover:border-indigo-500/30">
+                    View <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform" />
+                </div>
+            </div>
+        </Link>
+    );
 }
 
 export default function ResearcherProgramList() {
@@ -23,7 +97,6 @@ export default function ResearcherProgramList() {
     const [minBounty, setMinBounty] = useState('');
     const [maxBounty, setMaxBounty] = useState('');
 
-    // Debounce search
     const searchTimer = { current: null };
     const handleSearchChange = (val) => {
         setSearchInput(val);
@@ -32,7 +105,6 @@ export default function ResearcherProgramList() {
     };
 
     const hasFilters = searchInput || minBounty || maxBounty;
-
     const clearFilters = () => {
         setSearchInput(''); setSearch('');
         setMinBounty(''); setMaxBounty('');
@@ -56,115 +128,107 @@ export default function ResearcherProgramList() {
     const totalPages = data?.pages || 1;
 
     return (
-        <div>
+        <div className="pb-20 space-y-8 leading-none">
             <PageHeader
-                title="Discover Programs"
-                subtitle="Find bug bounty programs and start hunting"
+                title="Program Discovery"
+                subtitle="Find active bug bounty programs and submit your application to start hunting."
             />
 
             {/* Filter Bar */}
-            <div className="mb-6 flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <div className="flex flex-col sm:flex-row gap-4 p-4 bg-white/[0.02] border border-white/5 rounded-[28px]">
+                <div className="relative group flex-1">
+                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={16} />
                     <input
                         type="text"
-                        placeholder="Search programs..."
-                        className="input pl-10"
+                        placeholder="SEARCH PROGRAMS..."
                         value={searchInput}
                         onChange={e => handleSearchChange(e.target.value)}
+                        className="w-full bg-black/50 border border-white/5 rounded-2xl pl-12 pr-5 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/40 transition-all placeholder-zinc-600 text-white"
                     />
                 </div>
-                <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                <div className="relative group">
+                    <span className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 text-sm font-bold">$</span>
                     <input
                         type="number"
-                        placeholder="Min bounty"
-                        className="input pl-7 w-36"
+                        placeholder="MIN BOUNTY"
                         value={minBounty}
                         onChange={e => { setMinBounty(e.target.value); setPage(1); }}
+                        className="w-full sm:w-36 bg-black/50 border border-white/5 rounded-2xl pl-10 pr-5 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/40 transition-all placeholder-zinc-600 text-white"
                     />
                 </div>
-                <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                <div className="relative group">
+                    <span className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 text-sm font-bold">$</span>
                     <input
                         type="number"
-                        placeholder="Max bounty"
-                        className="input pl-7 w-36"
+                        placeholder="MAX BOUNTY"
                         value={maxBounty}
                         onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
+                        className="w-full sm:w-36 bg-black/50 border border-white/5 rounded-2xl pl-10 pr-5 py-3.5 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/40 transition-all placeholder-zinc-600 text-white"
                     />
                 </div>
                 {hasFilters && (
-                    <button onClick={clearFilters} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors px-3">
-                        <X className="h-4 w-4" /> Clear
+                    <button onClick={clearFilters}
+                        className="flex items-center gap-2 bg-white/5 hover:bg-red-500/10 text-gray-500 hover:text-red-400 border border-white/8 rounded-2xl px-5 py-3.5 text-[10px] font-black uppercase tracking-widest transition-all">
+                        <X size={13} /> CLEAR
                     </button>
                 )}
             </div>
 
             {isLoading ? (
-                <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {Array(6).fill(0).map((_, i) => (
+                        <PremiumShimmer key={i} className="h-64 rounded-[28px]" />
+                    ))}
+                </div>
             ) : programs.length === 0 ? (
-                <div className="card">
+                <div className="bg-[#0b0d14] border border-white/8 rounded-[28px] p-16">
                     <EmptyState
                         icon={Shield}
-                        title="No programs found"
-                        description={hasFilters ? "No programs match your filters. Try adjusting them." : "There are currently no active public programs available."}
+                        title="NO PROGRAMS FOUND"
+                        description={hasFilters
+                            ? "No programs match your filters. Try adjusting them."
+                            : "There are currently no active public programs available."}
+                        action={hasFilters && (
+                            <button onClick={clearFilters}
+                                className="mt-6 px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:bg-indigo-500">
+                                CLEAR FILTERS
+                            </button>
+                        )}
                     />
                 </div>
             ) : (
                 <>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {programs.map((prog) => {
-                            const maxB = prog.max_bounty;
-                            const bountyLabel = maxB ? `Up to $${Number(maxB).toLocaleString()}` : 'Bounty TBD';
-                            return (
-                                <Link
-                                    key={prog.program_id}
-                                    to={`/programs/${prog.program_id}`}
-                                    className="card p-6 block hover:bg-gray-800 transition-all border border-gray-800 hover:border-gray-700 group"
-                                >
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div className="h-10 w-10 bg-indigo-900/50 rounded-lg flex items-center justify-center text-indigo-400 font-bold border border-indigo-800/50">
-                                            {prog.title.charAt(0).toUpperCase()}
-                                        </div>
-                                        <div className="bg-emerald-500/10 text-emerald-400 text-xs px-2 py-1 rounded font-medium border border-emerald-500/20">
-                                            Active
-                                        </div>
-                                    </div>
-
-                                    <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-400 transition-colors">
-                                        {prog.title}
-                                    </h3>
-                                    <p className="text-sm text-gray-400 line-clamp-2 mb-4">
-                                        {prog.description || 'No description provided.'}
-                                    </p>
-
-                                    <div className="flex items-center justify-between text-sm mt-auto pt-4 border-t border-gray-800">
-                                        <span className="text-gray-500 font-medium">Bounties</span>
-                                        <span className="text-indigo-400 font-bold">{bountyLabel}</span>
-                                    </div>
-                                </Link>
-                            );
-                        })}
+                        {programs.map((prog, i) => (
+                            <motion.div
+                                key={prog.program_id}
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: i * 0.05 }}
+                            >
+                                <ProgramCard prog={prog} />
+                            </motion.div>
+                        ))}
                     </div>
 
-                    {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="flex justify-center items-center gap-4 mt-8">
+                        <div className="flex justify-center items-center gap-4 pt-4">
                             <button
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 disabled={page === 1}
-                                className="btn-secondary text-sm py-1.5 px-4 disabled:opacity-40"
+                                className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/8 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-30"
                             >
-                                Previous
+                                <ChevronLeft size={14} /> PREV
                             </button>
-                            <span className="text-sm text-gray-400">Page {page} of {totalPages}</span>
+                            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                                PAGE {page} / {totalPages}
+                            </span>
                             <button
                                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                                 disabled={page === totalPages}
-                                className="btn-secondary text-sm py-1.5 px-4 disabled:opacity-40"
+                                className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/8 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-30"
                             >
-                                Next
+                                NEXT <ChevronRight size={14} />
                             </button>
                         </div>
                     )}

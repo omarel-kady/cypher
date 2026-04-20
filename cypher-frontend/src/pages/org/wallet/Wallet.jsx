@@ -16,6 +16,7 @@ function formatMoney(value) {
 
 export default function OrgWallet() {
     const [page] = useState(1);
+    const [ledgerFilter, setLedgerFilter] = useState('ALL');
 
     const { data: walletData, isLoading: isWalletLoading } = useQuery({
         queryKey: ['wallet'],
@@ -49,7 +50,10 @@ export default function OrgWallet() {
     const heldBalance = Number(walletData?.held_balance || 0);
     const balance = Number(walletData?.balance || 0);
     const activeHolds = Number(walletData?.active_escrow_holds || 0);
-    const ledgerEntries = historyData?.items || [];
+    const ledgerEntries = (historyData?.items || []).filter(e => {
+        if (ledgerFilter === 'ALL') return true;
+        return e.entry_type === ledgerFilter;
+    });
 
     return (
         <div className="pb-20 space-y-10 leading-none">
@@ -71,6 +75,7 @@ export default function OrgWallet() {
                     color="indigo" 
                     trend="SECURED" 
                     description="Assets currently locked in protocol arbitration."
+                    onClick={() => setLedgerFilter('ALL')}
                 />
                 <PremiumStatBox 
                     title="Active Protocol Holds" 
@@ -79,6 +84,7 @@ export default function OrgWallet() {
                     color="emerald" 
                     trend="VERIFIED" 
                     description="Successfully authorized escrow instances."
+                    onClick={() => setLedgerFilter('DEBIT')}
                 />
                 <PremiumStatBox 
                     title="Withdrawable Liquidity" 
@@ -87,6 +93,7 @@ export default function OrgWallet() {
                     color="red" 
                     trend="LOCKED" 
                     description="Withdrawal pipelines currently offline."
+                    onClick={() => setLedgerFilter('CREDIT')}
                 />
             </div>
 

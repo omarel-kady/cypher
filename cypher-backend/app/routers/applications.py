@@ -806,6 +806,77 @@ def get_nda_details(
 
 
 # ---------------------------------------------------------------------------
+# GET /org/applications — all applications across every org program
+# ---------------------------------------------------------------------------
+
+@router.get("/org/applications")
+def list_all_org_applications(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return all applications across every program owned by the current org user."""
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    # Collect all program IDs owned by this user's orgs
+    memberships = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True,
+    ).all()
+    org_ids = [m.organization_id for m in memberships]
+    if not org_ids:
+        return []
+
+    programs = db.query(Program).filter(Program.organization_id.in_(org_ids)).all()
+    program_map = {p.program_id: p for p in programs}
+    program_ids = list(program_map.keys())
+    if not program_ids:
+        return []
+
+    apps = db.query(Application).filter(Application.program_id.in_(program_ids)).all()
+    result = []
+    for a in apps:
+        program = program_map.get(a.program_id)
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == a.researcher_id
+        ).first()
+        pr = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == a.program_id,
+            Program_Researcher.researcher_id == a.researcher_id,
+        ).first()
+        identity_revealed = pr.identity_revealed if pr else False
+        researcher_user = None
+        if identity_revealed and researcher:
+            researcher_user = db.query(User).filter(
+                User.user_id == researcher.user_id
+            ).first()
+
+        # Resolve displayed status (merge PENDING_ESCROW from pr if applicable)
+        displayed_status = a.status
+        if pr and a.status == ApplicationStatus.ACCEPTED and pr.nda_status == NDAStatus.SIGNED:
+            displayed_status = pr.status
+
+        result.append({
+            "application_id": bin_to_uuid(a.application_id),
+            "program_id": bin_to_uuid(a.program_id),
+            "program_title": program.title if program else None,
+            "status": displayed_status,
+            "created_at": a.created_at,
+            "identity_revealed": identity_revealed,
+            "researcher": {
+                "hacker_alias": _hacker_alias(a.researcher_id),
+                "reputation_score": researcher.reputation_score if researcher else 0,
+                "bugs_found": _bugs_found_count(db, a.researcher_id),
+                "cvss_accuracy_pct": _accepted_reports_pct(db, a.researcher_id),
+                "real_name": researcher_user.full_name if researcher_user else None,
+                "real_email": researcher_user.email if researcher_user else None,
+                "profile_pic_url": researcher.profile_pic_url if identity_revealed else None,
+            } if researcher else None,
+        })
+    return result
+
+
+# ---------------------------------------------------------------------------
 # GET /researcher/applications — researcher's own application list
 # ---------------------------------------------------------------------------
 

@@ -4,7 +4,7 @@ import { triageApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../components/common.jsx';
 import { FileText, Clock, Activity, Shield, Zap, ChevronRight, Filter, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
+import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../components/PremiumUI';
 import { motion } from 'framer-motion';
 
 export default function TriageQueue() {
@@ -40,18 +40,18 @@ export default function TriageQueue() {
     return (
         <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="Triage Pipeline"
-                subtitle="Evaluate incoming vulnerability telemetry, manage operational priority, and orchestrate disclosure workflows."
+                title="Report Queue"
+                subtitle="Review submitted reports, assign priorities, and manage the disclosure process."
             />
 
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-                <PremiumStatBox title="Active Ingress" value={data?.total ?? reports.length} icon={Activity} color="indigo" trend="MONITORED" />
-                <PremiumStatBox title="Newly Submitted" value={pendingCount} icon={Zap} color="amber" trend="PRIORITY" />
+                <PremiumStatBox title="Total Reports" value={data?.total ?? reports.length} icon={Activity} color="indigo" trend="MONITORED" />
+                <PremiumStatBox title="New Reports" value={pendingCount} icon={Zap} color="amber" trend="PRIORITY" />
                 <PremiumStatBox title="Under Review" value={reviewCount} icon={Shield} color="emerald" trend="OPTIMIZED" className="col-span-2 md:col-span-1" />
             </div>
 
             <PremiumCard
-                title="Vulnerability Command Queue"
+                title="Report Queue"
                 icon={FileText}
                 actions={
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -65,38 +65,38 @@ export default function TriageQueue() {
                             }`}
                         >
                             <User size={12} />
-                            {myQueue ? 'Personal Queue' : 'Collective'}
+                            {myQueue ? 'My Queue' : 'All Reports'}
                         </button>
 
                         {/* Status filter */}
-                        <div className="flex items-center gap-3 bg-black/40 border border-white/5 rounded-2xl px-5 py-3">
-                            <Filter size={14} className="text-gray-600 shrink-0" />
-                            <select
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                className="bg-transparent text-[10px] font-black text-white uppercase tracking-widest outline-none cursor-pointer w-full"
-                            >
-                                <option value="">ALL_SECTORS</option>
-                                <option value="SUBMITTED">NEW_INGRESS</option>
-                                <option value="IN_REVIEW">ACTIVE_REVIEW</option>
-                                <option value="NEEDS_INFO">PENDING_INTEL</option>
-                            </select>
-                        </div>
+                        <PremiumDropdown
+                            placeholder="ALL REPORTS"
+                            icon={Filter}
+                            className="min-w-[180px]"
+                            options={[
+                                { label: 'ALL REPORTS', value: '' },
+                                { label: 'NEW REPORTS', value: 'SUBMITTED' },
+                                { label: 'IN REVIEW', value: 'IN_REVIEW' },
+                                { label: 'NEEDS INFO', value: 'NEEDS_INFO' }
+                            ]}
+                            value={statusFilter}
+                            onChange={v => setStatusFilter(v)}
+                        />
                     </div>
                 }
             >
                 {reports.length === 0 ? (
                     <EmptyState
                         icon={FileText}
-                        title={myQueue ? 'YOUR QUEUE IS CLEAR' : 'PIPELINE STANDBY'}
-                        description={myQueue ? 'No reports are currently assigned to you.' : 'No active vulnerability signatures detected in the current triage sector.'}
+                        title={myQueue ? 'YOUR QUEUE IS CLEAR' : 'QUEUE EMPTY'}
+                        description={myQueue ? 'No reports are currently assigned to you.' : 'No reports found in the current selection.'}
                     />
                 ) : (
                     <div className="space-y-4">
                         <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400/80 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
-                            <div className="col-span-4">Vulnerability Manifest</div>
-                            <div className="col-span-2 text-center">Dispatcher</div>
-                            <div className="col-span-2 text-center">Threat Level</div>
+                            <div className="col-span-4">Report Details</div>
+                            <div className="col-span-2 text-center">Assigned To</div>
+                            <div className="col-span-2 text-center">Severity</div>
                             <div className="col-span-2 text-center">Status</div>
                             <div className="col-span-1 text-center">Date</div>
                             <div className="col-span-1 text-right">Link</div>
@@ -121,7 +121,7 @@ export default function TriageQueue() {
                                                 {report.title}
                                             </div>
                                             <div className="text-[9px] font-black text-indigo-400/40 uppercase tracking-widest leading-none">
-                                                ID_SEC_{report.report_id.substring(0, 12)}
+                                                ID: {report.report_id.substring(0, 12)}
                                             </div>
                                         </div>
                                     </div>
@@ -168,7 +168,7 @@ export default function TriageQueue() {
                                                 to={`/triage/reports/${report.report_id}`}
                                                 className="w-full lg:w-auto flex items-center justify-center gap-3 px-5 py-3 lg:p-3 bg-white/5 hover:bg-indigo-600 hover:text-white rounded-xl text-[9px] font-black uppercase tracking-widest lg:text-transparent lg:group-hover:text-indigo-400 transition-all border border-white/5 lg:border-none"
                                             >
-                                                <span className="lg:hidden">EXPLORE DATA</span>
+                                                <span className="lg:hidden">VIEW DETAILS</span>
                                                 <ChevronRight size={18} />
                                             </Link>
                                         </div>

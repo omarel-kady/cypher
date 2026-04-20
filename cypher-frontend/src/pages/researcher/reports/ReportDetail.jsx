@@ -258,7 +258,7 @@ export default function ResearcherReportDetail() {
                     <div className="min-w-0">
                         <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight truncate leading-tight">{report.title}</h1>
                         <div className="flex items-center gap-3 text-[10px] font-black text-gray-600 uppercase tracking-widest mt-1.5">
-                            <span className="text-indigo-400/50 italic">PROTOCOL_REP_{report.report_id.substring(0, 10).toUpperCase()}</span>
+                            <span className="text-indigo-400/50 italic">REPORT_ID_{report.report_id.substring(0, 10).toUpperCase()}</span>
                             <span>•</span>
                             <span>{report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}</span>
                         </div>
@@ -269,20 +269,20 @@ export default function ResearcherReportDetail() {
                     {report.is_locked ? (
                         <div className="flex items-center gap-2">
                             <span className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-red-500/10 text-red-400 border border-red-500/20">
-                                <Lock size={12} /> SECURED
+                                <Lock size={12} /> LOCKED
                             </span>
                             {['SUBMITTED', 'NEEDS_INFO', 'DRAFT'].includes(status) && (
                                 <button
                                     onClick={() => setShowRequestModal(true)}
                                     className="px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-white/5 text-gray-400 hover:text-white border border-white/5 transition-all"
                                 >
-                                    OVERRIDE
+                                    REQUEST EDIT
                                 </button>
                             )}
                         </div>
                     ) : (
                         <span className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <Unlock size={12} /> READ_WRITE
+                            <Unlock size={12} /> EDITABLE
                         </span>
                     )}
                     <StatusBadge status={status} />
@@ -292,7 +292,7 @@ export default function ResearcherReportDetail() {
             {/* Overview */}
             <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/[0.03] blur-[100px] pointer-events-none group-hover:bg-indigo-500/5 transition-all" />
-                <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-6 px-2">Discovery_Intelligence_Overview</h3>
+                <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest mb-6 px-2">Report Summary</h3>
                 <p className="text-gray-400 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap relative z-10">{report.overview}</p>
             </div>
 
@@ -301,13 +301,13 @@ export default function ResearcherReportDetail() {
                 <div className="space-y-6">
                     <div className="flex items-center gap-4 px-2">
                         <Box size={18} className="text-indigo-400" />
-                        <h3 className="font-black text-white uppercase tracking-tighter text-lg sm:text-xl">Vulnerability Nodes ({report.bugs.length})</h3>
+                        <h3 className="font-black text-white uppercase tracking-tighter text-lg sm:text-xl">Reported Bugs ({report.bugs.length})</h3>
                     </div>
 
                     <div className="hidden lg:grid grid-cols-12 px-10 py-5 text-[10px] font-black text-indigo-400/60 uppercase tracking-widest border-b border-white/5 mb-2 leading-none">
-                        <div className="col-span-4">Node Designation</div>
-                        <div className="col-span-2 text-center">Threat Level</div>
-                        <div className="col-span-2 text-center">Validated</div>
+                        <div className="col-span-4">Bug Title</div>
+                        <div className="col-span-2 text-center">Severity</div>
+                        <div className="col-span-2 text-center">Status</div>
                         <div className="col-span-2 text-center">CVSS</div>
                         <div className="col-span-2 text-right">State</div>
                     </div>
@@ -347,7 +347,7 @@ export default function ResearcherReportDetail() {
                                             <div className="flex flex-col lg:items-center gap-1">
                                                 <span className="text-[8px] font-black text-gray-700 uppercase tracking-[0.2em] lg:hidden">Assessed</span>
                                                 <span className={`text-[10px] sm:text-xs font-black uppercase tracking-widest ${SEVERITY_STYLES[finalSev] || 'text-gray-600'}`}>
-                                                    {finalSev || 'TRIAGE_PENDING'}
+                                                    {finalSev || 'TRIAGE PENDING'}
                                                 </span>
                                             </div>
                                         </div>
@@ -374,7 +374,7 @@ export default function ResearcherReportDetail() {
                 <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden group">
                     <h3 className="font-black text-white flex items-center gap-4 border-b border-white/5 pb-6 mb-8 uppercase tracking-tighter text-lg sm:text-xl">
                         <MessageSquare className="h-6 w-6 text-indigo-400" />
-                        Triage Feed
+                        Discussion
                     </h3>
                     <div className="space-y-4">
                         {comments.map((c) => (

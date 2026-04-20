@@ -60,6 +60,8 @@ import TriageQueue from './pages/triage/TriageQueue';
 import TriageReportDetail from './pages/triage/TriageReportDetail';
 import TriageTeamLoad from './pages/triage/TeamLoad';
 import TriageMyPerformance from './pages/triage/MyPerformance';
+import TriageDashboard from './pages/triage/Dashboard';
+import TriageAILogs from './pages/triage/AILogs';
 
 // Financial & Review Pages
 import ResearcherWallet from './pages/researcher/wallet/Wallet';
@@ -199,11 +201,12 @@ function InitialRouter() {
         <ProtectedRoute allowedRoles={['STAFF', 'ADMIN']}>
           <TriageLayout>
             <Routes>
+              <Route path="dashboard"   element={<TriageDashboard />} />
               <Route path="queue"       element={<TriageQueue />} />
               <Route path="reports/:id" element={<TriageReportDetail />} />
               <Route path="team"        element={<TriageTeamLoad />} />
               <Route path="performance" element={<TriageMyPerformance />} />
-              <Route path="ai-logs"     element={<TriageQueue />} />
+              <Route path="ai-logs"     element={<TriageAILogs />} />
               <Route path="settings"    element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
             </Routes>

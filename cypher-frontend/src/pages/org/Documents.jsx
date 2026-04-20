@@ -4,8 +4,11 @@ import { usersApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
   UploadCloud, FileText, CheckCircle, XCircle, Clock,
-  Loader2, AlertTriangle, ChevronDown, ChevronUp, RefreshCw, Bot
+  Loader2, AlertTriangle, ChevronDown, ChevronUp, RefreshCw, Bot, Shield, Plus, Search
 } from 'lucide-react';
+import { PageHeader, EmptyState } from '../../components/common';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // ── Document type options that match the backend enum ──────────────────────
 const DOCUMENT_TYPES = [
@@ -15,91 +18,100 @@ const DOCUMENT_TYPES = [
   { value: 'OTHER',        label: 'Other Official Document' },
 ];
 
-// ── Status badge ───────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
   switch (status) {
     case 'APPROVED':
-      return <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-900/30 px-3 py-1 rounded-full border border-emerald-500/20"><CheckCircle className="h-3.5 w-3.5" />Approved</span>;
+      return <span className="flex items-center gap-1.5 text-[9px] font-black text-emerald-400 bg-emerald-900/20 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-widest"><CheckCircle size={10} /> APPROVED</span>;
     case 'REJECTED':
-      return <span className="flex items-center gap-1.5 text-xs font-bold text-red-400 bg-red-900/30 px-3 py-1 rounded-full border border-red-500/20"><XCircle className="h-3.5 w-3.5" />Rejected</span>;
+      return <span className="flex items-center gap-1.5 text-[9px] font-black text-red-400 bg-red-900/20 px-3 py-1 rounded-full border border-red-500/20 uppercase tracking-widest"><XCircle size={10} /> REJECTED</span>;
     default:
-      return <span className="flex items-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-900/30 px-3 py-1 rounded-full border border-amber-500/20"><Clock className="h-3.5 w-3.5" />Pending</span>;
+      return <span className="flex items-center gap-1.5 text-[9px] font-black text-amber-400 bg-amber-900/20 px-3 py-1 rounded-full border border-amber-500/20 uppercase tracking-widest"><Clock size={10} /> PENDING</span>;
   }
 }
 
-// ── AI score badge ─────────────────────────────────────────────────────────
 function AiScoreBadge({ score }) {
-  if (!score) return <span className="text-xs text-gray-500 italic flex items-center gap-1"><Bot className="h-3.5 w-3.5" />AI Analyzing…</span>;
+  if (!score) return <span className="text-[9px] text-gray-500 font-black uppercase tracking-widest italic flex items-center gap-1"><Bot size={10} /> AI ANALYZING…</span>;
   const map = {
     GOOD:     { cls: 'text-emerald-400 bg-emerald-900/20 border-emerald-500/20', icon: '✅' },
     MODERATE: { cls: 'text-amber-400   bg-amber-900/20   border-amber-500/20',   icon: '⚠️' },
     BAD:      { cls: 'text-red-400     bg-red-900/20     border-red-500/20',     icon: '❌' },
   };
   const s = map[score] ?? map.MODERATE;
-  return <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${s.cls}`}>{s.icon} AI: {score}</span>;
+  return <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${s.cls}`}>{s.icon} {score}</span>;
 }
 
-// ── Expandable history card ────────────────────────────────────────────────
 function DocHistoryCard({ doc }) {
   const [open, setOpen] = useState(false);
   const label = DOCUMENT_TYPES.find(d => d.value === doc.document_type)?.label ?? doc.document_type;
 
   return (
-    <div className="bg-gray-800/60 border border-gray-700/60 rounded-xl overflow-hidden transition-all">
-      {/* Summary row */}
+    <div className="bg-white/[0.02] border border-white/5 rounded-[24px] overflow-hidden transition-all hover:bg-white/[0.04]">
       <button
         onClick={() => setOpen(v => !v)}
-        className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 hover:bg-gray-800 transition-colors"
+        className="w-full text-left px-6 py-5 flex items-center justify-between gap-4 transition-colors"
       >
-        <div className="flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-indigo-500/10 shrink-0">
+        <div className="flex items-start gap-4">
+          <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 shrink-0">
             <FileText className="h-5 w-5 text-indigo-400" />
           </div>
-          <div>
-            <p className="text-sm font-semibold text-white">{label}</p>
-            {doc.user_description && (
-              <p className="text-xs text-gray-400 mt-0.5 line-clamp-1">{doc.user_description}</p>
-            )}
-            <p className="text-xs text-gray-500 mt-1">{new Date(doc.submitted_at).toLocaleString()}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-black text-white uppercase tracking-tight truncate">{label}</p>
+            <div className="flex items-center gap-3 mt-1.5">
+               <p className="text-[9px] text-zinc-500 font-black uppercase tracking-widest">{new Date(doc.submitted_at).toLocaleString()}</p>
+               {doc.user_description && (
+                  <span className="h-1 w-1 rounded-full bg-zinc-700" />
+               )}
+               {doc.user_description && (
+                 <p className="text-[9px] text-indigo-400/50 font-black uppercase tracking-widest truncate max-w-[200px]">{doc.user_description}</p>
+               )}
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-4 shrink-0">
           <AiScoreBadge score={doc.ai_analysis_score} />
           <StatusBadge status={doc.verification_status} />
-          {open ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
+          <div className={`p-1.5 rounded-lg bg-white/5 border border-white/10 transition-transform ${open ? 'rotate-180' : ''}`}>
+             <ChevronDown className="h-3 w-3 text-gray-500" />
+          </div>
         </div>
       </button>
 
-      {/* Expanded detail — feedback is admin-only, user only sees status info */}
-      {open && (
-        <div className="px-5 pb-5 pt-1 space-y-3 border-t border-gray-700/50">
-          {doc.verification_status === 'REJECTED' && doc.admin_feedback && (
-            <div className="flex items-start gap-2 bg-red-900/20 rounded-xl p-3 text-sm border border-red-500/20">
-              <AlertTriangle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-red-400 text-xs font-semibold mb-1">Admin Rejection Reason</p>
-                <p className="text-red-300">{doc.admin_feedback}</p>
+      <AnimatePresence>
+        {open && (
+          <motion.div 
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="px-6 pb-6 pt-2 space-y-4 border-t border-white/5"
+          >
+            {doc.verification_status === 'REJECTED' && doc.admin_feedback && (
+              <div className="flex items-start gap-4 bg-red-500/5 rounded-2xl p-5 border border-red-500/10">
+                <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-red-400 text-[10px] font-black uppercase tracking-[0.2em] mb-1.5">Admin Rejection Feedback</p>
+                  <p className="text-sm text-red-300 font-medium leading-relaxed">{doc.admin_feedback}</p>
+                </div>
               </div>
-            </div>
-          )}
-          {doc.verification_status === 'APPROVED' && (
-            <div className="flex items-center gap-2 text-emerald-400 text-sm">
-              <CheckCircle className="h-4 w-4" />
-              <span>This document has been approved by our team.</span>
-            </div>
-          )}
-          {doc.verification_status === 'PENDING' && (
-            <p className="text-gray-500 text-sm">
-              Your document is under review. You will be notified once our team makes a decision.
-            </p>
-          )}
-        </div>
-      )}
+            )}
+            {doc.verification_status === 'APPROVED' && (
+              <div className="flex items-center gap-3 text-emerald-400 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl p-4">
+                <CheckCircle className="h-4 w-4" />
+                <span className="text-[10px] font-black uppercase tracking-widest">Document verified and approved by system protocol.</span>
+              </div>
+            )}
+            {doc.verification_status === 'PENDING' && (
+              <div className="flex items-center gap-3 text-gray-400 bg-white/5 border border-white/5 rounded-2xl p-4">
+                <Clock className="h-4 w-4" />
+                <span className="text-[10px] font-black uppercase tracking-widest italic">Review in progress. Telemetry will sync upon verification.</span>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-// ── Main Page ──────────────────────────────────────────────────────────────
 export default function OrgDocuments() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
@@ -108,11 +120,12 @@ export default function OrgDocuments() {
   const [description, setDesc]      = useState('');
   const [file, setFile]             = useState(null);
   const [dragOver, setDragOver]     = useState(false);
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const { data: documents = [], isLoading, refetch } = useQuery({
+  const { data: documentsData = [], isLoading, refetch } = useQuery({
     queryKey: ['my-org-documents'],
     queryFn: () => usersApi.getMyDocuments().then(r => r.data),
-    refetchInterval: 8000, // auto-refresh while AI is processing
+    refetchInterval: 8000, 
   });
 
   const { mutate: uploadDoc, isPending } = useMutation({
@@ -143,162 +156,151 @@ export default function OrgDocuments() {
     if (dropped) setFile(dropped);
   };
 
-  const pendingCount  = documents.filter(d => d.verification_status === 'PENDING').length;
-  const approvedCount = documents.filter(d => d.verification_status === 'APPROVED').length;
-  const rejectedCount = documents.filter(d => d.verification_status === 'REJECTED').length;
+  const pendingCount  = documentsData.filter(d => d.verification_status === 'PENDING').length;
+  const approvedCount = documentsData.filter(d => d.verification_status === 'APPROVED').length;
+  const rejectedCount = documentsData.filter(d => d.verification_status === 'REJECTED').length;
+
+  const filteredDocs = documentsData.filter(d => {
+    if (statusFilter === 'ALL') return true;
+    return d.verification_status === statusFilter;
+  });
+
+  if (isLoading) {
+    return (
+        <div className="space-y-10">
+            <PremiumShimmer h="80px" className="rounded-2xl" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} h="140px" className="rounded-3xl" />)}
+            </div>
+            <PremiumShimmer h="600px" className="rounded-[48px]" />
+        </div>
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-bold text-white">Organization Documents</h1>
-        <p className="text-gray-400 text-sm mt-1">
-          Upload your business documents for verification. Our AI reviews each one automatically.
-        </p>
+    <div className="pb-20 space-y-10 leading-none">
+      <PageHeader
+        title="Compliance Registry"
+        subtitle="Secure document repository for organizational verification and legal compliance."
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <PremiumStatBox 
+            title="Awaiting Review" 
+            value={pendingCount} 
+            icon={Clock} 
+            color="amber" 
+            trend="PENDING" 
+            onClick={() => setStatusFilter('PENDING')}
+          />
+          <PremiumStatBox 
+            title="Verified Docs" 
+            value={approvedCount} 
+            icon={CheckCircle} 
+            color="emerald" 
+            trend="VERIFIED" 
+            onClick={() => setStatusFilter('APPROVED')}
+          />
+          <PremiumStatBox 
+            title="Rejected Vectors" 
+            value={rejectedCount} 
+            icon={XCircle} 
+            color="red" 
+            trend="FLAGGED" 
+            onClick={() => setStatusFilter('REJECTED')}
+          />
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: 'Pending',  count: pendingCount,  color: 'amber'   },
-          { label: 'Approved', count: approvedCount, color: 'emerald' },
-          { label: 'Rejected', count: rejectedCount, color: 'red'     },
-        ].map(({ label, count, color }) => (
-          <div key={label} className={`bg-${color}-900/20 border border-${color}-500/20 rounded-xl p-4 text-center`}>
-            <p className={`text-2xl font-bold text-${color}-400`}>{count}</p>
-            <p className={`text-xs text-${color}-400/70 font-medium mt-1`}>{label}</p>
-          </div>
-        ))}
-      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
+        <div className="lg:col-span-2 space-y-6">
+            <PremiumCard title="Initialize Upload" icon={Plus}>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="space-y-2.5">
+                        <label className="block text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Document Type</label>
+                        <select
+                            value={docType}
+                            onChange={e => setDocType(e.target.value)}
+                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+                        >
+                            {DOCUMENT_TYPES.map(t => (
+                            <option key={t.value} value={t.value} className="bg-[#0f1113]">{t.label}</option>
+                            ))}
+                        </select>
+                    </div>
 
-      {/* ── Upload Section ───────────────────────────────────────────── */}
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-800 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center">
-            <UploadCloud className="h-5 w-5 text-indigo-400" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-white">Upload New Document</h2>
-            <p className="text-xs text-gray-400">Accepted formats: PDF, JPG, PNG — Max 5 MB</p>
-          </div>
+                    <div className="space-y-2.5">
+                        <label className="block text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Description</label>
+                        <input
+                            type="text"
+                            value={description}
+                            onChange={e => setDesc(e.target.value)}
+                            placeholder="REASON FOR SUBMISSION…"
+                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                        />
+                    </div>
+
+                    <div
+                        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                        onDragLeave={() => setDragOver(false)}
+                        onDrop={handleDrop}
+                        onClick={() => fileInputRef.current?.click()}
+                        className={`border-2 border-dashed rounded-[32px] p-8 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all min-h-[220px] shadow-inner
+                        ${dragOver ? 'border-indigo-500 bg-indigo-500/10' : 'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10'}
+                        ${file ? 'border-emerald-500/40 bg-emerald-500/5' : ''}`}
+                    >
+                        <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => setFile(e.target.files[0] || null)} />
+                        
+                        {file ? (
+                          <div className="text-center group">
+                             <div className="w-16 h-16 rounded-[24px] bg-emerald-500/20 flex items-center justify-center mx-auto mb-4 border border-emerald-500/20 shadow-lg shadow-emerald-500/10">
+                                <FileText className="h-8 w-8 text-emerald-400" />
+                             </div>
+                             <p className="text-xs font-black text-white uppercase tracking-tight max-w-[200px] truncate">{file.name}</p>
+                             <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mt-1.5 italic">{(file.size / (1024 * 1024)).toFixed(2)} MB • READY</p>
+                          </div>
+                        ) : (
+                          <div className="text-center">
+                             <div className="w-16 h-16 rounded-[24px] bg-indigo-500/10 flex items-center justify-center mx-auto mb-4 border border-white/5">
+                                <UploadCloud className="h-8 w-8 text-indigo-400 opacity-50" />
+                             </div>
+                             <p className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-1">Secure Dropzone</p>
+                             <p className="text-[8px] text-gray-600 font-bold uppercase tracking-widest">DRAG OR TAP TO INITIALIZE</p>
+                          </div>
+                        )}
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={isPending || !file}
+                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                    >
+                        {isPending ? <> <Loader2 className="h-5 w-5 animate-spin" /> ANALYZING_SOURCE…</> : <> <Shield size={18} /> TRANSMIT_NODE</>}
+                    </button>
+                </form>
+            </PremiumCard>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {/* Row: type + description */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">Document Type</label>
-              <select
-                value={docType}
-                onChange={e => setDocType(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-700 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
-              >
-                {DOCUMENT_TYPES.map(t => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">Description <span className="normal-case text-gray-600">(optional)</span></label>
-              <input
-                type="text"
-                value={description}
-                onChange={e => setDesc(e.target.value)}
-                placeholder="e.g. Q3 2024 Tax Certificate for UAE branch"
-                className="w-full bg-gray-800 border border-gray-700 text-white text-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
-              />
-            </div>
-          </div>
-
-          {/* Drop zone */}
-          <div
-            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all
-              ${dragOver ? 'border-indigo-500 bg-indigo-500/10' : 'border-gray-700 hover:border-gray-500 hover:bg-gray-800/50'}
-              ${file ? 'border-emerald-500/60 bg-emerald-900/10' : ''}`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              className="hidden"
-              onChange={e => setFile(e.target.files[0] || null)}
-            />
-            {file ? (
-              <>
-                <div className="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                  <CheckCircle className="h-6 w-6 text-emerald-400" />
+        <div className="lg:col-span-3 space-y-6">
+            <PremiumCard title="Submitted Repositories" icon={RefreshCw} actions={
+                <button onClick={() => setStatusFilter('ALL')} className="text-[9px] font-black text-indigo-400 uppercase tracking-widest hover:text-white transition-colors">RESET_LAYER</button>
+            }>
+                <div className="space-y-4">
+                    {filteredDocs.length === 0 ? (
+                        <div className="py-20">
+                            <EmptyState 
+                                icon={FileText} 
+                                title={statusFilter !== 'ALL' ? "NO MATCHING NODES" : "No documents detected"} 
+                                description="Initialization required. Upload structural verification data to populate the registry."
+                                action={statusFilter !== 'ALL' && <button onClick={() => setStatusFilter('ALL')} className="mt-6 px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em]">CLEAR_FILTERS</button>}
+                            />
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {filteredDocs.map(doc => <DocHistoryCard key={doc.document_id} doc={doc} />)}
+                        </div>
+                    )}
                 </div>
-                <p className="text-sm font-semibold text-white">{file.name}</p>
-                <p className="text-xs text-gray-400">{(file.size / 1024).toFixed(1)} KB — click to change</p>
-              </>
-            ) : (
-              <>
-                <div className="w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center">
-                  <UploadCloud className="h-6 w-6 text-indigo-400" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-semibold text-white">Drag & drop or click to select</p>
-                  <p className="text-xs text-gray-500 mt-1">PDF, JPG, PNG up to 5 MB</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Submit button */}
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={isPending || !file}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            >
-              {isPending
-                ? <><Loader2 className="h-4 w-4 animate-spin" /> Uploading & Analyzing…</>
-                : <><UploadCloud className="h-4 w-4" /> Submit Document</>
-              }
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* ── Submitted Documents History ──────────────────────────────── */}
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gray-700/50 flex items-center justify-center">
-              <FileText className="h-5 w-5 text-gray-400" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Submitted Documents</h2>
-              <p className="text-xs text-gray-400">{documents.length} total submission{documents.length !== 1 ? 's' : ''}</p>
-            </div>
-          </div>
-          <button
-            onClick={() => refetch()}
-            className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white border border-gray-700 hover:border-gray-500 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
-        </div>
-
-        <div className="p-4 space-y-3">
-          {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-7 w-7 text-indigo-400 animate-spin" />
-            </div>
-          ) : documents.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="h-10 w-10 text-gray-700 mx-auto mb-3" />
-              <p className="text-gray-500 font-medium">No documents yet</p>
-              <p className="text-gray-600 text-xs mt-1">Upload your first document above to get started.</p>
-            </div>
-          ) : (
-            documents.map(doc => <DocHistoryCard key={doc.document_id} doc={doc} />)
-          )}
+            </PremiumCard>
         </div>
       </div>
     </div>

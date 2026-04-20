@@ -1162,3 +1162,68 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* ─────────────────────────────────────────────────────────────────
+   Global select override — every native <select> in the platform
+   inherits the dark premium theme instead of OS defaults.
+───────────────────────────────────────────────────────────────── */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;       /* rounded-2xl */
+  padding: 0.75rem 2.5rem 0.75rem 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+  /* drop-arrow via inline SVG background */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  color-scheme: dark; /* tells browser to render option list with dark background */
+}
+
+select:focus {
+  border-color: rgba(99, 102, 241, 0.5);
+  background-color: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+select:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+select option {
+  background-color: #0a0a0c;
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0.5rem 1rem;
+}
+
+/* Compact variant — used in small inline contexts (e.g. Finance period picker) */
+select.select-compact {
+  padding: 0.35rem 2rem 0.35rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.65rem;
+}
+
+/* Transparent variant — for cases that should feel embedded */
+select.select-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  padding-left: 0;
+}
+select.select-ghost:focus,
+select.select-ghost:hover {
+  border-color: transparent;
+  box-shadow: none;
+}

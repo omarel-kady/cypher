@@ -9,10 +9,10 @@ import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const STATUS_TABS = [
-    { label: 'Total Registry', value: 'All' },
-    { label: 'Verification Queue', value: 'SUBMITTED' },
-    { label: 'Authorized Nodes', value: 'VERIFIED' },
-    { label: 'Restricted Access', value: 'REJECTED' },
+    { label: 'All Organizations', value: 'All' },
+    { label: 'Pending Verification', value: 'SUBMITTED' },
+    { label: 'Verified Organizations', value: 'VERIFIED' },
+    { label: 'Rejected Organizations', value: 'REJECTED' },
 ]
 
 function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
@@ -32,7 +32,7 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
                     <StatusBadge status={org.verified_status} />
-                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest leading-none">{org.industry || 'GENERIC_ENTITY'}</div>
+                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest leading-none">{org.industry || 'OTHER'}</div>
                 </div>
             </div>
 
@@ -41,21 +41,21 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                     <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none truncate">{org.name}</h3>
                     {org.verified_status === 'VERIFIED' && <ShieldCheck size={14} className="text-emerald-500" />}
                 </div>
-                <div className="text-[9px] text-zinc-500 font-black uppercase tracking-widest truncate">ORG_ID_{org.org_id.substring(0, 8)}</div>
+                <div className="text-[9px] text-zinc-500 font-black uppercase tracking-widest truncate">ID: {org.org_id.substring(0, 8)}</div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 truncate whitespace-nowrap"><Users size={12} /> Owner Node</span>
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 truncate whitespace-nowrap"><Users size={12} /> Owner</span>
                     <span className="text-[10px] font-black text-zinc-100 tracking-tight uppercase truncate">{org.owner_name}</span>
                 </div>
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Zap size={12} /> Protocols</span>
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Zap size={12} /> Programs</span>
                     <span className="text-sm font-black text-indigo-400">{org.program_count}</span>
                 </div>
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Globe size={12} /> Agent Nodes</span>
-                    <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tight">SYNCED</span>
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Globe size={12} /> Researchers</span>
+                    <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tight">CONNECTED</span>
                 </div>
             </div>
 
@@ -67,7 +67,7 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                     </div>
                 ) : (
                     <div className="w-full py-3.5 px-4 bg-white/5 border border-white/5 rounded-xl text-[9px] font-black text-zinc-400 uppercase tracking-[0.2em] flex items-center justify-between group-hover:border-indigo-500/20 transition-all">
-                        <span>ENTITY_STABLE</span>
+                        <span>VERIFIED</span>
                         <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform text-indigo-400" />
                     </div>
                 )}
@@ -113,12 +113,12 @@ export default function Organizations() {
         mutationFn: ({ orgId, approved, feedback }) =>
             orgsApi.adminVerify(orgId, { approved, admin_feedback: feedback }),
         onSuccess: (_, vars) => {
-            toast.success(vars.approved ? 'Protocol authorized' : 'Protocol rejected')
+            toast.success(vars.approved ? 'Organization verified' : 'Organization rejected')
             setModal(null)
             setFeedback('')
             qc.invalidateQueries(['admin-organizations'])
         },
-        onError: err => toast.error(err.response?.data?.detail || 'Handshake failure'),
+        onError: err => toast.error(err.response?.data?.detail || 'Verification failure'),
     })
 
     if (isLoading) {
@@ -136,13 +136,13 @@ export default function Organizations() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader title="Sovereign Organization Registry" subtitle="Oversee platform-wide structural organizational entities and corporate nodes." />
+            <PageHeader title="Organization Management" subtitle="Manage all platform organizations and their verification status." />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox title="Total Entities" value={total} icon={Building2} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="Pending Validation" value={orgs.filter(o => o.verified_status === 'SUBMITTED').length} icon={Zap} color="amber" trend="URGENT" />
-                <PremiumStatBox title="Authorized Orgs" value={orgs.filter(o => o.verified_status === 'VERIFIED').length} icon={ShieldCheck} color="emerald" trend="+4" />
-                <PremiumStatBox title="Global Footprint" value="SYNC" icon={Globe} color="blue" trend="LIVE" />
+                <PremiumStatBox title="Total Organizations" value={total} icon={Building2} color="indigo" trend="SYNCED" />
+                <PremiumStatBox title="Pending Verification" value={orgs.filter(o => o.verified_status === 'SUBMITTED').length} icon={Zap} color="amber" trend="URGENT" />
+                <PremiumStatBox title="Verified Orgs" value={orgs.filter(o => o.verified_status === 'VERIFIED').length} icon={ShieldCheck} color="emerald" trend="+4" />
+                <PremiumStatBox title="Total Activity" value="SYNC" icon={Globe} color="blue" trend="LIVE" />
             </div>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
@@ -166,7 +166,7 @@ export default function Organizations() {
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input 
                         type="text" 
-                        placeholder="FILTER_REGISTRY..." 
+                        placeholder="SEARCH ORGANIZATIONS..." 
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
@@ -175,7 +175,7 @@ export default function Organizations() {
             </div>
 
             {orgs.length === 0 ? (
-                <EmptyState icon={Building2} title="No nodes found" description="Adjust filters to synchronize with the organizational registry." />
+                <EmptyState icon={Building2} title="No organizations found" description="Adjust filters to search for organizations." />
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                     {orgs.map((org) => (
@@ -193,7 +193,7 @@ export default function Organizations() {
             {pages > 1 && (
                 <div className="flex items-center justify-center gap-8 pt-10 border-t border-white/5">
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white rotate-180" /></button>
-                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Segment {page} of {pages}</div>
+                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Page {page} of {pages}</div>
                     <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white" /></button>
                 </div>
             )}
@@ -204,15 +204,15 @@ export default function Organizations() {
                         <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
                             <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'verify' ? 'bg-emerald-500/5' : 'bg-red-500/5'} blur-[80px] pointer-events-none`} />
                             
-                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Protocol Authorization</h3>
+                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Organization Verification</h3>
                             <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
-                                {modal.action === 'verify' ? `Authorize high-level participation for "${modal.org.name}"?` : `Restrict entry for "${modal.org.name}" from the sovereign registry?`}
+                                {modal.action === 'verify' ? `Verify the organization "${modal.org.name}"?` : `Reject the organization "${modal.org.name}"?`}
                             </p>
 
                             {modal.action === 'reject' && (
                                 <textarea
                                     className="w-full h-24 bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white placeholder-gray-800 outline-none focus:border-red-500/30 transition-all mb-8 font-black uppercase tracking-tight"
-                                    placeholder="DETAILED_NEGATION_REASON..."
+                                    placeholder="REASON FOR REJECTION..."
                                     value={feedback}
                                     onChange={e => setFeedback(e.target.value)}
                                 />
@@ -224,9 +224,9 @@ export default function Organizations() {
                                     disabled={reviewMutation.isPending}
                                     className={`w-full py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'verify' ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30' : 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30'}`}
                                 >
-                                    {reviewMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'verify' ? 'AUTHORIZE_PROTOCOL' : 'NEGATE_ENTRY')}
+                                    {reviewMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'verify' ? 'VERIFY ORGANIZATION' : 'REJECT')}
                                 </button>
-                                <button onClick={() => { setModal(null); setFeedback('') }} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">ABORT_SESSION</button>
+                                <button onClick={() => { setModal(null); setFeedback('') }} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">CANCEL</button>
                             </div>
                         </motion.div>
                     </div>

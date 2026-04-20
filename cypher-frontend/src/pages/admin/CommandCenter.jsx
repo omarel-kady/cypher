@@ -116,7 +116,7 @@ function ReportsSection({ analytics }) {
                 <div className="lg:col-span-3 bg-[#111214] border border-white/5 p-8 rounded-[40px] shadow-2xl overflow-hidden relative">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
                     <h3 className="text-white font-black text-2xl mb-10 flex items-center gap-3">
-                        <Zap className="text-indigo-500 w-6 h-6" /> Submission Pipeline
+                        <Zap className="text-indigo-500 w-6 h-6" /> Report Activity
                     </h3>
                     <div className="h-[400px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
@@ -137,7 +137,7 @@ function ReportsSection({ analytics }) {
                     </div>
                 </div>
                 <div className="bg-[#111214] border border-white/5 p-8 rounded-[40px] flex flex-col items-center justify-center">
-                    <h3 className="text-gray-500 font-bold text-[10px] uppercase tracking-widest mb-10">Severity Index</h3>
+                    <h3 className="text-gray-500 font-bold text-[10px] uppercase tracking-widest mb-10">Report Severity</h3>
                     <div className="h-[260px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -165,7 +165,7 @@ function UsersSection({ analytics }) {
             <div className="lg:col-span-2 bg-[#111214] border border-white/5 p-10 rounded-[40px]">
                  <div className="flex justify-between items-center mb-10">
                     <h3 className="text-white font-black text-2xl flex items-center gap-3 uppercase tracking-tighter">
-                        <Users className="text-blue-500" /> Member Growth
+                        <Users className="text-blue-500" /> New Users
                     </h3>
                     <div className="text-[10px] text-gray-500 font-black tracking-widest bg-white/5 px-4 py-1.5 rounded-full border border-white/5">ANALYTICS LIVE</div>
                  </div>
@@ -184,13 +184,13 @@ function UsersSection({ analytics }) {
                  </div>
             </div>
             <div className="bg-[#111214] border border-white/5 p-8 rounded-[40px] flex flex-col font-black">
-                <h3 className="text-gray-500 text-[10px] uppercase tracking-widest mb-8 border-b border-white/5 pb-4">Activity Intelligence</h3>
+                <h3 className="text-gray-500 text-[10px] uppercase tracking-widest mb-8 border-b border-white/5 pb-4">User Activity</h3>
                 <div className="space-y-4 flex-1">
                      {[
-                         { label: 'Total Researcher Bounty', val: '$440,210', icon: DollarSign, color: 'text-emerald-400' },
-                         { label: 'Avg Rating Improvement', val: '+4.2', icon: TrendingUp, color: 'text-indigo-400' },
-                         { label: 'Signal Accuracy', val: '98.5%', icon: Target, color: 'text-blue-400' },
-                         { label: 'KYC Success Index', val: '92%', icon: ShieldCheck, color: 'text-amber-400' },
+                         { label: 'Total Paid Out', val: '$440,210', icon: DollarSign, color: 'text-emerald-400' },
+                         { label: 'Platform Growth', val: '+4.2', icon: TrendingUp, color: 'text-indigo-400' },
+                         { label: 'Report Accuracy', val: '98.5%', icon: Target, color: 'text-blue-400' },
+                         { label: 'Verification Success', val: '92%', icon: ShieldCheck, color: 'text-amber-400' },
                      ].map(x => (
                          <div key={x.label} className="p-6 bg-white/[0.02] border border-white/5 rounded-[24px] flex items-center gap-5 hover:bg-white/[0.04] transition-colors">
                              <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-gray-500">
@@ -217,9 +217,9 @@ function FinanceSection({ analytics }) {
         <div className="space-y-8 animate-fadeIn">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Aggregate Payouts', val: `$${Number(fin?.total_bounties_paid || 57000).toLocaleString()}`, color: 'emerald', icon: DollarSign },
-                    { label: 'Protocol Revenue', val: `$${Number(fin?.platform_fees_collected || 12400).toLocaleString()}`, color: 'indigo', icon: Search },
-                    { label: 'Settlement Queue', val: fin?.pending_withdrawals_count || 12, color: 'amber', icon: Clock }
+                    { label: 'Total Paid', val: `$${Number(fin?.total_bounties_paid || 57000).toLocaleString()}`, color: 'emerald', icon: DollarSign },
+                    { label: 'Platform Fees', val: `$${Number(fin?.platform_fees_collected || 12400).toLocaleString()}`, color: 'indigo', icon: Search },
+                    { label: 'Pending Payments', val: fin?.pending_withdrawals_count || 12, color: 'amber', icon: Clock }
                 ].map(x => (
                     <div key={x.label} className={`p-10 bg-${x.color}-500/5 border border-${x.color}-500/20 rounded-[40px] text-center group hover:bg-${x.color}-500/10 transition-all`}>
                         <div className={`text-5xl font-black text-${x.color}-400 mb-2 tracking-tighter`}>{x.val}</div>
@@ -228,7 +228,7 @@ function FinanceSection({ analytics }) {
                 ))}
             </div>
             <div className="bg-[#111214] border border-white/5 p-12 rounded-[40px] h-[500px]">
-                <h3 className="text-white font-black text-2xl mb-12 flex items-center gap-3 tracking-tighter"><TrendingUp className="text-emerald-500" /> Capital Flow Curve</h3>
+                <h3 className="text-white font-black text-2xl mb-12 flex items-center gap-3 tracking-tighter"><TrendingUp className="text-emerald-500" /> Payout History</h3>
                 <ResponsiveContainer width="100%" height="80%">
                     <BarChart data={data}>
                         <XAxis dataKey="date" hide />
@@ -268,8 +268,8 @@ export default function CommandCenter() {
     return (
         <div className="min-h-screen pb-20 leading-none">
             <PageHeader
-                title={view === 'OVERVIEW' ? "Command Center" : `${view} Intelligence`}
-                subtitle={view === 'OVERVIEW' ? "Platform-wide analytics, health monitoring, and security risk assessment." : `Deep analytical breakdown of ${view.toLowerCase()} performance indices.`}
+                title={view === 'OVERVIEW' ? "System Monitoring" : `${view} Analytics`}
+                subtitle={view === 'OVERVIEW' ? "Platform-wide statistics, user growth, and financial reports." : `Detailed breakdown of ${view.toLowerCase()} performance.`}
                 actions={
                     <div className="flex items-center gap-3 bg-[#111214] border border-white/5 p-1.5 rounded-2xl relative">
                         {view !== 'OVERVIEW' && (
@@ -321,7 +321,7 @@ export default function CommandCenter() {
                              <div className="lg:col-span-2 bg-[#111214] border border-white/5 p-10 rounded-[48px] overflow-hidden group">
                                  <div className="flex justify-between items-center mb-10">
                                      <h3 className="text-white font-black text-2xl flex items-center gap-4">
-                                         <Fingerprint className="text-indigo-500 w-7 h-7" /> Protocol History
+                                         <Fingerprint className="text-indigo-500 w-7 h-7" /> System Logs
                                      </h3>
                                      <Link to="/admin/audit-logs" className="text-[9px] font-black text-indigo-400 hover:bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 transition-all">ALL EVENTS</Link>
                                  </div>
@@ -345,8 +345,8 @@ export default function CommandCenter() {
                                  <div className="space-y-8">
                                      <LoadMetric label="API LATENCY" value="38ms" percent={12} color="bg-indigo-500" />
                                      <LoadMetric label="DB THROUGHPUT" value="840 req/s" percent={45} color="bg-amber-500" />
-                                     <LoadMetric label="PROTOCOL TRUST" value="SECURE" percent={98} color="bg-emerald-500" />
-                                     <LoadMetric label="DISPUTE INDEX" value="0.2%" percent={5} color="bg-red-500" />
+                                     <LoadMetric label="SYSTEM INTEGRITY" value="SECURE" percent={98} color="bg-emerald-500" />
+                                     <LoadMetric label="DISPUTE RATE" value="0.2%" percent={5} color="bg-red-500" />
                                  </div>
                              </div>
                          </div>
@@ -394,14 +394,14 @@ function LoadMetric({ label, value, percent, color }) {
 function OverviewGrid({ stats, setView }) {
     const dummySpark = useMemo(() => genSpark(), []);
     const categories = [
-        { id: 'USERS',     title: 'Researchers', value: stats?.total_users ?? 0,          icon: Users,         color: 'indigo',  trend: '+12%', subtitle: 'Intelligence Base', sparkData: dummySpark },
-        { id: 'REPORTS',   title: 'Incidents',   value: stats?.total_reports ?? 0,        icon: Zap,           color: 'blue',    trend: '+8%',  subtitle: 'Vulnerability Flow', sparkData: dummySpark },
-        { id: 'FINANCE',   title: 'Capital',     value: `$${(stats?.total_bounties_paid ?? 0).toLocaleString()}`, icon: DollarSign, color: 'green',   trend: '+24%', subtitle: 'Aggregate Flow', sparkData: dummySpark },
-        { id: 'PROGRAMS',  title: 'Assets',      value: stats?.active_programs ?? 0,      icon: Globe,         color: 'purple',  trend: 'ACTIVE', subtitle: 'Global BBP/VDP', sparkData: dummySpark },
-        { id: 'KYC',       title: 'Compliance',  value: stats?.pending_verifications ?? 0, icon: ShieldCheck,   color: 'amber',   trend: 'QUEUE',  subtitle: 'Identity Funnel', sparkData: dummySpark },
-        { id: 'TRIAGE',    title: 'Resolution',  value: stats?.reports_in_triage ?? 0,     icon: Activity,      color: 'red',     trend: 'URGENT', subtitle: 'Triage Efficiency', sparkData: dummySpark },
-        { id: 'ABUSE',     title: 'Risk',        value: stats?.high_abuse_users ?? 0,      icon: AlertTriangle, color: 'orange',  trend: 'SAFE',   subtitle: 'Vector Detection', sparkData: dummySpark },
-        { id: 'AUDIT',     title: 'Logs',        value: 'SYNC',                           icon: ScrollText,    color: 'slate',   trend: 'SECURE', subtitle: 'Protocol Stream', sparkData: dummySpark },
+        { id: 'USERS',     title: 'Researchers', value: stats?.total_users ?? 0,          icon: Users,         color: 'indigo',  trend: '+12%', subtitle: 'Total Users', sparkData: dummySpark },
+        { id: 'REPORTS',   title: 'Reports',     value: stats?.total_reports ?? 0,        icon: Zap,           color: 'blue',    trend: '+8%',  subtitle: 'Total Submissions', sparkData: dummySpark },
+        { id: 'FINANCE',   title: 'Payouts',     value: `$${(stats?.total_bounties_paid ?? 0).toLocaleString()}`, icon: DollarSign, color: 'green',   trend: '+24%', subtitle: 'Total Paid', sparkData: dummySpark },
+        { id: 'PROGRAMS',  title: 'Programs',    value: stats?.active_programs ?? 0,      icon: Globe,         color: 'purple',  trend: 'ACTIVE', subtitle: 'Active Programs', sparkData: dummySpark },
+        { id: 'KYC',       title: 'Verification', value: stats?.pending_verifications ?? 0, icon: ShieldCheck,   color: 'amber',   trend: 'QUEUE',  subtitle: 'Pending Verification', sparkData: dummySpark },
+        { id: 'TRIAGE',    title: 'Triage',      value: stats?.reports_in_triage ?? 0,     icon: Activity,      color: 'red',     trend: 'URGENT', subtitle: 'Reports in Triage', sparkData: dummySpark },
+        { id: 'ABUSE',     title: 'Risk',        value: stats?.high_abuse_users ?? 0,      icon: AlertTriangle, color: 'orange',  trend: 'SAFE',   subtitle: 'High Risk Users', sparkData: dummySpark },
+        { id: 'AUDIT',     title: 'Logs',        value: 'SYNC',                           icon: ScrollText,    color: 'slate',   trend: 'SECURE', subtitle: 'Recent Activity', sparkData: dummySpark },
     ];
     return categories.map(cat => <GridBox key={cat.id} {...cat} onClick={() => setView(cat.id)} />);
 }
@@ -425,7 +425,7 @@ function AuditView({ auditLogs }) {
         <div className="bg-[#111214] border border-white/5 rounded-[48px] overflow-hidden">
             <div className="p-14 border-b border-white/5 bg-white/[0.01]">
                 <h3 className="text-white font-black text-4xl tracking-tighter flex items-center gap-6">
-                    <ScrollText className="text-indigo-400 w-12 h-12" /> Event Intelligence
+                    <ScrollText className="text-indigo-400 w-12 h-12" /> Recent Activity
                 </h3>
             </div>
             <div className="p-10 space-y-4">
@@ -449,7 +449,7 @@ function KYCSection({ analytics }) {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 animate-fadeIn">
             <div className="bg-[#111214] border border-white/5 p-16 rounded-[64px] text-center flex flex-col justify-center min-h-[550px]">
-                <h3 className="text-white font-black text-3xl mb-14 uppercase tracking-tighter">Identity Flow</h3>
+                <h3 className="text-white font-black text-3xl mb-14 uppercase tracking-tighter">User Verifications</h3>
                 <div className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
@@ -474,10 +474,10 @@ function KYCSection({ analytics }) {
             </div>
             <div className="grid grid-cols-1 gap-6">
                 {[
-                    { l: 'Facial Verification Logic', v: (kyc.avg_face_match * 100).toFixed(1), c: 'indigo', s: 'TRUSTED' },
-                    { l: 'Auto-Approval Confidence', v: kyc.approval_rate, c: 'emerald', s: 'OPTIMIZED' },
-                    { l: 'Liveness Detection Guard', v: '98.4', c: 'blue', s: 'SECURE' },
-                    { l: 'KYC Settlement Velocity', v: '76', c: 'amber', s: 'ACTIVE' },
+                    { l: 'Identity Match Rate', v: (kyc.avg_face_match * 100).toFixed(1), c: 'indigo', s: 'TRUSTED' },
+                    { l: 'Verification Accuracy', v: kyc.approval_rate, c: 'emerald', s: 'OPTIMIZED' },
+                    { l: 'Security Checks', v: '98.4', c: 'blue', s: 'SECURE' },
+                    { l: 'Verification Speed', v: '76', c: 'amber', s: 'ACTIVE' },
                 ].map(x => (
                     <div key={x.l} className="bg-[#111214] border border-white/5 p-10 rounded-[48px] flex flex-col justify-center">
                         <div className="flex justify-between items-end mb-6">

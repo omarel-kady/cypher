@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orgsApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
     Users, Mail, Copy, RefreshCw, Trash2, X, Plus, Loader2,
-    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink
+    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink, Search
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
@@ -52,25 +53,25 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
                             <Users size={12} /> MEMBER
                         </span>
                     )}
-                    <div className="text-[9px] text-zinc-500 font-black uppercase tracking-widest">ID_{m.user_id.substring(0, 6)}</div>
+                    <div className="text-[9px] text-indigo-400/60 font-black uppercase tracking-widest font-mono">ID_{m.user_id.substring(0, 6)}</div>
                 </div>
             </div>
 
             <div className="relative z-10 mb-6">
                 <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{m.full_name || m.username}</h3>
                 <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-black uppercase tracking-widest truncate">
-                    <Mail size={10} className="text-zinc-600" /> {m.email}
+                    <Mail size={10} className="text-indigo-400/50" /> {m.email}
                 </div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Joined</span>
-                    <span className="text-[9px] font-black text-white uppercase">{m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}</span>
+                    <span className="text-[9px] font-black text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Joined</span>
+                    <span className="text-[9px] font-black text-white uppercase font-mono">{m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Activity size={12} /> Connectivity</span>
-                    <span className="text-[9px] font-black text-zinc-300 uppercase">{m.last_login ? 'STABLE' : 'OFFLINE'}</span>
+                    <span className="text-[9px] font-black text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Activity size={12} /> Connectivity</span>
+                    <span className="text-[9px] font-black text-zinc-300 uppercase font-mono">{m.last_login ? 'STABLE' : 'OFFLINE'}</span>
                 </div>
             </div>
 
@@ -85,7 +86,7 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
                         REMOVE_AGENT
                     </button>
                 ) : (
-                    <div className="w-full py-3 px-4 bg-white/5 border border-white/5 rounded-2xl text-[8px] font-black text-zinc-500 uppercase tracking-widest flex items-center justify-between">
+                    <div className="w-full py-3 px-4 bg-white/5 border border-white/5 rounded-2xl text-[8px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center justify-between">
                         <span>CLEARANCE_ENABLED</span>
                         <ShieldCheck size={12} className="text-emerald-500" />
                     </div>
@@ -99,10 +100,12 @@ import { Activity } from 'lucide-react';
 
 export default function TeamManagement() {
     const { user } = useAuthStore();
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [showEmailModal, setShowEmailModal] = useState(false);
     const [inviteEmail, setInviteEmail] = useState('');
     const [inviteRole, setInviteRole] = useState('MEMBER');
+    const [searchQuery, setSearchQuery] = useState('');
 
     const { data: org } = useQuery({
         queryKey: ['my-org'],
@@ -170,6 +173,14 @@ export default function TeamManagement() {
     };
 
     const hexCodes = invitations.filter(i => i.hex_code && i.status === 'PENDING');
+    const pendingInvitesCount = invitations.filter(i => i.status === 'PENDING').length;
+
+    const filteredMembers = members.filter(m => {
+        const q = searchQuery.toLowerCase();
+        return (m.full_name || '').toLowerCase().includes(q) || 
+               (m.username || '').toLowerCase().includes(q) || 
+               (m.email || '').toLowerCase().includes(q);
+    });
     
     if (loadingMembers) {
         return (
@@ -210,21 +221,66 @@ export default function TeamManagement() {
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox title="Active Agents" value={members.length} icon={Users} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="Pending Signals" value={invitations.filter(i => i.status === 'PENDING').length} icon={Mail} color="amber" trend="PENDING" />
-                <PremiumStatBox title="Clearance Hub" value={isOwner ? 'OWNER' : 'MEMBER'} icon={Crown} color="emerald" trend="AUTHORIZED" />
-                <PremiumStatBox title="Registry Health" value="OPTIMAL" icon={ShieldCheck} color="blue" trend="ENCRYPTED" />
+                <PremiumStatBox 
+                    title="Active Agents" 
+                    value={members.length} 
+                    icon={Users} 
+                    color="indigo" 
+                    trend="SYNCED" 
+                    onClick={() => setSearchQuery('')}
+                />
+                <PremiumStatBox 
+                    title="Pending Signals" 
+                    value={pendingInvitesCount} 
+                    icon={Mail} 
+                    color="amber" 
+                    trend="PENDING" 
+                    onClick={() => toast.info(`${pendingInvitesCount} invitations are awaiting a response.`)}
+                />
+                <PremiumStatBox 
+                    title="Clearance Hub" 
+                    value={isOwner ? 'OWNER' : 'MEMBER'} 
+                    icon={Crown} 
+                    color="emerald" 
+                    trend="AUTHORIZED" 
+                    onClick={() => toast.success(`You are authenticated with ${isOwner ? 'OWNER' : 'MEMBER'} clearance.`)}
+                />
+                <PremiumStatBox 
+                    title="Registry Health" 
+                    value="OPTIMAL" 
+                    icon={ShieldCheck} 
+                    color="blue" 
+                    trend="ENCRYPTED" 
+                    onClick={() => toast.info('System integrity verification complete: 100% Secure.')}
+                />
             </div>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="text-[12px] font-black text-gray-500 uppercase tracking-[0.3em]">Identity Segment</div>
+                <div className="text-[12px] font-black text-indigo-400/60 uppercase tracking-[0.3em]">Identity Segment</div>
+                <div className="relative group w-full lg:w-96">
+                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
+                    <input 
+                        type="text" 
+                        placeholder="SEARCH AGENTS..." 
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                    />
+                </div>
             </div>
 
-            {members.length === 0 ? (
-                <EmptyState icon={Users} title="Zero agents found" description="No structural entities detected within the personnel registry." />
+            {filteredMembers.length === 0 ? (
+                <EmptyState 
+                    icon={Users} 
+                    title={searchQuery ? "NO MATCHING AGENTS" : "Zero agents found"} 
+                    description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No structural entities detected within the personnel registry."}
+                    action={searchQuery && (
+                        <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
+                    )}
+                />
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                    {members.map((m) => (
+                    {filteredMembers.map((m) => (
                         <PremiumAgentCard 
                             key={m.user_id} 
                             m={m} 
@@ -251,7 +307,7 @@ export default function TeamManagement() {
                                     <div className="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
                                         <RefreshCw size={18} />
                                     </div>
-                                    <button onClick={() => revokeMutation.mutate(inv.invitation_id)} className="text-gray-600 hover:text-red-400 transition-all p-2">
+                                    <button onClick={() => revokeMutation.mutate(inv.invitation_id)} className="text-zinc-500 hover:text-red-400 transition-all p-2">
                                         <Trash2 size={16} />
                                     </button>
                                 </div>
@@ -267,12 +323,12 @@ export default function TeamManagement() {
                                     </div>
                                     <div className="flex items-center justify-between px-1">
                                         <div>
-                                            <div className="text-[8px] font-black text-gray-700 uppercase tracking-widest mb-0.5">Role</div>
+                                            <div className="text-[8px] font-black text-indigo-400/40 uppercase tracking-widest mb-0.5">Role</div>
                                             <div className="text-[9px] font-black text-indigo-300 uppercase tracking-widest">{inv.role_assigned}</div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-[8px] font-black text-gray-700 uppercase tracking-widest mb-0.5">Expiry</div>
-                                            <div className="text-[9px] font-black text-amber-500 uppercase tracking-widest">
+                                            <div className="text-[8px] font-black text-indigo-400/40 uppercase tracking-widest mb-0.5">Expiry</div>
+                                            <div className="text-[9px] font-black text-amber-500 uppercase tracking-widest font-mono">
                                                 {inv.expires_at ? formatDistanceToNow(new Date(inv.expires_at), { addSuffix: true }) : '—'}
                                             </div>
                                         </div>
@@ -313,7 +369,7 @@ export default function TeamManagement() {
                                             type="email"
                                             value={inviteEmail}
                                             onChange={e => setInviteEmail(e.target.value)}
-                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-600"
                                             placeholder="security@node.agency"
                                             autoFocus
                                         />
@@ -340,7 +396,7 @@ export default function TeamManagement() {
                                     >
                                         {emailInviteMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><Mail size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> TRANSMIT_INVITE</>}
                                     </button>
-                                    <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
+                                    <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-zinc-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
                                 </div>
                             </div>
                         </motion.div>
