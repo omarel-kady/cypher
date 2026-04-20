@@ -23,6 +23,19 @@ export default function OrgDashboard() {
         return s === 'PENDING_ESCROW';
     }).length;
 
+    const { data: org } = useQuery({
+        queryKey: ['my-org'],
+        queryFn: () => orgsApi.getMy().then(r => r.data),
+        staleTime: 30_000,
+    });
+
+    const { data: members = [] } = useQuery({
+        queryKey: ['org-members', org?.organization_id],
+        queryFn: () => orgsApi.getMembers(org?.organization_id).then(r => r.data),
+        enabled: !!org?.organization_id,
+        staleTime: 15_000,
+    });
+
     if (isLoading) {
         return (
             <div className="space-y-6 sm:space-y-10">
@@ -86,7 +99,7 @@ export default function OrgDashboard() {
                 </Link>
             )}
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
                 <PremiumStatBox 
                     title="Active Programs" 
                     value={stats?.active_programs ?? 0} 
@@ -109,14 +122,22 @@ export default function OrgDashboard() {
                     icon={DollarSign} 
                     color="green" 
                     trend="STABLE" 
-                    onClick={() => navigate('/org/payments')}
+                    onClick={() => navigate('/org/wallet')}
                 />
                 <PremiumStatBox 
-                    title="Researchers" 
+                    title="External Researchers" 
                     value={stats?.active_researchers ?? 0} 
                     icon={Users} 
                     color="blue" 
                     trend="TOP 1%" 
+                    onClick={() => navigate('/org/applications')}
+                />
+                <PremiumStatBox 
+                    title="Team Management" 
+                    value={members.length} 
+                    icon={Users} 
+                    color="amber" 
+                    trend="INTERNAL" 
                     onClick={() => navigate('/org/team')}
                 />
             </div>
