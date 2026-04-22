@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Shield, ChevronRight, Menu, X } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
+import GradientText from '../../components/animation/GradientText'
 
 import CyberGlobeCanvas  from '../../components/three/CyberGlobeCanvas'
 import { globalCameraTarget } from '../../components/three/cameraTarget'
@@ -67,17 +68,17 @@ function LandingNav() {
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
           <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-all group-hover:scale-110"
-            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 16px rgba(99,102,241,0.35)' }}
+            className="w-8 h-8 flex items-center justify-center transition-all group-hover:scale-110"
           >
-            <Shield size={16} className="text-white" />
+            <img src="/cypher-logo.png" alt="Cypher Logo" className="w-full h-full object-contain" />
           </div>
-          <span
+          <GradientText
+            colors={["#ffffff", "#c7c9ff", "#ffffff"]}
+            animationSpeed={6}
             className="text-base font-extrabold tracking-tight"
-            style={{ background: 'linear-gradient(90deg,#ffffff,#c7c9ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
             CYPHER
-          </span>
+          </GradientText>
         </Link>
 
         {/* Desktop links */}
@@ -192,12 +193,16 @@ function LandingFooter() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
           <div className="col-span-2">
             <Link to="/" className="flex items-center gap-2.5 mb-4 w-fit">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
-                <Shield size={15} className="text-white" />
+              <div className="w-7 h-7 flex items-center justify-center">
+                <img src="/cypher-logo.png" alt="Cypher Logo" className="w-full h-full object-contain" />
               </div>
-              <span className="font-extrabold tracking-tight" style={{ background: 'linear-gradient(90deg,#fff,#c7c9ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <GradientText
+                colors={["#ffffff", "#c7c9ff", "#ffffff"]}
+                animationSpeed={6}
+                className="font-extrabold tracking-tight"
+              >
                 CYPHER
-              </span>
+              </GradientText>
             </Link>
             <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
               The trusted bug bounty platform connecting ethical security researchers with organizations to build a safer digital world.

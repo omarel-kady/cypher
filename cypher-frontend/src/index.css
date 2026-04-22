@@ -481,9 +481,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 14px;
+  padding: 0 14px;
+  height: 56px;
   border-bottom: 1px solid var(--border-subtle);
-  min-height: 56px;
+  flex-shrink: 0;
 }
 
 .dash-brand {

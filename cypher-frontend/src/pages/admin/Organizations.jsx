@@ -6,7 +6,7 @@ import { adminApi, orgsApi } from '../../api/index'
 import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
-import { ScrollReveal } from '../../components/animation';
+import { ScrollReveal, StaggerChildren } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion'
 
 const STATUS_TABS = [
@@ -46,17 +46,17 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
-                <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 truncate whitespace-nowrap"><Users size={12} /> Owner</span>
-                    <span className="text-[10px] font-black text-zinc-100 tracking-tight uppercase truncate">{org.owner_name}</span>
+                <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2">
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Users size={12} className="flex-shrink-0" /> <span className="truncate">Owner</span></span>
+                    <span className="text-[10px] font-black text-zinc-100 tracking-tight uppercase truncate flex-shrink-0">{org.owner_name}</span>
                 </div>
-                <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Zap size={12} /> Programs</span>
-                    <span className="text-sm font-black text-indigo-400">{org.program_count}</span>
+                <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2">
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Zap size={12} className="flex-shrink-0" /> <span className="truncate">Programs</span></span>
+                    <span className="text-sm font-black text-indigo-400 flex-shrink-0">{org.program_count}</span>
                 </div>
-                <div className="flex justify-between items-center py-2.5 border-b border-white/5">
-                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><Globe size={12} /> Researchers</span>
-                    <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tight">CONNECTED</span>
+                <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2 overflow-hidden">
+                    <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Globe size={12} className="flex-shrink-0" /> <span className="truncate">Researchers</span></span>
+                    <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tight flex-shrink-0 ml-auto">CONNECTED</span>
                 </div>
             </div>
 
@@ -182,17 +182,18 @@ export default function Organizations() {
             {orgs.length === 0 ? (
                 <EmptyState icon={Building2} title="No organizations found" description="Adjust filters to search for organizations." />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {orgs.map((org) => (
-                        <PremiumOrgCard 
-                            key={org.org_id} 
-                            org={org} 
-                            onVerify={(o) => setModal({ org: o, action: 'verify' })}
-                            onReject={(o) => setModal({ org: o, action: 'reject' })}
-                            isPending={reviewMutation.isPending}
-                        />
+                        <StaggerChildren.Item key={org.org_id} className="h-full">
+                            <PremiumOrgCard 
+                                org={org} 
+                                onVerify={(o) => setModal({ org: o, action: 'verify' })}
+                                onReject={(o) => setModal({ org: o, action: 'reject' })}
+                                isPending={reviewMutation.isPending}
+                            />
+                        </StaggerChildren.Item>
                     ))}
-                </div>
+                </StaggerChildren>
             )}
 
             {pages > 1 && (

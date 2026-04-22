@@ -7,7 +7,7 @@ import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ScrollReveal } from '../../components/animation'
+import { ScrollReveal, StaggerChildren } from '../../components/animation'
 
 const STATUS_TABS = [
     { label: 'All Users', value: 'All' },
@@ -47,17 +47,17 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
 
             <div className="relative z-10 mb-6">
                 <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{user.full_name || user.username}</h3>
-                <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">
-                    <Mail size={10} className="text-zinc-600" /> {user.email}
+                <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate min-w-0">
+                    <Mail size={10} className="text-zinc-600 flex-shrink-0" /> <span className="truncate">{user.email}</span>
                 </div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
-                <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Registered</span>
-                    <span className="text-[9px] font-black text-zinc-300 uppercase">{new Date(user.created_at).toLocaleDateString()}</span>
+                <div className="flex justify-between items-center py-3 border-b border-white/5 gap-2">
+                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0 min-w-0 truncate"><Clock size={12} className="flex-shrink-0" /> <span className="truncate">Registered</span></span>
+                    <span className="text-[9px] font-black text-zinc-300 uppercase flex-shrink-0">{new Date(user.created_at).toLocaleDateString()}</span>
                 </div>
-                <div className="flex justify-between items-center py-3 border-b border-white/5">
+                <div className="flex justify-between items-center py-3 border-b border-white/5 gap-2">
                     <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Risk Score</span>
                     <div className="flex items-center gap-2">
                         <div className="h-1 w-12 bg-gray-900 rounded-full overflow-hidden">
@@ -187,16 +187,17 @@ export default function AdminUsers() {
             {users.length === 0 ? (
                 <EmptyState icon={Users} title="No users found" description="Adjust your filters to find specific users." />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {users.map((u) => (
-                        <PremiumUserCard
-                            key={u.user_id}
-                            user={u}
-                            onToggleStatus={(user) => setModal({ user, action: user.is_active ? 'ban' : 'restore' })}
-                            isPending={statusMutation.isPending}
-                        />
+                        <StaggerChildren.Item key={u.user_id} className="h-full">
+                            <PremiumUserCard
+                                user={u}
+                                onToggleStatus={(user) => setModal({ user, action: user.is_active ? 'ban' : 'restore' })}
+                                isPending={statusMutation.isPending}
+                            />
+                        </StaggerChildren.Item>
                     ))}
-                </div>
+                </StaggerChildren>
             )}
 
             {pages > 1 && (

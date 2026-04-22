@@ -15,6 +15,7 @@ import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsApi } from '../api';
 import { useState } from 'react';
+import GradientText from '../components/animation/GradientText';
 
 /* ─── Sidebar Link ─────────────────────────────────────────── */
 function SidebarLink({ to, icon: Icon, label, collapsed }) {
@@ -43,10 +44,14 @@ function Sidebar({ links }) {
             <aside className={`dash-sidebar hidden lg:flex ${collapsed ? 'dash-sidebar--collapsed' : ''}`}>
                 <div className="dash-sidebar-header">
                     <div className="dash-brand">
-                        <div className="dash-brand-icon">
-                            <Shield size={16} strokeWidth={2.5} />
+                        <div className="dash-brand-icon" style={{ background: 'transparent', boxShadow: 'none' }}>
+                            <img src="/cypher-logo.png" alt="Cypher Logo" className="w-full h-full object-contain drop-shadow-md" />
                         </div>
-                        {!collapsed && <span className="dash-brand-name">CYPHER</span>}
+                        {!collapsed && (
+                            <GradientText colors={["#5227FF", "#FF9FFC", "#B497CF"]} animationSpeed={4} className="dash-brand-name">
+                                CYPHER
+                            </GradientText>
+                        )}
                     </div>
                     
                     <button
@@ -82,10 +87,12 @@ function Sidebar({ links }) {
                 <div className="flex flex-col h-full">
                     <div className="dash-sidebar-header">
                         <div className="dash-brand">
-                            <div className="dash-brand-icon">
-                                <Shield size={16} strokeWidth={2.5} />
+                            <div className="dash-brand-icon" style={{ background: 'transparent', boxShadow: 'none' }}>
+                                <img src="/cypher-logo.png" alt="Cypher Logo" className="w-full h-full object-contain drop-shadow-md" />
                             </div>
-                            <span className="dash-brand-name">CYPHER</span>
+                            <GradientText colors={["#5227FF", "#FF9FFC", "#B497CF"]} animationSpeed={4} className="dash-brand-name">
+                                CYPHER
+                            </GradientText>
                         </div>
                         <button onClick={toggleMobileSidebar} className="dash-collapse-toggle-top">
                             <X size={16} />

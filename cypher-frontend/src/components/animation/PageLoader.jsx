@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield } from 'lucide-react';
 import { useAnimation } from './AnimationProvider';
+import GradientText from './GradientText';
 
 /** Minimum time the loader stays visible (ms).
  *  Keeps the entrance feeling intentional, not a flash. */
@@ -103,39 +104,42 @@ export default function PageLoader() {
             >
               <div
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: 'linear-gradient(135deg, #5e6ad2, #7170ff)',
+                  width: 46,
+                  height: 46,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 0 30px rgba(94,106,210,0.45)',
                 }}
               >
-                <Shield size={20} color="#fff" strokeWidth={2.5} />
+                <img src="/cypher-logo.png" alt="Cypher Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               </div>
             </motion.div>
           </div>
 
           {/* ── Brand text below orb ── */}
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.5 }}
             style={{
               position: 'absolute',
               bottom: '38%',
-              fontSize: 13,
-              fontWeight: 800,
-              letterSpacing: '0.14em',
-              color: 'rgba(255,255,255,0.18)',
-              textTransform: 'uppercase',
-              fontFamily: "'Inter', system-ui, sans-serif",
             }}
           >
-            CYPHER
-          </motion.p>
+            <GradientText
+                colors={["#5227FF", "#FF9FFC", "#B497CF"]}
+                animationSpeed={4}
+                style={{
+                  fontSize: 13,
+                  fontWeight: 800,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  fontFamily: "'Inter', system-ui, sans-serif",
+                }}
+            >
+              CYPHER
+            </GradientText>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

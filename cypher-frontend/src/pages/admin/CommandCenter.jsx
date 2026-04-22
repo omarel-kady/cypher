@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { adminApi, reportsApi, programsApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatusBadge, SeverityBadge } from '../../components/common.jsx';
-import { ScrollReveal } from '../../components/animation';
+import { ScrollReveal, StaggerChildren } from '../../components/animation';
 
 // ── Constants & Styles ──────────────────────────────────────────────────
 const SEVERITY_COLORS = { CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#eab308', LOW: '#3b82f6', NONE: '#6b7280' };
@@ -311,13 +311,13 @@ export default function CommandCenter() {
                         exit={{ opacity: 0, scale: 0.95, filter: 'blur(20px)' }}
                         className="mt-8"
                     >
-                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                         <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             {statsLoading ? (
                                 Array(8).fill(0).map((_, i) => <div key={i} className="h-52"><Shimmer /></div>)
                             ) : (
                                 <OverviewGrid stats={stats} setView={setView} />
                             )}
-                         </div>
+                         </StaggerChildren>
 
                          {/* System Load Strip */}
                          <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -406,7 +406,11 @@ function OverviewGrid({ stats, setView }) {
         { id: 'ABUSE',     title: 'Risk',        value: stats?.high_abuse_users ?? 0,      icon: AlertTriangle, color: 'orange',  trend: 'SAFE',   subtitle: 'High Risk Users', sparkData: dummySpark },
         { id: 'AUDIT',     title: 'Logs',        value: 'SYNC',                           icon: ScrollText,    color: 'slate',   trend: 'SECURE', subtitle: 'Recent Activity', sparkData: dummySpark },
     ];
-    return categories.map(cat => <GridBox key={cat.id} {...cat} onClick={() => setView(cat.id)} />);
+    return categories.map(cat => (
+        <StaggerChildren.Item key={cat.id} className="h-full">
+            <GridBox {...cat} onClick={() => setView(cat.id)} />
+        </StaggerChildren.Item>
+    ));
 }
 
 function DetailRenderer({ type, analytics, auditLogs }) {
