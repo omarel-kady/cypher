@@ -104,8 +104,8 @@ export default function PageLoader() {
             >
               <div
                 style={{
-                  width: 46,
-                  height: 46,
+                  width: 96,
+                  height: 96,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -130,9 +130,9 @@ export default function PageLoader() {
                 colors={["#5227FF", "#FF9FFC", "#B497CF"]}
                 animationSpeed={4}
                 style={{
-                  fontSize: 13,
-                  fontWeight: 800,
-                  letterSpacing: '0.14em',
+                  fontSize: 28,
+                  fontWeight: 900,
+                  letterSpacing: '0.24em',
                   textTransform: 'uppercase',
                   fontFamily: "'Inter', system-ui, sans-serif",
                 }}

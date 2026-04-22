@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { FileText, Fingerprint, ShieldCheck, DollarSign } from 'lucide-react'
 import gsap from 'gsap'
@@ -26,87 +26,49 @@ const steps = [
     desc: 'Security analysts validate findings, classify severity (CVSS), and communicate with both sides — within 24–48 h.',
     color: '#7C3AED',
   },
-  {
-    step: '04',
-    icon: DollarSign,
-    title: 'Rewards Are Paid Instantly',
-    desc: 'Confirmed vulnerabilities trigger automatic payouts directly to researcher wallets — no delays, no middlemen.',
-    color: '#10b981',
-  },
 ]
 
 export default function HowItWorksSection() {
-  const lineRef = useRef()
-
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger)
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        lineRef.current,
-        { scaleY: 0, transformOrigin: 'top center' },
-        {
-          scaleY: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#how-it-works-section',
-            start: 'top 70%',
-            end: 'bottom 40%',
-            scrub: true,
-          },
-        }
-      )
-    })
-    return () => ctx.revert()
-  }, [])
-
   return (
-    <section id="how-it-works-section" className="relative py-24 px-4">
-      <div className="max-w-5xl mx-auto">
+    <section 
+      id="how-it-works-section" 
+      className="relative py-24 px-4 overflow-hidden"
+    >
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div>
+            {/* Header */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="mb-16"
+            >
+              <span
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border tracking-widest uppercase mb-4"
+                style={{
+                  color: '#4F46E5',
+                  borderColor: 'rgba(79,70,229,0.3)',
+                  background: 'rgba(79,70,229,0.08)',
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                The Process
+              </span>
+              <h2
+                className="text-3xl sm:text-5xl font-bold text-white mb-4"
+                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              >
+                How Cypher Works
+              </h2>
+              <p className="text-slate-400 max-w-xl text-sm sm:text-base">
+                From launch to payout, every step is fast, transparent, and legally sound.
+              </p>
+            </motion.div>
 
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-20"
-        >
-          <span
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border tracking-widest uppercase mb-4"
-            style={{
-              color: '#4F46E5',
-              borderColor: 'rgba(79,70,229,0.3)',
-              background: 'rgba(79,70,229,0.08)',
-            }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-            The Process
-          </span>
-          <h2
-            className="text-3xl sm:text-5xl font-bold text-white mb-4"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-          >
-            How Cypher Works
-          </h2>
-          <p className="text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
-            From launch to payout, every step is fast, transparent, and legally sound.
-          </p>
-        </motion.div>
-
-        {/* Timeline */}
-        <div className="relative flex gap-8 sm:gap-12">
-
-          {/* Vertical line — animates on scroll */}
-          <div className="relative hidden sm:flex flex-col items-center pt-2">
-            <div
-              ref={lineRef}
-              className="w-px bg-gradient-to-b from-cyan-500/60 via-indigo-500/60 to-emerald-500/40"
-              style={{ height: '100%', minHeight: '400px' }}
-            />
-          </div>
-
-          {/* Steps */}
-          <div className="flex flex-col gap-16 flex-1">
+            {/* Steps timeline */}
+            <div className="flex flex-col gap-12">
             {steps.map(({ step, icon: Icon, title, desc, color }, i) => (
               <motion.div
                 key={step}
@@ -116,51 +78,64 @@ export default function HowItWorksSection() {
                 transition={{ duration: 0.6, delay: i * 0.1 }}
                 className="relative flex gap-6 items-start"
               >
-                {/* Step number — massive ghost */}
-                <div
-                  className="absolute -left-4 sm:-left-16 top-0 text-[80px] sm:text-[100px] font-bold leading-none select-none pointer-events-none"
-                  style={{
-                    fontFamily: "'Space Grotesk', sans-serif",
-                    color: 'transparent',
-                    WebkitTextStroke: `1px ${color}30`,
-                  }}
-                >
-                  {step}
-                </div>
 
-                {/* Icon badge */}
-                <div
-                  className="relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center z-10"
-                  style={{
-                    background: `${color}12`,
-                    border: `1px solid ${color}30`,
-                    boxShadow: `0 0 24px ${color}15`,
-                  }}
+
+                {/* Number on the left */}
+                <div 
+                  className="text-4xl sm:text-5xl font-black italic select-none opacity-20 mt-[-4px]"
+                  style={{ color, fontFamily: "'Space Grotesk', sans-serif" }}
                 >
-                  <Icon size={20} style={{ color }} />
+                  {step.replace(/^0/, '')}
                 </div>
 
                 {/* Content */}
                 <div className="pt-1">
-                  <div
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-mono font-bold mb-3"
-                    style={{ color, background: `${color}10` }}
-                  >
-                    STEP {step}
+                  <div className="flex items-center gap-3 mb-2">
+                    <div 
+                      className="p-1.5 rounded-lg"
+                      style={{ background: `${color}15`, border: `1px solid ${color}30` }}
+                    >
+                      <Icon size={18} style={{ color }} />
+                    </div>
+                    <h3
+                      className="text-lg sm:text-xl font-bold text-white"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {title}
+                    </h3>
                   </div>
-                  <h3
-                    className="text-base sm:text-lg font-semibold text-white mb-2"
-                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                  >
-                    {title}
-                  </h3>
                   <p className="text-sm text-slate-400 leading-relaxed max-w-lg">{desc}</p>
                 </div>
               </motion.div>
             ))}
           </div>
         </div>
+
+        {/* Right side: Floating Image */}
+        <motion.div 
+          initial={{ opacity: 0, x: 40 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, delay: 0.3 }}
+          className="hidden lg:block relative"
+        >
+          <div className="relative group">
+            {/* Decorative glow */}
+            <div 
+              className="absolute inset-0 rounded-full blur-[100px] opacity-20 transition-opacity group-hover:opacity-30"
+              style={{ background: 'radial-gradient(circle, #4F46E5, #00F0FF)' }}
+            />
+            <img 
+              src="/how-it-works-bg.png" 
+              alt="Cypher Process Visualization" 
+              className="relative z-10 w-full h-auto max-w-[500px] mx-auto rounded-[32px] transform group-hover:scale-[1.02] group-hover:-rotate-2 transition-all duration-700 pointer-events-none"
+            />
+          </div>
+        </motion.div>
       </div>
-    </section>
-  )
+    </div>
+  </section>
+)
 }
+
+
