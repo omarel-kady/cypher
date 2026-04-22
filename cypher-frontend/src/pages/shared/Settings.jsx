@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
 import OrgDocumentsSection from '../../components/kyc/OrgDocumentsSection';
 import { kycApi } from '../../api';
-import { PageHeader } from '../../components/common.jsx';
+import { PageHeader, LoadingSpinner, EmptyState, ErrorMsg } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, Cpu, Award } from 'lucide-react';
@@ -26,7 +26,11 @@ const profileSchema = z.object({
 
 const passwordSchema = z.object({
     current_password: z.string().min(1, 'Current password is required'),
-    new_password: z.string().min(8, 'Password must be at least 8 characters'),
+    new_password: z.string()
+        .min(10, 'Password must be at least 10 characters')
+        .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+        .regex(/[a-z]/, 'Must contain at least one lowercase letter')
+        .regex(/[0-9]/, 'Must contain at least one number'),
     confirm_password: z.string(),
 }).refine((d) => d.new_password === d.confirm_password, {
     message: "Passwords don't match",
@@ -302,13 +306,13 @@ function ProfileSection({ user }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-3">
                             <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Full Identity Name</label>
-                            <input {...register('full_name')} className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="AGENT NAME" />
-                            {errors.full_name && <p className="mt-1 text-[10px] text-red-500 font-black uppercase tracking-widest ml-4">{errors.full_name.message}</p>}
+                            <input {...register('full_name')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="AGENT NAME" />
+                            <ErrorMsg message={errors.full_name?.message} />
                         </div>
                         <div className="space-y-3">
                             <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Codename / Username</label>
-                            <input {...register('username')} className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="CODENAME" />
-                            {errors.username && <p className="mt-1 text-[10px] text-red-500 font-black uppercase tracking-widest ml-4">{errors.username.message}</p>}
+                            <input {...register('username')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.username ? 'border-red-500/50' : ''}`} placeholder="CODENAME" />
+                            <ErrorMsg message={errors.username?.message} />
                         </div>
                     </div>
 
@@ -903,15 +907,18 @@ function SecuritySection({ user }) {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="space-y-3">
                             <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest ml-4">Current Protocol Hash</label>
-                            <input type="password" {...pwForm.register('current_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                            <input type="password" {...pwForm.register('current_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.current_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <ErrorMsg message={pwForm.formState.errors.current_password?.message} />
                         </div>
                         <div className="space-y-3">
                             <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">New Encryption Key</label>
-                            <input type="password" {...pwForm.register('new_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                            <input type="password" {...pwForm.register('new_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.new_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <ErrorMsg message={pwForm.formState.errors.new_password?.message} />
                         </div>
                         <div className="space-y-3">
                             <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">Confirm Encryption Key</label>
-                            <input type="password" {...pwForm.register('confirm_password')} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="********" />
+                            <input type="password" {...pwForm.register('confirm_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.confirm_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <ErrorMsg message={pwForm.formState.errors.confirm_password?.message} />
                         </div>
                     </div>
                     <button type="submit" disabled={pwMutation.isPending} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">

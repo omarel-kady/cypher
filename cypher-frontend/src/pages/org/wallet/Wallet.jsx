@@ -5,6 +5,7 @@ import { ArrowLeftRight, Lock, ShieldCheck, Wallet, Zap, FileBox, ArrowUpRight, 
 import { walletApi } from '../../../api';
 import { EmptyState, PageHeader } from '../../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { StaggerChildren } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function formatMoney(value) {
@@ -123,56 +124,53 @@ export default function OrgWallet() {
                                 <span className="text-xs font-black uppercase tracking-widest opacity-50">No hold signatures detected in matrix</span>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <StaggerChildren className="space-y-4">
                                 {ledgerEntries.map((entry, idx) => (
-                                    <motion.div 
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: idx * 0.05 }}
-                                        key={entry.entry_id} 
-                                        className="p-8 bg-black/40 border border-white/5 rounded-[40px] hover:border-white/10 transition-all group flex flex-col md:flex-row md:items-center justify-between gap-6"
-                                    >
-                                        <div className="flex items-center gap-6">
-                                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border transition-all ${
-                                                entry.entry_type === 'CREDIT' 
-                                                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 group-hover:rotate-12' 
-                                                : 'bg-red-500/10 border-red-500/20 text-red-500 group-hover:-rotate-12'
-                                            }`}>
-                                                {entry.entry_type === 'CREDIT' ? <ArrowUpRight size={24} /> : <ArrowLeftRight size={24} />}
-                                            </div>
-                                            <div>
-                                                <div className="text-base font-black text-white tracking-tight uppercase leading-none mb-2">{entry.description}</div>
-                                                <div className="flex items-center gap-4">
-                                                    <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-400/80 uppercase tracking-widest">
-                                                        <Clock size={12} className="text-indigo-400/60" /> {new Date(entry.created_at).toLocaleString()}
-                                                    </div>
-                                                    <div className={`text-[9px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded border ${
-                                                        entry.entry_type === 'CREDIT' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'
-                                                    }`}>
-                                                        {entry.entry_type}_TRANSMISSION
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div className="flex items-center gap-10 bg-white/[0.02] border border-white/5 p-4 rounded-3xl group-hover:bg-white/[0.05] transition-all">
-                                            <div className="text-right">
-                                                <div className="text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-1">Delta</div>
-                                                <div className={`text-xl font-black tracking-tighter ${entry.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                    {entry.amount >= 0 ? '+' : '-'}${formatMoney(Math.abs(entry.amount))}
-                                                </div>
-                                            </div>
-                                            <div className="w-px h-10 bg-white/5" />
-                                            <div className="text-right">
-                                                <div className="text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-1">State_Balance</div>
-                                                <div className="text-xl font-black text-white tracking-tighter font-mono">
-                                                    ${formatMoney(entry.running_balance)}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                ))}
-                            </div>
+                                     <div 
+                                         key={entry.entry_id} 
+                                         className="p-8 bg-black/40 border border-white/5 rounded-[40px] hover:border-white/10 transition-all group flex flex-col md:flex-row md:items-center justify-between gap-6"
+                                     >
+                                         <div className="flex items-center gap-6">
+                                             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border transition-all ${
+                                                 entry.entry_type === 'CREDIT' 
+                                                 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 group-hover:rotate-12' 
+                                                 : 'bg-red-500/10 border-red-500/20 text-red-500 group-hover:-rotate-12'
+                                             }`}>
+                                                 {entry.entry_type === 'CREDIT' ? <ArrowUpRight size={24} /> : <ArrowLeftRight size={24} />}
+                                             </div>
+                                             <div>
+                                                 <div className="text-base font-black text-white tracking-tight uppercase leading-none mb-2">{entry.description}</div>
+                                                 <div className="flex items-center gap-4">
+                                                     <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-400/80 uppercase tracking-widest">
+                                                         <Clock size={12} className="text-indigo-400/60" /> {new Date(entry.created_at).toLocaleString()}
+                                                     </div>
+                                                     <div className={`text-[9px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded border ${
+                                                         entry.entry_type === 'CREDIT' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'
+                                                     }`}>
+                                                         {entry.entry_type}_TRANSMISSION
+                                                     </div>
+                                                 </div>
+                                             </div>
+                                         </div>
+                                         
+                                         <div className="flex items-center gap-10 bg-white/[0.02] border border-white/5 p-4 rounded-3xl group-hover:bg-white/[0.05] transition-all">
+                                             <div className="text-right">
+                                                 <div className="text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-1">Delta</div>
+                                                 <div className={`text-xl font-black tracking-tighter ${entry.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                                     {entry.amount >= 0 ? '+' : '-'}${formatMoney(Math.abs(entry.amount))}
+                                                 </div>
+                                             </div>
+                                             <div className="w-px h-10 bg-white/5" />
+                                             <div className="text-right">
+                                                 <div className="text-[10px] font-black text-indigo-400/80 uppercase tracking-widest mb-1">State_Balance</div>
+                                                 <div className="text-xl font-black text-white tracking-tighter font-mono">
+                                                     ${formatMoney(entry.running_balance)}
+                                                 </div>
+                                             </div>
+                                         </div>
+                                     </div>
+                                 ))}
+                            </StaggerChildren>
                         )}
                     </AnimatePresence>
                 </div>

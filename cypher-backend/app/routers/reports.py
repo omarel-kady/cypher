@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -20,14 +20,30 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
 class BugRequest(BaseModel):
-    bug_title: str
-    bug_type: str
-    bug_description: str
+    bug_title: Optional[str] = None # Will be auto-populated if missing
+    bug_type: str = Field(..., min_length=1)
+    bug_summary: Optional[str] = None
+    bug_description: str = Field(..., min_length=20)
+    asset_domain: Optional[str] = None
     affected_component: Optional[str] = None
-    reproduction_steps: Optional[str] = None
-    reported_severity: Optional[Severity] = None
+    vulnerable_parameter: Optional[str] = None
+    reproduction_steps: str = Field(..., min_length=20)
+    poc_details: Optional[str] = None
+    impact: Optional[str] = None
+    recommendation: Optional[str] = None
+    reported_severity: Severity = Field(..., description="Severity is required")
     cwe_type: Optional[str] = None
     endpoint_url: Optional[str] = None
+    asset_identifier: str = Field(..., min_length=1)
+
+    @field_validator("bug_title")
+    def populate_title(cls, v, values):
+         # If no title, use bug type + asset
+         if not v:
+             b_type = values.data.get("bug_type", "Unknown Bug")
+             asset = values.data.get("asset_identifier", "Unknown Asset")
+             return f"{b_type} on {asset}"
+         return v
 
 
 class EditPermissionRequestBody(BaseModel):
@@ -35,11 +51,11 @@ class EditPermissionRequestBody(BaseModel):
 
 
 class CreateReportRequest(BaseModel):
-    program_id: str
-    title: str
-    overview: str
-    bugs: List[BugRequest]
-    account_details: Optional[str] = None  # Will be encrypted
+    program_id: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=5)
+    overview: Optional[str] = None
+    bugs: List[BugRequest] = Field(..., min_items=1)
+    account_details: Optional[str] = None
 
 
 class UpdateReportRequest(BaseModel):
@@ -130,12 +146,19 @@ def create_report(
             report_id=report.report_id,
             bug_title=bug_data.bug_title,
             bug_type=bug_data.bug_type,
+            bug_summary=bug_data.bug_summary,
             bug_description=bug_data.bug_description,
+            asset_domain=bug_data.asset_domain,
             affected_component=bug_data.affected_component,
+            vulnerable_parameter=bug_data.vulnerable_parameter,
             reproduction_steps=bug_data.reproduction_steps,
+            poc_details=bug_data.poc_details,
+            impact=bug_data.impact,
+            recommendation=bug_data.recommendation,
             reported_severity=bug_data.reported_severity,
             cwe_type=bug_data.cwe_type,
             endpoint_url=bug_data.endpoint_url,
+            asset_identifier=bug_data.asset_identifier,
             status=BugStatus.NEW,
         )
         db.add(bug)
@@ -244,8 +267,14 @@ def get_report(
         }
         if include_technical:
             b["bug_description"] = bug.bug_description
+            b["bug_summary"] = bug.bug_summary
+            b["asset_domain"] = bug.asset_domain
+            b["vulnerable_parameter"] = bug.vulnerable_parameter
             b["affected_component"] = bug.affected_component
             b["reproduction_steps"] = bug.reproduction_steps
+            b["poc_details"] = bug.poc_details
+            b["impact"] = bug.impact
+            b["recommendation"] = bug.recommendation
             b["asset_identifier"] = bug.asset_identifier
             b["cwe_type"] = bug.cwe_type
             b["endpoint_url"] = bug.endpoint_url

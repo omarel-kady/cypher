@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
+import { StaggerChildren } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
@@ -556,7 +557,7 @@ export default function OrgApplicationList() {
                     <EmptyState icon={Search} title="No Matches" description="Adjust your filters to find specific applications." />
                 </PremiumCard>
             ) : (
-                <div className="space-y-3">
+                <StaggerChildren className="space-y-3">
                     {filtered.map(app => (
                         <ApplicationCard
                             key={app.application_id}
@@ -567,7 +568,7 @@ export default function OrgApplicationList() {
                             onCancelEscrow={id => handleAction(id, 'cancelEscrow')}
                         />
                     ))}
-                </div>
+                </StaggerChildren>
             )}
 
             <AnimatePresence>

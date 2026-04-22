@@ -8,6 +8,7 @@ import { Shield, Loader2, CheckCircle } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { ScrollReveal } from '../../components/animation';
 import PublicLayout from '../../layouts/PublicLayout';
+import { ErrorMsg } from '../../components/common';
 
 const schema = z.object({
     email: z.string().email('Invalid email address'),
@@ -72,8 +73,8 @@ export default function ForgotPassword() {
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">Email address</label>
-                            <input {...register('email')} type="email" className="input" placeholder="you@example.com" />
-                            {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email.message}</p>}
+                            <input {...register('email')} type="email" className={`input ${errors.email ? 'border-red-500/50' : ''}`} placeholder="you@example.com" />
+                            <ErrorMsg message={errors.email?.message} />
                         </div>
                         <button
                             type="submit"

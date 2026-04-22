@@ -6,6 +6,7 @@ import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Za
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
+import { StaggerChildren } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function OrgReportReview() {
@@ -184,13 +185,10 @@ export default function OrgReportReview() {
                     />
                 </PremiumCard>
             ) : (
-                <div className="space-y-6">
+                <StaggerChildren className="space-y-6">
                     {filteredReports.map((report) => (
                         <motion.div 
                             key={report.report_id}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
                             className="group bg-[#0f1113] border border-white/5 rounded-[32px] sm:rounded-[48px] overflow-hidden transition-all hover:bg-white/[0.02]"
                         >
                             <div className="p-6 sm:p-10 border-b border-white/5 flex flex-col sm:flex-row items-start justify-between gap-6 sm:gap-12 bg-white/[0.01]">
@@ -204,7 +202,7 @@ export default function OrgReportReview() {
                                             <div className="text-[9px] sm:text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
                                                 <Activity size={10} className="sm:size-3" />
                                                  VERIFIED &bull; {report.submitted_at && format(new Date(report.submitted_at), 'MMM d, yyyy').toUpperCase()} &bull; {report.program_title}
-                                            </div>
+                                             </div>
                                         </div>
                                     </div>
                                 </div>
@@ -323,7 +321,7 @@ export default function OrgReportReview() {
                             </div>
                         </motion.div>
                     ))}
-                </div>
+                </StaggerChildren>
             )}
         </div>
     );

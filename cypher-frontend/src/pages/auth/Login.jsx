@@ -11,6 +11,7 @@ import {
   Settings, TrendingUp, Users, CheckCircle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { ErrorMsg } from '../../components/common';
 
 const loginSchema = z.object({
   email:    z.string().email('Invalid email address'),
@@ -314,11 +315,11 @@ export default function Login() {
                 <input
                   {...register('email')}
                   type="email"
-                  className="input w-full"
+                  className={`input w-full ${errors.email ? 'border-red-500/50' : ''}`}
                   placeholder="you@example.com"
                   style={{ height: 44 }}
                 />
-                {errors.email && <p style={{ marginTop: 5, fontSize: 12, color: '#f87171' }}>{errors.email.message}</p>}
+                <ErrorMsg message={errors.email?.message} />
               </div>
 
               {/* Password */}
@@ -330,7 +331,7 @@ export default function Login() {
                   <input
                     {...register('password')}
                     type={showPassword ? 'text' : 'password'}
-                    className="input w-full pr-11"
+                    className={`input w-full pr-11 ${errors.password ? 'border-red-500/50' : ''}`}
                     placeholder="••••••••"
                     style={{ height: 44 }}
                   />
@@ -348,7 +349,7 @@ export default function Login() {
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                {errors.password && <p style={{ marginTop: 5, fontSize: 12, color: '#f87171' }}>{errors.password.message}</p>}
+                <ErrorMsg message={errors.password?.message} />
               </div>
 
               {/* Forgot password — card row */}

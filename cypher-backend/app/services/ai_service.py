@@ -39,9 +39,14 @@ def _get_bug_text(bug) -> str:
     parts = [
         bug.bug_title or "",
         bug.bug_type or "",
+        bug.bug_summary or "",
         bug.bug_description or "",
-        bug.affected_component or "",
+        bug.asset_domain or "",
+        bug.vulnerable_parameter or "",
         bug.reproduction_steps or "",
+        bug.poc_details or "",
+        bug.impact or "",
+        bug.recommendation or "",
     ]
     return " ".join(parts)
 

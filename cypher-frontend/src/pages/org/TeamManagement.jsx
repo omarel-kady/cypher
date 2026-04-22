@@ -11,6 +11,7 @@ import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
+import { StaggerChildren } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function StatusDot({ lastLogin }) {
@@ -96,7 +97,6 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
     );
 }
 
-import { Activity } from 'lucide-react';
 
 export default function TeamManagement() {
     const { user } = useAuthStore();
@@ -269,28 +269,31 @@ export default function TeamManagement() {
                 </div>
             </div>
 
-            {filteredMembers.length === 0 ? (
-                <EmptyState 
-                    icon={Users} 
-                    title={searchQuery ? "NO MATCHING AGENTS" : "Zero agents found"} 
-                    description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No structural entities detected within the personnel registry."}
-                    action={searchQuery && (
-                        <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
-                    )}
-                />
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                    {filteredMembers.map((m) => (
-                        <PremiumAgentCard 
-                            key={m.user_id} 
-                            m={m} 
-                            isOwner={isOwner} 
-                            onRemove={removeMemberMutation.mutate}
-                            isRemoving={removeMemberMutation.isPending}
+            <StaggerChildren staggerDelay={0.05} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                {filteredMembers.length === 0 ? (
+                    <div className="col-span-full">
+                        <EmptyState 
+                            icon={Users} 
+                            title={searchQuery ? "NO MATCHING AGENTS" : "Zero agents found"} 
+                            description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No structural entities detected within the personnel registry."}
+                            action={searchQuery && (
+                                <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
+                            )}
                         />
-                    ))}
-                </div>
-            )}
+                    </div>
+                ) : (
+                    filteredMembers.map((m) => (
+                        <StaggerChildren.Item key={m.user_id}>
+                            <PremiumAgentCard 
+                                m={m} 
+                                isOwner={isOwner} 
+                                onRemove={removeMemberMutation.mutate}
+                                isRemoving={removeMemberMutation.isPending}
+                            />
+                        </StaggerChildren.Item>
+                    ))
+                )}
+            </StaggerChildren>
 
             {isOwner && hexCodes.length > 0 && (
                 <PremiumCard title="Strategic Invite Vectors" icon={Key}>

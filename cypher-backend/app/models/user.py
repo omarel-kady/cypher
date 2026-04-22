@@ -83,7 +83,6 @@ class Researcher(Base):
 
     researcher_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     user_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=False, unique=True)
-    alias = Column(String(100), nullable=False)
     bio = Column(Text, nullable=True)
     country = Column(String(100), nullable=True)
     profile_pic_url = Column(String(500), nullable=True)

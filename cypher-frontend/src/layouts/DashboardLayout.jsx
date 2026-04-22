@@ -149,7 +149,7 @@ function TopHeader({ title }) {
     const getSettingsRoute = () => {
         switch (user?.user_type) {
             case 'RESEARCHER': return '/researcher/settings';
-            case 'ORG_MEMBER': return '/org/settings';
+            case 'ORG_MEMBER': return '/org/profile';
             case 'STAFF': return '/triage/settings';
             case 'ADMIN': return '/admin/settings';
             default: return '/';
@@ -303,6 +303,7 @@ export function OrgLayout({ children }) {
         { to: '/org/reports', icon: FileText, label: 'Reports' },
         { to: '/org/team', icon: Users, label: 'Team' },
         { to: '/org/documents', icon: FolderOpen, label: 'Documents' },
+        { to: '/org/profile', icon: Building2, label: 'Profile' },
         { to: '/org/wallet', icon: Wallet, label: 'Wallet' },
         { to: '/org/payments', icon: CreditCard, label: 'Payments' },
     ];

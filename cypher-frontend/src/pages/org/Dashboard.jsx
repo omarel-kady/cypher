@@ -72,85 +72,95 @@ export default function OrgDashboard() {
 
     return (
         <div className="pb-20 space-y-10">
-            <PageHeader
-                title="Organization Dashboard"
-                subtitle="Overview of your programs, reports, and payouts."
-                actions={
-                    <Link to="/org/programs/create" className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-[24px] font-black text-xs hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20 group">
-                        <Plus size={16} /> <span>CREATE PROGRAM</span>
-                    </Link>
-                }
-            />
+            <StaggerChildren staggerDelay={0.1}>
+                <StaggerChildren.Item>
+                    <div className="relative overflow-hidden p-10 bg-gradient-to-br from-indigo-600/20 via-transparent to-transparent border border-white/10 rounded-[48px] group">
+                        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-600/10 blur-[120px] -mr-40 -mt-40 rounded-full group-hover:bg-indigo-600/20 transition-all duration-1000" />
+                        
+                        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-10">
+                            <div className="space-y-4">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full">
+                                    <Activity size={12} className="text-indigo-400 animate-pulse" />
+                                    <span className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] italic">Command Hub Active</span>
+                                </div>
+                                <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic leading-none">
+                                    Welcome back,<br />
+                                    <span className="text-indigo-500">{org?.name || 'AGENT'}</span>
+                                </h1>
+                                <p className="text-sm text-gray-400 font-medium max-w-md italic leading-relaxed">
+                                    You are currently overseeing <span className="text-white font-bold">{stats?.active_programs || 0} active programs</span> and tracking <span className="text-white font-bold">{stats?.open_reports || 0} critical vulnerability reports</span> across your infrastructure.
+                                </p>
+                            </div>
 
-            {pendingEscrowCount > 0 && (
-                <Link to="/org/applications"
-                    className="flex items-center gap-4 p-4 bg-red-500/10 border border-red-500/30 rounded-[20px] hover:bg-red-500/15 transition-all group">
-                    <div className="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center shrink-0">
-                        <AlertTriangle size={16} className="text-red-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="text-red-400 text-xs font-black uppercase tracking-widest">
-                            {pendingEscrowCount} Application{pendingEscrowCount > 1 ? 's' : ''} Require Payment
+                            <div className="flex flex-col gap-4 text-center">
+                                <Link to="/org/programs/create" className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-white/5 transition-all flex items-center justify-center gap-4 group/btn">
+                                    <Plus size={18} className="group-hover/btn:rotate-180 transition-transform duration-500" />
+                                    <span>INITIALIZE NEW PROGRAM</span>
+                                </Link>
+                                
+                                {pendingEscrowCount > 0 && (
+                                    <Link to="/org/applications" className="px-10 py-5 bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-4">
+                                        <AlertTriangle size={18} />
+                                        <span>{pendingEscrowCount} ACTION REQUIRED</span>
+                                    </Link>
+                                )}
+                            </div>
                         </div>
-                        <div className="text-[10px] text-red-400/60 font-black uppercase tracking-widest mt-0.5">
-                            Researchers are waiting — fund escrow to activate engagements
-                        </div>
                     </div>
-                    <CreditCard size={16} className="text-red-400/50 group-hover:text-red-400 transition-colors shrink-0" />
-                </Link>
-            )}
+                </StaggerChildren.Item>
 
-            <StaggerChildren staggerDelay={0.07} className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
-                <StaggerChildren.Item>
-                <PremiumStatBox 
-                    title="Active Programs" 
-                    value={stats?.active_programs ?? 0} 
-                    icon={Briefcase} 
-                    color="indigo" 
-                    trend="OPTIMIZED" 
-                    onClick={() => navigate('/org/programs')}
-                />
-                </StaggerChildren.Item>
-                <StaggerChildren.Item>
-                <PremiumStatBox 
-                    title="Open Reports" 
-                    value={stats?.open_reports ?? 0} 
-                    icon={ShieldAlert} 
-                    color="red" 
-                    trend="URGENT" 
-                    onClick={() => navigate('/org/reports')}
-                />
-                </StaggerChildren.Item>
-                <StaggerChildren.Item>
-                <PremiumStatBox 
-                    title="Total Payouts" 
-                    value={totalPayouts} 
-                    icon={DollarSign} 
-                    color="green" 
-                    trend="STABLE" 
-                    onClick={() => navigate('/org/wallet')}
-                />
-                </StaggerChildren.Item>
-                <StaggerChildren.Item>
-                <PremiumStatBox 
-                    title="External Researchers" 
-                    value={stats?.active_researchers ?? 0} 
-                    icon={Users} 
-                    color="blue" 
-                    trend="TOP 1%" 
-                    onClick={() => navigate('/org/applications')}
-                />
-                </StaggerChildren.Item>
-                <StaggerChildren.Item>
-                <PremiumStatBox 
-                    title="Team Management" 
-                    value={members.length} 
-                    icon={Users} 
-                    color="amber" 
-                    trend="INTERNAL" 
-                    onClick={() => navigate('/org/team')}
-                />
-                </StaggerChildren.Item>
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6 mt-10">
+                    <StaggerChildren.Item>
+                    <PremiumStatBox 
+                        title="Active Programs" 
+                        value={stats?.active_programs ?? 0} 
+                        icon={Briefcase} 
+                        color="indigo" 
+                        trend="OPTIMIZED" 
+                        onClick={() => navigate('/org/programs')}
+                    />
+                    </StaggerChildren.Item>
+                    <StaggerChildren.Item>
+                    <PremiumStatBox 
+                        title="Open Reports" 
+                        value={stats?.open_reports ?? 0} 
+                        icon={ShieldAlert} 
+                        color="red" 
+                        trend="URGENT" 
+                        onClick={() => navigate('/org/reports')}
+                    />
+                    </StaggerChildren.Item>
+                    <StaggerChildren.Item>
+                    <PremiumStatBox 
+                        title="Total Payouts" 
+                        value={totalPayouts} 
+                        icon={DollarSign} 
+                        color="green" 
+                        trend="STABLE" 
+                        onClick={() => navigate('/org/wallet')}
+                    />
+                    </StaggerChildren.Item>
+                    <StaggerChildren.Item>
+                    <PremiumStatBox 
+                        title="External Researchers" 
+                        value={stats?.active_researchers ?? 0} 
+                        icon={Users} 
+                        color="blue" 
+                        trend="TOP 1%" 
+                        onClick={() => navigate('/org/applications')}
+                    />
+                    </StaggerChildren.Item>
+                    <StaggerChildren.Item>
+                    <PremiumStatBox 
+                        title="Team Management" 
+                        value={members.length} 
+                        icon={Users} 
+                        color="amber" 
+                        trend="INTERNAL" 
+                        onClick={() => navigate('/org/team')}
+                    />
+                    </StaggerChildren.Item>
+                </div>
             </StaggerChildren>
 
             <ScrollReveal>
@@ -210,4 +220,5 @@ export default function OrgDashboard() {
             </ScrollReveal>
         </div>
     );
+
 }

@@ -46,6 +46,7 @@ import EditProgram from './pages/org/programs/EditProgram';
 import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
 import ProgramActivity from './pages/org/programs/ProgramActivity';
+import OrgProfile from './pages/org/OrgProfile';
 
 // Researcher Pages
 import ResearcherDashboard from './pages/researcher/Dashboard';
@@ -186,7 +187,8 @@ function InitialRouter() {
               <Route path="reports"      element={<OrgReportReview />} />
               <Route path="documents"    element={<OrgDocuments />} />
               <Route path="wallet"       element={<OrgWallet />} />
-              <Route path="payments"     element={<OrgPayments />} />
+               <Route path="payments"     element={<OrgPayments />} />
+              <Route path="profile"      element={<OrgProfile />} />
               <Route path="reviews"      element={<ReviewsAndDisputes />} />
               <Route path="settings"     element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
@@ -288,23 +290,25 @@ function ThemeApplier() {
 
 function App() {
   return (
-    <AnimationProvider>
-      <ThemeApplier />
-      <PageLoader />
-      <InitialRouter />
-      <GlobalNavDock />
-      <ToastContainer
-        theme="dark"
-        position="bottom-right"
-        toastStyle={{
-          background: '#191a1b',
-          border: '1px solid rgba(255,255,255,0.08)',
-          color: '#d0d6e0',
-          borderRadius: '8px',
-          fontSize: '14px',
-        }}
-      />
-    </AnimationProvider>
+    <ErrorBoundary>
+      <AnimationProvider>
+        <ThemeApplier />
+        <PageLoader />
+        <InitialRouter />
+        <GlobalNavDock />
+        <ToastContainer
+          theme="dark"
+          position="bottom-right"
+          toastStyle={{
+            background: '#191a1b',
+            border: '1px solid rgba(255,255,255,0.08)',
+            color: '#d0d6e0',
+            borderRadius: '8px',
+            fontSize: '14px',
+          }}
+        />
+      </AnimationProvider>
+    </ErrorBoundary>
   );
 }
 

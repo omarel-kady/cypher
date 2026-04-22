@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
+import { StaggerChildren } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ── Document type options that match the backend enum ──────────────────────
@@ -295,9 +296,9 @@ export default function OrgDocuments() {
                             />
                         </div>
                     ) : (
-                        <div className="space-y-3">
+                        <StaggerChildren className="space-y-3">
                             {filteredDocs.map(doc => <DocHistoryCard key={doc.document_id} doc={doc} />)}
-                        </div>
+                        </StaggerChildren>
                     )}
                 </div>
             </PremiumCard>

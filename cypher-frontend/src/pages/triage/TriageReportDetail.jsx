@@ -46,7 +46,7 @@ function ResearcherProfilePanel({ profile }) {
                 </div>
                 <div>
                     <div className="text-white font-black text-sm uppercase tracking-tight">{profile.full_name}</div>
-                    {profile.alias && <div className="text-indigo-400/60 text-[10px] font-black uppercase tracking-widest font-mono">@{profile.alias}</div>}
+                    <div className="text-indigo-400/60 text-[10px] font-black uppercase tracking-widest font-mono">@{profile.username}</div>
                     <div className="flex items-center gap-2 mt-1">
                         <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded-md border border-white/5">{profile.experience_level}</span>
                         <span className={`flex items-center gap-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${profile.mfa_enabled ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20'}`}>
@@ -100,8 +100,8 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
                         <ShieldAlert className="h-5 w-5 text-red-400" />
                     </div>
                     <div>
-                        <div className="text-white font-black text-base uppercase tracking-tight">{currentBug.bug_type}</div>
-                        <div className="text-[10px] font-black font-mono text-indigo-400/50 uppercase tracking-widest">{currentBug.affected_component || currentBug.asset_identifier}</div>
+                        <div className="text-white font-black text-base uppercase tracking-tight">{currentBug.bug_title || currentBug.bug_type}</div>
+                        <div className="text-[10px] font-black font-mono text-indigo-400/50 uppercase tracking-widest">{currentBug.bug_type}</div>
                     </div>
                 </div>
                 <div className="text-right">
@@ -110,32 +110,87 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
                 </div>
             </div>
 
+            {/* SECTION 1: OVERVIEW */}
             <div className="space-y-4">
-                <div className="space-y-2">
-                    <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Description</div>
-                    <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
-                        {currentBug.bug_description}
+                <div className="flex items-center gap-2">
+                    <span className="h-4 w-1 bg-indigo-500 rounded-full"></span>
+                    <h4 className="text-[9px] font-black text-white uppercase tracking-widest">Section 1: Overview</h4>
+                </div>
+                
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Domain / IP</div>
+                        <div className="text-[10px] font-black text-indigo-400 mt-1 font-mono truncate">{currentBug.asset_domain || 'N/A'}</div>
+                    </div>
+                    <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Endpoint</div>
+                        <div className="text-[10px] font-black text-zinc-300 mt-1 font-mono truncate">{currentBug.endpoint_url || 'N/A'}</div>
+                    </div>
+                    <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Parameter</div>
+                        <div className="text-[10px] font-black text-zinc-300 mt-1 font-mono truncate">{currentBug.vulnerable_parameter || 'N/A'}</div>
+                    </div>
+                    <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Asset ID</div>
+                        <div className="text-[10px] font-black text-zinc-300 mt-1 truncate">{currentBug.asset_identifier || 'N/A'}</div>
                     </div>
                 </div>
-                {currentBug.reproduction_steps && (
+
+                {currentBug.bug_summary && (
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Copy className="h-3 w-3" /> Reproduction</div>
-                        <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
-                            {currentBug.reproduction_steps}
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest">Executive Summary</div>
+                        <div className="bg-indigo-500/5 p-4 rounded-2xl border border-indigo-500/10 text-xs text-gray-300 leading-relaxed italic">
+                            "{currentBug.bug_summary}"
                         </div>
                     </div>
                 )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">CWE Type</div>
-                    <div className="text-xs font-black text-indigo-400 mt-1 font-mono">{currentBug.cwe_type || 'N/A'}</div>
+            {/* SECTION 2: DETAILS */}
+            <div className="space-y-6 pt-6 border-t border-white/5">
+                <div className="flex items-center gap-2">
+                    <span className="h-4 w-1 bg-violet-500 rounded-full"></span>
+                    <h4 className="text-[9px] font-black text-white uppercase tracking-widest">Section 2: Technical Findings</h4>
                 </div>
-                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Asset</div>
-                    <div className="text-xs font-black text-zinc-300 mt-1 truncate">{currentBug.asset_identifier || 'N/A'}</div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Technical Description</div>
+                        <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed">
+                            {currentBug.bug_description}
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Copy className="h-3 w-3" /> Steps to Reproduce</div>
+                        <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed">
+                            {currentBug.reproduction_steps}
+                        </div>
+                    </div>
                 </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Activity className="h-3 w-3" /> Business Impact</div>
+                        <div className="bg-black/40 p-4 rounded-2xl border border-white/5 text-xs text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
+                            {currentBug.impact || 'No impact described.'}
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><ShieldCheck className="h-3 w-3" /> Fix Recommendation</div>
+                        <div className="bg-emerald-500/[0.03] p-4 rounded-2xl border border-emerald-500/10 text-xs text-emerald-100/80 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
+                            {currentBug.recommendation || 'No recommendation provided.'}
+                        </div>
+                    </div>
+                </div>
+
+                {currentBug.poc_details && (
+                    <div className="space-y-2">
+                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Proof of Concept (Payloads/Requests)</div>
+                        <div className="bg-black/60 p-5 rounded-2xl border border-white/10 font-mono text-xs text-indigo-300 whitespace-pre-wrap leading-relaxed">
+                            {currentBug.poc_details}
+                        </div>
+                    </div>
+                )}
             </div>
 
             {report.attachments?.length > 0 && (

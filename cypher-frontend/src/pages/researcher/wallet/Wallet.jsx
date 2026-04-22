@@ -5,8 +5,30 @@ import { PageHeader, EmptyState } from '../../../components/common';
 import { Wallet, ArrowDownRight, ArrowUpRight, DollarSign, Loader2, ArrowRight, ShieldCheck, Zap, History, Globe, CreditCard } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../../components/PremiumUI';
+import { ErrorMsg } from '../../../components/common';
 import { motion, AnimatePresence } from 'framer-motion';
+
+
+const withdrawSchema = z.object({
+    amount: z.coerce.number().min(0.01, 'Amount must be at least $0.01'),
+    method: z.enum(['BANK_TRANSFER', 'MOBILE_WALLET']),
+    account_name: z.string().min(3, 'Account holder name is required'),
+    bank_name: z.string().optional(),
+    iban: z.string().optional(),
+    provider: z.string().optional(),
+    mobile_number: z.string().optional(),
+}).refine((data) => {
+    if (data.method === 'BANK_TRANSFER') {
+        return !!data.bank_name && !!data.iban;
+    }
+    return !!data.provider && !!data.mobile_number;
+}, {
+    message: "Missing required account details",
+    path: ['account_name'],
+});
 
 export default function ResearcherWallet() {
     const queryClient = useQueryClient();
@@ -15,10 +37,12 @@ export default function ResearcherWallet() {
     const [page, setPage] = useState(1);
 
     const { register, handleSubmit, watch, reset, formState: { errors } } = useForm({
+        resolver: zodResolver(withdrawSchema),
         defaultValues: {
             method: 'BANK_TRANSFER',
         }
     });
+    const balance = Number(walletData?.available_to_withdraw ?? walletData?.balance ?? 0);
     const withdrawMethod = watch('method', 'BANK_TRANSFER');
 
     // Fetch Wallet Balance
@@ -101,7 +125,6 @@ export default function ResearcherWallet() {
         );
     }
 
-    const balance = Number(walletData?.available_to_withdraw ?? walletData?.balance ?? 0);
     const totalEarned = Number(walletData?.total_earned || 0);
     const pendingClearing = Number(walletData?.held_balance || 0);
     const canWithdraw = walletData?.can_withdraw !== false;
@@ -228,16 +251,11 @@ export default function ResearcherWallet() {
                                             <input
                                                 type="number"
                                                 step="0.01"
-                                                {...register('amount', {
-                                                    required: 'Amount required',
-                                                    min: { value: 0.01, message: 'Invalid amount' },
-                                                    max: { value: balance, message: 'Insufficient balance' }
-                                                })}
                                                 className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 pl-12 text-2xl text-white font-black outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
                                                 placeholder="0.00"
                                             />
                                         </div>
-                                        {errors.amount && <p className="mt-2 text-[10px] text-red-500 font-black uppercase tracking-widest ml-4">{errors.amount.message}</p>}
+                                        <ErrorMsg message={errors.amount?.message} />
                                     </div>
 
                                     <div className="col-span-2">
@@ -256,19 +274,20 @@ export default function ResearcherWallet() {
                                 <div className="space-y-4 pt-4 border-t border-white/5">
                                     <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2 ml-2">Account Credentialing</label>
                                     <input
-                                        {...register('account_name', { required: 'Name required' })}
+                                        {...register('account_name')}
                                         className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
                                         placeholder="ACCOUNT HOLDER NAME"
                                     />
+                                    <ErrorMsg message={errors.account_name?.message} />
                                     {withdrawMethod === 'BANK_TRANSFER' ? (
                                         <div className="space-y-4">
                                             <input
-                                                {...register('bank_name', { required: 'Bank required' })}
+                                                {...register('bank_name')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
                                                 placeholder="CORE BANK NAME"
                                             />
                                             <input
-                                                {...register('iban', { required: 'IBAN required' })}
+                                                {...register('iban')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
                                                 placeholder="IBAN TRANSMISSION HASH"
                                             />
@@ -276,12 +295,12 @@ export default function ResearcherWallet() {
                                     ) : (
                                         <div className="space-y-4">
                                             <input
-                                                {...register('provider', { required: 'Provider required' })}
+                                                {...register('provider')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
                                                 placeholder="WALLET DISPATCHER PROVIDER"
                                             />
                                             <input
-                                                {...register('mobile_number', { required: 'Number required' })}
+                                                {...register('mobile_number')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-black outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
                                                 placeholder="MOBILE SIGNAL NUMBER"
                                             />

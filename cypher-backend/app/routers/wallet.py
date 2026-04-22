@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -18,9 +18,9 @@ router = APIRouter(prefix="/wallet", tags=["Wallet"])
 
 
 class WithdrawalRequest(BaseModel):
-    amount: float
+    amount: float = Field(..., gt=0, description="Amount must be positive")
     method: WithdrawalMethod
-    account_details: str  # IBAN or mobile number (will be encrypted in production)
+    account_details: str = Field(..., min_length=5, description="Full account credentialing string required")
 
 
 def _get_active_org_membership(db: Session, user_id: str) -> Organization_Member:

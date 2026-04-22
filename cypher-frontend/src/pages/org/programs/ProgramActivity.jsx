@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/common';
 import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft, Shield, Loader2, Zap } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { StaggerChildren } from '../../../components/animation';
 import { motion } from 'framer-motion';
 
 export default function ProgramActivity() {
@@ -123,7 +124,7 @@ export default function ProgramActivity() {
                             <div className="font-black text-[12px] uppercase tracking-[0.3em] text-zinc-400 font-mono">Zero telemetry detected in the specified cycle</div>
                         </div>
                     ) : (
-                        <div className="space-y-6">
+                        <StaggerChildren className="space-y-6">
                             {days.map((day, idx) => {
                                 const barPct = (day.total_active_hours / maxHours) * 100;
                                 const date = new Date(day.date + 'T00:00:00Z');
@@ -135,11 +136,8 @@ export default function ProgramActivity() {
                                 }).toUpperCase();
                                 
                                 return (
-                                    <motion.div 
+                                    <div 
                                         key={day.date}
-                                        initial={{ opacity: 0, x: -20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: idx * 0.05 }}
                                         className="flex items-center gap-6 group"
                                     >
                                         <div className="w-24 text-[10px] font-black text-zinc-500 text-right shrink-0 uppercase tracking-widest">{label}</div>
@@ -157,10 +155,10 @@ export default function ProgramActivity() {
                                             <div className="text-sm font-black text-white tracking-tighter">{day.total_active_hours}h</div>
                                             <div className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">({day.session_count} SESS)</div>
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 );
                             })}
-                        </div>
+                        </StaggerChildren>
                     )}
 
                     <div className="mt-12 flex items-start gap-4 p-6 bg-white/[0.02] border border-white/5 rounded-3xl">

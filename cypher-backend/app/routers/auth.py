@@ -47,13 +47,31 @@ class RegisterRequest(BaseModel):
     org_name: Optional[str] = None
     invitation_code: Optional[str] = None   # hex code for joining an org
     invitation_token: Optional[str] = None  # magic link token from email
-    alias: Optional[str] = None
     tos_accepted: bool = False
 
     @field_validator("password")
     def password_strength(cls, v):
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
+        if len(v) < 10:
+            raise ValueError("Password must be at least 10 characters")
+        if not any(c.isupper() for c in v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not any(c.islower() for c in v):
+            raise ValueError("Password must contain at least one lowercase letter")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one number")
+        return v
+
+    @field_validator("username")
+    def username_validation(cls, v):
+        v = v.strip()
+        if len(v) < 3:
+            raise ValueError("Codename must be at least 3 characters")
+        return v
+
+    @field_validator("full_name")
+    def name_validation(cls, v):
+        if len(v.strip()) < 1:
+            raise ValueError("Full identity name is required")
         return v
 
     @field_validator("tos_accepted")
@@ -85,8 +103,14 @@ class ResetPasswordRequest(BaseModel):
 
     @field_validator("new_password")
     def password_strength(cls, v):
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
+        if len(v) < 10:
+            raise ValueError("Password must be at least 10 characters")
+        if not any(c.isupper() for c in v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not any(c.islower() for c in v):
+            raise ValueError("Password must contain at least one lowercase letter")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one number")
         return v
 
 
@@ -96,8 +120,14 @@ class ChangePasswordRequest(BaseModel):
 
     @field_validator("new_password")
     def password_strength(cls, v):
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
+        if len(v) < 10:
+            raise ValueError("Password must be at least 10 characters")
+        if not any(c.isupper() for c in v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not any(c.islower() for c in v):
+            raise ValueError("Password must contain at least one lowercase letter")
+        if not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one number")
         return v
 
 
@@ -227,7 +257,6 @@ def register(
         researcher = Researcher(
             researcher_id=generate_uuid_bin(),
             user_id=user.user_id,
-            alias=body.alias or body.username,
         )
         db.add(researcher)
         _create_wallet(db, user_id=user.user_id)

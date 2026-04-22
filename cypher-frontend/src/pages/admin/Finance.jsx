@@ -192,7 +192,7 @@ export default function Finance() {
                     <div className="opacity-10 py-10 text-center"><Users size={40} className="mx-auto" /></div>
                   ) : topResearchers.map((r, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
-                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.alias}</span>
+                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.username || r.alias}</span>
                       <span className="text-xs font-black text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
                     </div>
                   ))}

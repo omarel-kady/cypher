@@ -117,3 +117,12 @@ export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) 
         </div>
     );
 }
+
+export function ErrorMsg({ message }) {
+    if (!message) return null;
+    return (
+        <p className="mt-1 text-[10px] font-black text-red-500 uppercase tracking-widest ml-4">
+            {message}
+        </p>
+    );
+}

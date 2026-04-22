@@ -10,19 +10,27 @@ import {
   CheckCircle, TrendingUp, FileText, Globe, ArrowRight
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { ErrorMsg } from '../../components/common';
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 const registerSchema = z.object({
   email:            z.string().email('Invalid email'),
-  password:         z.string().min(8, 'Password must be at least 8 characters'),
+  password:         z.string()
+    .min(10, 'Password must be at least 10 characters')
+    .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Must contain at least one lowercase letter')
+    .regex(/[0-9]/, 'Must contain at least one number'),
+  confirm_password: z.string(),
   full_name:        z.string().min(2, 'Full name is required'),
   username:         z.string().min(3, 'Username must be at least 3 characters'),
   user_type:        z.enum(['RESEARCHER', 'ORG_MEMBER']),
-  alias:            z.string().optional(),
   org_name:         z.string().optional(),
   invitation_code:  z.string().optional(),
   invitation_token: z.string().optional(),
   tos_accepted:     z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms of Service' }) }),
+}).refine((data) => data.password === data.confirm_password, {
+  message: "Passwords don't match",
+  path:    ['confirm_password'],
 }).refine((data) => {
   if (data.user_type === 'ORG_MEMBER') {
     return !!data.org_name || !!data.invitation_code || !!data.invitation_token;
@@ -607,15 +615,15 @@ export default function Register() {
                 <label className="block text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
                   Full Name
                 </label>
-                <input {...register('full_name')} className="input w-full" placeholder="John Doe" style={{ height: '42px' }} />
-                {errors.full_name && <p className="mt-1 text-xs text-red-400">{errors.full_name.message}</p>}
+                <input {...register('full_name')} className={`input w-full ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="John Doe" style={{ height: '42px' }} />
+                <ErrorMsg message={errors.full_name?.message} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
                   Username
                 </label>
-                <input {...register('username')} className="input w-full" placeholder="johndoe" style={{ height: '42px' }} />
-                {errors.username && <p className="mt-1 text-xs text-red-400">{errors.username.message}</p>}
+                <input {...register('username')} className={`input w-full ${errors.username ? 'border-red-500/50' : ''}`} placeholder="johndoe" style={{ height: '42px' }} />
+                <ErrorMsg message={errors.username?.message} />
               </div>
             </div>
 
@@ -638,7 +646,7 @@ export default function Register() {
                     <Lock className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                   )}
                 </div>
-                {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email.message}</p>}
+                <ErrorMsg message={errors.email?.message} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
@@ -648,8 +656,8 @@ export default function Register() {
                   <input
                     {...register('password')}
                     type={showPassword ? 'text' : 'password'}
-                    className="input w-full pr-9"
-                    placeholder="8+ characters"
+                    className={`input w-full pr-9 ${errors.password ? 'border-red-500/50' : ''}`}
+                    placeholder="10+ chars (A, a, 1)"
                     style={{ height: '42px' }}
                   />
                   <button
@@ -663,24 +671,25 @@ export default function Register() {
                     {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </div>
-                {errors.password && <p className="mt-1 text-xs text-red-400">{errors.password.message}</p>}
+                <ErrorMsg message={errors.password?.message} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <input
+                    {...register('confirm_password')}
+                    type={showPassword ? 'text' : 'password'}
+                    className={`input w-full pr-9 ${errors.confirm_password ? 'border-red-500/50' : ''}`}
+                    placeholder="••••••••"
+                    style={{ height: '42px' }}
+                  />
+                </div>
+                <ErrorMsg message={errors.confirm_password?.message} />
               </div>
             </div>
 
-            {/* Researcher alias */}
-            {watchUserType === 'RESEARCHER' && (
-              <div>
-                <label className="block text-sm font-medium mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
-                  Hacker Alias <span style={{ color: 'rgba(255,255,255,0.3)' }}>(optional)</span>
-                </label>
-                <input
-                  {...register('alias')}
-                  className="input w-full"
-                  placeholder="Your public hacker handle"
-                  style={{ height: '42px' }}
-                />
-              </div>
-            )}
 
             {/* Organization section */}
             {watchUserType === 'ORG_MEMBER' && (
@@ -766,9 +775,7 @@ export default function Register() {
                 <Link to="/privacy" style={{ color: accentColor }} className="hover:underline">Privacy Policy</Link>
               </label>
             </div>
-            {errors.tos_accepted && (
-              <p className="text-xs text-red-400">{errors.tos_accepted.message}</p>
-            )}
+            <ErrorMsg message={errors.tos_accepted?.message} />
 
             {/* Submit */}
             <button

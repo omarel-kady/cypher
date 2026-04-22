@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { reportsApi, applicationsApi, programsApi } from '../../../api';
-import { PageHeader, LoadingSpinner } from '../../../components/common';
+import { PageHeader, LoadingSpinner, ErrorMsg } from '../../../components/common';
 import { useForm, useFieldArray, Controller, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import {
     ShieldAlert, Plus, Trash2, Upload, Loader2, AlertCircle,
     ChevronDown, ChevronUp, FileText, Paperclip, CheckCircle2,
@@ -16,56 +18,52 @@ const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 tex
 const SEL = F + ' appearance-none cursor-pointer';
 const LBL = 'block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2';
 
-/* ── CWE list ────────────────────────────────────────────────── */
-const CWE_LIST = [
-    { value: 'CWE-79',   label: 'Cross-Site Scripting / XSS (CWE-79)' },
-    { value: 'CWE-89',   label: 'SQL Injection (CWE-89)' },
-    { value: 'CWE-22',   label: 'Path Traversal (CWE-22)' },
-    { value: 'CWE-78',   label: 'OS Command Injection (CWE-78)' },
-    { value: 'CWE-94',   label: 'Code Injection (CWE-94)' },
-    { value: 'CWE-95',   label: 'Eval Injection (CWE-95)' },
-    { value: 'CWE-352',  label: 'CSRF - Cross-Site Request Forgery (CWE-352)' },
-    { value: 'CWE-918',  label: 'Server-Side Request Forgery / SSRF (CWE-918)' },
-    { value: 'CWE-611',  label: 'XXE - XML External Entity Injection (CWE-611)' },
-    { value: 'CWE-434',  label: 'Unrestricted File Upload (CWE-434)' },
-    { value: 'CWE-502',  label: 'Deserialization of Untrusted Data (CWE-502)' },
-    { value: 'CWE-287',  label: 'Improper Authentication (CWE-287)' },
-    { value: 'CWE-306',  label: 'Missing Authentication for Critical Function (CWE-306)' },
-    { value: 'CWE-639',  label: 'IDOR - Authorization Bypass via User-Controlled Key (CWE-639)' },
-    { value: 'CWE-284',  label: 'Improper Access Control (CWE-284)' },
-    { value: 'CWE-862',  label: 'Missing Authorization (CWE-862)' },
-    { value: 'CWE-863',  label: 'Incorrect Authorization (CWE-863)' },
-    { value: 'CWE-200',  label: 'Exposure of Sensitive Information (CWE-200)' },
-    { value: 'CWE-209',  label: 'Information Exposure Through Error Messages (CWE-209)' },
-    { value: 'CWE-312',  label: 'Cleartext Storage of Sensitive Information (CWE-312)' },
-    { value: 'CWE-319',  label: 'Cleartext Transmission of Sensitive Data (CWE-319)' },
-    { value: 'CWE-798',  label: 'Hardcoded Credentials (CWE-798)' },
-    { value: 'CWE-307',  label: 'No Rate Limiting / Brute Force (CWE-307)' },
-    { value: 'CWE-601',  label: 'Open Redirect (CWE-601)' },
-    { value: 'CWE-1021', label: 'Clickjacking / UI Redress Attack (CWE-1021)' },
-    { value: 'CWE-614',  label: 'Sensitive Cookie Without Secure Flag (CWE-614)' },
-    { value: 'CWE-1004', label: 'Cookie Without HttpOnly Flag (CWE-1004)' },
-    { value: 'CWE-384',  label: 'Session Fixation (CWE-384)' },
-    { value: 'CWE-613',  label: 'Insufficient Session Expiration (CWE-613)' },
-    { value: 'CWE-640',  label: 'Weak Password Recovery Mechanism (CWE-640)' },
-    { value: 'CWE-521',  label: 'Weak Password Requirements (CWE-521)' },
-    { value: 'CWE-327',  label: 'Use of Broken Cryptographic Algorithm (CWE-327)' },
-    { value: 'CWE-338',  label: 'Cryptographically Weak PRNG (CWE-338)' },
-    { value: 'CWE-759',  label: 'Password Hash Without Salt (CWE-759)' },
-    { value: 'CWE-345',  label: 'Insufficient Verification of Data Authenticity (CWE-345)' },
-    { value: 'CWE-346',  label: 'Origin Validation Error / CORS Misconfiguration (CWE-346)' },
-    { value: 'CWE-400',  label: 'Uncontrolled Resource Consumption / DoS (CWE-400)' },
-    { value: 'CWE-770',  label: 'Allocation Without Limits / DoS (CWE-770)' },
-    { value: 'CWE-776',  label: 'Billion Laughs / XML DoS (CWE-776)' },
-    { value: 'CWE-787',  label: 'Out-of-bounds Write (CWE-787)' },
-    { value: 'CWE-125',  label: 'Out-of-bounds Read (CWE-125)' },
-    { value: 'CWE-416',  label: 'Use After Free (CWE-416)' },
-    { value: 'CWE-476',  label: 'NULL Pointer Dereference (CWE-476)' },
-    { value: 'CWE-190',  label: 'Integer Overflow or Wraparound (CWE-190)' },
-    { value: 'CWE-120',  label: 'Buffer Overflow (CWE-120)' },
-    { value: 'CWE-369',  label: 'Divide by Zero (CWE-369)' },
-    { value: 'OTHER',    label: 'Other / Not Listed' },
+/* ── Vulnerability Types from PDF ──────────────────────────────── */
+const VULNERABILITY_TYPES = [
+    { label: 'Server Security Misconfiguration', value: 'SERVER_MISCONFIG' },
+    { label: 'Server-Side Injection (SQLi, NoSQL, Cmd, etc.)', value: 'SERVER_INJECTION' },
+    { label: 'Broken Authentication & Session Management', value: 'BROKEN_AUTH' },
+    { label: 'Sensitive Data Exposure', value: 'SENSITIVE_DATA' },
+    { label: 'Cross-Site Scripting (XSS)', value: 'XSS' },
+    { label: 'Broken Access Control (BAC)', value: 'BAC' },
+    { label: 'Cross-Site Request Forgery (CSRF)', value: 'CSRF' },
+    { label: 'Application-Level DoS', value: 'DOS' },
+    { label: 'Unvalidated Redirects & Forwards', value: 'REDIRECTS' },
+    { label: 'External Behavior', value: 'EXTERNAL_BEHAVIOR' },
+    { label: 'Insufficient Security Configurability', value: 'INSUFFICIENT_CONFIG' },
+    { label: 'Using Components with Known Vulnerabilities', value: 'KNOWN_VULNS' },
+    { label: 'Insecure Data Storage', value: 'INSECURE_STORAGE' },
+    { label: 'Lack of Binary Hardening', value: 'BINARY_HARDENING' },
+    { label: 'Insecure Data Transport', value: 'INSECURE_TRANSPORT' },
+    { label: 'Insecure OS / Firmware', value: 'FIRMWARE' },
+    { label: 'Broken Cryptography', value: 'BROKEN_CRYPTO' },
+    { label: 'Privacy Concerns', value: 'PRIVACY' },
+    { label: 'Network Security Misconfiguration', value: 'NETWORK_MISCONFIG' },
+    { label: 'Mobile Security Misconfiguration', value: 'MOBILE_MISCONFIG' },
+    { label: 'Client-Side Injection', value: 'CLIENT_INJECTION' },
+    { label: 'Automotive Security Misconfiguration', value: 'AUTOMOTIVE' },
+    { label: 'Other', value: 'OTHER' }
 ];
+
+const reportSchema = z.object({
+    program_id: z.string().min(1, 'Target program is required'),
+    title: z.string().min(5, 'Report title must be at least 5 characters'),
+    bugs: z.array(z.object({
+        bug_type: z.string().min(1, 'Vulnerability Type is required'),
+        severity: z.enum(['NONE', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
+        bug_summary: z.string().min(10, 'Summary is too short (min 10 chars)'),
+        bug_description: z.string().min(20, 'Description is too short (min 20 chars)'),
+        reproduction_steps: z.string().min(20, 'Provide detailed steps (min 20 chars)'),
+        poc_details: z.string().min(10, 'PoC details are required'),
+        impact: z.string().min(10, 'Impact description is required'),
+        recommendation: z.string().optional(),
+        asset_identifier: z.string().min(1, 'Asset is required'),
+        asset_domain: z.string().optional(),
+        vulnerable_parameter: z.string().optional(),
+        cwe_type: z.string().optional(),
+        endpoint_url: z.string().url('Invalid URL format').or(z.literal('')).optional(),
+    })).min(1, 'At least one bug is required'),
+});
 
 /* ── Severity config ─────────────────────────────────────────── */
 const SEV = [
@@ -78,22 +76,6 @@ const SEV = [
 
 const SEV_TEXT = { NONE: 'text-gray-400', LOW: 'text-blue-400', MEDIUM: 'text-amber-400', HIGH: 'text-orange-400', CRITICAL: 'text-red-400' };
 
-/* ── Description template ────────────────────────────────────── */
-const DESC_TEMPLATE =
-`**Affected target, feature, or URL:**
-[Enter the specific URL, endpoint, or feature affected]
-
-**Description of the problem:**
-[Describe the issue in detail. Provide a plausible attack scenario. Do not copy-paste generic descriptions.]
-
-**References:**
-[Add links to any CVEs, write-ups, or related material — leave blank if none]`;
-
-const STEPS_TEMPLATE =
-`1. Navigate to [URL]
-2. [Perform the specific action — enter payload, modify parameter, etc.]
-3. [Observe the unexpected behavior]
-4. [Confirm impact — what data/access was exposed]`;
 
 /* ── Searchable combobox ─────────────────────────────────────── */
 function SearchCombobox({ value, onChange, options, placeholder }) {
@@ -168,7 +150,7 @@ function WritePreview({ control, name, rows, placeholder, required }) {
                             {...field}
                             rows={rows}
                             placeholder={placeholder}
-                            className={F + ' resize-none leading-relaxed'}
+                            className={`${F} resize-none leading-relaxed ${fieldState.error ? 'border-red-500/50' : ''}`}
                         />
                     ) : (
                         <div
@@ -187,9 +169,7 @@ function WritePreview({ control, name, rows, placeholder, required }) {
                                 : <span className="text-gray-600 italic">Nothing to preview yet</span>}
                         </div>
                     )}
-                    {fieldState.error && (
-                        <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">{fieldState.error.message}</p>
-                    )}
+                    <ErrorMsg message={fieldState.error?.message} />
                 </div>
             )}
         />
@@ -244,12 +224,12 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets 
     });
 
     return (
-        <div className="border border-white/5 rounded-[24px] overflow-hidden">
+        <div className="border border-white/5 rounded-[24px] overflow-hidden transition-all">
             {/* ── Collapsible header ── */}
             <button
                 type="button"
                 onClick={() => setOpen(p => !p)}
-                className="w-full flex items-center justify-between px-6 py-4 bg-white/[0.025] hover:bg-white/[0.04] transition-all"
+                className="w-full flex items-center justify-between px-6 py-4 bg-white/[0.025] hover:bg-white/[0.04] transition-all border-b border-white/5"
             >
                 <div className="flex items-center gap-3">
                     <div className="w-7 h-7 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 font-black text-[10px]">
@@ -258,8 +238,8 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets 
                     <span className={`text-[11px] font-black uppercase tracking-widest ${SEV_TEXT[severity] ?? 'text-gray-400'}`}>
                         {severity ?? 'MEDIUM'}
                     </span>
-                    <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-                        {bugType ?? 'XSS'}
+                    <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest truncate max-w-[200px]">
+                        {bugType ? VULNERABILITY_TYPES.find(v => v.value === bugType)?.label : 'UNCONFIGURED'}
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -281,117 +261,166 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets 
             </button>
 
             {open && (
-                <div className="px-6 pb-6 pt-5 space-y-6 bg-black/10">
+                <div className="px-6 pb-8 pt-6 space-y-10 bg-black/10">
 
-                    {/* Asset + Endpoint */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className={LBL}>Affected Asset / URL</label>
-                            {scopeAssets.length > 0 ? (
-                                <Controller
-                                    control={control}
-                                    name={`bugs.${index}.asset_identifier`}
-                                    rules={{ required: 'Required' }}
-                                    render={({ field }) => (
-                                        <SearchCombobox
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            options={scopeAssets}
-                                            placeholder="Search program assets…"
-                                        />
-                                    )}
-                                />
-                            ) : (
-                                <input
-                                    {...register(`bugs.${index}.asset_identifier`, { required: 'Required' })}
-                                    className={F}
-                                    placeholder="e.g. api.target.com/v1/users"
-                                />
-                            )}
-                            {errors?.bugs?.[index]?.asset_identifier && (
-                                <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">
-                                    {errors.bugs[index].asset_identifier.message}
-                                </p>
-                            )}
+                    {/* SECTION 1: OVERVIEW */}
+                    <div className="space-y-6">
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/20 rounded text-[9px] font-black text-indigo-400 uppercase tracking-widest">Section 1</span>
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Overview</h4>
                         </div>
-                        <div>
-                            <label className={LBL}>Vulnerable Endpoint URL</label>
-                            <input
-                                {...register(`bugs.${index}.endpoint_url`)}
-                                className={F}
-                                placeholder="https://target.com/api/v1/resource"
-                                type="url"
-                            />
-                        </div>
-                    </div>
 
-                    {/* CWE (searchable) + Bug Class */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className={LBL}>Weakness / CWE</label>
-                            <Controller
-                                control={control}
-                                name={`bugs.${index}.cwe_type`}
-                                render={({ field }) => (
-                                    <SearchCombobox
-                                        value={field.value}
-                                        onChange={field.onChange}
-                                        options={CWE_LIST}
-                                        placeholder="Search weakness… (e.g. XSS, SQLi, SSRF)"
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label className={LBL}>Affected Asset / Target</label>
+                                {scopeAssets.length > 0 ? (
+                                    <Controller
+                                        control={control}
+                                        name={`bugs.${index}.asset_identifier`}
+                                        render={({ field }) => (
+                                            <SearchCombobox
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                options={scopeAssets}
+                                                placeholder="Search program assets…"
+                                            />
+                                        )}
+                                    />
+                                ) : (
+                                    <input
+                                        {...register(`bugs.${index}.asset_identifier`)}
+                                        className={F}
+                                        placeholder="e.g. Production Cluster A"
                                     />
                                 )}
-                            />
+                                <ErrorMsg message={errors?.bugs?.[index]?.asset_identifier?.message} />
+                            </div>
+                            <div>
+                                <label className={LBL}>Domain / IP</label>
+                                <input
+                                    {...register(`bugs.${index}.asset_domain`)}
+                                    className={F}
+                                    placeholder="e.g. api.target.com or 10.0.0.1"
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.asset_domain?.message} />
+                            </div>
                         </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label className={LBL}>Affected Endpoint / Route</label>
+                                <input
+                                    {...register(`bugs.${index}.endpoint_url`)}
+                                    className={F}
+                                    placeholder="/api/v1/auth/login"
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.endpoint_url?.message} />
+                            </div>
+                            <div>
+                                <label className={LBL}>Vulnerable Parameter</label>
+                                <input
+                                    {...register(`bugs.${index}.vulnerable_parameter`)}
+                                    className={F}
+                                    placeholder="e.g. redirect_url, user_id"
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.vulnerable_parameter?.message} />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label className={LBL}>Vulnerability Type</label>
+                                <select {...register(`bugs.${index}.bug_type`)} className={SEL}>
+                                    <option value="" className="bg-[#111]">-- Select Type --</option>
+                                    {VULNERABILITY_TYPES.map(vt => (
+                                        <option key={vt.value} value={vt.value} className="bg-[#111]">{vt.label}</option>
+                                    ))}
+                                </select>
+                                <ErrorMsg message={errors?.bugs?.[index]?.bug_type?.message} />
+                            </div>
+                            <div>
+                                <label className={LBL}>Severity Level</label>
+                                <Controller
+                                    control={control}
+                                    name={`bugs.${index}.severity`}
+                                    render={({ field }) => (
+                                        <SeverityPills value={field.value} onChange={field.onChange} />
+                                    )}
+                                />
+                            </div>
+                        </div>
+
                         <div>
-                            <label className={LBL}>Bug Class</label>
-                            <select {...register(`bugs.${index}.bug_type`)} className={SEL}>
-                                <option value="XSS"             className="bg-[#111]">XSS</option>
-                                <option value="SQLI"            className="bg-[#111]">SQL Injection</option>
-                                <option value="IDOR"            className="bg-[#111]">IDOR</option>
-                                <option value="CSRF"            className="bg-[#111]">CSRF</option>
-                                <option value="SSRF"            className="bg-[#111]">SSRF</option>
-                                <option value="RCE"             className="bg-[#111]">RCE</option>
-                                <option value="BUSINESS_LOGIC"  className="bg-[#111]">Business Logic</option>
-                                <option value="INFO_DISCLOSURE" className="bg-[#111]">Info Disclosure</option>
-                                <option value="OTHER"           className="bg-[#111]">Other</option>
-                            </select>
+                            <label className={LBL}>6. Summary</label>
+                            <textarea
+                                {...register(`bugs.${index}.bug_summary`)}
+                                rows={2}
+                                placeholder="A brief summary of the discovery and its location within the program's scope."
+                                className={F + " resize-none"}
+                            />
+                            <ErrorMsg message={errors?.bugs?.[index]?.bug_summary?.message} />
                         </div>
                     </div>
 
-                    {/* Severity pills */}
-                    <div>
-                        <label className={LBL}>Severity</label>
-                        <Controller
-                            control={control}
-                            name={`bugs.${index}.severity`}
-                            render={({ field }) => (
-                                <SeverityPills value={field.value} onChange={field.onChange} />
-                            )}
-                        />
-                    </div>
+                    {/* SECTION 2: DETAILS */}
+                    <div className="space-y-6 pt-6 border-t border-white/5">
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="px-2 py-0.5 bg-violet-500/10 border border-violet-500/20 rounded text-[9px] font-black text-violet-400 uppercase tracking-widest">Section 2</span>
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Details & Evidence</h4>
+                        </div>
 
-                    {/* Description (Write/Preview) */}
-                    <div>
-                        <label className={LBL}>Description & Impact</label>
-                        <WritePreview
-                            control={control}
-                            name={`bugs.${index}.description`}
-                            rows={7}
-                            placeholder="Explain what the vulnerability is, why it exists, and the business impact if exploited…"
-                            required
-                        />
-                    </div>
-
-                    {/* Steps (Write/Preview) */}
-                    <div>
-                        <label className={LBL}>Steps to Reproduce</label>
-                        <WritePreview
-                            control={control}
-                            name={`bugs.${index}.steps_to_reproduce`}
-                            rows={5}
-                            placeholder={"1. Navigate to [URL]\n2. Enter payload\n3. Observe result"}
-                            required
-                        />
+                        <div className="space-y-4">
+                            <div>
+                                <label className={LBL}>7. Description</label>
+                                <WritePreview
+                                    control={control}
+                                    name={`bugs.${index}.bug_description`}
+                                    rows={5}
+                                    placeholder="Full technical explanation of the vulnerability and its root cause."
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className={LBL}>8. Impact</label>
+                                <textarea
+                                    {...register(`bugs.${index}.impact`)}
+                                    rows={3}
+                                    placeholder="Potential consequences and real-world effect of this vulnerability."
+                                    className={F + " resize-none"}
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.impact?.message} />
+                            </div>
+                            <div>
+                                <label className={LBL}>9. Steps to Reproduce</label>
+                                <WritePreview
+                                    control={control}
+                                    name={`bugs.${index}.reproduction_steps`}
+                                    rows={5}
+                                    placeholder={"1. Navigate to...\n2. Enter payload...\n3. Observe..."}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className={LBL}>10. Proof of Concept (PoC)</label>
+                                <textarea
+                                    {...register(`bugs.${index}.poc_details`)}
+                                    rows={3}
+                                    placeholder="Functional payloads, raw HTTP requests, or command sequences."
+                                    className={F + " resize-none"}
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.poc_details?.message} />
+                            </div>
+                            <div>
+                                <label className={LBL}>11. Recommendation</label>
+                                <textarea
+                                    {...register(`bugs.${index}.recommendation`)}
+                                    rows={3}
+                                    placeholder="Suggested practical, actionable mitigation steps or fixes."
+                                    className={F + " resize-none"}
+                                />
+                                <ErrorMsg message={errors?.bugs?.[index]?.recommendation?.message} />
+                            </div>
+                        </div>
                     </div>
 
                 </div>
@@ -415,15 +444,22 @@ export default function SubmitReport() {
     });
 
     const { register, control, handleSubmit, watch, formState: { errors } } = useForm({
+        resolver: zodResolver(reportSchema),
         defaultValues: {
             program_id: '',
             title: '',
             bugs: [{
-                bug_type: 'XSS',
+                bug_type: '',
                 severity: 'MEDIUM',
-                description: DESC_TEMPLATE,
-                steps_to_reproduce: STEPS_TEMPLATE,
+                bug_summary: '',
+                bug_description: '',
+                reproduction_steps: '',
+                poc_details: '',
+                impact: '',
+                recommendation: '',
                 asset_identifier: '',
+                asset_domain: '',
+                vulnerable_parameter: '',
                 cwe_type: '',
                 endpoint_url: '',
             }],
@@ -454,9 +490,13 @@ export default function SubmitReport() {
     const removeFile = (i) => setAttachments(prev => prev.filter((_, idx) => idx !== i));
 
     const addBug = () => append({
-        bug_type: 'XSS', severity: 'MEDIUM',
-        description: DESC_TEMPLATE, steps_to_reproduce: STEPS_TEMPLATE,
-        asset_identifier: '', cwe_type: '', endpoint_url: '',
+        bug_type: '', severity: 'MEDIUM',
+        bug_summary: '', bug_description: '',
+        reproduction_steps: '', poc_details: '',
+        impact: '', recommendation: '',
+        asset_identifier: '', asset_domain: '',
+        vulnerable_parameter: '', cwe_type: '',
+        endpoint_url: '',
     });
 
     const onSubmit = async (data) => {
@@ -518,7 +558,7 @@ export default function SubmitReport() {
                                 <div>
                                     <label className={LBL}>Target Program</label>
                                     <select
-                                        {...register('program_id', { required: 'Select a program' })}
+                                        {...register('program_id')}
                                         className={SEL}
                                     >
                                         <option value="" className="bg-[#111]">— Choose the program you are reporting against —</option>
@@ -528,9 +568,7 @@ export default function SubmitReport() {
                                             </option>
                                         ))}
                                     </select>
-                                    {errors.program_id && (
-                                        <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">{errors.program_id.message}</p>
-                                    )}
+                                    <ErrorMsg message={errors.program_id?.message} />
                                     {scopeAssets.length > 0 && (
                                         <p className="mt-1.5 text-[10px] font-black text-emerald-500 uppercase tracking-widest">
                                             {scopeAssets.length} in-scope asset{scopeAssets.length > 1 ? 's' : ''} loaded
@@ -540,13 +578,11 @@ export default function SubmitReport() {
                                 <div>
                                     <label className={LBL}>Report Title</label>
                                     <input
-                                        {...register('title', { required: 'Title is required' })}
+                                        {...register('title')}
                                         className={F}
                                         placeholder="e.g. SQL Injection in /api/users allows full auth bypass"
                                     />
-                                    {errors.title && (
-                                        <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">{errors.title.message}</p>
-                                    )}
+                                    <ErrorMsg message={errors.title?.message} />
                                 </div>
                             </div>
                         </Card>

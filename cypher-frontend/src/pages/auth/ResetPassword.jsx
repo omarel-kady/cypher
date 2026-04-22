@@ -8,9 +8,14 @@ import { Shield, Loader2 } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 import PublicLayout from '../../layouts/PublicLayout';
+import { ErrorMsg } from '../../components/common';
 
 const schema = z.object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    password: z.string()
+        .min(10, 'Password must be at least 10 characters')
+        .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+        .regex(/[a-z]/, 'Must contain at least one lowercase letter')
+        .regex(/[0-9]/, 'Must contain at least one number'),
     confirmPassword: z.string(),
 }).refine((d) => d.password === d.confirmPassword, {
     message: "Passwords don't match",
@@ -88,13 +93,13 @@ export default function ResetPassword() {
                     <div className="space-y-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">New password</label>
-                            <input {...register('password')} type="password" className="input" placeholder="••••••••" />
-                            {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>}
+                            <input {...register('password')} type="password" className={`input ${errors.password ? 'border-red-500/50' : ''}`} placeholder="••••••••" />
+                            <ErrorMsg message={errors.password?.message} />
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-300 mb-1">Confirm password</label>
-                            <input {...register('confirmPassword')} type="password" className="input" placeholder="••••••••" />
-                            {errors.confirmPassword && <p className="mt-1 text-sm text-red-500">{errors.confirmPassword.message}</p>}
+                            <input {...register('confirmPassword')} type="password" className={`input ${errors.confirmPassword ? 'border-red-500/50' : ''}`} placeholder="••••••••" />
+                            <ErrorMsg message={errors.confirmPassword?.message} />
                         </div>
                     </div>
                     <button

@@ -25,12 +25,27 @@ class UpdateProfileRequest(BaseModel):
     full_name: Optional[str] = None
     username: Optional[str] = None
     phone_number: Optional[str] = None
-    alias: Optional[str] = None
     bio: Optional[str] = None
     expertise_area: Optional[str] = None
     profile_pic_url: Optional[str] = None
     notification_preference: Optional[str] = None
     onboarding_completed: Optional[bool] = None
+
+    @field_validator("full_name")
+    def name_validation(cls, v):
+        if v is not None:
+            v = v.strip()
+            if len(v) < 1:
+                raise ValueError("Full identity name is required")
+        return v
+
+    @field_validator("username")
+    def username_validation(cls, v):
+        if v is not None:
+            v = v.strip()
+            if len(v) < 3:
+                raise ValueError("Codename must be at least 3 characters")
+        return v
     # NOTE: password changes are handled by POST /auth/change-password
 
 
@@ -317,7 +332,6 @@ def _build_profile_response(current_user: User, db: Session):
         if researcher:
             profile["researcher"] = {
                 "researcher_id": bin_to_uuid(researcher.researcher_id),
-                "alias": researcher.alias,
                 "bio": researcher.bio,
                 "country": researcher.country,
                 "profile_pic_url": researcher.profile_pic_url,
@@ -413,8 +427,6 @@ def update_profile(
     if current_user.user_type == UserType.RESEARCHER:
         researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
         if researcher:
-            if body.alias:
-                researcher.alias = body.alias
             if body.bio is not None:
                 researcher.bio = body.bio
             if body.expertise_area is not None:
@@ -716,7 +728,6 @@ def get_user_profile(
         researcher = db.query(Researcher).filter(Researcher.user_id == target.user_id).first()
         if researcher:
             profile["researcher"] = {
-                "alias": researcher.alias,
                 "expertise_area": researcher.expertise_area,
                 "reputation_score": researcher.reputation_score,
                 "country": researcher.country,

@@ -6,6 +6,7 @@ import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
+import { StaggerChildren } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
@@ -252,11 +253,11 @@ export default function OrgProgramList() {
                     }
                 />
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
+                <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
                     {filteredPrograms.map((prog) => (
                         <PremiumProgramCard key={prog.program_id} prog={prog} onDelete={(p) => setDeleteTarget(p)} />
                     ))}
-                </div>
+                </StaggerChildren>
             )}
         </div>
     );

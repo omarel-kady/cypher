@@ -652,8 +652,8 @@ def admin_list_reports(
             "title": report.title,
             "status": str(report.status),
             "is_locked": report.is_locked,
-            "researcher_name": researcher_user.full_name if researcher_user else researcher.alias,
-            "researcher_alias": researcher.alias,
+            "researcher_name": researcher_user.full_name if researcher_user else (researcher_user.username if researcher_user else "Unknown"),
+            "researcher_alias": researcher_user.username if researcher_user else "Unknown",
             "program_id": bin_to_uuid(program.program_id),
             "program_title": program.title,
             "total_bugs": report.total_bugs_submitted,
@@ -818,10 +818,11 @@ def admin_finance_overview(
 
     # Top researchers by earned
     top_researchers = (
-        db.query(Researcher.alias, func.sum(Invoice.researcher_bounty_amount).label("total"))
+        db.query(User.username, func.sum(Invoice.researcher_bounty_amount).label("total"))
+        .join(Researcher, Researcher.user_id == User.user_id)
         .join(Invoice, Invoice.researcher_id == Researcher.researcher_id)
         .filter(Invoice.status == InvoiceStatus.PAID)
-        .group_by(Researcher.researcher_id, Researcher.alias)
+        .group_by(User.username)
         .order_by(func.sum(Invoice.researcher_bounty_amount).desc())
         .limit(5).all()
     )
@@ -832,9 +833,9 @@ def admin_finance_overview(
         wallet = db.query(Wallet).filter(Wallet.wallet_id == w.wallet_id).first()
         researcher_name = None
         if wallet and wallet.user_id:
-            r = db.query(Researcher).filter(Researcher.user_id == wallet.user_id).first()
-            if r:
-                researcher_name = r.alias
+            r_user = db.query(User).filter(User.user_id == wallet.user_id).first()
+            if r_user:
+                researcher_name = r_user.username
         withdrawal_items.append({
             "withdrawal_id": bin_to_uuid(w.withdrawal_id),
             "researcher_name": researcher_name,
