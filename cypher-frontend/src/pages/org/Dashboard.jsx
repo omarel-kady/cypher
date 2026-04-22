@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { orgsApi, applicationsApi } from '../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { StaggerChildren, ScrollReveal } from '../../components/animation';
 
 export default function OrgDashboard() {
     const navigate = useNavigate();
@@ -99,7 +100,8 @@ export default function OrgDashboard() {
                 </Link>
             )}
 
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
+            <StaggerChildren staggerDelay={0.07} className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
+                <StaggerChildren.Item>
                 <PremiumStatBox 
                     title="Active Programs" 
                     value={stats?.active_programs ?? 0} 
@@ -108,6 +110,8 @@ export default function OrgDashboard() {
                     trend="OPTIMIZED" 
                     onClick={() => navigate('/org/programs')}
                 />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
                 <PremiumStatBox 
                     title="Open Reports" 
                     value={stats?.open_reports ?? 0} 
@@ -116,6 +120,8 @@ export default function OrgDashboard() {
                     trend="URGENT" 
                     onClick={() => navigate('/org/reports')}
                 />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
                 <PremiumStatBox 
                     title="Total Payouts" 
                     value={totalPayouts} 
@@ -124,6 +130,8 @@ export default function OrgDashboard() {
                     trend="STABLE" 
                     onClick={() => navigate('/org/wallet')}
                 />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
                 <PremiumStatBox 
                     title="External Researchers" 
                     value={stats?.active_researchers ?? 0} 
@@ -132,6 +140,8 @@ export default function OrgDashboard() {
                     trend="TOP 1%" 
                     onClick={() => navigate('/org/applications')}
                 />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
                 <PremiumStatBox 
                     title="Team Management" 
                     value={members.length} 
@@ -140,8 +150,10 @@ export default function OrgDashboard() {
                     trend="INTERNAL" 
                     onClick={() => navigate('/org/team')}
                 />
-            </div>
+                </StaggerChildren.Item>
+            </StaggerChildren>
 
+            <ScrollReveal>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
                 <PremiumCard title="Recent Applications" icon={Activity} actions={<Link to="/org/applications" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">VIEW ALL</Link>}>
                     {recentApplications.length === 0 ? (
@@ -195,6 +207,7 @@ export default function OrgDashboard() {
                     )}
                 </PremiumCard>
             </div>
+            </ScrollReveal>
         </div>
     );
 }

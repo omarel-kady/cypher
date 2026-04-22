@@ -4,6 +4,7 @@ import {
   CheckCircle, ArrowRight, Lock, Eye, TrendingUp
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
+import { ScrollReveal, FadeIn } from '../../components/animation';
 
 function GridBackground() {
   return (
@@ -91,19 +92,27 @@ export default function AboutUs() {
       <section className="relative py-24 overflow-hidden">
         <GridBackground />
         <div className="relative max-w-7xl mx-auto px-6 text-center">
-          <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">About Cypher</p>
-          <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
-            We Exist to Make the{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-              Internet Safer
-            </span>
-          </h1>
-          <p className="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed mb-10">
-            Cypher was founded by security researchers who were tired of slow platforms, delayed payouts, and unclear scope definitions. We built the platform we always wished existed.
-          </p>
-          <Link to="/register" className="btn-primary px-8 py-3 text-base inline-flex">
-            Join the Mission <ArrowRight size={18} />
-          </Link>
+          <ScrollReveal once={false} delay={0.1} distance={24}>
+            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">About Cypher</p>
+          </ScrollReveal>
+          <ScrollReveal once={false} delay={0.2} distance={30}>
+            <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
+              We Exist to Make the{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+                Internet Safer
+              </span>
+            </h1>
+          </ScrollReveal>
+          <ScrollReveal once={false} delay={0.3} distance={24}>
+            <p className="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed mb-10">
+              Cypher was founded by security researchers who were tired of slow platforms, delayed payouts, and unclear scope definitions. We built the platform we always wished existed.
+            </p>
+          </ScrollReveal>
+          <ScrollReveal once={false} delay={0.4} distance={20}>
+            <Link to="/register" className="btn-primary px-8 py-3 text-base inline-flex">
+              Join the Mission <ArrowRight size={18} />
+            </Link>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -112,6 +121,7 @@ export default function AboutUs() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Visual */}
+            <ScrollReveal direction="left" once={false}>
             <div className="relative flex justify-center">
               <div className="relative w-72 h-72">
                 {/* Background circles */}
@@ -133,8 +143,10 @@ export default function AboutUs() {
                 </div>
               </div>
             </div>
+            </ScrollReveal>
 
             {/* Copy */}
+            <ScrollReveal direction="right" delay={0.15} once={false}>
             <div>
               <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Our Mission</p>
               <h2 className="text-3xl font-bold text-white mb-5">Bridging the Gap Between Hackers and Organizations</h2>
@@ -158,6 +170,7 @@ export default function AboutUs() {
                 ))}
               </ul>
             </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -165,24 +178,28 @@ export default function AboutUs() {
       {/* ── Our Values ── */}
       <section className="py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">What Drives Us</p>
-            <h2 className="text-4xl font-bold text-white mb-4">Our Core Values</h2>
-            <p className="text-gray-400 max-w-xl mx-auto">
-              These aren't just words on a wall. They shape every feature we build and every decision we make.
-            </p>
-          </div>
+          <ScrollReveal once={false}>
+            <div className="text-center mb-16">
+              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">What Drives Us</p>
+              <h2 className="text-4xl font-bold text-white mb-4">Our Core Values</h2>
+              <p className="text-gray-400 max-w-xl mx-auto">
+                These aren't just words on a wall. They shape every feature we build and every decision we make.
+              </p>
+            </div>
+          </ScrollReveal>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {values.map(({ icon: Icon, title, desc, color }) => {
+            {values.map(({ icon: Icon, title, desc, color }, i) => {
               const c = colorMap[color];
               return (
-                <div key={title} className={`rounded-xl p-6 border transition-all hover:translate-y-[-2px] ${c.bg} ${c.border}`}>
-                  <div className={`w-11 h-11 rounded-xl ${c.iconBg} flex items-center justify-center mb-4`}>
-                    <Icon size={22} className={c.icon} />
+                <ScrollReveal key={title} delay={i * 0.08} once={false}>
+                  <div className={`rounded-xl p-6 border transition-all hover:translate-y-[-2px] ${c.bg} ${c.border}`}>
+                    <div className={`w-11 h-11 rounded-xl ${c.iconBg} flex items-center justify-center mb-4`}>
+                      <Icon size={22} className={c.icon} />
+                    </div>
+                    <h3 className="text-base font-semibold text-white mb-2">{title}</h3>
+                    <p className="text-sm text-gray-400 leading-relaxed">{desc}</p>
                   </div>
-                  <h3 className="text-base font-semibold text-white mb-2">{title}</h3>
-                  <p className="text-sm text-gray-400 leading-relaxed">{desc}</p>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -192,23 +209,27 @@ export default function AboutUs() {
       {/* ── Timeline ── */}
       <section className="py-24 border-t border-gray-800" style={{ backgroundColor: '#0d1220' }}>
         <div className="max-w-3xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">Our Journey</p>
-            <h2 className="text-4xl font-bold text-white mb-4">From Idea to Impact</h2>
-          </div>
+          <ScrollReveal once={false}>
+            <div className="text-center mb-16">
+              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">Our Journey</p>
+              <h2 className="text-4xl font-bold text-white mb-4">From Idea to Impact</h2>
+            </div>
+          </ScrollReveal>
           <div className="relative">
             {/* Vertical line */}
             <div className="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-indigo-600 via-indigo-800 to-transparent" />
             <div className="space-y-10">
-              {milestones.map(({ year, event }) => (
-                <div key={year} className="relative flex gap-8 pl-14">
-                  {/* Dot */}
-                  <div className="absolute left-[18px] top-1 w-3 h-3 rounded-full bg-indigo-500 border-2 border-indigo-900 z-10" />
-                  <div className="flex-1">
-                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest font-mono">{year}</span>
-                    <p className="text-sm text-gray-300 mt-1 leading-relaxed">{event}</p>
+              {milestones.map(({ year, event }, i) => (
+                <ScrollReveal key={year} direction="left" delay={i * 0.1} once={false}>
+                  <div className="relative flex gap-8 pl-14">
+                    {/* Dot */}
+                    <div className="absolute left-[18px] top-1 w-3 h-3 rounded-full bg-indigo-500 border-2 border-indigo-900 z-10" />
+                    <div className="flex-1">
+                      <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest font-mono">{year}</span>
+                      <p className="text-sm text-gray-300 mt-1 leading-relaxed">{event}</p>
+                    </div>
                   </div>
-                </div>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -218,16 +239,19 @@ export default function AboutUs() {
       {/* ── Team ── */}
       <section className="py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">The People</p>
-            <h2 className="text-4xl font-bold text-white mb-4">Meet the Team</h2>
-            <p className="text-gray-400 max-w-xl mx-auto">
-              Built by security practitioners, for security practitioners. We've been in the trenches and we know what you need.
-            </p>
-          </div>
+          <ScrollReveal once={false}>
+            <div className="text-center mb-16">
+              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">The People</p>
+              <h2 className="text-4xl font-bold text-white mb-4">Meet the Team</h2>
+              <p className="text-gray-400 max-w-xl mx-auto">
+                Built by security practitioners, for security practitioners. We've been in the trenches and we know what you need.
+              </p>
+            </div>
+          </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {team.map(({ initials, name, role, color, bio }) => (
-              <div key={name} className="card border border-gray-800 p-6 text-center group hover:border-gray-700 transition-all">
+            {team.map(({ initials, name, role, color, bio }, i) => (
+              <ScrollReveal key={name} delay={i * 0.1} direction="scale" once={false}>
+              <div className="card border border-gray-800 p-6 text-center group hover:border-gray-700 transition-all">
                 <div
                   className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold text-white mx-auto mb-4 shadow-lg"
                   style={{ backgroundColor: color }}
@@ -238,6 +262,7 @@ export default function AboutUs() {
                 <p className="text-xs font-medium text-indigo-400 mb-3">{role}</p>
                 <p className="text-xs text-gray-500 leading-relaxed">{bio}</p>
               </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -246,6 +271,7 @@ export default function AboutUs() {
       {/* ── CTA ── */}
       <section className="py-20 border-t border-gray-800">
         <div className="max-w-7xl mx-auto px-6">
+          <ScrollReveal direction="scale" once={false}>
           <div className="rounded-2xl border border-indigo-800/40 p-12 text-center relative overflow-hidden" style={{ backgroundColor: '#0f1225' }}>
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="w-96 h-40 rounded-full blur-3xl opacity-15" style={{ backgroundColor: '#6366f1' }} />
@@ -265,6 +291,7 @@ export default function AboutUs() {
               </div>
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </section>
     </PublicLayout>

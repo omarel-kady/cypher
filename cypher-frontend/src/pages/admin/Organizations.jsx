@@ -6,6 +6,7 @@ import { adminApi, orgsApi } from '../../api/index'
 import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
+import { ScrollReveal } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion'
 
 const STATUS_TABS = [
@@ -136,14 +137,18 @@ export default function Organizations() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader title="Organization Management" subtitle="Manage all platform organizations and their verification status." />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Total Organizations" value={total} icon={Building2} color="indigo" trend="SYNCED" />
                 <PremiumStatBox title="Pending Verification" value={orgs.filter(o => o.verified_status === 'SUBMITTED').length} icon={Zap} color="amber" trend="URGENT" />
                 <PremiumStatBox title="Verified Orgs" value={orgs.filter(o => o.verified_status === 'VERIFIED').length} icon={ShieldCheck} color="emerald" trend="+4" />
                 <PremiumStatBox title="Total Activity" value="SYNC" icon={Globe} color="blue" trend="LIVE" />
             </div>
+            </ScrollReveal>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-[24px] w-fit overflow-x-auto no-scrollbar">

@@ -1,4 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { PageTransition } from '../components/animation';
 import { Shield, Menu, X, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
@@ -189,10 +191,10 @@ export default function PublicLayout({ children }) {
         </div>
       </nav>
 
-      {/* Page Content */}
-      <div className="pt-16">
+      {/* Page Content — PageTransition gives every public page a fade-up on-load */}
+      <PageTransition transitionKey={location.pathname} className="pt-16">
         {children}
-      </div>
+      </PageTransition>
 
       {/* Footer */}
       <footer className="mt-20 border-t border-white/5" style={{ backgroundColor: '#09090b' }}>

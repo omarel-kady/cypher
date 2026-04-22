@@ -5,6 +5,7 @@ import { LifeBuoy, Search, Shield, Mail, RefreshCw, Ban, User, Phone, Lock, Chec
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState, StatusBadge } from '../../components/common'
 import { toast } from 'react-toastify'
+import { ScrollReveal } from '../../components/animation';
 
 export default function Support() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -70,8 +71,11 @@ export default function Support() {
 
   return (
     <div className="space-y-6 pb-12 animate-fadeIn">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader title="User Support" subtitle="Search and assist individual users" />
+      </ScrollReveal>
 
+      <ScrollReveal once={false} delay={0.1} distance={20}>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         {/* Search panel */}
         <div className="space-y-4 lg:col-span-1">
@@ -238,6 +242,7 @@ export default function Support() {
           ) : null}
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Modals - Same logic but with slightly cleaner card styling */}
       {modal && (

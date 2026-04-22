@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, applicationsApi } from '../../../api';
-import { PageHeader, EmptyState, StatusBadge } from '../../../components/common';
-import { PremiumCard, PremiumShimmer } from '../../../components/PremiumUI';
+import { EmptyState, StatusBadge } from '../../../components/common';
+import { PremiumShimmer } from '../../../components/PremiumUI';
 import {
     Shield, CheckCircle, ShieldAlert, Loader2, Mail, Lock, Globe,
     Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Calendar,
     Users, AlertTriangle, FileText, ChevronLeft, Zap, X,
-    ShieldCheck, BookOpen, Clock, ArrowRight
+    ShieldCheck, BookOpen, Clock, ArrowRight,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
 import { motion } from 'framer-motion';
+import {
+    fadeUp, fadeIn, slideRight,
+    staggerContainer, staggerItem, viewportOnce,
+} from '../../../utils/motionVariants';
 
-/* ─── Constants ─────────────────────────────────────────────────────────────── */
+/* ─── Constants ────────────────────────────────────────────────────────────── */
 const PROGRAM_TYPE_ICONS = {
     WEB:     { icon: Globe,      label: 'Web Application', color: 'text-sky-400',    bg: 'bg-sky-500/10',    border: 'border-sky-500/20'    },
     API:     { icon: Code2,      label: 'API / Backend',   color: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20' },
@@ -42,7 +46,7 @@ function formatDate(d) {
     return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-/* ─── Invitation Panel (org view) ───────────────────────────────────────────── */
+/* ─── Invitation Panel ─────────────────────────────────────────────────────── */
 function InvitationsPanel({ programId }) {
     const [email, setEmail] = useState('');
     const [isSending, setIsSending] = useState(false);
@@ -69,22 +73,33 @@ function InvitationsPanel({ programId }) {
     };
 
     return (
-        <div className="bg-[#0b0d14] border border-amber-500/20 rounded-[24px] p-6 space-y-4">
-            <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
+        <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            className="rounded-2xl p-5 space-y-4"
+            style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.2)' }}
+        >
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Lock size={14} className="text-amber-400" /> Private Invitations
             </h3>
-            <p className="text-xs text-gray-400 leading-relaxed">Invite researchers by email — they'll receive a notification to apply.</p>
-            <div className="flex gap-3">
+            <p className="text-xs text-gray-400 leading-relaxed">
+                Invite researchers by email — they'll receive a notification to apply.
+            </p>
+            <div className="flex gap-2">
                 <input
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleSend()}
                     placeholder="researcher@example.com"
-                    className="flex-1 bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-amber-400/50 placeholder:text-gray-600 transition-all font-medium"
+                    className="input flex-1 text-sm"
                 />
-                <button onClick={handleSend} disabled={isSending || !email.trim()}
-                    className="px-5 py-3 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-amber-600/20">
+                <button
+                    onClick={handleSend}
+                    disabled={isSending || !email.trim()}
+                    className="btn btn-primary flex items-center gap-2 disabled:opacity-40"
+                >
                     {isSending ? <Loader2 className="animate-spin" size={13} /> : <Mail size={13} />}
                     Invite
                 </button>
@@ -92,18 +107,33 @@ function InvitationsPanel({ programId }) {
             {invitations.length > 0 && (
                 <div className="space-y-2 pt-1">
                     {invitations.map(inv => (
-                        <div key={inv.invitation_id} className="flex items-center justify-between py-2.5 px-4 rounded-xl bg-white/[0.03] border border-white/8">
+                        <div key={inv.invitation_id} className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/3 border border-white/8">
                             <span className="text-gray-300 font-mono text-xs">{inv.invited_email}</span>
                             <StatusBadge status={inv.status} />
                         </div>
                     ))}
                 </div>
             )}
-        </div>
+        </motion.div>
     );
 }
 
-/* ─── Main ──────────────────────────────────────────────────────────────────── */
+/* ─── Section wrapper for scroll reveal ───────────────────────────────────── */
+function Section({ children, delay = 0 }) {
+    return (
+        <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            transition={{ delay }}
+        >
+            {children}
+        </motion.div>
+    );
+}
+
+/* ─── Main ─────────────────────────────────────────────────────────────────── */
 export default function ProgramDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -127,15 +157,15 @@ export default function ProgramDetail() {
 
     if (isLoading) {
         return (
-            <div className="space-y-8 max-w-5xl mx-auto pb-20">
+            <div className="space-y-6 max-w-5xl mx-auto pb-16">
                 <PremiumShimmer className="h-8 w-48 rounded-xl" />
-                <PremiumShimmer className="h-72 rounded-[40px]" />
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <PremiumShimmer className="h-72 rounded-[32px]" />
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     <div className="lg:col-span-2 space-y-5">
-                        <PremiumShimmer className="h-64 rounded-[32px]" />
-                        <PremiumShimmer className="h-56 rounded-[32px]" />
+                        <PremiumShimmer className="h-56 rounded-2xl" />
+                        <PremiumShimmer className="h-48 rounded-2xl" />
                     </div>
-                    <PremiumShimmer className="h-80 rounded-[32px]" />
+                    <PremiumShimmer className="h-72 rounded-2xl" />
                 </div>
             </div>
         );
@@ -144,7 +174,7 @@ export default function ProgramDetail() {
     if (!program) {
         return (
             <div className="max-w-5xl mx-auto">
-                <EmptyState title="Program Not Found" description="This program does not exist or you don't have permission to view it." />
+                <EmptyState title="Program not found" description="This program does not exist or you don't have permission to view it." />
             </div>
         );
     }
@@ -167,69 +197,76 @@ export default function ProgramDetail() {
         }
     };
 
-    const typeInfo  = PROGRAM_TYPE_ICONS[program.program_type] || PROGRAM_TYPE_ICONS.OTHER;
-    const TypeIcon  = typeInfo.icon;
-    const rc        = program.reward_config;
-    const inScope   = scopes.filter(s => s.is_in_scope);
-    const outScope  = scopes.filter(s => !s.is_in_scope);
-    const hasScope  = scopes.length > 0;
-    const tags      = program.tags || [];
-    const critMax   = rc?.critical?.[1] ?? 0;
+    const typeInfo = PROGRAM_TYPE_ICONS[program.program_type] || PROGRAM_TYPE_ICONS.OTHER;
+    const TypeIcon = typeInfo.icon;
+    const rc       = program.reward_config;
+    const inScope  = scopes.filter(s => s.is_in_scope);
+    const outScope = scopes.filter(s => !s.is_in_scope);
+    const hasScope = scopes.length > 0;
+    const tags     = program.tags || [];
+    const critMax  = rc?.critical?.[1] ?? 0;
 
     return (
-        <div className="max-w-5xl mx-auto pb-20 space-y-6 leading-none">
+        <div className="max-w-5xl mx-auto pb-16 space-y-5">
 
             {/* ── Back ─────────────────────────────────────────────────── */}
-            <button onClick={() => navigate(-1)}
-                className="group flex items-center gap-2 text-[10px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-all">
-                <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" /> Back to Programs
-            </button>
+            <motion.button
+                onClick={() => navigate(-1)}
+                variants={fadeIn}
+                initial="hidden"
+                animate="visible"
+                className="group flex items-center gap-1.5 text-sm text-gray-500 hover:text-white transition-colors"
+            >
+                <ChevronLeft size={15} className="group-hover:-translate-x-0.5 transition-transform" />
+                Back to Programs
+            </motion.button>
 
             {/* ── Hero ─────────────────────────────────────────────────── */}
             <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="relative bg-[#0b0d14] border border-white/10 rounded-[40px] p-8 sm:p-10 overflow-hidden shadow-2xl"
+                variants={fadeUp}
+                initial="hidden"
+                animate="visible"
+                className="relative rounded-[28px] p-7 sm:p-10 overflow-hidden"
+                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-                {/* ambient glow */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 blur-[120px] pointer-events-none" />
-                <div className={`absolute bottom-0 left-0 w-64 h-64 ${typeInfo.bg} blur-[100px] pointer-events-none opacity-40`} />
+                <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/8 blur-[100px] pointer-events-none" />
+                <div className={`absolute bottom-0 left-0 w-56 h-56 ${typeInfo.bg} blur-[90px] pointer-events-none opacity-35`} />
 
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-start gap-6">
                     {/* Type icon */}
-                    <div className={`h-16 w-16 rounded-[20px] flex items-center justify-center shrink-0 border-2 shadow-xl ${typeInfo.bg} ${typeInfo.border}`}>
-                        <TypeIcon size={28} className={typeInfo.color} />
+                    <div className={`h-14 w-14 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-lg ${typeInfo.bg} ${typeInfo.border}`}>
+                        <TypeIcon size={26} className={typeInfo.color} />
                     </div>
 
                     <div className="flex-1 min-w-0">
                         {/* Badges */}
                         <div className="flex flex-wrap items-center gap-2 mb-3">
-                            <span className={`text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full border ${typeInfo.bg} ${typeInfo.border} ${typeInfo.color} shadow-sm`}>
+                            <span className={`text-xs font-medium px-3 py-1 rounded-full border ${typeInfo.bg} ${typeInfo.border} ${typeInfo.color}`}>
                                 {typeInfo.label}
                             </span>
-                            <span className={`text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full border flex items-center gap-1 shadow-sm ${
+                            <span className={`text-xs font-medium px-3 py-1 rounded-full border flex items-center gap-1 ${
                                 program.visibility === 'PUBLIC'
-                                    ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300'
-                                    : 'bg-amber-500/20 border-amber-500/30 text-amber-300'
+                                    ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300'
+                                    : 'bg-amber-500/15 border-amber-500/25 text-amber-300'
                             }`}>
                                 {program.visibility === 'PUBLIC'
-                                    ? <><Globe size={10} />Public</>
-                                    : <><Lock size={10} />Private</>
+                                    ? <><Globe size={10} /> Public</>
+                                    : <><Lock size={10} /> Private</>
                                 }
                             </span>
                             <StatusBadge status={program.status} />
                         </div>
 
                         {/* Title */}
-                        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-sm">
+                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight mb-3">
                             {program.title}
                         </h1>
 
                         {/* Tags */}
                         {tags.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mt-4">
+                            <div className="flex flex-wrap gap-2 mt-3">
                                 {tags.map((t, i) => (
-                                    <span key={i} className="flex items-center gap-1.5 bg-indigo-500/20 border border-indigo-500/30 text-indigo-200 text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg shadow-sm">
+                                    <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-xs font-medium px-3 py-1 rounded-lg">
                                         <Tag size={10} />{t}
                                     </span>
                                 ))}
@@ -237,20 +274,20 @@ export default function ProgramDetail() {
                         )}
 
                         {/* Meta row */}
-                        <div className="flex flex-wrap gap-x-8 gap-y-3 mt-6">
+                        <div className="flex flex-wrap gap-x-6 gap-y-2.5 mt-5">
                             {program.start_date && (
-                                <div className="flex items-center gap-2 text-xs font-black text-gray-300 uppercase tracking-widest">
-                                    <Clock size={14} className="text-gray-400" /> Started {formatDate(program.start_date)}
+                                <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <Clock size={13} className="text-gray-500" /> Started {formatDate(program.start_date)}
                                 </div>
                             )}
                             {program.end_date && (
-                                <div className="flex items-center gap-2 text-xs font-black text-gray-300 uppercase tracking-widest">
-                                    <Calendar size={14} className="text-gray-400" /> Ends {formatDate(program.end_date)}
+                                <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <Calendar size={13} className="text-gray-500" /> Ends {formatDate(program.end_date)}
                                 </div>
                             )}
                             {program.setting?.reward_range && (
-                                <div className="flex items-center gap-2 text-xs font-black text-indigo-300 uppercase tracking-widest bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20">
-                                    <Zap size={14} className="text-indigo-400" /> {program.setting.reward_range}
+                                <div className="flex items-center gap-1.5 text-xs text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-lg border border-indigo-500/20">
+                                    <Zap size={13} className="text-indigo-400" /> {program.setting.reward_range}
                                 </div>
                             )}
                         </div>
@@ -259,258 +296,314 @@ export default function ProgramDetail() {
 
                 {/* Description */}
                 {program.description && (
-                    <div className="relative z-10 mt-10 pt-8 border-t border-white/10">
-                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <BookOpen size={14} /> Program Overview
+                    <div className="relative z-10 mt-8 pt-7 border-t border-white/8">
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                            <BookOpen size={13} /> Program Overview
                         </p>
-                        <p className="text-base text-gray-200 leading-relaxed whitespace-pre-wrap">{program.description}</p>
+                        <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">{program.description}</p>
                     </div>
                 )}
             </motion.div>
 
             {/* ── Main grid ────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-                {/* ── Left (2 cols) ──────────────────────────────────── */}
-                <div className="lg:col-span-2 space-y-6">
+                {/* ── Left (2 cols) ─────────────────────────────────── */}
+                <div className="lg:col-span-2 space-y-5">
 
                     {/* Bounty Rewards */}
-                    <div className="bg-[#0b0d14] border border-white/10 rounded-[32px] p-6 sm:p-8 shadow-xl">
-                        <h2 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                            <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (USD)
-                        </h2>
+                    <Section>
+                        <div
+                            className="rounded-2xl p-6 sm:p-7"
+                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
+                        >
+                            <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+                                <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (USD)
+                            </h2>
 
-                        {rc ? (
-                            <div className="space-y-5">
-                                {/* Tier cards */}
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                    {TIERS.map(({ key, label, color, bg, border }) => {
-                                        const min = rc[key]?.[0];
-                                        const max = rc[key]?.[1];
-                                        if (min == null && max == null) return null;
-                                        return (
-                                            <div key={key} className={`p-4 rounded-2xl border text-center ${bg} ${border}`}>
-                                                <div className={`text-[9px] font-black uppercase tracking-widest mb-2 ${color}`}>{label}</div>
-                                                <div className="text-lg font-black text-white">{fmt(min)}</div>
-                                                <div className="text-[10px] text-gray-500 font-medium mt-0.5">to {fmt(max)}</div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Visual bar chart */}
-                                {critMax > 0 && (
-                                    <div className="p-5 bg-white/[0.02] border border-white/8 rounded-2xl space-y-3">
-                                        <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-4">Reward Structure</div>
-                                        {TIERS.map(({ key, label, color, bar }) => {
-                                            const max = Number(rc[key]?.[1] ?? 0);
-                                            const pct = critMax > 0 ? Math.round((max / critMax) * 100) : 0;
+                            {rc ? (
+                                <div className="space-y-5">
+                                    {/* Tier cards */}
+                                    <motion.div
+                                        className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+                                        variants={staggerContainer}
+                                        initial="hidden"
+                                        whileInView="visible"
+                                        viewport={viewportOnce}
+                                    >
+                                        {TIERS.map(({ key, label, color, bg, border }) => {
+                                            const min = rc[key]?.[0];
+                                            const max = rc[key]?.[1];
+                                            if (min == null && max == null) return null;
                                             return (
-                                                <div key={key} className="flex items-center gap-4">
-                                                    <span className={`text-[9px] font-black uppercase tracking-widest w-14 shrink-0 ${color}`}>{label}</span>
-                                                    <div className="flex-1 h-5 bg-white/5 rounded-full overflow-hidden">
-                                                        <motion.div
-                                                            initial={{ width: 0 }}
-                                                            animate={{ width: `${pct}%` }}
-                                                            transition={{ duration: 0.8, ease: 'easeOut' }}
-                                                            className={`h-full rounded-full ${bar}`}
-                                                        />
-                                                    </div>
-                                                    <span className="text-[10px] font-mono font-black text-gray-300 w-20 text-right shrink-0">
-                                                        {max > 0 ? fmt(max) : '—'}
-                                                    </span>
-                                                </div>
+                                                <motion.div
+                                                    key={key}
+                                                    variants={staggerItem}
+                                                    className={`p-4 rounded-xl border text-center ${bg} ${border}`}
+                                                >
+                                                    <div className={`text-xs font-semibold uppercase tracking-wider mb-2 ${color}`}>{label}</div>
+                                                    <div className="text-lg font-bold text-white">{fmt(min)}</div>
+                                                    <div className="text-xs text-gray-500 mt-0.5">to {fmt(max)}</div>
+                                                </motion.div>
                                             );
                                         })}
-                                    </div>
-                                )}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-gray-500">Reward configuration not yet published.</p>
-                        )}
-                    </div>
+                                    </motion.div>
+
+                                    {/* Visual bar chart */}
+                                    {critMax > 0 && (
+                                        <div
+                                            className="p-5 rounded-xl space-y-3"
+                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                                        >
+                                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-4">Reward Structure</p>
+                                            {TIERS.map(({ key, label, color, bar }) => {
+                                                const max = Number(rc[key]?.[1] ?? 0);
+                                                const pct = critMax > 0 ? Math.round((max / critMax) * 100) : 0;
+                                                return (
+                                                    <div key={key} className="flex items-center gap-4">
+                                                        <span className={`text-xs font-medium w-14 shrink-0 ${color}`}>{label}</span>
+                                                        <div className="flex-1 h-4 bg-white/5 rounded-full overflow-hidden">
+                                                            <motion.div
+                                                                initial={{ width: 0 }}
+                                                                whileInView={{ width: `${pct}%` }}
+                                                                viewport={viewportOnce}
+                                                                transition={{ duration: 0.9, ease: 'easeOut' }}
+                                                                className={`h-full rounded-full ${bar}`}
+                                                            />
+                                                        </div>
+                                                        <span className="text-xs font-mono text-gray-300 w-20 text-right shrink-0">
+                                                            {max > 0 ? fmt(max) : '—'}
+                                                        </span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-gray-500">Reward configuration not yet published.</p>
+                            )}
+                        </div>
+                    </Section>
 
                     {/* Vulnerability Scope */}
-                    <div className="bg-[#0b0d14] border border-white/10 rounded-[32px] p-6 sm:p-8 shadow-xl">
-                        <h2 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                            <CheckCircle size={15} className="text-emerald-400" /> Vulnerability Scope
-                        </h2>
+                    <Section delay={0.04}>
+                        <div
+                            className="rounded-2xl p-6 sm:p-7"
+                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
+                        >
+                            <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+                                <CheckCircle size={15} className="text-emerald-400" /> Vulnerability Scope
+                            </h2>
 
-                        {isScopeLoading ? (
-                            <div className="space-y-3">
-                                {Array(2).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-16 rounded-2xl" />)}
-                            </div>
-                        ) : !hasScope ? (
-                            <div className="flex items-start gap-3 p-4 bg-amber-500/5 border border-amber-500/15 rounded-2xl">
-                                <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
-                                <p className="text-sm text-amber-300/80 leading-relaxed">
-                                    Detailed scope is available after your application is approved and NDA is signed.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-5">
-                                {inScope.length > 0 && (
-                                    <div className="space-y-2">
-                                        <div className="text-[9px] font-black text-emerald-500 uppercase tracking-widest px-1 mb-3">
-                                            In Scope ({inScope.length})
+                            {isScopeLoading ? (
+                                <div className="space-y-3">
+                                    {Array(2).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-14 rounded-xl" />)}
+                                </div>
+                            ) : !hasScope ? (
+                                <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/15">
+                                    <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                                    <p className="text-sm text-amber-300/80 leading-relaxed">
+                                        Detailed scope is available after your application is approved and NDA is signed.
+                                    </p>
+                                </div>
+                            ) : (
+                                <motion.div
+                                    className="space-y-5"
+                                    variants={staggerContainer}
+                                    initial="hidden"
+                                    whileInView="visible"
+                                    viewport={viewportOnce}
+                                >
+                                    {inScope.length > 0 && (
+                                        <div className="space-y-2">
+                                            <p className="text-xs font-medium text-emerald-500 uppercase tracking-wider px-1 mb-2">
+                                                In Scope ({inScope.length})
+                                            </p>
+                                            {inScope.map((s, i) => {
+                                                const typeMatch = s.instruction_notes?.match(/^\[([A-Z]+)\]/);
+                                                const assetType = typeMatch ? typeMatch[1] : 'OTHER';
+                                                const AssetIcon = ASSET_TYPE_ICONS[assetType] ?? Shield;
+                                                const noteText = s.instruction_notes?.replace(/^\[[A-Z]+\]\s?/, '') || '';
+                                                return (
+                                                    <motion.div
+                                                        key={i}
+                                                        variants={staggerItem}
+                                                        className="flex items-center gap-3 p-3.5 rounded-xl group hover:border-emerald-500/25 transition-all"
+                                                        style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)' }}
+                                                    >
+                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                                                            <AssetIcon size={14} />
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="text-sm font-mono font-medium text-white truncate">{s.asset_identifier}</div>
+                                                            {noteText && <div className="text-xs text-gray-500 truncate mt-0.5">{noteText}</div>}
+                                                        </div>
+                                                        <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/18 px-2.5 py-0.5 rounded-full shrink-0">
+                                                            {assetType === 'OTHER' ? 'Asset' : assetType}
+                                                        </span>
+                                                    </motion.div>
+                                                );
+                                            })}
                                         </div>
-                                        {inScope.map((s, i) => {
-                                            const typeMatch = s.instruction_notes?.match(/^\[([A-Z]+)\]/);
-                                            const assetType = typeMatch ? typeMatch[1] : 'OTHER';
-                                            const AssetIcon = ASSET_TYPE_ICONS[assetType] ?? Shield;
-                                            const noteText = s.instruction_notes?.replace(/^\[[A-Z]+\]\s?/, '') || '';
-                                            return (
-                                                <div key={i} className="flex items-center gap-4 p-4 bg-emerald-500/5 border border-emerald-500/15 rounded-2xl group hover:border-emerald-500/30 transition-all">
-                                                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
-                                                        <AssetIcon size={15} />
+                                    )}
+
+                                    {outScope.length > 0 && (
+                                        <div className="space-y-2">
+                                            <p className="text-xs font-medium text-red-500 uppercase tracking-wider px-1 mb-2">
+                                                Out of Scope ({outScope.length})
+                                            </p>
+                                            {outScope.map((s, i) => (
+                                                <motion.div
+                                                    key={i}
+                                                    variants={staggerItem}
+                                                    className="flex items-center gap-3 p-3.5 rounded-xl"
+                                                    style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.12)' }}
+                                                >
+                                                    <div className="w-8 h-8 rounded-lg bg-red-500/12 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0">
+                                                        <X size={14} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="text-sm font-mono font-bold text-white truncate">{s.asset_identifier}</div>
-                                                        {noteText && <div className="text-[10px] text-gray-500 truncate mt-0.5">{noteText}</div>}
+                                                        <div className="text-sm font-mono font-medium text-white truncate">{s.asset_identifier}</div>
+                                                        {s.instruction_notes && (
+                                                            <div className="text-xs text-gray-500 truncate mt-0.5">
+                                                                {s.instruction_notes.replace(/^\[[A-Z]+\]\s?/, '')}
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                    <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
-                                                        {assetType === 'OTHER' ? 'Asset' : assetType}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-
-                                {outScope.length > 0 && (
-                                    <div className="space-y-2">
-                                        <div className="text-[9px] font-black text-red-500 uppercase tracking-widest px-1 mb-3">
-                                            Out of Scope ({outScope.length})
+                                                </motion.div>
+                                            ))}
                                         </div>
-                                        {outScope.map((s, i) => (
-                                            <div key={i} className="flex items-center gap-4 p-4 bg-red-500/5 border border-red-500/15 rounded-2xl">
-                                                <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-400 shrink-0">
-                                                    <X size={15} />
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="text-sm font-mono font-bold text-white truncate">{s.asset_identifier}</div>
-                                                    {s.instruction_notes && (
-                                                        <div className="text-[10px] text-gray-500 truncate mt-0.5">
-                                                            {s.instruction_notes.replace(/^\[[A-Z]+\]\s?/, '')}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                                    )}
+                                </motion.div>
+                            )}
+                        </div>
+                    </Section>
 
                     {/* Policies */}
                     {(program.setting?.disclosure_policy || program.setting?.testing_limitation || program.setting?.safe_harbor != null) && (
-                        <div className="bg-[#0b0d14] border border-white/10 rounded-[32px] p-6 sm:p-8 shadow-xl space-y-6">
-                            <h2 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
-                                <FileText size={15} className="text-violet-400" /> Program Policies
-                            </h2>
+                        <Section delay={0.06}>
+                            <div
+                                className="rounded-2xl p-6 sm:p-7 space-y-5"
+                                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
+                            >
+                                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                                    <FileText size={15} className="text-violet-400" /> Program Policies
+                                </h2>
 
-                            {/* Policy chips */}
-                            <div className="flex flex-wrap gap-3">
-                                {program.setting?.safe_harbor && (
-                                    <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                                        <ShieldCheck size={13} className="text-emerald-400" />
-                                        <span className="text-xs font-black text-emerald-400 uppercase tracking-widest">Safe Harbor</span>
+                                {/* Policy chips */}
+                                <motion.div
+                                    className="flex flex-wrap gap-2"
+                                    variants={staggerContainer}
+                                    initial="hidden"
+                                    whileInView="visible"
+                                    viewport={viewportOnce}
+                                >
+                                    {program.setting?.safe_harbor && (
+                                        <motion.div variants={staggerItem} className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                                            <ShieldCheck size={12} className="text-emerald-400" />
+                                            <span className="text-xs font-medium text-emerald-400">Safe Harbor</span>
+                                        </motion.div>
+                                    )}
+                                    {program.setting?.allow_duplicates && (
+                                        <motion.div variants={staggerItem} className="flex items-center gap-2 px-3 py-1.5 bg-sky-500/10 border border-sky-500/20 rounded-xl">
+                                            <CheckCircle size={12} className="text-sky-400" />
+                                            <span className="text-xs font-medium text-sky-400">Duplicates Accepted</span>
+                                        </motion.div>
+                                    )}
+                                    {program.setting?.allow_public_disclosure && (
+                                        <motion.div variants={staggerItem} className="flex items-center gap-2 px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl">
+                                            <Globe size={12} className="text-indigo-400" />
+                                            <span className="text-xs font-medium text-indigo-400">Public Disclosure Allowed</span>
+                                        </motion.div>
+                                    )}
+                                    {program.setting?.max_submissions_per_researcher && (
+                                        <motion.div variants={staggerItem} className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                                            <Users size={12} className="text-amber-400" />
+                                            <span className="text-xs font-medium text-amber-400">
+                                                Max {program.setting.max_submissions_per_researcher} submissions
+                                            </span>
+                                        </motion.div>
+                                    )}
+                                </motion.div>
+
+                                {program.setting?.disclosure_policy && (
+                                    <div>
+                                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Disclosure Policy</p>
+                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                            {program.setting.disclosure_policy}
+                                        </p>
                                     </div>
                                 )}
-                                {program.setting?.allow_duplicates && (
-                                    <div className="flex items-center gap-2 px-4 py-2 bg-sky-500/10 border border-sky-500/20 rounded-xl">
-                                        <CheckCircle size={13} className="text-sky-400" />
-                                        <span className="text-xs font-black text-sky-400 uppercase tracking-widest">Duplicates Accepted</span>
-                                    </div>
-                                )}
-                                {program.setting?.allow_public_disclosure && (
-                                    <div className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl">
-                                        <Globe size={13} className="text-indigo-400" />
-                                        <span className="text-xs font-black text-indigo-400 uppercase tracking-widest">Public Disclosure Allowed</span>
-                                    </div>
-                                )}
-                                {program.setting?.max_submissions_per_researcher && (
-                                    <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-                                        <Users size={13} className="text-amber-400" />
-                                        <span className="text-xs font-black text-amber-400 uppercase tracking-widest">
-                                            Max {program.setting.max_submissions_per_researcher} submissions
-                                        </span>
+
+                                {program.setting?.testing_limitation && (
+                                    <div>
+                                        <p className="text-xs font-medium text-red-400/70 uppercase tracking-wider mb-2">Testing Limitations</p>
+                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4" style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.10)' }}>
+                                            {program.setting.testing_limitation}
+                                        </p>
                                     </div>
                                 )}
                             </div>
-
-                            {program.setting?.disclosure_policy && (
-                                <div>
-                                    <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-3">Disclosure Policy</p>
-                                    <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap bg-white/[0.02] border border-white/6 rounded-2xl p-4">
-                                        {program.setting.disclosure_policy}
-                                    </p>
-                                </div>
-                            )}
-
-                            {program.setting?.testing_limitation && (
-                                <div>
-                                    <p className="text-[9px] font-black text-red-400/70 uppercase tracking-widest mb-3">Testing Limitations</p>
-                                    <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap bg-red-500/5 border border-red-500/10 rounded-2xl p-4">
-                                        {program.setting.testing_limitation}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                        </Section>
                     )}
                 </div>
 
-                {/* ── Right sidebar ─────────────────────────────────── */}
-                <div className="space-y-5">
+                {/* ── Right sidebar ───────────────────────────────── */}
+                <div className="space-y-4">
 
                     {/* Apply card */}
                     {user?.user_type === 'RESEARCHER' && (
                         <motion.div
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.1 }}
-                            className="bg-[#0b0d14] border border-indigo-500/25 rounded-[32px] p-6 shadow-2xl shadow-indigo-500/5 sticky top-6 overflow-hidden relative"
+                            variants={slideRight}
+                            initial="hidden"
+                            animate="visible"
+                            className="relative rounded-2xl p-5 sticky top-6 overflow-hidden"
+                            style={{
+                                background: '#0b0d14',
+                                border: '1px solid rgba(99,102,241,0.22)',
+                                boxShadow: '0 0 40px rgba(99,102,241,0.04)',
+                            }}
                         >
-                            <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/5 blur-[80px] pointer-events-none" />
+                            <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 blur-[70px] pointer-events-none" />
 
                             <div className="relative z-10">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <div className="h-12 w-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-400 shadow-lg">
-                                        <Shield size={22} />
+                                    <div className="h-10 w-10 rounded-xl bg-indigo-500/12 border border-indigo-500/22 flex items-center justify-center text-indigo-400">
+                                        <Shield size={18} />
                                     </div>
                                     <div>
-                                        <h3 className="text-sm font-black text-white uppercase tracking-widest">Apply to Test</h3>
-                                        <p className="text-[10px] text-indigo-400/60 mt-0.5 font-black uppercase tracking-widest">Submit your application</p>
+                                        <h3 className="text-sm font-semibold text-white">Apply to Test</h3>
+                                        <p className="text-xs text-indigo-400/60 mt-0.5">Submit your application</p>
                                     </div>
                                 </div>
 
                                 <p className="text-xs text-gray-400 leading-relaxed mb-5">
-                                    Submit an application to receive an NDA. Once signed, you'll be granted dedicated secure VPN access to test the assets within scope.
+                                    Submit an application to receive an NDA. Once signed, you'll be granted dedicated secure VPN access to test the in-scope assets.
                                 </p>
 
                                 <form onSubmit={handleApply} className="space-y-4">
                                     <div>
-                                        <label className="block text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">
-                                            Cover Letter <span className="text-gray-600 normal-case tracking-normal font-medium">— optional</span>
+                                        <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                                            Cover Letter <span className="text-gray-600">— optional</span>
                                         </label>
                                         <textarea
                                             value={coverLetter}
                                             onChange={e => setCoverLetter(e.target.value)}
                                             rows={6}
-                                            className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3.5 text-sm text-white outline-none focus:border-indigo-500/50 transition-all leading-relaxed resize-none placeholder:text-gray-600 font-medium"
-                                            placeholder={"Briefly describe your experience and why you want to test this program...\n\nExample:\n- 3 years of web application pentesting\n- CVE-2024-XXXX discoverer"}
+                                            className="input w-full resize-none text-sm leading-relaxed"
+                                            placeholder={"Briefly describe your experience and why you want to test this program...\n\nExample:\n- 3 years web application pentesting\n- CVE-2024-XXXX discoverer"}
                                         />
                                     </div>
 
                                     <button
                                         type="submit"
                                         disabled={isApplying}
-                                        className="w-full flex items-center justify-center gap-2 py-4 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/25 transition-all group"
+                                        className="btn btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 group"
                                     >
                                         {isApplying
-                                            ? <><Loader2 className="animate-spin" size={14} /> SUBMITTING…</>
-                                            : <><Shield size={14} /> SUBMIT APPLICATION <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" /></>
+                                            ? <><Loader2 className="animate-spin" size={14} /> Submitting…</>
+                                            : <><Shield size={14} /> Submit Application <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" /></>
                                         }
                                     </button>
                                 </form>
@@ -524,8 +617,15 @@ export default function ProgramDetail() {
                     )}
 
                     {/* Program Info */}
-                    <div className="bg-[#0b0d14] border border-white/8 rounded-[24px] p-5 space-y-1">
-                        <h3 className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-4">Program Info</h3>
+                    <motion.div
+                        variants={fadeUp}
+                        initial="hidden"
+                        animate="visible"
+                        transition={{ delay: 0.12 }}
+                        className="rounded-2xl p-5"
+                        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                    >
+                        <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-4">Program Info</h3>
                         {[
                             { label: 'Type',       value: typeInfo.label },
                             { label: 'Status',     value: program.status },
@@ -534,11 +634,11 @@ export default function ProgramDetail() {
                             { label: 'Ends',       value: formatDate(program.end_date)   || 'No expiry'  },
                         ].map(({ label, value }) => value && (
                             <div key={label} className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0">
-                                <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">{label}</span>
-                                <span className="text-xs font-medium text-gray-300">{value}</span>
+                                <span className="text-xs font-medium text-gray-500">{label}</span>
+                                <span className="text-xs text-gray-300">{value}</span>
                             </div>
                         ))}
-                    </div>
+                    </motion.div>
                 </div>
             </div>
         </div>

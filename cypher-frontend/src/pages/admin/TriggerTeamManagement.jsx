@@ -6,6 +6,7 @@ import { PageHeader, EmptyState, LoadingSpinner } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../components/animation';
 
 export default function TriggerTeamManagement() {
     const qc = useQueryClient();
@@ -73,18 +74,23 @@ export default function TriggerTeamManagement() {
 
     return (
         <div className="pb-20 space-y-10">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader 
                 title="Trigger Team Orchestration" 
                 subtitle="Manage tactical hierarchy, member deployment, and operational clearance levels across sector teams." 
             />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Active Teams" value={teams?.length || 0} icon={LayoutGrid} color="indigo" trend="ONLINE" />
                 <PremiumStatBox title="Operatives" value={staff?.length || 0} icon={Users} color="emerald" trend="ACTIVE" />
                 <PremiumStatBox title="Team Leaders" value={staff?.filter(s => s.role === 'LEADER').length || 0} icon={ShieldCheck} color="amber" trend="STABLE" />
                 <PremiumStatBox title="Unassigned" value={unassignedStaff.length} icon={ShieldAlert} color="red" trend={unassignedStaff.length > 0 ? 'WARNING' : 'SECURE'} />
             </div>
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.2} distance={20}>
             {/* Main Sector Grid */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
                 {teams?.map((team, idx) => (
@@ -159,6 +165,7 @@ export default function TriggerTeamManagement() {
                     </PremiumCard>
                 ))}
             </div>
+            </ScrollReveal>
 
             {/* Unassigned Personnel */}
             {unassignedStaff.length > 0 && (

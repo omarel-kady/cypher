@@ -6,6 +6,7 @@ import { applicationsApi, reportsApi, walletApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { StaggerChildren, ScrollReveal } from '../../components/animation';
 
 export default function ResearcherDashboard() {
     const currentUser = useAuthStore((s) => s.user);
@@ -70,13 +71,23 @@ export default function ResearcherDashboard() {
                 }
             />
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
-                <PremiumStatBox title="My Applications" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
-                <PremiumStatBox title="Needs Action" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
-                <PremiumStatBox title="Reports Submitted" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
-                <PremiumStatBox title="Total Balance" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
-                <PremiumStatBox title="Reputation" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
-            </div>
+            <StaggerChildren staggerDelay={0.07} className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
+                <StaggerChildren.Item>
+                  <PremiumStatBox title="My Applications" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
+                  <PremiumStatBox title="Needs Action" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
+                  <PremiumStatBox title="Reports Submitted" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
+                  <PremiumStatBox title="Total Balance" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
+                </StaggerChildren.Item>
+                <StaggerChildren.Item>
+                  <PremiumStatBox title="Reputation" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
+                </StaggerChildren.Item>
+            </StaggerChildren>
 
             <AnimatePresence>
                 {actionRequired.length > 0 && (
@@ -103,6 +114,7 @@ export default function ResearcherDashboard() {
                 )}
             </AnimatePresence>
 
+            <ScrollReveal>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                 <PremiumCard title="Recent Reports" icon={Target} actions={<Link to="/researcher/reports" className="text-[10px] font-black text-indigo-400 tracking-widest hover:text-white transition-colors">HISTORY</Link>}>
                     {reportsList.length === 0 ? (
@@ -146,6 +158,7 @@ export default function ResearcherDashboard() {
                     )}
                 </PremiumCard>
             </div>
+            </ScrollReveal>
         </div>
     );
 }

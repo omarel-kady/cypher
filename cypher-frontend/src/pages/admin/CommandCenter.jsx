@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { adminApi, reportsApi, programsApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatusBadge, SeverityBadge } from '../../components/common.jsx';
+import { ScrollReveal } from '../../components/animation';
 
 // ── Constants & Styles ──────────────────────────────────────────────────
 const SEVERITY_COLORS = { CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#eab308', LOW: '#3b82f6', NONE: '#6b7280' };
@@ -267,6 +268,7 @@ export default function CommandCenter() {
 
     return (
         <div className="min-h-screen pb-20 leading-none">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title={view === 'OVERVIEW' ? "System Monitoring" : `${view} Analytics`}
                 subtitle={view === 'OVERVIEW' ? "Platform-wide statistics, user growth, and financial reports." : `Detailed breakdown of ${view.toLowerCase()} performance.`}
@@ -298,6 +300,7 @@ export default function CommandCenter() {
                     </div>
                 }
             />
+            </ScrollReveal>
 
             <AnimatePresence mode="wait">
                 {view === 'OVERVIEW' ? (

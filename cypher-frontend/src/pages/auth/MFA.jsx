@@ -5,7 +5,7 @@ import { useAuthStore } from '../../store/authStore';
 import { Shield, Loader2, ScanFace, Camera, RotateCcw, AlertTriangle, CheckCircle } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
-import { sendPhoneOTP, confirmPhoneOTP } from '../../utils/phoneAuth';
+import { sendPhoneOTP, confirmPhoneOTP, destroyRecaptcha } from '../../utils/phoneAuth';
 import { compressImageToBase64 } from '../../utils/imageCompression';
 
 const PHONE_METHODS = ['SMS', 'WHATSAPP'];
@@ -215,7 +215,7 @@ export default function MFA() {
         }
         return () => {
             if (isPhoneMethod) {
-                import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {});
+                destroyRecaptcha();
             }
         };
     }, [sessionToken, isPhoneMethod]); // eslint-disable-line react-hooks/exhaustive-deps

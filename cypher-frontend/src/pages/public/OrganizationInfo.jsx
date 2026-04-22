@@ -7,6 +7,7 @@ import {
 import PublicLayout from '../../layouts/PublicLayout';
 import ElectricBorder from '../../components/ElectricBorder';
 import ColorBends from '../../components/ColorBends';
+import { ScrollReveal } from '../../components/animation';
 
 function DashboardMockup() {
   const stats = [
@@ -218,6 +219,7 @@ export default function OrganizationInfo() {
         <div className="relative max-w-7xl mx-auto px-6 py-24 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
+              <ScrollReveal once={false} delay={0.1} distance={24}>
               <div
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border text-emerald-300 mb-6"
                 style={{
@@ -228,6 +230,8 @@ export default function OrganizationInfo() {
                 <Building2 size={12} />
                 Organization
               </div>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.2} distance={30}>
               <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
                 Secure Your{' '}
                 <span
@@ -239,10 +243,14 @@ export default function OrganizationInfo() {
                   Infrastructure
                 </span>
               </h1>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.3} distance={24}>
               <p className="text-lg leading-relaxed mb-8 max-w-lg" style={{ color: 'var(--text-3)' }}>
                 Organizations on Cypher run professional bug bounty programs that tap into a global
                 network of elite security researchers — finding vulnerabilities before attackers do.
               </p>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.4} distance={20}>
               <div className="flex flex-wrap gap-4">
                 <Link
                   to="/register"
@@ -255,7 +263,9 @@ export default function OrganizationInfo() {
                   ← Compare Roles
                 </Link>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal once={false} delay={0.5} distance={20}>
               <div className="mt-10 flex items-center gap-5 flex-wrap">
                 <div className="flex items-center gap-2.5 text-sm" style={{ color: 'var(--text-4)' }}>
                   <div
@@ -282,6 +292,7 @@ export default function OrganizationInfo() {
                   98.7% resolution rate
                 </div>
               </div>
+              </ScrollReveal>
             </div>
 
             <div className="hidden lg:block">
@@ -359,7 +370,8 @@ export default function OrganizationInfo() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {orgFeatures.map(({ icon: Icon, title, desc }) => (
+            {orgFeatures.map(({ icon: Icon, title, desc }, i) => (
+              <ScrollReveal key={title} delay={i * 0.06} once={false}>
               <div
                 key={title}
                 className="rounded-2xl p-5 transition-all duration-200"
@@ -388,6 +400,7 @@ export default function OrganizationInfo() {
                 <h3 className="text-sm font-semibold text-white mb-2">{title}</h3>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-4)' }}>{desc}</p>
               </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>

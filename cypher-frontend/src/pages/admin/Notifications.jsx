@@ -7,6 +7,7 @@ import { PageHeader, EmptyState } from '../../components/common'
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ScrollReveal } from '../../components/animation';
 
 const TARGETS = [
   { value: 'ALL', label: 'All Agents', icon: Users, desc: 'Global Broadcast' },
@@ -75,8 +76,11 @@ export default function Notifications() {
 
   return (
     <div className="pb-20 space-y-10 leading-none">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader title="Protocol Broadcast Hub" subtitle="Initiate global transmissions across the administrative network." />
+      </ScrollReveal>
 
+      <ScrollReveal once={false} delay={0.1} distance={20}>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
         <div className="lg:col-span-2 space-y-10">
           <PremiumCard title="Signal Composition" icon={Send}>
@@ -246,6 +250,7 @@ export default function Notifications() {
           </PremiumCard>
         </div>
       </div>
+      </ScrollReveal>
 
       <AnimatePresence>
         {confirmOpen && (

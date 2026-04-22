@@ -5,6 +5,7 @@ import {
   Search, Zap, Lock, FileText, Users, TrendingUp, ChevronRight
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
+import { ScrollReveal, FadeIn } from '../../components/animation';
 
 const PATHS = [
   {
@@ -71,12 +72,6 @@ function PathCard({ path, index }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [glow, setGlow] = useState({ x: 50, y: 50 });
   const [hovered, setHovered] = useState(false);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 200 + index * 180);
-    return () => clearTimeout(t);
-  }, [index]);
 
   const handleMouseMove = useCallback((e) => {
     const el = cardRef.current;
@@ -102,14 +97,16 @@ function PathCard({ path, index }) {
   const Icon = path.icon;
 
   return (
-    <div
+    <ScrollReveal
+      direction="up"
+      delay={index * 0.12}
+      duration={0.7}
+      distance={50}
+      once={false}
       style={{
         perspective: '1200px',
         flex: 1,
         minWidth: 0,
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(48px)',
-        transition: 'opacity 0.65s ease, transform 0.65s ease',
       }}
     >
       <Link
@@ -306,18 +303,11 @@ function PathCard({ path, index }) {
           </div>
         </div>
       </Link>
-    </div>
+    </ScrollReveal>
   );
 }
 
 export default function ExploreHome() {
-  const [headerVisible, setHeaderVisible] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setHeaderVisible(true), 60);
-    return () => clearTimeout(t);
-  }, []);
-
   return (
     <PublicLayout>
       <div className="relative min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
@@ -335,36 +325,35 @@ export default function ExploreHome() {
 
         <div className="relative max-w-6xl mx-auto px-6 py-20">
           {/* Header */}
-          <div
-            className="text-center mb-16"
-            style={{
-              opacity: headerVisible ? 1 : 0,
-              transform: headerVisible ? 'translateY(0)' : 'translateY(32px)',
-              transition: 'opacity 0.65s ease, transform 0.65s ease',
-            }}
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border border-indigo-700/50 bg-indigo-900/20 text-indigo-300 mb-6">
-              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-              Discover your role on the platform
-            </div>
+          <div className="text-center mb-16">
+            <FadeIn delay={0.05}>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border border-indigo-700/50 bg-indigo-900/20 text-indigo-300 mb-6">
+                <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+                Discover your role on the platform
+              </div>
+            </FadeIn>
 
-            <h1 className="text-5xl lg:text-6xl font-extrabold text-white mb-5 tracking-tight leading-tight">
-              Who Are{' '}
-              <span
-                className="text-transparent bg-clip-text"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(90deg, #7170ff 0%, #a78bfa 40%, #10b981 100%)',
-                }}
-              >
-                You?
-              </span>
-            </h1>
+            <FadeIn delay={0.15}>
+              <h1 className="text-5xl lg:text-6xl font-extrabold text-white mb-5 tracking-tight leading-tight">
+                Who Are{' '}
+                <span
+                  className="text-transparent bg-clip-text"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(90deg, #7170ff 0%, #a78bfa 40%, #10b981 100%)',
+                  }}
+                >
+                  You?
+                </span>
+              </h1>
+            </FadeIn>
 
-            <p className="text-lg leading-relaxed max-w-lg mx-auto" style={{ color: 'var(--text-3)' }}>
-              Cypher serves two distinct groups. Select your path below to see exactly what the
-              platform offers for you.
-            </p>
+            <FadeIn delay={0.3}>
+              <p className="text-lg leading-relaxed max-w-lg mx-auto" style={{ color: 'var(--text-3)' }}>
+                Cypher serves two distinct groups. Select your path below to see exactly what the
+                platform offers for you.
+              </p>
+            </FadeIn>
           </div>
 
           {/* Cards */}
@@ -375,26 +364,22 @@ export default function ExploreHome() {
           </div>
 
           {/* Bottom note */}
-          <div
-            className="text-center mt-14"
-            style={{
-              opacity: headerVisible ? 1 : 0,
-              transition: 'opacity 0.65s ease 0.55s',
-            }}
-          >
-            <p className="text-sm" style={{ color: 'var(--text-4)' }}>
-              Not sure which fits you?{' '}
-              <Link
-                to="/about"
-                className="transition-colors"
-                style={{ color: '#828fff' }}
-                onMouseEnter={(e) => (e.target.style.color = '#a8aff8')}
-                onMouseLeave={(e) => (e.target.style.color = '#828fff')}
-              >
-                Learn more about Cypher →
-              </Link>
-            </p>
-          </div>
+          <ScrollReveal delay={0.2} once={false}>
+            <div className="text-center mt-14">
+              <p className="text-sm" style={{ color: 'var(--text-4)' }}>
+                Not sure which fits you?{' '}
+                <Link
+                  to="/about"
+                  className="transition-colors"
+                  style={{ color: '#828fff' }}
+                  onMouseEnter={(e) => (e.target.style.color = '#a8aff8')}
+                  onMouseLeave={(e) => (e.target.style.color = '#828fff')}
+                >
+                  Learn more about Cypher →
+                </Link>
+              </p>
+            </div>
+          </ScrollReveal>
         </div>
       </div>
     </PublicLayout>

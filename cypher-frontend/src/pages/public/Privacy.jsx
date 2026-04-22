@@ -1,12 +1,16 @@
 import PublicLayout from '../../layouts/PublicLayout';
+import { ScrollReveal } from '../../components/animation';
 
 export default function Privacy() {
     return (
         <PublicLayout>
             <div className="max-w-3xl mx-auto px-4 py-16 text-gray-300">
-                <h1 className="text-4xl font-bold text-white mb-2">Privacy Policy</h1>
-                <p className="text-sm text-gray-500 mb-10">Last updated: April 14, 2026</p>
+                <ScrollReveal once={false} distance={24}>
+                  <h1 className="text-4xl font-bold text-white mb-2">Privacy Policy</h1>
+                  <p className="text-sm text-gray-500 mb-10">Last updated: April 14, 2026</p>
+                </ScrollReveal>
 
+                <ScrollReveal once={false}>
                 <section className="space-y-8">
                     <div>
                         <h2 className="text-xl font-semibold text-white mb-3">1. Information We Collect</h2>
@@ -54,6 +58,7 @@ export default function Privacy() {
                         <p>For privacy-related inquiries, contact us at: <a href="mailto:privacy@cypherplatfrom.me" className="text-indigo-400 hover:text-indigo-300">privacy@cypherplatfrom.me</a></p>
                     </div>
                 </section>
+                </ScrollReveal>
             </div>
         </PublicLayout>
     );

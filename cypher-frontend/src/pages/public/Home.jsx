@@ -1,9 +1,11 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Shield, ChevronRight, Menu, X } from 'lucide-react'
+import { useAuthStore } from '../../store/authStore'
 
-import PublicLayout from '../../layouts/PublicLayout'
-import CyberGlobeCanvas from '../../components/three/CyberGlobeCanvas'
+import CyberGlobeCanvas  from '../../components/three/CyberGlobeCanvas'
 import { globalCameraTarget } from '../../components/three/cameraTarget'
 
 import HeroSection        from '../../components/landing/HeroSection'
@@ -12,70 +14,289 @@ import HowItWorksSection  from '../../components/landing/HowItWorksSection'
 import FeaturesSection    from '../../components/landing/FeaturesSection'
 import TestimonialsSection from '../../components/landing/TestimonialsSection'
 
-// Camera waypoints aligned with each page section.
-// The globe center sits at world y = -4; camera always looks at [0,-4,0].
+// ── Camera waypoints ────────────────────────────────────────────────────────
+// Globe sits at world y = -4; camera always looks at [0, -4, 0].
 const WAYPOINTS = [
-  { x: 0,    y: 1.2,  z: 9   },  // Hero   — globe arc peeks from bottom
+  { x: 0,    y: 1.2,  z: 9   },  // Hero   — top arc peeks from below hero text
   { x: 0,    y: -1,   z: 5.2 },  // Stats  — zoom into the network
-  { x: 2.8,  y: -2,   z: 5.5 },  // Steps  — orbit to darker side
+  { x: 2.8,  y: -2,   z: 5.5 },  // Steps  — orbit to the dark side
   { x: -0.5, y: -2.5, z: 4   },  // Split  — close tunnel feel
   { x: 0,    y: 1.2,  z: 9   },  // CTA    — zoom back out, full globe
 ]
 
 function lerp(a, b, t) { return a + (b - a) * t }
 
+// ── Transparent navbar (only used on the landing page) ─────────────────────
+const NAV_LINKS = [
+  { to: '/',        label: 'Home'     },
+  { to: '/explore', label: 'Programs' },
+  { to: '/about',   label: 'About'    },
+  { to: '/faq',     label: 'FAQ'      },
+]
+
+function LandingNav() {
+  const [scrolled,    setScrolled]    = useState(false)
+  const [mobileOpen,  setMobileOpen]  = useState(false)
+  const { token, user } = useAuthStore()
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const dashboardPath =
+    user?.user_type === 'RESEARCHER' ? '/researcher/dashboard'
+    : user?.user_type === 'ORG_MEMBER' ? '/org/dashboard'
+    : user?.user_type === 'ADMIN'      ? '/admin/dashboard'
+    : '/login'
+
+  return (
+    <nav
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      style={{
+        backgroundColor: scrolled ? 'rgba(10,11,13,0.92)' : 'transparent',
+        backdropFilter:       scrolled ? 'blur(20px)' : 'none',
+        WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none',
+        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.07)' : '1px solid transparent',
+        boxShadow:    scrolled ? '0 4px 30px rgba(0,0,0,0.4)' : 'none',
+      }}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-all group-hover:scale-110"
+            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 16px rgba(99,102,241,0.35)' }}
+          >
+            <Shield size={16} className="text-white" />
+          </div>
+          <span
+            className="text-base font-extrabold tracking-tight"
+            style={{ background: 'linear-gradient(90deg,#ffffff,#c7c9ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          >
+            CYPHER
+          </span>
+        </Link>
+
+        {/* Desktop links */}
+        <div className="hidden md:flex items-center gap-1">
+          {NAV_LINKS.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+
+        {/* Desktop CTAs */}
+        <div className="hidden md:flex items-center gap-3 shrink-0">
+          {token ? (
+            <Link
+              to={dashboardPath}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all hover:scale-105"
+              style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 20px rgba(99,102,241,0.25)' }}
+            >
+              Dashboard <ChevronRight size={14} />
+            </Link>
+          ) : (
+            <>
+              <Link to="/login" className="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all hover:scale-105"
+                style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 20px rgba(99,102,241,0.25)' }}
+              >
+                Get Started <ChevronRight size={14} />
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* Mobile toggle */}
+        <button
+          className="md:hidden p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+          onClick={() => setMobileOpen(o => !o)}
+          aria-label="Toggle menu"
+        >
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+
+      {/* Mobile drawer */}
+      <div
+        className="md:hidden overflow-hidden transition-all duration-300"
+        style={{ maxHeight: mobileOpen ? '400px' : '0', opacity: mobileOpen ? 1 : 0 }}
+      >
+        <div
+          className="px-4 py-4 space-y-1 border-t border-white/5"
+          style={{ backgroundColor: 'rgba(10,11,13,0.97)', backdropFilter: 'blur(20px)' }}
+        >
+          {NAV_LINKS.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+              onClick={() => setMobileOpen(false)}
+            >
+              {label}
+            </Link>
+          ))}
+          <div className="pt-3 flex flex-col gap-2 border-t border-white/5">
+            {token ? (
+              <Link
+                to={dashboardPath}
+                className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
+                style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
+                onClick={() => setMobileOpen(false)}
+              >
+                Dashboard <ChevronRight size={14} />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all text-center"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
+                  style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Get Started Free <ChevronRight size={14} />
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </nav>
+  )
+}
+
+// ── Simple landing footer ───────────────────────────────────────────────────
+function LandingFooter() {
+  return (
+    <footer className="border-t border-white/5 relative z-10" style={{ backgroundColor: 'rgba(9,9,11,0.97)' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+          <div className="col-span-2">
+            <Link to="/" className="flex items-center gap-2.5 mb-4 w-fit">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}>
+                <Shield size={15} className="text-white" />
+              </div>
+              <span className="font-extrabold tracking-tight" style={{ background: 'linear-gradient(90deg,#fff,#c7c9ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                CYPHER
+              </span>
+            </Link>
+            <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
+              The trusted bug bounty platform connecting ethical security researchers with organizations to build a safer digital world.
+            </p>
+            <div
+              className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium"
+              style={{ borderColor: 'rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.05)', color: '#34d399' }}
+            >
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Ethical · Legal · Authorized
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Platform</h4>
+            <ul className="space-y-2.5">
+              {[['/', 'Home'], ['/explore', 'Programs'], ['/about', 'About Us'], ['/faq', 'FAQ']].map(([to, label]) => (
+                <li key={to}><Link to={to} className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{label}</Link></li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Legal</h4>
+            <ul className="space-y-2.5">
+              {[
+                ['/privacy', 'Privacy Policy'],
+                ['/terms',   'Terms of Service'],
+                ['/terms',   'Responsible Disclosure'],
+                ['/faq',     'Security Policy'],
+              ].map(([to, label]) => (
+                <li key={label}><Link to={to} className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{label}</Link></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5">
+          <p className="text-gray-600 text-xs">&copy; {new Date().getFullYear()} Cypher Security Platform. All rights reserved.</p>
+          <p className="text-gray-600 text-xs">All testing is authorized, ethical, and legally protected.</p>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+// ── Page ────────────────────────────────────────────────────────────────────
 export default function Home() {
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
 
-    // Reset camera to hero position on mount
-    globalCameraTarget.x = WAYPOINTS[0].x
-    globalCameraTarget.y = WAYPOINTS[0].y
-    globalCameraTarget.z = WAYPOINTS[0].z
+    // Snap camera back to hero position on every mount
+    Object.assign(globalCameraTarget, WAYPOINTS[0])
 
-    // Single ScrollTrigger mapped to full page scroll progress.
-    // Divides the 0–1 progress into 4 equal segments (one per section transition).
     const st = ScrollTrigger.create({
       trigger: document.documentElement,
       start: 'top top',
       end: 'bottom bottom',
       onUpdate: ({ progress }) => {
-        const t4 = Math.min(progress * 4, 3.9999) // clamp to [0, 4)
-        const i  = Math.floor(t4)                  // waypoint index
-        const frac = t4 - i                        // 0..1 within segment
-
+        // Map 0–1 scroll progress across 4 waypoint segments
+        const t4   = Math.min(progress * 4, 3.9999)
+        const i    = Math.floor(t4)
+        const frac = t4 - i
         const from = WAYPOINTS[i]
         const to   = WAYPOINTS[i + 1]
-
-        // Smooth step for nicer easing
+        // Smooth-step easing
         const ease = frac * frac * (3 - 2 * frac)
-
         globalCameraTarget.x = lerp(from.x, to.x, ease)
         globalCameraTarget.y = lerp(from.y, to.y, ease)
         globalCameraTarget.z = lerp(from.z, to.z, ease)
       },
     })
 
-    return () => {
-      st.kill()
-      // Reset so other pages' scroll doesn't linger
-      ScrollTrigger.clearMatchMedia()
-    }
+    return () => { st.kill() }
   }, [])
 
   return (
-    <PublicLayout>
-      {/* Fixed 3D background — pointer-events:none so it never blocks clicks */}
-      <CyberGlobeCanvas />
+    // bg-[#0B0F19] shows while WebGL canvas is loading / on unsupported devices
+    <div className="w-full bg-[#0B0F19]" style={{ minHeight: '100vh' }}>
 
-      {/* Scrollable content — sits above the canvas via z-index from position:relative */}
-      <div className="relative" style={{ zIndex: 10 }}>
+      {/* ① FIXED 3D CANVAS — z-index 0, pointer-events none.
+          Rendered here, at the true root, so it is NEVER inside
+          a CSS-transformed ancestor (which would break position:fixed). */}
+      <div className="fixed inset-0" style={{ zIndex: 0, pointerEvents: 'none' }}>
+        <CyberGlobeCanvas />
+      </div>
+
+      {/* ② NAVBAR — fixed, above the canvas */}
+      <LandingNav />
+
+      {/* ③ SCROLLABLE CONTENT — z-index 10, scrolls over the fixed canvas */}
+      <div className="relative w-full" style={{ zIndex: 10 }}>
         <HeroSection />
 
-        {/* Semi-transparent backdrop starts here so the globe shows behind content */}
+        {/* Dark overlay starts after the hero so the globe is still visible
+            peeking through the bottom, then fades to opaque for readability */}
         <div
           style={{
-            background: 'linear-gradient(to bottom, transparent 0%, rgba(8,9,10,0.55) 8%, rgba(8,9,10,0.82) 100%)',
+            background: 'linear-gradient(to bottom, transparent 0%, rgba(8,9,10,0.55) 6%, rgba(8,9,10,0.88) 100%)',
           }}
         >
           <StatsSection />
@@ -84,6 +305,9 @@ export default function Home() {
           <TestimonialsSection />
         </div>
       </div>
-    </PublicLayout>
+
+      {/* ④ FOOTER */}
+      <LandingFooter />
+    </div>
   )
 }

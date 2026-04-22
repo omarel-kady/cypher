@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../components/animation';
 
 const ROLE_COLORS = {
     RESEARCHER: 'indigo',
@@ -62,16 +63,20 @@ export default function AdminVPN() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title="Secure Nexus Monitoring"
                 subtitle="Real-time surveillance of VPN tunnel activity, RBAC enforcement, and automated access audits."
             />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <PremiumStatBox title="Active Tunnels" value={totalSessions} icon={Activity} color="indigo" trend="OPTIMIZED" />
                 <PremiumStatBox title="Anomaly Detections" value={anomalySessions} icon={ShieldAlert} color="red" trend={anomalySessions > 0 ? "ACTION REQ" : "STABLE"} />
                 <PremiumStatBox title="Stale Accounts" value={staleAccounts} icon={Users} color="amber" trend={staleAccounts > 0 ? "CLEANUP" : "CLEAN"} />
             </div>
+            </ScrollReveal>
 
             <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
                 {tabs.map(({ id, label, icon: Icon }) => (

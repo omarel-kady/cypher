@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Shield, Loader2 } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
+import PublicLayout from '../../layouts/PublicLayout';
 
 const schema = z.object({
     password: z.string().min(8, 'Password must be at least 8 characters'),
@@ -28,6 +29,7 @@ export default function ResetPassword() {
 
     if (!token) {
         return (
+            <PublicLayout>
             <div className="min-h-screen flex items-center justify-center">
                 <BorderGlow
                     animated
@@ -45,6 +47,7 @@ export default function ResetPassword() {
                 </div>
                 </BorderGlow>
             </div>
+            </PublicLayout>
         );
     }
 
@@ -62,6 +65,7 @@ export default function ResetPassword() {
     };
 
     return (
+        <PublicLayout>
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             <BorderGlow
                 animated
@@ -104,5 +108,6 @@ export default function ResetPassword() {
             </div>
             </BorderGlow>
         </div>
+        </PublicLayout>
     );
 }

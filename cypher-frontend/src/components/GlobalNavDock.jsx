@@ -1,26 +1,45 @@
-import { useNavigate } from 'react-router-dom';
-import { Home, LayoutDashboard, Settings, LogOut, LogIn, Bell } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Home, LayoutDashboard, Settings, LogOut, Sun, Moon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
+import { useThemeStore } from '../store/themeStore';
 import { notificationsApi } from '../api';
 import Dock from './Dock';
+import { useState, useEffect } from 'react';
 
 export default function GlobalNavDock() {
   const { user, clearAuth } = useAuthStore();
+  const { theme, setTheme } = useThemeStore();
   const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
 
-  // Fetch notifications globally here to power the badge
-  const { data } = useQuery({
+  // Fetch notifications (keeps badge in header powered)
+  useQuery({
     queryKey: ['notifications'],
-    queryFn: () => notificationsApi.list(1), // Just need unread count efficiently
+    queryFn: () => notificationsApi.list(1),
     refetchInterval: 30000,
     enabled: !!user,
   });
+
+  // Show dock only when scrolled down
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const token = useAuthStore(state => state.token);
+  const location = useLocation();
   
-  const unreadCount = data?.data?.unread_count || 0;
+  const isDashboardRoute = location.pathname.startsWith('/admin') || 
+                           location.pathname.startsWith('/org') || 
+                           location.pathname.startsWith('/researcher') || 
+                           location.pathname.startsWith('/triage');
+
+  // Only show for logged-in users who have a token AND are inside a dashboard
+  if (!user || !token || !isDashboardRoute) return null;
 
   const getDashboardRoute = () => {
-    if (!user) return '/';
     switch (user.user_type) {
       case 'RESEARCHER': return '/researcher/dashboard';
       case 'ORG_MEMBER': return '/org/dashboard';
@@ -30,26 +49,8 @@ export default function GlobalNavDock() {
     }
   };
 
-  const getSettingsRoute = () => {
-    if (!user) return '/';
-    switch (user.user_type) {
-      case 'RESEARCHER': return '/researcher/settings';
-      case 'ORG_MEMBER': return '/org/settings';
-      case 'STAFF': return '/triage/settings';
-      case 'ADMIN': return '/admin/settings';
-      default: return '/';
-    }
-  };
-
-  const getNotificationsRoute = () => {
-    if (!user) return '/';
-    switch (user.user_type) {
-      case 'RESEARCHER': return '/researcher/notifications';
-      case 'ORG_MEMBER': return '/org/notifications';
-      case 'STAFF': return '/triage/notifications';
-      case 'ADMIN': return '/admin/my-notifications';
-      default: return '/';
-    }
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   const handleLogout = () => {
@@ -57,39 +58,27 @@ export default function GlobalNavDock() {
     navigate('/login');
   };
 
-  const notificationIcon = (
-    <div className="relative">
-      <Bell size={22} />
-      {unreadCount > 0 && (
-        <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-red-500 rounded-full ring-2 ring-[#191a1b]"></span>
-      )}
-    </div>
-  );
-
-  const loggedInItems = [
-    { icon: <Home size={22} />, label: 'Home', onClick: () => navigate('/') },
-    { icon: <LayoutDashboard size={22} />, label: 'Dashboard', onClick: () => navigate(getDashboardRoute()) },
-    { icon: notificationIcon, label: 'Notifications', onClick: () => navigate(getNotificationsRoute()) },
-    { icon: <Settings size={22} />, label: 'Settings', onClick: () => navigate(getSettingsRoute()) },
-    { icon: <LogOut size={22} />, label: 'Logout', onClick: handleLogout },
+  const items = [
+    { icon: <Home size={16} />, label: 'Home', onClick: () => navigate('/') },
+    { icon: <LayoutDashboard size={16} />, label: 'Dashboard', onClick: () => navigate(getDashboardRoute()) },
+    { icon: <LogOut size={16} />, label: 'Logout', onClick: handleLogout },
   ];
-
-  const loggedOutItems = [
-    { icon: <Home size={22} />, label: 'Home', onClick: () => navigate('/') },
-    { icon: <LogIn size={22} />, label: 'Sign In', onClick: () => navigate('/login') },
-  ];
-
-  const items = user ? loggedInItems : loggedOutItems;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[100] pointer-events-none">
-      <div className="pointer-events-auto">
+    <div
+      className="fixed top-0 left-0 right-0 z-[100] pointer-events-none flex justify-center transition-all duration-300"
+      style={{
+        opacity: scrolled ? 1 : 0,
+        transform: scrolled ? 'translateY(0)' : 'translateY(-20px)',
+      }}
+    >
+      <div className="pointer-events-auto mt-1.5">
         <Dock 
           items={items}
-          panelHeight={64}
-          baseItemSize={44}
-          magnification={65}
-          distance={150}
+          panelHeight={36}
+          baseItemSize={28}
+          magnification={40}
+          distance={110}
         />
       </div>
     </div>

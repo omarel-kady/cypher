@@ -7,6 +7,7 @@ import {
 import PublicLayout from '../../layouts/PublicLayout';
 import ElectricBorder from '../../components/ElectricBorder';
 import ColorBends from '../../components/ColorBends';
+import { ScrollReveal } from '../../components/animation';
 
 function TerminalWindow({ lines }) {
   return (
@@ -177,20 +178,27 @@ export default function ResearcherInfo() {
         <div className="relative max-w-7xl mx-auto px-6 py-24 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
+              <ScrollReveal once={false} delay={0.1} distance={24}>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border border-indigo-700/50 bg-indigo-900/30 text-indigo-300 mb-6">
                 <Bug size={12} />
                 Security Researcher
               </div>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.2} distance={30}>
               <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
                 The Elite{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
                   Hacker
                 </span>
               </h1>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.3} distance={24}>
               <p className="text-lg leading-relaxed mb-8 max-w-lg" style={{ color: 'var(--text-3)' }}>
                 Security researchers on Cypher are vetted ethical hackers who discover vulnerabilities across
                 hundreds of programs — and get paid fairly for keeping the internet safe.
               </p>
+              </ScrollReveal>
+              <ScrollReveal once={false} delay={0.4} distance={20}>
               <div className="flex flex-wrap gap-4">
                 <Link to="/register" className="btn-primary px-6 py-3 text-base">
                   Join as Researcher <ArrowRight size={18} />
@@ -215,6 +223,7 @@ export default function ResearcherInfo() {
                   $4.2M+ paid out
                 </div>
               </div>
+              </ScrollReveal>
             </div>
 
             <div className="hidden lg:block">
@@ -309,7 +318,8 @@ export default function ResearcherInfo() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {researcherFeatures.map(({ icon: Icon, title, desc }) => (
+            {researcherFeatures.map(({ icon: Icon, title, desc }, i) => (
+              <ScrollReveal key={title} delay={i * 0.06} once={false}>
               <div
                 key={title}
                 className="rounded-2xl p-5 group transition-all duration-200"
@@ -338,6 +348,7 @@ export default function ResearcherInfo() {
                 <h3 className="text-sm font-semibold text-white mb-2">{title}</h3>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-4)' }}>{desc}</p>
               </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>

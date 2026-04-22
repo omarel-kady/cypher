@@ -4,6 +4,7 @@ import { adminApi } from '../../api';
 import { PageHeader, EmptyState } from '../../components/common.jsx';
 import { Flag, AlertTriangle, CheckCircle, FileText, Star, ShieldAlert, Zap, ArrowRight, Gavel, Scale } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { ScrollReveal } from '../../components/animation';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -113,17 +114,21 @@ export default function Disputes() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title="Protocol Adjudication"
                 subtitle="High-level moderation of bug report rejections and contested reputation reviews."
             />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Active Disputes" value={allDisputes.length} icon={Gavel} color="red" trend="URGENT" />
                 <PremiumStatBox title="Reports Contested" value={reportDisputes.length} icon={FileText} color="amber" trend="PENDING" />
                 <PremiumStatBox title="Reviews Disputed" value={reviewDisputes.length} icon={Star} color="indigo" trend="REVIEW" />
                 <PremiumStatBox title="Protocol Load" value="88%" icon={Zap} color="emerald" trend="OPTIMIZED" />
             </div>
+            </ScrollReveal>
 
             {/* Premium Tabs */}
             <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">

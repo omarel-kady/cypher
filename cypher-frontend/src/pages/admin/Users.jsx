@@ -7,6 +7,7 @@ import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ScrollReveal } from '../../components/animation'
 
 const STATUS_TABS = [
     { label: 'All Users', value: 'All' },
@@ -142,14 +143,18 @@ export default function AdminUsers() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader title="User Management" subtitle="Manage all platform users, their security scores, and account status." />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Active Users" value={total} icon={Users} color="indigo" trend="SYNCED" />
                 <PremiumStatBox title="New Users" value="+12" icon={Zap} color="emerald" trend="LIVE" />
                 <PremiumStatBox title="At Risk" value="4" icon={ShieldAlert} color="amber" trend="WARNING" />
                 <PremiumStatBox title="Banned" value="1.2k" icon={XCircle} color="red" trend="-2" />
             </div>
+            </ScrollReveal>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-[24px] w-fit overflow-x-auto no-scrollbar">

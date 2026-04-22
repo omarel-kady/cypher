@@ -7,6 +7,7 @@ import { Users, Activity, ShieldCheck, ShieldAlert, ArrowRight, CheckCircle, Bot
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { StaggerChildren, ScrollReveal } from '../../components/animation';
 
 export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('overview'); 
@@ -75,10 +76,12 @@ export default function AdminDashboard() {
 
     return (
         <div className="pb-20 space-y-10">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title="Admin Dashboard"
                 subtitle="Manage platform users, organizations, and security audits."
             />
+            </ScrollReveal>
 
             <div className="flex gap-2 p-1 bg-[#111214] border border-white/5 rounded-2xl w-full overflow-x-auto no-scrollbar">
                 {[
@@ -98,13 +101,14 @@ export default function AdminDashboard() {
 
             {activeTab === 'overview' && stats && (
                 <div className="space-y-10 animate-fadeIn">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                        <PremiumStatBox title="Users" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" />
-                        <PremiumStatBox title="Active Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" />
-                        <PremiumStatBox title="Reports" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" />
-                        <PremiumStatBox title="Paid Bounties" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" />
-                    </div>
+                    <StaggerChildren staggerDelay={0.07} className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                        <StaggerChildren.Item><PremiumStatBox title="Users" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" /></StaggerChildren.Item>
+                        <StaggerChildren.Item><PremiumStatBox title="Active Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" /></StaggerChildren.Item>
+                        <StaggerChildren.Item><PremiumStatBox title="Reports" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" /></StaggerChildren.Item>
+                        <StaggerChildren.Item><PremiumStatBox title="Paid Bounties" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" /></StaggerChildren.Item>
+                    </StaggerChildren>
 
+                    <ScrollReveal once={false} delay={0.1} distance={20}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         <Link to="/admin/users" className="p-6 sm:p-8 bg-[#111214] border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-indigo-500/30 transition-all group flex items-center justify-between">
                             <div className="flex items-center gap-4 sm:gap-5">
@@ -139,6 +143,9 @@ export default function AdminDashboard() {
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all shrink-0" />
                         </Link>
                     </div>
+                    </ScrollReveal>
+
+                    <ScrollReveal once={false} delay={0.15} distance={20}>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                          <PremiumCard title="AI Analysis" icon={Bot} className="lg:col-span-1">
@@ -162,6 +169,7 @@ export default function AdminDashboard() {
                              </div>
                          </PremiumCard>
                     </div>
+                    </ScrollReveal>
                 </div>
             )}
 

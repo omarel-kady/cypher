@@ -1,4 +1,6 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { PageTransition } from '../components/animation';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
@@ -7,7 +9,7 @@ import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
     Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X, Sun, Moon,
-    UsersRound, TrendingUp, BrainCircuit
+    UsersRound, TrendingUp, BrainCircuit, Home
 } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
@@ -113,6 +115,7 @@ function TopHeader({ title }) {
     const { theme, setTheme } = useThemeStore();
     const navigate = useNavigate();
     const location = useLocation();
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const toggleTheme = () => {
         setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -136,6 +139,21 @@ function TopHeader({ title }) {
         }
     };
 
+    const getSettingsRoute = () => {
+        switch (user?.user_type) {
+            case 'RESEARCHER': return '/researcher/settings';
+            case 'ORG_MEMBER': return '/org/settings';
+            case 'STAFF': return '/triage/settings';
+            case 'ADMIN': return '/admin/settings';
+            default: return '/';
+        }
+    };
+
+    const handleLogout = () => {
+        clearAuth();
+        navigate('/login');
+    };
+
     // Build breadcrumb from pathname
     const segments = location.pathname.split('/').filter(Boolean);
     const breadcrumb = segments
@@ -156,10 +174,11 @@ function TopHeader({ title }) {
             <div className="dash-header-right">
                 <button
                     className="dash-header-btn"
-                    onClick={toggleTheme}
-                    aria-label="Toggle Theme"
+                    onClick={() => navigate('/')}
+                    aria-label="Home"
+                    title="Home"
                 >
-                    {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                    <Home size={16} />
                 </button>
                 <button
                     className="dash-header-btn"
@@ -171,8 +190,61 @@ function TopHeader({ title }) {
                         <span className="dash-notif-dot" />
                     )}
                 </button>
-                <div className="dash-avatar" title={user?.email}>
-                    <User size={14} />
+                <div className="flex items-center gap-2">
+                    <div className="dash-avatar" title={user?.email}>
+                        <User size={14} />
+                    </div>
+                    <span className="text-xs font-medium text-gray-400 hidden sm:block truncate max-w-[120px]">
+                        {user?.full_name || user?.email?.split('@')[0] || 'User'}
+                    </span>
+                </div>
+
+                {/* Burger menu */}
+                <div className="relative">
+                    <button
+                        className="dash-header-btn"
+                        onClick={() => setMenuOpen(!menuOpen)}
+                        aria-label="Menu"
+                    >
+                        {menuOpen ? <X size={16} /> : <Menu size={16} />}
+                    </button>
+
+                    {/* Dropdown */}
+                    {menuOpen && (
+                        <>
+                            <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
+                            <div
+                                className="absolute right-0 top-[calc(100%+8px)] z-50 w-48 rounded-xl overflow-hidden"
+                                style={{
+                                    background: 'rgba(15,15,18,0.95)',
+                                    backdropFilter: 'blur(20px)',
+                                    border: '1px solid rgba(255,255,255,0.08)',
+                                    boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                                }}
+                            >
+                                <button
+                                    onClick={() => { navigate(getSettingsRoute()); setMenuOpen(false); }}
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                                >
+                                    <Settings size={14} className="text-gray-500" /> Settings
+                                </button>
+                                <button
+                                    onClick={() => { toggleTheme(); setMenuOpen(false); }}
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                                >
+                                    {theme === 'dark' ? <Sun size={14} className="text-gray-500" /> : <Moon size={14} className="text-gray-500" />}
+                                    {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                                </button>
+                                <div className="border-t border-white/5" />
+                                <button
+                                    onClick={() => { handleLogout(); setMenuOpen(false); }}
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/5 transition-colors"
+                                >
+                                    <LogOut size={14} /> Logout
+                                </button>
+                            </div>
+                        </>
+                    )}
                 </div>
             </div>
         </header>
@@ -181,17 +253,18 @@ function TopHeader({ title }) {
 
 /* ─── Main Layout ──────────────────────────────────────────── */
 function MainLayout({ sidebar, children, title }) {
+    const location = useLocation();
     return (
         <div className="dash-root">
             {sidebar}
             <div className="dash-content-wrapper">
                 <TopHeader title={title} />
                 <main className="dash-main">
-                    <div className="dash-page animate-fadeIn">
-                        <ErrorBoundary key={typeof children === 'object' ? children?.type?.name : undefined}>
+                    <PageTransition transitionKey={location.pathname} className="dash-page">
+                        <ErrorBoundary key={location.pathname}>
                             {children}
                         </ErrorBoundary>
-                    </div>
+                    </PageTransition>
                 </main>
             </div>
         </div>

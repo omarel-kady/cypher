@@ -4,6 +4,7 @@ import { authApi } from '../../api';
 import { Shield, CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
+import PublicLayout from '../../layouts/PublicLayout';
 
 export default function VerifyEmail() {
     const [searchParams] = useSearchParams();
@@ -52,6 +53,7 @@ export default function VerifyEmail() {
     };
 
     return (
+        <PublicLayout>
         <div className="min-h-screen flex items-center justify-center py-12 px-4">
             <BorderGlow
                 animated
@@ -157,5 +159,6 @@ export default function VerifyEmail() {
             </div>
             </BorderGlow>
         </div>
+        </PublicLayout>
     );
 }

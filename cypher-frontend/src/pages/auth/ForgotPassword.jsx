@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Shield, Loader2, CheckCircle } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
+import { ScrollReveal } from '../../components/animation';
+import PublicLayout from '../../layouts/PublicLayout';
 
 const schema = z.object({
     email: z.string().email('Invalid email address'),
@@ -33,7 +35,9 @@ export default function ForgotPassword() {
     };
 
     return (
+        <PublicLayout>
         <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <ScrollReveal once={false} delay={0.1} distance={30}>
             <BorderGlow
                 animated
                 borderRadius={16}
@@ -82,6 +86,8 @@ export default function ForgotPassword() {
                 )}
             </div>
             </BorderGlow>
+            </ScrollReveal>
         </div>
+        </PublicLayout>
     );
 }

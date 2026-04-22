@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, ScrollText, Search, Calendar } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common'
+import { ScrollReveal } from '../../components/animation';
 
 /* ─── Color map by action prefix ─────────────────────────── */
 function actionStyle(action = '') {
@@ -44,7 +45,9 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-6 pb-12">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader title="Audit Log Explorer" subtitle={`${total} total events`} />
+      </ScrollReveal>
 
       {/* ── Filters ─────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-3 items-end">

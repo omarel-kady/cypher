@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { FileText, ExternalLink, Search, Filter, ShieldCheck, Zap } from 'lucide-react'
+import { FileText, ExternalLink, Search, Filter, ShieldCheck, Zap, ArrowRight } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState, StatusBadge, SeverityBadge } from '../../components/common'
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
+import { ScrollReveal } from '../../components/animation'
 
 const STATUS_TABS = ['All', 'SUBMITTED', 'IN_REVIEW', 'ACCEPTED', 'REJECTED', 'RESOLVED']
 const SEVERITIES = ['', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE']
@@ -33,11 +34,14 @@ export default function Reports() {
 
   return (
     <div className="pb-20 space-y-10 leading-none">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader 
         title="Protocol Reports" 
         subtitle={`${total} classified vulnerability submissions in the system.`} 
       />
+      </ScrollReveal>
 
+      <ScrollReveal once={false} delay={0.1} distance={20}>
       <PremiumCard title="Operational Intelligence" icon={ShieldCheck}>
         <div className="flex flex-col gap-8">
             {/* Tabs & Search */}
@@ -132,6 +136,7 @@ export default function Reports() {
             )}
         </div>
       </PremiumCard>
+      </ScrollReveal>
     </div>
   )
 }

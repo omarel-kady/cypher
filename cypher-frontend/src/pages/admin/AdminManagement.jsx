@@ -6,6 +6,7 @@ import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common'
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
+import { ScrollReveal } from '../../components/animation';
 
 export default function AdminManagement() {
   const [modalOpen, setModalOpen] = useState(false)
@@ -40,6 +41,7 @@ export default function AdminManagement() {
 
   return (
     <div className="pb-20 space-y-10">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader 
         title="Personnel Command Center" 
         subtitle="Manage administrative clearance levels and operational staff nodes." 
@@ -53,7 +55,9 @@ export default function AdminManagement() {
           </button>
         }
       />
+      </ScrollReveal>
 
+      <ScrollReveal once={false} delay={0.1} distance={20}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
         {/* Administrators */}
         <PremiumCard title="ADMIN_ORCHESTRATORS" icon={ShieldCheck}>
@@ -115,6 +119,7 @@ export default function AdminManagement() {
           )}
         </PremiumCard>
       </div>
+      </ScrollReveal>
 
       {modalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-xl flex items-center justify-center z-[100] p-4">

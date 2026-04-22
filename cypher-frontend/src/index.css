@@ -407,6 +407,39 @@
   animation: pulse-soft 2s ease-in-out infinite;
 }
 
+/* ═══════════════════════════════════════════════════════════
+   SKELETON SHIMMER — Loading placeholder animation
+   ═══════════════════════════════════════════════════════════ */
+@keyframes skeleton-shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-shimmer {
+  overflow: hidden;
+  background: var(--surface, #191a1b);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 40%,
+    rgba(255, 255, 255, 0.04) 60%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  transform: translateX(-100%);
+}
+
+/* ── GPU optimization hint ── */
+.will-change-transform {
+  will-change: transform, opacity;
+}
+
 /* Hide the Stepper footer when the inner step handles its own navigation */
 .kyc-hidden-footer {
   display: none !important;
@@ -425,11 +458,13 @@
 
 /* ── Sidebar ────────────────────────────────────────────────── */
 .dash-sidebar {
-  position: relative;
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
   width: 240px;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   background: var(--panel);
   border-right: 1px solid var(--border-subtle);
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -505,7 +540,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 16px 12px;
-  overflow: hidden;
+  padding-bottom: 32px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .dash-nav-link,

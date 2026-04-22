@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Search, Shield, ArrowRight, MessageCircle } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
+import { ScrollReveal } from '../../components/animation';
 
 function GridBackground() {
   return (
@@ -202,28 +203,36 @@ export default function FAQ() {
       <section className="relative py-24 overflow-hidden">
         <GridBackground />
         <div className="relative max-w-3xl mx-auto px-6 text-center">
-          <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Support</p>
-          <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-5 tracking-tight">
-            Frequently Asked{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-              Questions
-            </span>
-          </h1>
-          <p className="text-lg text-gray-400 mb-10 leading-relaxed">
-            Everything you need to know about Cypher — from getting started to understanding payouts.
-          </p>
+          <ScrollReveal once={false} delay={0.1} distance={24}>
+            <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Support</p>
+          </ScrollReveal>
+          <ScrollReveal once={false} delay={0.2} distance={30}>
+            <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-5 tracking-tight">
+              Frequently Asked{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+                Questions
+              </span>
+            </h1>
+          </ScrollReveal>
+          <ScrollReveal once={false} delay={0.3} distance={24}>
+            <p className="text-lg text-gray-400 mb-10 leading-relaxed">
+              Everything you need to know about Cypher — from getting started to understanding payouts.
+            </p>
+          </ScrollReveal>
 
           {/* Search */}
-          <div className="relative max-w-lg mx-auto">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-            <input
-              type="text"
-              placeholder="Search questions..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="input pl-10 py-3 text-sm"
-            />
-          </div>
+          <ScrollReveal once={false} delay={0.4} distance={20}>
+            <div className="relative max-w-lg mx-auto">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input
+                type="text"
+                placeholder="Search questions..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="input pl-10 py-3 text-sm"
+              />
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -304,6 +313,7 @@ export default function FAQ() {
 
       {/* ── Still have questions ── */}
       <section className="py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', backgroundColor: '#0f1011' }}>
+        <ScrollReveal once={false}>
         <div className="max-w-3xl mx-auto px-6 text-center">
           <div className="w-14 h-14 rounded-2xl bg-indigo-900/40 border border-indigo-800/50 flex items-center justify-center mx-auto mb-6">
             <MessageCircle size={26} className="text-indigo-400" />
@@ -321,6 +331,7 @@ export default function FAQ() {
             </a>
           </div>
         </div>
+        </ScrollReveal>
       </section>
     </PublicLayout>
   );

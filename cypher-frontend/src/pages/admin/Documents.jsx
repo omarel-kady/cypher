@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useState } from 'react';
+import { ScrollReveal } from '../../components/animation';
 import KYCReportCard from '../../components/kyc/KYCReportCard';
 
 const BASE_URL = 'http://localhost:8000';
@@ -261,11 +262,14 @@ export default function DocumentVerification() {
 
     return (
         <div className="space-y-6">
+            <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title="Verification Queue"
                 subtitle="Review submitted documents and KYC identity submissions."
             />
+            </ScrollReveal>
 
+            <ScrollReveal once={false} delay={0.1} distance={20}>
             {/* Tab switcher */}
             <div className="flex gap-1 border-b border-gray-800">
                 {TABS.map(t => (
@@ -290,6 +294,7 @@ export default function DocumentVerification() {
                     </button>
                 ))}
             </div>
+            </ScrollReveal>
 
             {/* ── Document Validation Tab ── */}
             {activeTab === 'Document Validation' && (

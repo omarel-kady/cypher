@@ -6,6 +6,7 @@ import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ScrollReveal } from '../../components/animation'
 
 export default function Finance() {
   const [period, setPeriod] = useState(30)
@@ -51,6 +52,7 @@ export default function Finance() {
 
   return (
     <div className="pb-20 space-y-10 leading-none">
+      <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader
         title="Protocol Treasury"
         subtitle="Manage cross-platform capital movement, automated invoicing, and liquidity streams."
@@ -66,6 +68,7 @@ export default function Finance() {
           </div>
         }
       />
+      </ScrollReveal>
 
       {isLoading ? (
         <div className="space-y-10">
@@ -79,12 +82,14 @@ export default function Finance() {
         </div>
       ) : (
         <>
+          <ScrollReveal once={false} delay={0.1} distance={20}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <PremiumStatBox title="Total Revenue" value={`$${summary.total_revenue?.toLocaleString() ?? 0}`} icon={DollarSign} color="green" trend="STABLE" />
             <PremiumStatBox title="Platform Fees" value={`$${summary.platform_fees?.toLocaleString() ?? 0}`} icon={TrendingUp} color="indigo" trend="+12%" />
             <PremiumStatBox title="Pending Outflow" value={`$${summary.pending_withdrawals_amount?.toLocaleString() ?? 0}`} icon={ArrowUpRight} color="red" trend="URGENT" />
             <PremiumStatBox title="Active Wallets" value={summary.active_wallets ?? 0} icon={ShieldCheck} color="blue" trend="VERIFIED" />
           </div>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
             {/* Main content */}

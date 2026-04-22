@@ -8,6 +8,9 @@ import { usersApi } from './api';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
+// Animation System
+import { AnimationProvider, PageLoader } from './components/animation';
+
 // Public Pages
 import Home from './pages/public/Home';
 import AboutUs from './pages/public/AboutUs';
@@ -285,8 +288,9 @@ function ThemeApplier() {
 
 function App() {
   return (
-    <>
+    <AnimationProvider>
       <ThemeApplier />
+      <PageLoader />
       <InitialRouter />
       <GlobalNavDock />
       <ToastContainer
@@ -300,7 +304,7 @@ function App() {
           fontSize: '14px',
         }}
       />
-    </>
+    </AnimationProvider>
   );
 }
 
