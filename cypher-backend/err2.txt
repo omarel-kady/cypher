@@ -222,3 +222,4 @@ WHERE kyc_verification_report.user_id = %(user_id_1)s::UUID AND kyc_verification
  LIMIT %(param_1)s]
 [parameters: {'user_id_1': 'f5ea6e84-c76f-4014-bdf6-0b72b6b7461b', 'overall_status_1': 'APPROVED', 'param_1': 1}]
 (Background on this error at: https://sqlalche.me/e/20/f405)
+..
