@@ -57,7 +57,7 @@ export default function PageLoader() {
           }}
         >
           {/* ── Animated logo orb ── */}
-          <div style={{ position: 'relative', width: 80, height: 80 }}>
+          <div style={{ position: 'relative', width: '50vmin', height: '50vmin', maxWidth: 450, maxHeight: 450 }}>
 
             {/* Outer rotating gradient ring */}
             <motion.div
@@ -65,11 +65,11 @@ export default function PageLoader() {
               transition={{ duration: 2, ease: 'linear', repeat: Infinity }}
               style={{
                 position: 'absolute',
-                inset: -8,
+                inset: -12,
                 borderRadius: '50%',
                 background:
                   'conic-gradient(from 0deg, #5e6ad2, #7170ff, #a78bfa, #ec4899, #5e6ad2)',
-                filter: 'blur(3px)',
+                filter: 'blur(12px)',
                 opacity: 0.55,
               }}
             />
@@ -104,8 +104,8 @@ export default function PageLoader() {
             >
               <div
                 style={{
-                  width: 96,
-                  height: 96,
+                  width: '120%',
+                  height: '120%',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -123,14 +123,14 @@ export default function PageLoader() {
             transition={{ delay: 0.3, duration: 0.5 }}
             style={{
               position: 'absolute',
-              bottom: '38%',
+              bottom: '15%',
             }}
           >
             <GradientText
                 colors={["#5227FF", "#FF9FFC", "#B497CF"]}
                 animationSpeed={4}
                 style={{
-                  fontSize: 28,
+                  fontSize: 'clamp(28px, 6vw, 48px)',
                   fontWeight: 900,
                   letterSpacing: '0.24em',
                   textTransform: 'uppercase',
