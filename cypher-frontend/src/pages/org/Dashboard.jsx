@@ -95,7 +95,7 @@ export default function OrgDashboard() {
 
                                         <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter uppercase italic leading-none">
                                             Welcome back,<br />
-                                            <span className="bg-gradient-to-r from-indigo-500 via-purple-400 to-indigo-500 bg-clip-text text-transparent">{org?.name || 'AGENT'}</span>
+                                            <span className="bg-gradient-to-r from-indigo-500 via-purple-400 to-indigo-500 bg-clip-text text-transparent inline-block pr-4 pb-2">{org?.name || 'AGENT'}</span>
                                         </h1>
 
                                         <p className="text-sm text-gray-500 font-medium italic leading-relaxed max-w-lg">

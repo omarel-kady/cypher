@@ -603,7 +603,9 @@ def upsert_application(session, program_id, researcher_id, reviewer_user_id, cov
     )
 
 
-def upsert_program_researcher(session, program_id, researcher_id, username, idx):
+def upsert_program_researcher(session, program_id, researcher_id, username, idx, nda_status="SIGNED", joined_at=None):
+    if joined_at is None:
+        joined_at = days_ago(7)
     program_researcher_id = scalar(
         session,
         """
@@ -615,11 +617,11 @@ def upsert_program_researcher(session, program_id, researcher_id, username, idx)
     payload = {
         "program_id": program_id,
         "researcher_id": researcher_id,
-        "joined_at": days_ago(7),
+        "joined_at": joined_at,
         "status": "ACTIVE",
-        "nda_status": "SIGNED",
-        "nda_file_path": f"/uploads/nda/{username}.pdf",
-        "nda_signed_at": days_ago(6),
+        "nda_status": nda_status,
+        "nda_file_path": f"/uploads/nda/{username}.pdf" if nda_status == "SIGNED" else None,
+        "nda_signed_at": days_ago(6) if nda_status == "SIGNED" else None,
         "vpn_username": f"eng-eg-{username[-12:]}",
         "assigned_ip_address": f"10.88.0.{idx + 20}",
         "vpn_password": secrets.token_urlsafe(10),
@@ -1283,7 +1285,7 @@ def main():
 
         program_specs = [
             {
-                "title": "Cairo Payments Web Program",
+                "title": "PUBLIC API SECURITY",
                 "description": "English-language scope for payment APIs, auth flows, and account recovery.",
                 "reward_range": "EGP 2,500 - 40,000",
                 "scope_assets": ["api.cairopayments.test", "payments.cairopayments.test"],
@@ -1292,7 +1294,7 @@ def main():
                 "allow_public_disclosure": True,
             },
             {
-                "title": "Alex SaaS Admin Program",
+                "title": "WEB DASHBOARD PORTAL",
                 "description": "Targets admin authorization, tenant separation, and audit integrity.",
                 "reward_range": "EGP 2,000 - 32,000",
                 "scope_assets": ["admin.alexsaas.test", "api.alexsaas.test"],
@@ -1301,7 +1303,7 @@ def main():
                 "allow_public_disclosure": False,
             },
             {
-                "title": "Nile Commerce Mobile Program",
+                "title": "MOBILE APP ASSETS",
                 "description": "Covers checkout abuse, cart manipulation, and account takeover paths.",
                 "reward_range": "EGP 2,200 - 35,000",
                 "scope_assets": ["m.nilecommerce.test", "api.nilecommerce.test"],
@@ -1573,20 +1575,73 @@ def main():
             program_ids.append(program_id)
             upsert_program_details(session, program_id, spec)
 
-        for idx, program_id in enumerate(program_ids):
+        # --- SPECIFIC DATA SCENARIOS FOR TOP 3 PROGRAMS ---
+        # 1. PUBLIC API SECURITY
+        # 2. WEB DASHBOARD PORTAL
+        # 3. MOBILE APP ASSETS
+
+        specific_scenarios = [
+            {
+                "program_idx": 0, # PUBLIC API SECURITY
+                "researcher_idx": 0, # Ahmed Hassan
+                "nda_status": "SIGNED",
+                "submit_report": True,
+                "application_status": "ACCEPTED"
+            },
+            {
+                "program_idx": 1, # WEB DASHBOARD PORTAL
+                "researcher_idx": 4, # Youssef Wael
+                "nda_status": "NOT_SENT", # Researcher hasn't signed NDA but will submit report (user request)
+                "submit_report": True,
+                "application_status": "ACCEPTED"
+            },
+            {
+                "program_idx": 2, # MOBILE APP ASSETS
+                "researcher_idx": 2, # Omar Fathy
+                "nda_status": "SIGNED",
+                "submit_report": False,
+                "application_status": "SELECTED"
+            }
+        ]
+
+        for s in specific_scenarios:
+            p_id = program_ids[s["program_idx"]]
+            r_id = researcher_ids[s["researcher_idx"]]
+            uname = researcher_specs[s["researcher_idx"]]["username"]
+            rev_id = org_user_ids[s["program_idx"] % len(org_user_ids)]
+            
+            # Upsert Application
+            upsert_application(
+                session, p_id, r_id, rev_id,
+                "Simulated application for high-priority target assessment.",
+                s["application_status"]
+            )
+            
+            # Upsert Program Researcher with specific NDA status
+            upsert_program_researcher(session, p_id, r_id, uname, s["researcher_idx"], nda_status=s["nda_status"])
+            
+            # Submit Report if requested
+            if s["submit_report"]:
+                upsert_report_and_bug(
+                    session, p_id, r_id, 
+                    staff_ids[0], 
+                    report_specs[s["researcher_idx"] % len(report_specs)], 
+                    s["researcher_idx"]
+                )
+
+        # Keep the rest of the generic loop for remaining programs to keep the DB populated
+        for idx in range(3, len(program_ids)):
+            program_id = program_ids[idx]
             reviewer_user_id = org_user_ids[idx % len(org_user_ids)]
             researcher_id = researcher_ids[idx % len(researcher_ids)]
-            username = researcher_specs[idx]["username"]
+            username = researcher_specs[idx % len(researcher_specs)]["username"]
             upsert_application(
-                session,
-                program_id,
-                researcher_id,
-                reviewer_user_id,
-                "I am an Egypt-based researcher and I will submit concise English findings with clear proof of impact.",
+                session, program_id, researcher_id, reviewer_user_id,
+                "Generic English-language triage application.",
                 "ACCEPTED" if idx % 2 else "SELECTED",
             )
             upsert_program_researcher(session, program_id, researcher_id, username, idx)
-            upsert_report_and_bug(session, program_id, researcher_id, staff_ids[idx % len(staff_ids)], report_specs[idx], idx)
+            upsert_report_and_bug(session, program_id, researcher_id, staff_ids[idx % len(staff_ids)], report_specs[idx % len(report_specs)], idx)
 
         withdrawal_accounts = [
             {"bank": "Banque Misr", "account": "1002003004001", "iban": "EG120001002003004001000001"},
@@ -1610,6 +1665,26 @@ def main():
             )
 
         session.commit()
+
+        # --- TRIGGER AI SEVERITY PREDICTION FOR SUBMITTED REPORTS ---
+        print("Triggering AI Analysis for all SUBMITTED reports...")
+        try:
+            from app.services.ai_service import run_ai_analysis
+            # Query the database for all reports with SUBMITTED status
+            submitted_reports = session.execute(
+                text('SELECT report_id FROM "vulnerability_report" WHERE status = :status'),
+                {"status": "SUBMITTED"}
+            ).fetchall()
+            
+            for row in submitted_reports:
+                report_id = row[0]
+                print(f"Analyzing report: {report_id}")
+                run_ai_analysis(session, report_id)
+            
+            print(f"AI Analysis completed for {len(submitted_reports)} reports.")
+        except Exception as e:
+            print(f"AI Analysis failed: {e}")
+
         print("Egyptian English test data seeded successfully.")
         print(f"Shared password: {PASSWORD}")
         print("Researcher login: ahmed.hassan.eng@cypher-test.com")
