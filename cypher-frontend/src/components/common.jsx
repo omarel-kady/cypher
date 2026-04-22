@@ -126,3 +126,11 @@ export function ErrorMsg({ message }) {
         </p>
     );
 }
+
+export function GradientText({ children, className = "" }) {
+    return (
+        <span className={`bg-gradient-to-r from-indigo-400 to-indigo-600 bg-clip-text text-transparent inline-block ${className}`}>
+            {children}
+        </span>
+    );
+}

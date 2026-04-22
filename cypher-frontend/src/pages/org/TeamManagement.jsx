@@ -5,7 +5,7 @@ import { orgsApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
     Users, Mail, Copy, RefreshCw, Trash2, X, Plus, Loader2,
-    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink, Search
+    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink, Search, Activity
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';

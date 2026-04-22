@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { orgsApi } from '../../api';
 import { PageHeader, LoadingSpinner, ErrorMsg } from '../../components/common';
 import { PremiumCard } from '../../components/PremiumUI';
-import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2 } from 'lucide-react';
+import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { StaggerChildren } from '../../components/animation';
 
@@ -23,6 +23,11 @@ export default function OrgProfile() {
     const { data: org, isLoading, isError } = useQuery({
         queryKey: ['my-org'],
         queryFn: () => orgsApi.getMy().then(r => r.data),
+    });
+
+    const { data: stats } = useQuery({
+        queryKey: ['orgStats'],
+        queryFn: () => orgsApi.getStats().then(r => r.data),
     });
 
     const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm({
@@ -186,12 +191,41 @@ export default function OrgProfile() {
                                 <div className="mt-4 h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
                                     <div 
                                         className="h-full bg-gradient-to-r from-indigo-600 to-purple-600" 
-                                        style={{ width: `${Number(org?.reputation_score || 0) * 20}%` }}
+                                        style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }}
                                     />
                                 </div>
                             </div>
                         </div>
                     </PremiumCard>
+
+                    <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[40px] space-y-8">
+                        <div>
+                            <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-6 italic">Corporate Footprint</div>
+                            <div className="grid grid-cols-1 gap-4">
+                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400"><Shield size={14} /></div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Security Programs</span>
+                                    </div>
+                                    <span className="text-sm font-black text-white italic">{stats?.active_programs || 0}</span>
+                                </div>
+                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400"><FileText size={14} /></div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Open Reports</span>
+                                    </div>
+                                    <span className="text-sm font-black text-white italic">{stats?.open_reports || 0}+</span>
+                                </div>
+                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400"><DollarSign size={14} /></div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Total Bounties</span>
+                                    </div>
+                                    <span className="text-sm font-black text-white italic">${(stats?.total_payouts || 0).toLocaleString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </StaggerChildren>
         </div>

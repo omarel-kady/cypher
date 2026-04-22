@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase, CreditCard, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase, CreditCard, AlertTriangle, Building2, Globe, ShieldCheck, Settings, TrendingUp } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { orgsApi, applicationsApi } from '../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
@@ -74,42 +74,95 @@ export default function OrgDashboard() {
         <div className="pb-20 space-y-10">
             <StaggerChildren staggerDelay={0.1}>
                 <StaggerChildren.Item>
-                    <div className="relative overflow-hidden p-10 bg-gradient-to-br from-indigo-600/20 via-transparent to-transparent border border-white/10 rounded-[48px] group">
-                        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-600/10 blur-[120px] -mr-40 -mt-40 rounded-full group-hover:bg-indigo-600/20 transition-all duration-1000" />
+                    <div className="relative overflow-hidden rounded-[48px] border border-white/5 bg-[#0d0e10]">
+                        {/* Dynamic Background Elements */}
+                        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-600/5 blur-[120px] -mr-40 -mt-40 rounded-full" />
+                        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-purple-600/5 blur-[100px] -ml-20 -mb-20 rounded-full" />
                         
-                        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-10">
-                            <div className="space-y-4">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full">
-                                    <Activity size={12} className="text-indigo-400 animate-pulse" />
-                                    <span className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] italic">Command Hub Active</span>
-                                </div>
-                                <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic leading-none">
-                                    Welcome back,<br />
-                                    <span className="text-indigo-500">{org?.name || 'AGENT'}</span>
-                                </h1>
-                                <p className="text-sm text-gray-400 font-medium max-w-md italic leading-relaxed">
-                                    You are currently overseeing <span className="text-white font-bold">{stats?.active_programs || 0} active programs</span> and tracking <span className="text-white font-bold">{stats?.open_reports || 0} critical vulnerability reports</span> across your infrastructure.
-                                </p>
-                            </div>
+                        <div className="relative p-8 md:p-12">
+                            <div className="flex flex-col lg:flex-row justify-between gap-12">
+                                {/* Left Section: Identity & Welcome */}
+                                <div className="space-y-8 max-w-2xl">
+                                    <div className="space-y-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-black text-indigo-400 uppercase tracking-[0.2em] italic flex items-center gap-2">
+                                                <Activity size={12} className="animate-pulse" /> Command Hub Active
+                                            </div>
+                                            <div className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-400 bg-amber-500/10 border-amber-500/20'}`}>
+                                                {org?.verified_status || 'PENDING'}
+                                            </div>
+                                        </div>
 
-                            <div className="flex flex-col gap-4 text-center">
-                                <Link to="/org/programs/create" className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-white/5 transition-all flex items-center justify-center gap-4 group/btn">
-                                    <Plus size={18} className="group-hover/btn:rotate-180 transition-transform duration-500" />
-                                    <span>INITIALIZE NEW PROGRAM</span>
-                                </Link>
-                                
-                                {pendingEscrowCount > 0 && (
-                                    <Link to="/org/applications" className="px-10 py-5 bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-4">
-                                        <AlertTriangle size={18} />
-                                        <span>{pendingEscrowCount} ACTION REQUIRED</span>
-                                    </Link>
-                                )}
+                                        <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter uppercase italic leading-none">
+                                            Welcome back,<br />
+                                            <span className="bg-gradient-to-r from-indigo-500 via-purple-400 to-indigo-500 bg-clip-text text-transparent">{org?.name || 'AGENT'}</span>
+                                        </h1>
+
+                                        <p className="text-sm text-gray-500 font-medium italic leading-relaxed max-w-lg">
+                                            {org?.description || 'No organizational description parameters detected. Update profile to synchronize identity data across the platform nodes.'}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-8 pt-4">
+                                        <div className="space-y-1">
+                                            <div className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Active Infrastructure</div>
+                                            <div className="text-sm font-black text-white italic">{stats?.active_programs || 0} Programs / {stats?.open_reports || 0} Reports</div>
+                                        </div>
+                                        <div className="w-px h-8 bg-white/5" />
+                                        <div className="space-y-1">
+                                            <div className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Sector Profile</div>
+                                            <div className="text-sm font-black text-white italic uppercase tracking-tight">{org?.industry || 'UNCLASSIFIED'}</div>
+                                        </div>
+                                        <div className="w-px h-8 bg-white/5" />
+                                        <div className="space-y-1">
+                                            <div className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Origin</div>
+                                            <div className="text-sm font-black text-white italic uppercase tracking-tight">{org?.country || 'GLOBAL'}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Right Section: Reputation & Actions */}
+                                <div className="flex flex-col justify-between items-end gap-12">
+                                    <div className="text-right space-y-6 w-full lg:w-72">
+                                        <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-md">
+                                            <div className="flex items-center justify-between mb-4">
+                                                <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest italic">Reputation Signature</div>
+                                                <TrendingUp size={14} className="text-indigo-400" />
+                                            </div>
+                                            <div className="text-5xl font-black text-white tracking-tighter mb-4 italic">
+                                                {Number(org?.reputation_score || 0).toFixed(2)}
+                                            </div>
+                                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                                <div 
+                                                    className="h-full bg-gradient-to-r from-indigo-600 to-purple-600 shadow-[0_0_10px_rgba(94,106,210,0.3)] transition-all duration-1000" 
+                                                    style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }}
+                                                />
+                                            </div>
+                                            <div className="mt-3 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Tier 4 Clearance Enabled</div>
+                                        </div>
+
+                                        <div className="flex flex-col gap-3">
+                                            <Link to="/org/programs/create" className="w-full px-8 py-4 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-white/5 transition-all flex items-center justify-center gap-3 group">
+                                                <Plus size={16} className="group-hover:rotate-180 transition-transform duration-500" /> Initialize Program
+                                            </Link>
+                                            <Link to="/org/profile" className="w-full px-8 py-4 bg-white/5 text-gray-400 hover:text-white border border-white/5 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3">
+                                                <Settings size={14} /> System Profile
+                                            </Link>
+                                        </div>
+                                    </div>
+
+                                    {pendingEscrowCount > 0 && (
+                                        <Link to="/org/applications" className="w-full lg:w-auto px-8 py-4 bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3">
+                                            <AlertTriangle size={16} /> {pendingEscrowCount} ACTION REQUIRED
+                                        </Link>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </StaggerChildren.Item>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6 mt-10">
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-6 pt-10">
                     <StaggerChildren.Item>
                     <PremiumStatBox 
                         title="Active Programs" 
@@ -142,7 +195,7 @@ export default function OrgDashboard() {
                     </StaggerChildren.Item>
                     <StaggerChildren.Item>
                     <PremiumStatBox 
-                        title="External Researchers" 
+                        title="Active Researchers" 
                         value={stats?.active_researchers ?? 0} 
                         icon={Users} 
                         color="blue" 
