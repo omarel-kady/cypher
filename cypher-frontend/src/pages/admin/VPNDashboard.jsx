@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { adminVpnApi } from '../../api';
 import { PageHeader, EmptyState } from '../../components/common';
 import {
     Shield, AlertTriangle, CheckCircle, XCircle, Activity,
-    Users, RefreshCcw, ChevronDown, ChevronRight, Zap, Globe, Lock, ShieldAlert, Cpu
+    Users, RefreshCcw, ChevronDown, ChevronRight, Zap, Globe, Lock, ShieldAlert, Cpu, ArrowRight, Trash2
 } from 'lucide-react';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../components/animation';
+import { toast } from 'react-toastify';
 
 const ROLE_COLORS = {
     RESEARCHER: 'indigo',
@@ -26,6 +27,7 @@ export default function AdminVPN() {
     const { data: sessionsData, isLoading: sessLoading, refetch: refetchSess } = useQuery({
         queryKey: ['adminVpnSessions', anomaliesOnly],
         queryFn: () => adminVpnApi.getSessions({ anomalies_only: anomaliesOnly, limit: 100 }).then(r => r.data),
+        refetchInterval: 5000,
     });
 
     const { data: rbacData, isLoading: rbacLoading } = useQuery({
@@ -42,6 +44,16 @@ export default function AdminVPN() {
     const anomalySessions = sessionsData?.filter(s => s.anomaly_flags?.length > 0).length ?? 0;
     const staleAccounts = reviewData?.stale_count ?? 0;
     const totalAccounts = reviewData?.total ?? 0;
+
+    const revokeMutation = useMutation({
+        mutationFn: (id) => adminVpnApi.revokeAccess(id),
+        onSuccess: () => {
+            toast.success("VPN Access Revoked Successfully");
+            refetchSess();
+            refetchReview();
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || "Revocation Failed")
+    });
 
     const tabs = [
         { id: 'sessions',  label: 'TUNNEL MONITOR',    icon: Activity },
@@ -86,7 +98,7 @@ export default function AdminVPN() {
                         className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
                             activeTab === id
                                 ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
-                                : 'text-gray-500 hover:text-white'
+                                : 'text-gray-300 hover:text-white'
                         }`}
                     >
                         <Icon size={16} />
@@ -101,7 +113,7 @@ export default function AdminVPN() {
                         <PremiumCard title="Encrypted Tunnel Monitor" icon={Activity} 
                             actions={
                                 <div className="flex items-center gap-6">
-                                    <label className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest cursor-pointer group">
+                                    <label className="flex items-center gap-2 text-[10px] font-black text-gray-300 uppercase tracking-widest cursor-pointer group">
                                         <input
                                             type="checkbox"
                                             checked={anomaliesOnly}
@@ -109,11 +121,11 @@ export default function AdminVPN() {
                                             className="hidden"
                                         />
                                         <div className={`w-10 h-5 rounded-full border border-white/10 transition-all relative ${anomaliesOnly ? 'bg-red-600 border-red-500' : 'bg-white/5'}`}>
-                                            <div className={`absolute top-1 w-2.5 h-2.5 rounded-full transition-all ${anomaliesOnly ? 'left-6 bg-white' : 'left-1 bg-gray-600'}`} />
+                                            <div className={`absolute top-1 w-2.5 h-2.5 rounded-full transition-all ${anomaliesOnly ? 'left-6 bg-white' : 'left-1 bg-gray-400'}`} />
                                         </div>
                                         ANOMALIES ONLY
                                     </label>
-                                    <button onClick={refetchSess} className="p-2 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"><RefreshCcw size={14} className="text-gray-400" /></button>
+                                    <button onClick={refetchSess} className="p-2 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"><RefreshCcw size={14} className="text-zinc-200" /></button>
                                 </div>
                             }
                         >
@@ -136,17 +148,17 @@ export default function AdminVPN() {
                                                     </div>
                                                     <div>
                                                         <div className="text-lg font-black text-white tracking-tighter uppercase mb-1">{s.vpn_username}</div>
-                                                        <div className="text-[10px] text-gray-600 font-black uppercase tracking-widest flex items-center gap-2">
+                                                        <div className="text-[10px] text-zinc-300 font-black uppercase tracking-widest flex items-center gap-2">
                                                             <Globe size={10} /> {s.source_ip} <ArrowRight size={10} /> {s.assigned_vpn_ip}
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-10">
                                                     <div className="text-right">
-                                                        <div className="text-[9px] font-black text-gray-700 uppercase tracking-widest mb-1">Status State</div>
+                                                        <div className="text-[9px] font-black text-zinc-200 uppercase tracking-widest mb-1">Status State</div>
                                                         <SessionBadge session={s} />
                                                     </div>
-                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-white/5 transition-all ${expandedSession === s.session_id ? 'bg-indigo-600 text-white' : 'text-gray-600 group-hover:bg-white/5 group-hover:text-white'}`}>
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border border-white/5 transition-all ${expandedSession === s.session_id ? 'bg-indigo-600 text-white' : 'text-zinc-200 group-hover:bg-white/5 group-hover:text-white'}`}>
                                                         {expandedSession === s.session_id ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
                                                     </div>
                                                 </div>
@@ -173,7 +185,7 @@ export default function AdminVPN() {
                                                                                 <div className={`p-2 rounded-lg ${f.severity === 'HIGH' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}`}><ShieldAlert size={16} /></div>
                                                                                 <div>
                                                                                     <div className="text-xs font-black text-white uppercase tracking-tight mb-0.5">{f.rule}</div>
-                                                                                    <div className="text-[10px] text-gray-500 font-medium">{f.detail}</div>
+                                                                                    <div className="text-[10px] text-gray-300 font-medium">{f.detail}</div>
                                                                                 </div>
                                                                             </div>
                                                                         ))}
@@ -199,15 +211,15 @@ export default function AdminVPN() {
                                 <div className="space-y-10">
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                         <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
-                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">Gateway Node</div>
+                                            <div className="text-[9px] font-black text-zinc-200 uppercase tracking-widest mb-2 leading-none">Gateway Node</div>
                                             <div className="text-sm font-black text-white font-mono">{rbacData.vpn_server}</div>
                                         </div>
                                         <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
-                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">IP Pool Range</div>
+                                            <div className="text-[9px] font-black text-zinc-200 uppercase tracking-widest mb-2 leading-none">IP Pool Range</div>
                                             <div className="text-sm font-black text-white font-mono">{rbacData.ip_pool}</div>
                                         </div>
                                         <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
-                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2 leading-none">Split Tunnel State</div>
+                                            <div className="text-[9px] font-black text-zinc-200 uppercase tracking-widest mb-2 leading-none">Split Tunnel State</div>
                                             <div className={`text-sm font-black ${rbacData.split_tunnel ? 'text-emerald-400' : 'text-red-400'}`}>{rbacData.split_tunnel ? 'STRICT PROTECT' : 'FULL TRANSMISSION'}</div>
                                         </div>
                                     </div>
@@ -224,7 +236,7 @@ export default function AdminVPN() {
                                                             <div className="text-sm font-black text-white tracking-widest italic uppercase">{row.role}</div>
                                                         </div>
                                                         <div className="font-mono text-[11px] text-emerald-400 bg-emerald-500/5 px-4 py-2 rounded-xl border border-emerald-500/10 tracking-widest">{row.allowed_ips}</div>
-                                                        <div className="text-[11px] font-black text-gray-600 uppercase tracking-tighter text-right max-w-sm">{row.description}</div>
+                                                        <div className="text-[11px] font-black text-zinc-200 uppercase tracking-tighter text-right max-w-sm">{row.description}</div>
                                                     </div>
                                                 );
                                             })}
@@ -242,11 +254,11 @@ export default function AdminVPN() {
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-amber-500"><Lock size={20} /></div>
                                 <div>
-                                    <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Audit Cycle</div>
+                                    <div className="text-[10px] font-black text-gray-300 uppercase tracking-widest mb-1">Audit Cycle</div>
                                     <div className="text-base font-black text-white tracking-tight uppercase">Monthly Account Integrity Review</div>
                                 </div>
                             </div>
-                            <button onClick={refetchReview} className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-3"><RefreshCcw size={14} /> Rescan Infrastructure</button>
+                            <button onClick={refetchReview} className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-zinc-200 uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-3"><RefreshCcw size={14} /> Rescan Infrastructure</button>
                         </div>
 
                         {reviewData?.accounts?.length === 0 ? (
@@ -261,17 +273,29 @@ export default function AdminVPN() {
                                     >
                                         <div className="flex justify-between items-start mb-8">
                                             <div className="flex items-center gap-4">
-                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${acc.stale ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-white/5 border-white/10 text-gray-600'}`}><Cpu size={20} /></div>
+                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${acc.stale ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-white/5 border-white/10 text-zinc-200'}`}><Cpu size={20} /></div>
                                                 <div>
                                                     <div className="text-sm font-black text-white tracking-tighter uppercase">{acc.vpn_username}</div>
-                                                    <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest mt-1">Status: {acc.status} · MFA: {acc.mfa_confirmed ? 'LOCKED' : 'OPEN'}</div>
+                                                    <div className="text-[10px] font-black text-zinc-200 uppercase tracking-widest mt-1">Status: {acc.status} · MFA: {acc.mfa_confirmed ? 'LOCKED' : 'OPEN'}</div>
                                                 </div>
                                             </div>
-                                            <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${acc.recommendation === 'Deprovision' ? 'bg-red-500/10 text-red-500 border border-red-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
-                                                {acc.recommendation}
+                                            <div className="flex items-center gap-3">
+                                                <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${acc.recommendation === 'Deprovision' ? 'bg-red-500/10 text-red-500 border border-red-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
+                                                    {acc.recommendation}
+                                                </div>
+                                                {acc.vpn_username && (
+                                                    <button 
+                                                        onClick={() => revokeMutation.mutate(acc.program_researcher_id)}
+                                                        disabled={revokeMutation.isPending}
+                                                        className="p-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 rounded-xl transition-all disabled:opacity-20"
+                                                        title="Revoke VPN Access"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between text-[10px] font-black text-gray-500 uppercase tracking-widest pt-6 border-t border-white/5">
+                                        <div className="flex items-center justify-between text-[10px] font-black text-gray-300 uppercase tracking-widest pt-6 border-t border-white/5">
                                             <div className="flex items-center gap-2"><Globe size={12} /> {acc.assigned_ip}</div>
                                             <div className="flex items-center gap-2 italic">{acc.last_connected ? `SIGNAL: ${new Date(acc.last_connected).toLocaleDateString()}` : 'NEVER CONNECTED'}</div>
                                         </div>
@@ -293,7 +317,7 @@ function SessionBadge({ session }) {
     if (!session.disconnected_at) {
         return <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-widest">ACTIVE TUNNEL</span>;
     }
-    return <span className="text-[10px] font-black text-gray-600 bg-white/5 px-3 py-1 rounded-full border border-white/10 uppercase tracking-widest">SIGNAL TERMINATED</span>;
+    return <span className="text-[10px] font-black text-zinc-200 bg-white/5 px-3 py-1 rounded-full border border-white/10 uppercase tracking-widest">SIGNAL TERMINATED</span>;
 }
 
 function Detail({ label, value, color = 'gray' }) {
@@ -304,7 +328,7 @@ function Detail({ label, value, color = 'gray' }) {
     };
     return (
         <div>
-            <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1 leading-none">{label}</p>
+            <p className="text-[9px] font-black text-zinc-200 uppercase tracking-widest mb-1 leading-none">{label}</p>
             <p className={`text-xs font-black tracking-tight uppercase ${colors[color]}`}>{value}</p>
         </div>
     );

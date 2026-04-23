@@ -175,10 +175,12 @@ def generate_totp_secret() -> str:
     return pyotp.random_base32()
 
 
-def get_totp_uri(secret: str, username: str) -> str:
+def get_totp_uri(secret: str, username: str, program_title: Optional[str] = None) -> str:
     """Build the otpauth:// URI for QR-code display in the frontend."""
     totp = pyotp.TOTP(secret)
-    return totp.provisioning_uri(name=username, issuer_name="Cypher VPN")
+    issuer = f"cypherplatform_{program_title}" if program_title else "cypherplatform"
+    label = program_title if program_title else username
+    return totp.provisioning_uri(name=label, issuer_name=issuer)
 
 
 def verify_totp(secret: str, otp_code: str) -> bool:
