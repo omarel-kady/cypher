@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Check, Circle, CheckCircle2, Zap, Clock, ShieldAlert } from 'lucide-react';
 import { notificationsApi } from '../../api';
 import { PageHeader, EmptyState } from '../../components/common';
@@ -18,6 +19,11 @@ export default function MyNotifications() {
     const notifs = data?.data?.items || [];
     const unreadCount = data?.data?.unread_count || 0;
 
+    const unreadNotifs = notifs.filter(n => !n.is_read);
+    const readNotifs = notifs.filter(n => n.is_read);
+
+    const navigate = useNavigate();
+
     const readMutation = useMutation({
         mutationFn: (id) => notificationsApi.markRead(id),
         onSuccess: () => queryClient.invalidateQueries(['notifications']),
@@ -27,6 +33,61 @@ export default function MyNotifications() {
         mutationFn: () => notificationsApi.markAllRead(),
         onSuccess: () => queryClient.invalidateQueries(['notifications']),
     });
+
+    const handleNotifClick = (n) => {
+        if (!n.is_read) readMutation.mutate(n.notification_id);
+        
+        // Navigation logic based on title/message patterns
+        const text = (n.title + ' ' + n.message).toLowerCase();
+        
+        const prefix = window.location.pathname.startsWith('/researcher') ? '/researcher' : 
+                      window.location.pathname.startsWith('/org') ? '/org' :
+                      window.location.pathname.startsWith('/triage') ? '/triage' : '/admin';
+
+        // VPN Access
+        if (text.includes('vpn')) {
+            if (prefix === '/researcher') navigate('/researcher/vpn');
+            else navigate('/admin/vpn/sessions'); // Example for admin
+            return;
+        }
+        
+        // Report specific ID redirects
+        const reportMatch = text.match(/report\s+#?(\d+)/i);
+        if (reportMatch || text.includes('report')) {
+            const id = reportMatch ? reportMatch[1] : null;
+            if (id) {
+                if (prefix === '/triage') navigate(`/triage/reports/${id}`);
+                else if (prefix === '/org') navigate(`/org/reports`); 
+                else navigate(`/researcher/reports/${id}`);
+            } else {
+                if (prefix === '/triage') navigate(`/triage/queue`);
+                else if (prefix === '/org') navigate(`/org/reports`);
+                else navigate(`/researcher/reports`);
+            }
+            return;
+        }
+
+        // Applications & NDA
+        if (text.includes('application') || text.includes('selected') || text.includes('nda') || text.includes('declined')) {
+            if (prefix === '/researcher') navigate('/researcher/applications');
+            else navigate('/org/applications');
+            return;
+        }
+
+        // Wallet, Escrow, Payments
+        if (text.includes('wallet') || text.includes('payment') || text.includes('withdraw') || text.includes('escrow') || text.includes('invoice') || text.includes('funded')) {
+             if (prefix === '/researcher') navigate('/researcher/wallet');
+             else navigate('/org/wallet');
+             return;
+        }
+
+        // Program / Custom
+        if (text.includes('program') || text.includes('bounty')) {
+            if (prefix === '/researcher') navigate('/programs');
+            else navigate('/org/programs');
+            return;
+        }
+    };
 
     if (isError) {
         return (
@@ -42,11 +103,48 @@ export default function MyNotifications() {
         );
     }
 
+    const NotificationItem = ({ n, idx }) => (
+        <motion.div
+            layout
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.05 }}
+            key={n.notification_id}
+            onClick={() => handleNotifClick(n)}
+            className={`group relative p-6 rounded-[24px] border transition-all duration-300 flex gap-4 cursor-pointer ${
+                !n.is_read 
+                ? 'bg-indigo-500/[0.03] border-indigo-500/20 shadow-[0_10px_30px_rgba(94,106,210,0.1)] hover:bg-indigo-500/[0.06]' 
+                : 'bg-black/20 border-white/5 hover:border-white/10 hover:bg-white/[0.02]'
+            }`}
+        >
+            <div className="pt-1 shrink-0 relative">
+                {!n.is_read ? (
+                    <div className="h-2 w-2 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+                ) : (
+                    <Clock size={12} className="text-gray-700" />
+                )}
+            </div>
+            <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start gap-4">
+                    <h4 className={`text-sm tracking-tight truncate ${!n.is_read ? 'text-white font-black' : 'text-gray-400 font-black'}`}>
+                        {n.title}
+                    </h4>
+                    <span className="text-[8px] font-black text-gray-600 uppercase tracking-widest shrink-0 mt-1">
+                        {new Date(n.created_at).toLocaleDateString()}
+                    </span>
+                </div>
+                <p className={`text-xs mt-2 line-clamp-2 leading-relaxed ${!n.is_read ? 'text-gray-300 font-medium' : 'text-gray-500 font-medium'}`}>
+                    {n.message}
+                </p>
+            </div>
+        </motion.div>
+    );
+
     return (
         <div className="pb-20 space-y-10 leading-none">
             <PageHeader 
                 title="Mission Intelligence" 
-                subtitle={`You have ${unreadCount} unread transmissions requiring your attention.`}
+                subtitle={`Global alert dispatcher reports ${unreadCount} pending transmissions.`}
                 actions={
                     unreadCount > 0 && (
                         <button
@@ -61,81 +159,70 @@ export default function MyNotifications() {
                 }
             />
 
-            <PremiumCard title="Operation Stream" icon={Bell}>
-                <div className="space-y-4">
-                    {isLoading ? (
-                        <div className="space-y-4">
-                            {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-[32px]" />)}
-                        </div>
-                    ) : notifs.length === 0 ? (
-                        <div className="py-40 text-center opacity-10">
-                            <Zap size={80} className="mx-auto mb-6" />
-                            <div className="font-black text-xl uppercase tracking-tighter">No Active Signals Detected</div>
-                        </div>
-                    ) : (
-                        <div className="space-y-4">
-                            <AnimatePresence mode="popLayout">
-                                {notifs.map((n, idx) => (
-                                    <motion.div
-                                        layout
-                                        initial={{ opacity: 0, x: -20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: idx * 0.05 }}
-                                        key={n.notification_id}
-                                        className={`group relative p-8 rounded-[32px] border transition-all duration-300 flex gap-6 ${
-                                            !n.is_read 
-                                            ? 'bg-indigo-500/[0.03] border-indigo-500/20 shadow-[0_10px_30px_rgba(94,106,210,0.1)]' 
-                                            : 'bg-black/40 border-white/5 hover:border-white/10'
-                                        }`}
-                                    >
-                                        <div className="pt-1 relative">
-                                            {!n.is_read ? (
-                                                <>
-                                                    <div className="absolute inset-0 bg-indigo-500 blur-md opacity-50 scale-150 animate-pulse" />
-                                                    <Circle className="h-4 w-4 text-indigo-400 fill-indigo-400 relative z-10" />
-                                                </>
-                                            ) : (
-                                                <Check className="h-4 w-4 text-gray-700" />
-                                            )}
-                                        </div>
-                                        <div className="flex-1">
-                                            <div className="flex items-start justify-between gap-6">
-                                                <div>
-                                                    <h4 className={`text-base tracking-tight ${!n.is_read ? 'text-white font-black' : 'text-gray-200 font-black'}`}>
-                                                        {n.title}
-                                                    </h4>
-                                                    <div className="flex items-center gap-4 mt-2">
-                                                        <div className="flex items-center gap-1.5 text-[9px] font-black text-indigo-400/80 uppercase tracking-widest">
-                                                            <Clock size={10} />
-                                                            {new Date(n.created_at).toLocaleString()}
-                                                        </div>
-                                                        {!n.is_read && (
-                                                            <div className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 text-[8px] font-black uppercase tracking-widest rounded border border-indigo-500/20">
-                                                                New Transmission
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                {!n.is_read && (
-                                                    <button
-                                                        onClick={() => readMutation.mutate(n.notification_id)}
-                                                        className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest text-indigo-400 transition-all opacity-0 group-hover:opacity-100"
-                                                    >
-                                                        Acknowledge
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <p className={`text-sm mt-4 leading-relaxed ${!n.is_read ? 'text-gray-300 font-medium' : 'text-gray-400 font-bold'}`}>
-                                                {n.message}
-                                            </p>
-                                        </div>
-                                    </motion.div>
-                                ))}
-                            </AnimatePresence>
-                        </div>
-                    )}
+            {isLoading ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-4">
+                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[32px]" />)}
+                    </div>
+                    <div className="space-y-4">
+                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[32px]" />)}
+                    </div>
                 </div>
-            </PremiumCard>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                    {/* Column 1: Need Action */}
+                    <div className="space-y-6">
+                        <div className="flex items-center justify-between px-4">
+                            <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                                <Zap size={12} fill="currentColor" /> Need Immediate Action
+                            </h3>
+                            <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-[8px] font-black border border-indigo-500/20">
+                                {unreadNotifs.length} PENDING
+                            </span>
+                        </div>
+                        
+                        <div className="space-y-4">
+                            {unreadNotifs.length === 0 ? (
+                                <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
+                                    <div className="font-black text-[10px] uppercase tracking-widest text-gray-500">No pending directives</div>
+                                </div>
+                            ) : (
+                                <AnimatePresence mode="popLayout">
+                                    {unreadNotifs.map((n, idx) => (
+                                        <NotificationItem key={n.notification_id} n={n} idx={idx} />
+                                    ))}
+                                </AnimatePresence>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Column 2: History */}
+                    <div className="space-y-6">
+                        <div className="flex items-center justify-between px-4">
+                            <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] flex items-center gap-2">
+                                <Clock size={12} /> Intelligence History
+                            </h3>
+                            <span className="px-2 py-0.5 rounded bg-white/5 text-gray-500 text-[8px] font-black border border-white/10">
+                                {readNotifs.length} ARCHIVED
+                            </span>
+                        </div>
+
+                        <div className="space-y-4">
+                            {readNotifs.length === 0 ? (
+                                <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
+                                    <div className="font-black text-[10px] uppercase tracking-widest text-gray-500">History empty</div>
+                                </div>
+                            ) : (
+                                <AnimatePresence mode="popLayout">
+                                    {readNotifs.map((n, idx) => (
+                                        <NotificationItem key={n.notification_id} n={n} idx={idx} />
+                                    ))}
+                                </AnimatePresence>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

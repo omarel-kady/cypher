@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { programsApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
@@ -6,15 +6,18 @@ import {
     Check, ChevronRight, ChevronLeft, Loader2, Plus, X, Shield,
     ShieldCheck, Globe, Lock, Zap, FileText, Target, Settings2,
     ClipboardList, Trash2, AlertTriangle, DollarSign, Calendar,
-    Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag
+    Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Edit2, RotateCcw
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { z } from 'zod';
+import { PremiumDropdown } from '../../../components/PremiumUI';
+import PremiumDatePicker from '../../../components/PremiumDatePicker';
 
 /* ── Style tokens ────────────────────────────────────────────── */
-const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500 font-medium';
+const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium';
 const SEL = F + ' appearance-none cursor-pointer';
-const LBL = 'block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2';
-const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden';
+const LBL = 'block text-[10px] font-black text-gray-300 uppercase tracking-widest mb-2';
+const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden group/card';
 
 const STEPS = [
     { label: 'Basics',   icon: FileText   },
@@ -51,6 +54,32 @@ const BOUNTY_PRESETS = {
     enterprise: { low_min:1000, low_max:5000, medium_min:5000, medium_max:20000, high_min:20000, high_max:60000, critical_min:60000, critical_max:200000 },
 };
 
+/* ── Validation Schemas ──────────────────────────────────────── */
+const basicsSchema = z.object({
+    title: z.string().min(5, 'Title must be at least 5 characters').max(100),
+    description: z.string().min(20, 'Description should be at least 20 characters for clarity'),
+    start_date: z.string().optional(),
+    end_date: z.string().optional(),
+}).refine(data => {
+    if (data.start_date && data.end_date) {
+        return new Date(data.start_date) < new Date(data.end_date);
+    }
+    return true;
+}, { message: "End date must be after start date", path: ["end_date"] });
+
+const bountySchema = z.object({
+    low_min: z.number().min(0), low_max: z.number().min(0),
+    medium_min: z.number().min(0), medium_max: z.number().min(0),
+    high_min: z.number().min(0), high_max: z.number().min(0),
+    critical_min: z.number().min(0), critical_max: z.number().min(0),
+}).refine(d => d.low_min <= d.low_max, { message: "Min must be <= Max", path: ["low_max"] })
+  .refine(d => d.medium_min <= d.medium_max, { message: "Min must be <= Max", path: ["medium_max"] })
+  .refine(d => d.high_min <= d.high_max, { message: "Min must be <= Max", path: ["high_max"] })
+  .refine(d => d.critical_min <= d.critical_max, { message: "Min must be <= Max", path: ["critical_max"] })
+  .refine(d => d.low_max <= d.medium_min, { message: "Low max must be <= Medium min", path: ["medium_min"] })
+  .refine(d => d.medium_max <= d.high_min, { message: "Medium max must be <= High min", path: ["high_min"] })
+  .refine(d => d.high_max <= d.critical_min, { message: "High max must be <= Critical min", path: ["critical_min"] });
+
 /* ── Toggle ──────────────────────────────────────────────────── */
 function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
     return (
@@ -58,7 +87,7 @@ function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
             <div className={`relative h-6 w-11 rounded-full transition-all duration-300 ${checked ? 'bg-indigo-600' : 'bg-white/10'}`}>
                 <div className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-all duration-300 ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
             </div>
-            <span className={`text-sm font-black uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-600'}`}>
+            <span className={`text-sm font-black uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-400'}`}>
                 {checked ? labelOn : labelOff}
             </span>
         </button>
@@ -68,19 +97,19 @@ function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
 /* ── Step indicator ──────────────────────────────────────────── */
 function StepIndicator({ current }) {
     return (
-        <div className="flex items-center justify-between mb-10 overflow-x-auto pb-2">
+        <div className="flex items-center justify-between mb-10 overflow-x-auto pb-2 custom-scrollbar">
             {STEPS.map(({ label, icon: Icon }, i) => (
                 <div key={i} className="flex items-center shrink-0">
                     <div className="flex flex-col items-center gap-2">
                         <div className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all duration-500 border-2 ${
                             i < current  ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/30'
                             : i === current ? 'border-indigo-400 text-indigo-300 bg-indigo-500/10'
-                            : 'border-white/10 text-gray-600 bg-white/[0.02]'
+                            : 'border-white/10 text-gray-400 bg-white/[0.02]'
                         }`}>
                             {i < current ? <Check size={16} /> : <Icon size={15} />}
                         </div>
                         <span className={`text-[9px] font-black uppercase tracking-widest ${
-                            i === current ? 'text-indigo-300' : i < current ? 'text-indigo-500' : 'text-gray-600'
+                            i === current ? 'text-indigo-300' : i < current ? 'text-indigo-500' : 'text-gray-500'
                         }`}>{label}</span>
                     </div>
                     {i < STEPS.length - 1 && (
@@ -131,7 +160,7 @@ function TagInput({ tags, onChange }) {
 
     return (
         <div
-            className="flex flex-wrap gap-2 min-h-[48px] bg-black/50 border border-white/10 rounded-2xl px-4 py-2.5 cursor-text focus-within:border-indigo-500/60 transition-all"
+            className="flex flex-wrap gap-2 min-h-[48px] bg-black/50 border border-white/10 rounded-2xl px-4 py-2.5 cursor-text focus-within:border-indigo-500/60 transition-all font-sans"
             onClick={() => inputRef.current?.focus()}
         >
             {tags.map((t, i) => (
@@ -149,7 +178,7 @@ function TagInput({ tags, onChange }) {
                 onKeyDown={handleKey}
                 onBlur={() => input && addTag(input)}
                 placeholder={tags.length === 0 ? 'Add keywords… (Enter or comma to add)' : ''}
-                className="flex-1 min-w-[140px] bg-transparent text-sm text-white outline-none placeholder:text-gray-600 font-medium py-0.5"
+                className="flex-1 min-w-[140px] bg-transparent text-sm text-white outline-none placeholder:text-gray-400 font-medium py-0.5"
             />
         </div>
     );
@@ -157,11 +186,19 @@ function TagInput({ tags, onChange }) {
 
 function StepBasics({ data, onChange, onNext }) {
     const [loading, setLoading] = useState(false);
-    const [err, setErr] = useState('');
+    const [errors, setErrors] = useState({});
 
     const handleNext = async () => {
-        if (!data.title.trim()) { setErr('Program title is required'); return; }
-        setErr('');
+        const result = basicsSchema.safeParse(data);
+        if (!result.success) {
+            const formatted = {};
+            result.error.errors.forEach(e => { formatted[e.path[0]] = e.message; });
+            setErrors(formatted);
+            toast.error('Please fix the errors before continuing');
+            return;
+        }
+        
+        setErrors({});
         setLoading(true);
         try {
             const payload = {
@@ -178,104 +215,164 @@ function StepBasics({ data, onChange, onNext }) {
         } finally { setLoading(false); }
     };
 
+    const update = (patch) => {
+        onChange(patch);
+        const key = Object.keys(patch)[0];
+        if (errors[key]) setErrors(prev => ({ ...prev, [key]: null }));
+    };
+
     return (
-        <div className={CARD}>
-            <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none" />
-            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                <span className="text-indigo-400">01</span> Basic Information
-            </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in-up">
+            <div className={`${CARD} lg:col-span-7 backdrop-blur-md`}>
+                <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none group-hover/card:bg-indigo-500/10 transition-all duration-700" />
+                <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2 relative z-10">
+                    <span className="text-indigo-400">01</span> Basic Information
+                </h3>
 
-            <div className="space-y-6 relative z-10">
-                {/* Program type selector */}
-                <div>
-                    <label className={LBL}>Program Type</label>
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                        {PROGRAM_TYPES.map(({ v, label, icon: Icon }) => (
-                            <button key={v} type="button" onClick={() => onChange({ program_type: v })}
-                                className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-center transition-all ${
-                                    data.program_type === v
-                                        ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-300'
-                                        : 'border-white/10 bg-white/[0.02] text-gray-500 hover:border-white/20 hover:text-gray-300'
-                                }`}>
-                                <Icon size={16} />
-                                <span className="text-[9px] font-black uppercase tracking-widest leading-tight">{label}</span>
-                            </button>
-                        ))}
+                <div className="space-y-6 relative z-10">
+                    <div>
+                        <label className={LBL}>Program Type</label>
+                        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 gap-2">
+                            {PROGRAM_TYPES.map(({ v, label, icon: Icon }) => (
+                                <button key={v} type="button" onClick={() => update({ program_type: v })}
+                                    className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-center transition-all ${
+                                        data.program_type === v
+                                            ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-300 shadow-[0_0_20px_rgba(99,102,241,0.1)]'
+                                            : 'border-white/10 bg-white/[0.02] text-gray-400 hover:border-white/20 hover:text-gray-200'
+                                    }`}>
+                                    <Icon size={16} />
+                                    <span className="text-[9px] font-black uppercase tracking-widest leading-tight">{label}</span>
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                </div>
 
-                {/* Title */}
-                <div>
-                    <label className={LBL}>Program Title <span className="text-red-400">*</span></label>
-                    <input className={F} placeholder="e.g. Main Web Application Bug Bounty Program"
-                        value={data.title} onChange={e => onChange({ title: e.target.value })} />
-                    {err && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest">{err}</p>}
-                </div>
-
-                {/* Description */}
-                <div>
-                    <label className={LBL}>Description</label>
-                    <textarea rows={5} className={F + ' leading-relaxed resize-none'}
-                        placeholder={"Describe the program goals, what you want researchers to find, remediation expectations, and any special rules.\n\nExample:\n- Focus on authentication, authorization, and data exposure\n- All findings must include a working proof of concept\n- No automated scanning or denial-of-service testing"}
-                        value={data.description} onChange={e => onChange({ description: e.target.value })} />
-                </div>
-
-                {/* Tags */}
-                <div>
-                    <label className={LBL}>Tags / Keywords <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— helps researchers find your program</span></label>
-                    <TagInput tags={data.tags || []} onChange={v => onChange({ tags: v })} />
-                    <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Up to 10 tags · letters, numbers, hyphens only</p>
-                </div>
-
-                {/* Visibility */}
-                <div>
-                    <label className={LBL}>Visibility</label>
-                    <div className="grid grid-cols-2 gap-4">
-                        {[
-                            { v: 'PUBLIC',  icon: Globe, title: 'Public',  sub: 'Listed — any researcher can apply' },
-                            { v: 'PRIVATE', icon: Lock,  title: 'Private', sub: 'Unlisted — invite only' },
-                        ].map(({ v, icon: Icon, title, sub }) => (
-                            <button key={v} type="button" onClick={() => onChange({ visibility: v })}
-                                className={`flex flex-col items-start gap-3 p-5 rounded-[20px] border-2 transition-all ${
-                                    data.visibility === v
-                                        ? 'border-indigo-500/60 bg-indigo-500/10'
-                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
-                                }`}>
-                                <Icon size={18} className={data.visibility === v ? 'text-indigo-400' : 'text-gray-500'} />
-                                <div>
-                                    <div className={`text-sm font-black uppercase tracking-widest ${data.visibility === v ? 'text-white' : 'text-gray-400'}`}>{title}</div>
-                                    <div className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${data.visibility === v ? 'text-indigo-400/70' : 'text-gray-600'}`}>{sub}</div>
-                                </div>
-                            </button>
-                        ))}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="sm:col-span-2">
+                            <label className={LBL}>Program Title <span className="text-red-400">*</span></label>
+                            <input className={`${F} ${errors.title ? 'border-red-500/50 focus:border-red-500' : ''}`} 
+                                placeholder="e.g. Main Web Application Bug Bounty Program"
+                                value={data.title} onChange={e => update({ title: e.target.value })} />
+                            {errors.title && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
+                        </div>
                     </div>
-                </div>
 
-                {/* Program Duration — moved here from Step 4 */}
-                <div>
-                    <label className={LBL}>Program Duration <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— both fields optional</span></label>
+                    <div>
+                        <label className={LBL}>Description <span className="text-red-400">*</span></label>
+                        <textarea rows={5} className={`${F} leading-relaxed resize-none ${errors.description ? 'border-red-500/50 focus:border-red-500' : ''}`}
+                            placeholder={"Describe the program goals, what you want researchers to find.\n\nExample:\n- Focus on authentication and data exposure\n- PoC required for all findings"}
+                            value={data.description} onChange={e => update({ description: e.target.value })} />
+                        {errors.description && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.description}</p>}
+                    </div>
+
+                    <div>
+                        <label className={LBL}>Tags / Keywords <span className="text-gray-400 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                        <TagInput tags={data.tags || []} onChange={v => update({ tags: v })} />
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <div className="relative">
-                                <Calendar size={13} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none z-10" />
-                                <input type="date" className={F + ' pl-10'} value={data.start_date || ''}
-                                    onChange={e => onChange({ start_date: e.target.value })} />
+                            <label className={LBL}>Visibility</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                {[
+                                    { v: 'PUBLIC',  icon: Globe, title: 'Public' },
+                                    { v: 'PRIVATE', icon: Lock,  title: 'Private' },
+                                ].map(({ v, icon: Icon, title }) => (
+                                    <button key={v} type="button" onClick={() => update({ visibility: v })}
+                                        className={`flex items-center justify-center gap-2 p-3.5 rounded-[16px] border transition-all ${
+                                            data.visibility === v
+                                                ? 'border-indigo-500/60 bg-indigo-500/10 text-indigo-300'
+                                                : 'border-white/10 bg-white/[0.02] text-gray-400'
+                                        }`}>
+                                        <Icon size={14} />
+                                        <span className="text-[10px] font-black uppercase tracking-widest">{title}</span>
+                                    </button>
+                                ))}
                             </div>
-                            <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Start date — blank = immediate</p>
                         </div>
                         <div>
-                            <div className="relative">
-                                <Calendar size={13} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none z-10" />
-                                <input type="date" className={F + ' pl-10'} value={data.end_date || ''}
-                                    onChange={e => onChange({ end_date: e.target.value })} />
+                            <label className={LBL}>Duration <span className="text-gray-400 text-[9px]">— optional</span></label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <PremiumDatePicker value={data.start_date} onChange={v => update({ start_date: v })} placeholder="Start" />
+                                <PremiumDatePicker value={data.end_date} onChange={v => update({ end_date: v })} placeholder="No Expiry" minDate={data.start_date || new Date()} />
                             </div>
-                            <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">End date — blank = no expiry</p>
+                            <p className="mt-1.5 text-[9px] font-black text-gray-400 uppercase tracking-widest">End date — blank = no expiry</p>
+                            {errors.end_date && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.end_date}</p>}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="relative z-10">
+                    <NavButtons hideBack onNext={handleNext} loading={loading} />
+                </div>
+            </div>
+
+            <div className="lg:col-span-5 sticky top-8 space-y-6">
+                <div className="p-8 rounded-[32px] bg-indigo-500/5 border border-indigo-500/10 backdrop-blur-sm">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
+                            <ShieldCheck size={20} />
+                        </div>
+                        <div>
+                            <h4 className="text-sm font-black text-white uppercase tracking-widest leading-none">Discovery Preview</h4>
+                            <p className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest mt-1">This is how researchers will see your program</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-[#0f1011] border border-white/5 rounded-[24px] p-6 space-y-4 shadow-2xl">
+                        <div className="flex justify-between items-start gap-4">
+                            <div className="h-10 w-10 bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-400">
+                                {(() => {
+                                    const TypeIcon = PROGRAM_TYPES.find(t => t.v === data.program_type)?.icon || Globe;
+                                    return <TypeIcon size={18} />;
+                                })()}
+                            </div>
+                            <span className="px-2.5 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-[8px] font-black uppercase tracking-widest">
+                                Active
+                            </span>
+                        </div>
+                        
+                        <div>
+                            <h5 className="text-white font-black text-sm uppercase tracking-wider line-clamp-1">{data.title || 'Your Program Title'}</h5>
+                            <p className="text-gray-500 text-[10px] mt-2 line-clamp-3 leading-relaxed">
+                                {data.description || 'Provide a compelling description of your program goals and scope to attract top security researchers.'}
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5 py-1">
+                            {data.tags?.length > 0 ? data.tags.map((t, i) => (
+                                <span key={i} className="text-[8px] font-black text-indigo-400/80 uppercase tracking-tighter px-2 py-0.5 bg-indigo-500/5 border border-indigo-500/10 rounded">#{t}</span>
+                            )) : (
+                                <>
+                                    <span className="text-[8px] font-black text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#security</span>
+                                    <span className="text-[8px] font-black text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#web</span>
+                                </>
+                            )}
+                        </div>
+
+                        <div className="pt-4 border-t border-white/5 flex justify-between items-center">
+                            <div className="flex flex-col">
+                                <span className="text-[8px] font-black text-gray-600 uppercase tracking-widest">Reward Range</span>
+                                <span className="text-xs font-black text-white uppercase mt-0.5">Up to $0</span>
+                            </div>
+                            <button className="px-4 py-2 bg-indigo-600/10 text-indigo-400 text-[9px] font-black uppercase tracking-widest rounded-lg border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="mt-8 space-y-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
+                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">A clear title and concise description help researchers understand your security posture quickly.</p>
+                        </div>
+                        <div className="flex items-start gap-3">
+                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
+                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">Private programs are only visible to researchers you explicitly invite from the dashboard.</p>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <NavButtons hideBack onNext={handleNext} loading={loading} />
         </div>
     );
 }
@@ -286,21 +383,45 @@ function StepBasics({ data, onChange, onNext }) {
 function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
     const [saving, setSaving] = useState(false);
     const [showForm, setShowForm] = useState(scopes.length === 0);
+    const [editingIndex, setEditingIndex] = useState(null);
     const [form, setForm] = useState({ asset_identifier: '', asset_type: 'URL', instruction_notes: '', is_in_scope: true });
 
-    const addLocal = () => {
+    const saveScope = () => {
         if (!form.asset_identifier.trim()) return;
-        onScopesChange([...scopes, { ...form, _local: true }]);
+        
+        if (editingIndex !== null) {
+            const updated = [...scopes];
+            updated[editingIndex] = { ...form, _local: true };
+            onScopesChange(updated);
+            setEditingIndex(null);
+        } else {
+            onScopesChange([...scopes, { ...form, _local: true }]);
+        }
+        
         setForm({ asset_identifier: '', asset_type: 'URL', instruction_notes: '', is_in_scope: true });
         setShowForm(false);
     };
 
-    const removeLocal = (i) => onScopesChange(scopes.filter((_, idx) => idx !== i));
+    const startEdit = (i) => {
+        setForm(scopes[i]);
+        setEditingIndex(i);
+        setShowForm(true);
+    };
+
+    const removeLocal = (i) => {
+        onScopesChange(scopes.filter((_, idx) => idx !== i));
+        if (editingIndex === i) {
+            setEditingIndex(null);
+            setForm({ asset_identifier: '', asset_type: 'URL', instruction_notes: '', is_in_scope: true });
+        }
+    };
 
     const handleNext = async () => {
         if (scopes.length === 0) { onNext(); return; }
         setSaving(true);
         try {
+            // First, clear existing scope if we're resuming? Actually UI only allows adding for now.
+            // In a real app we might want to sync.
             for (const s of scopes) {
                 const notes = s.asset_type && s.asset_type !== 'OTHER'
                     ? `[${s.asset_type}]${s.instruction_notes ? ' ' + s.instruction_notes : ''}`
@@ -311,6 +432,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                     is_in_scope: s.is_in_scope,
                 });
             }
+            localStorage.removeItem('cypher_create_program_draft');
             onNext();
         } catch (e) {
             toast.error('Failed to save scope — please try again');
@@ -327,7 +449,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                 <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
                     <span className="text-emerald-400">02</span> Scope Definition
                 </h3>
-                <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mt-1">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">
                     Define exactly what researchers are authorized to test
                 </p>
             </div>
@@ -348,15 +470,20 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                                     <div className="flex-1 min-w-0">
                                         <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-[10px] text-gray-500 font-black uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
+                                            <div className="text-[10px] text-gray-400 font-black uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
                                         )}
                                     </div>
                                     <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
                                         {ASSET_TYPES.find(a => a.v === s.asset_type)?.label ?? s.asset_type}
                                     </span>
-                                    <button type="button" onClick={() => removeLocal(realIdx)} className="text-gray-700 hover:text-red-400 transition-colors shrink-0">
-                                        <Trash2 size={13} />
-                                    </button>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-700 hover:text-indigo-400 hover:bg-white/5 rounded-lg transition-all">
+                                            <Edit2 size={13} />
+                                        </button>
+                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-700 hover:text-red-400 hover:bg-white/5 rounded-lg transition-all">
+                                            <Trash2 size={13} />
+                                        </button>
+                                    </div>
                                 </div>
                             );
                         })}
@@ -380,9 +507,14 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                                             <div className="text-[10px] text-gray-500 truncate mt-0.5">{s.instruction_notes}</div>
                                         )}
                                     </div>
-                                    <button type="button" onClick={() => removeLocal(realIdx)} className="text-gray-700 hover:text-red-400 transition-colors shrink-0">
-                                        <Trash2 size={13} />
-                                    </button>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-700 hover:text-indigo-400 hover:bg-white/5 rounded-lg transition-all">
+                                            <Edit2 size={13} />
+                                        </button>
+                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-700 hover:text-red-400 hover:bg-white/5 rounded-lg transition-all">
+                                            <Trash2 size={13} />
+                                        </button>
+                                    </div>
                                 </div>
                             );
                         })}
@@ -395,19 +527,11 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                         {/* Asset type */}
                         <div>
                             <label className={LBL}>Asset Type</label>
-                            <div className="grid grid-cols-4 gap-2">
-                                {ASSET_TYPES.map(({ v, label, icon: Icon }) => (
-                                    <button key={v} type="button" onClick={() => setForm(f => ({ ...f, asset_type: v }))}
-                                        className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border text-center transition-all ${
-                                            form.asset_type === v
-                                                ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300'
-                                                : 'border-white/8 bg-white/[0.02] text-gray-600 hover:text-gray-400 hover:border-white/15'
-                                        }`}>
-                                        <Icon size={13} />
-                                        <span className="text-[8px] font-black uppercase tracking-widest leading-tight">{label}</span>
-                                    </button>
-                                ))}
-                            </div>
+                            <PremiumDropdown 
+                                options={ASSET_TYPES.map(a => ({ value: a.v, label: a.label }))}
+                                value={form.asset_type}
+                                onChange={v => setForm(f => ({ ...f, asset_type: v }))}
+                            />
                         </div>
 
                         {/* Identifier */}
@@ -439,20 +563,20 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                             <Toggle checked={form.is_in_scope} onChange={v => setForm(f => ({ ...f, is_in_scope: v }))}
                                 labelOn="In Scope" labelOff="Out of Scope" />
                             <div className="flex gap-2">
-                                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                <button type="button" onClick={() => { setShowForm(false); setEditingIndex(null); }} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
                                     Cancel
                                 </button>
-                                <button type="button" onClick={addLocal}
+                                <button type="button" onClick={saveScope}
                                     disabled={!form.asset_identifier.trim()}
                                     className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
-                                    Add
+                                    {editingIndex !== null ? 'Update' : 'Add'}
                                 </button>
                             </div>
                         </div>
                     </div>
                 ) : (
                     <button type="button" onClick={() => setShowForm(true)}
-                        className="flex items-center gap-2 px-5 py-3 bg-white/[0.03] border border-dashed border-white/10 rounded-2xl text-sm font-black text-gray-500 hover:text-indigo-400 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all">
+                        className="flex items-center gap-2 px-5 py-3 bg-white/[0.03] border border-dashed border-white/10 rounded-2xl text-sm font-black text-gray-400 hover:text-indigo-400 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all">
                         <Plus size={14} /> Add Scope Target
                     </button>
                 )}
@@ -483,32 +607,56 @@ const TIERS = [
     { key: 'critical', label: 'Critical', color: 'text-red-400',    border: 'border-red-500/20',    bg: 'bg-red-500/5'    },
 ];
 
+
 function StepBounty({ programId, data, onChange, onNext, onBack }) {
     const [loading, setLoading] = useState(false);
-
-    const applyPreset = (name) => {
-        const p = BOUNTY_PRESETS[name];
-        const max = p.critical_max;
-        onChange({
-            ...p,
-            reward_range: `Up to $${max.toLocaleString()} per vulnerability`,
-        });
-    };
+    const [errors, setErrors] = useState({});
 
     const autoRange = () => {
         const max = Number(data.critical_max);
         if (max > 0) onChange({ reward_range: `Up to $${max.toLocaleString()} per vulnerability` });
     };
 
+    const applyPreset = (k) => {
+        const p = BOUNTY_PRESETS[k];
+        if (!p) return;
+        onChange({
+            low_min: p.low_min, low_max: p.low_max,
+            medium_min: p.medium_min, medium_max: p.medium_max,
+            high_min: p.high_min, high_max: p.high_max,
+            critical_min: p.critical_min, critical_max: p.critical_max,
+        });
+        setErrors({});
+    };
+
     const handleNext = async () => {
+        const bountyData = {
+            low_min: Number(data.low_min), low_max: Number(data.low_max),
+            medium_min: Number(data.medium_min), medium_max: Number(data.medium_max),
+            high_min: Number(data.high_min), high_max: Number(data.high_max),
+            critical_min: Number(data.critical_min), critical_max: Number(data.critical_max),
+        };
+
+        const result = bountySchema.safeParse(bountyData);
+        if (!result.success) {
+            const formatted = {};
+            result.error.errors.forEach(e => { 
+                const path = e.path[0];
+                formatted[path] = e.message; 
+            });
+            setErrors(formatted);
+            toast.error('Please ensure bounty ranges are valid and logical');
+            return;
+        }
+
         setLoading(true);
         try {
             await programsApi.update(programId, {
                 reward_config: {
-                    low_bounty_min: Number(data.low_min) || 0,      low_bounty_max: Number(data.low_max) || 0,
-                    medium_bounty_min: Number(data.medium_min) || 0, medium_bounty_max: Number(data.medium_max) || 0,
-                    high_bounty_min: Number(data.high_min) || 0,    high_bounty_max: Number(data.high_max) || 0,
-                    critical_bounty_min: Number(data.critical_min) || 0, critical_bounty_max: Number(data.critical_max) || 0,
+                    low_bounty_min: bountyData.low_min,      low_bounty_max: bountyData.low_max,
+                    medium_bounty_min: bountyData.medium_min, medium_bounty_max: bountyData.medium_max,
+                    high_bounty_min: bountyData.high_min,    high_bounty_max: bountyData.high_max,
+                    critical_bounty_min: bountyData.critical_min, critical_bounty_max: bountyData.critical_max,
                 },
                 setting: { reward_range: data.reward_range },
             });
@@ -518,113 +666,145 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
         } finally { setLoading(false); }
     };
 
-    const totalMax = Number(data.critical_max) || 0;
-
     return (
-        <div className={CARD}>
-            <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />
-            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
-                <span className="text-amber-400">03</span> Bounty Configuration
-            </h3>
-            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-6">Set reward ranges per severity level (USD)</p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in-up">
+            {/* Left: Configuration */}
+            <div className={`${CARD} lg:col-span-7`}>
+                <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />
+                
+                <div className="mb-6 relative z-10">
+                    <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+                        <span className="text-amber-400">03</span> Bounty Configuration
+                    </h3>
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (USD)</p>
+                </div>
 
-            <div className="space-y-6 relative z-10">
-                {/* Presets */}
-                <div>
-                    <label className={LBL}>Quick Presets</label>
+                <div className="space-y-6 relative z-10">
+                    {/* Presets */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {[
-                            { k: 'starter',    label: 'Starter',    sub: 'Up to $10K',   color: 'sky' },
-                            { k: 'standard',   label: 'Standard',   sub: 'Up to $25K',   color: 'indigo' },
-                            { k: 'premium',    label: 'Premium',    sub: 'Up to $75K',   color: 'violet' },
-                            { k: 'enterprise', label: 'Enterprise', sub: 'Up to $200K',  color: 'amber' },
-                        ].map(({ k, label, sub, color }) => (
+                        {Object.entries(BOUNTY_PRESETS).map(([k, { label, sub, color }]) => (
                             <button key={k} type="button" onClick={() => applyPreset(k)}
                                 className={`py-3 px-4 rounded-2xl border border-white/8 bg-white/[0.02] hover:border-${color}-500/30 hover:bg-${color}-500/5 transition-all text-center`}>
                                 <div className="text-xs font-black text-white uppercase tracking-widest">{label}</div>
-                                <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mt-0.5">{sub}</div>
+                                <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5">{sub}</div>
                             </button>
                         ))}
                     </div>
-                </div>
 
-                {/* Per-tier inputs */}
-                <div className="space-y-3">
-                    {TIERS.map(({ key, label, color, border, bg }) => (
-                        <div key={key} className={`flex flex-col sm:flex-row sm:items-center gap-4 p-4 ${bg} border ${border} rounded-2xl`}>
-                            <div className="flex items-center gap-2 sm:w-24 shrink-0">
-                                <Zap size={13} className={color} />
-                                <span className={`text-sm font-black uppercase tracking-widest ${color}`}>{label}</span>
-                            </div>
-                            <div className="flex-1 flex items-center gap-3">
-                                <div className="relative flex-1">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-black">$</span>
-                                    <input type="number" min="0" className={F + ' pl-8'} placeholder="Min"
-                                        value={data[`${key}_min`]} onChange={e => onChange({ [`${key}_min`]: e.target.value })} />
+                    {/* Ranges */}
+                    <div className="space-y-3">
+                        {TIERS.map(({ key, label, color, bg, border }) => (
+                            <div key={key} className={`p-4 rounded-[20px] border ${border} ${bg} transition-all`}>
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="flex items-center gap-2">
+                                        <div className={`w-1.5 h-1.5 rounded-full bg-current ${color}`} />
+                                        <span className={`text-[10px] font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                    </div>
+                                    {errors[key + '_max'] && <span className="text-[9px] font-black text-red-400 uppercase tracking-widest">{errors[key + '_max']}</span>}
                                 </div>
-                                <span className="text-gray-600 font-black shrink-0">—</span>
-                                <div className="relative flex-1">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-black">$</span>
-                                    <input type="number" min="0" className={F + ' pl-8'} placeholder="Max"
-                                        value={data[`${key}_max`]} onChange={e => { onChange({ [`${key}_max`]: e.target.value }); }} onBlur={autoRange} />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Visual bar chart */}
-                {TIERS.some(({ key }) => Number(data[`${key}_max`]) > 0) && (() => {
-                    const maxVal = Math.max(...TIERS.map(({ key }) => Number(data[`${key}_max`]) || 0));
-                    const barColors = {
-                        low: 'bg-sky-500', medium: 'bg-amber-500',
-                        high: 'bg-orange-500', critical: 'bg-red-500',
-                    };
-                    return (
-                        <div className="p-4 bg-white/[0.02] border border-white/8 rounded-2xl">
-                            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-3">Reward Structure Preview</div>
-                            <div className="space-y-2.5">
-                                {TIERS.map(({ key, label, color }) => {
-                                    const max = Number(data[`${key}_max`]) || 0;
-                                    const pct = maxVal > 0 ? Math.round((max / maxVal) * 100) : 0;
-                                    return (
-                                        <div key={key} className="flex items-center gap-3">
-                                            <span className={`text-[9px] font-black uppercase tracking-widest w-14 shrink-0 ${color}`}>{label}</span>
-                                            <div className="flex-1 h-5 bg-white/5 rounded-full overflow-hidden">
-                                                <div
-                                                    className={`h-full rounded-full transition-all duration-500 ${barColors[key]}`}
-                                                    style={{ width: `${pct}%` }}
-                                                />
-                                            </div>
-                                            <span className="text-[10px] font-mono font-black text-gray-300 w-20 text-right shrink-0">
-                                                {max > 0 ? `$${max.toLocaleString()}` : '—'}
-                                            </span>
+                                
+                                <div className="flex-1 flex flex-col gap-1">
+                                    <div className="flex items-center gap-3">
+                                        <div className="relative flex-1">
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-black">$</span>
+                                            <input type="number" min="0" className={F + ' pl-8'} placeholder="Min"
+                                                value={data[`${key}_min`]} onChange={e => { onChange({ [`${key}_min`]: e.target.value }); setErrors({}); }} />
                                         </div>
-                                    );
-                                })}
+                                        <span className="text-gray-500 font-black shrink-0">—</span>
+                                        <div className="relative flex-1">
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-black">$</span>
+                                            <input type="number" min="0" className={F + ' pl-8'} placeholder="Max"
+                                                value={data[`${key}_max`]} onChange={e => { onChange({ [`${key}_max`]: e.target.value }); setErrors({}); }} onBlur={autoRange} />
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    );
-                })()}
-
-                {/* Summary label */}
-                <div>
-                    <label className={LBL}>Bounty Summary (shown on public listing)</label>
-                    <div className="flex gap-3">
-                        <input className={F + ' flex-1'} placeholder="e.g. Up to $25,000 per vulnerability"
-                            value={data.reward_range} onChange={e => onChange({ reward_range: e.target.value })} />
-                        {totalMax > 0 && (
-                            <button type="button" onClick={autoRange}
-                                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shrink-0">
-                                Auto
-                            </button>
-                        )}
+                        ))}
                     </div>
-                    <p className="mt-1.5 text-[10px] font-black text-gray-600 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
+
+                    {/* Listing summary */}
+                    <div>
+                        <label className={LBL}>Public Listing Text</label>
+                        <div className="flex gap-3">
+                            <input className={F + ' flex-1'} placeholder="e.g. Up to $25,000 per vulnerability"
+                                value={data.reward_range} onChange={e => onChange({ reward_range: e.target.value })} />
+                            {!data.reward_range && (Number(data.critical_max) > 0) && (
+                                <button type="button" onClick={autoRange}
+                                    className="px-4 py-2 bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all">
+                                    Auto
+                                </button>
+                            )}
+                        </div>
+                        <p className="mt-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
+                    </div>
+                </div>
+
+                <div className="relative z-10">
+                    <NavButtons onBack={onBack} onNext={handleNext} loading={loading} />
                 </div>
             </div>
 
-            <NavButtons onBack={onBack} onNext={handleNext} loading={loading} />
+            {/* Right: Structure Preview */}
+            <div className="lg:col-span-5 sticky top-8">
+                <div className="p-8 rounded-[32px] bg-amber-500/5 border border-amber-500/10 backdrop-blur-sm">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="w-10 h-10 rounded-2xl bg-amber-600 flex items-center justify-center text-white shadow-lg shadow-amber-600/20">
+                            <TrendingUp size={20} />
+                        </div>
+                        <div>
+                            <h4 className="text-sm font-black text-white uppercase tracking-widest leading-none">Reward Preview</h4>
+                            <p className="text-[9px] font-black text-amber-400/60 uppercase tracking-widest mt-1">Summary of your financial commitment</p>
+                        </div>
+                    </div>
+
+                    <div className="p-5 bg-[#0f1011] border border-white/5 rounded-[24px] space-y-6 shadow-2xl">
+                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Reward Distribution</div>
+                        <div className="space-y-4">
+                            {TIERS.map(({ key, label, color }) => {
+                                const max = Number(data[`${key}_max`]) || 0;
+                                const totalMaxVal = TIERS.reduce((acc, t) => acc + (Number(data[`${t.key}_max`]) || 0), 0);
+                                const pct = totalMaxVal ? (max / totalMaxVal) * 100 : 0;
+                                return (
+                                    <div key={key} className="space-y-1.5">
+                                        <div className="flex justify-between items-center px-1">
+                                            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                            <span className="text-[10px] font-mono font-black text-white tracking-tighter">
+                                                {max > 0 ? `$${max.toLocaleString()}` : '—'}
+                                            </span>
+                                        </div>
+                                        <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden flex">
+                                            <div className={`h-full opacity-40 transition-all duration-500 ${color.replace('text', 'bg')}`}
+                                                style={{ width: `${pct}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        
+                        <div className="pt-4 border-t border-white/5 flex justify-between items-end">
+                            <div>
+                                <div className="text-[8px] font-black text-gray-600 uppercase tracking-widest mb-1">Total Exposure</div>
+                                <div className="text-xl font-black text-white tracking-tight">
+                                    ${Number(data.critical_max || 0).toLocaleString()}
+                                    <span className="text-[10px] text-gray-500 font-medium ml-1">Max/Bug</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-8 space-y-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">Competitive bounties attract higher-quality researchers and more critical findings.</p>
+                        </div>
+                        <div className="flex items-start gap-3">
+                            <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">You only pay for valid, non-duplicate reports that meet your scope requirements.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     );
 }
@@ -645,7 +825,7 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                     testing_limitation: data.testing_limitation,
                     allow_duplicates: data.allow_duplicates,
                     allow_public_disclosure: data.allow_public_disclosure,
-                    max_submissions_per_researcher: data.max_submissions || undefined,
+                    max_submissions_per_researcher: data.max_submissions ? Number(data.max_submissions) : undefined,
                     safe_harbor: data.safe_harbor,
                 },
             });
@@ -657,11 +837,11 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
 
     return (
         <div className={CARD}>
-            <div className="absolute top-0 right-0 w-72 h-72 bg-violet-500/5 blur-[80px] pointer-events-none" />
+            <div className="absolute top-0 right-0 w-72 h-72 bg-violet-500/5 blur-[80px] pointer-events-none group-hover/card:bg-violet-500/10 transition-all duration-700" />
             <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
                 <span className="text-violet-400">04</span> Program Settings
             </h3>
-            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-6"
+            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-6"
             >Dates were set in Step 1 — configure policies and rules here.</p>
 
             <div className="space-y-6 relative z-10">
@@ -674,10 +854,10 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                             { key: 'allow_public_disclosure', label: 'Allow Public Disclosure',    sub: 'Researchers may publish findings after remediation confirmation' },
                             { key: 'safe_harbor',             label: 'Safe Harbor Guarantee',     sub: 'Legal protection for researchers acting in good faith within scope' },
                         ].map(({ key, label, sub }) => (
-                            <div key={key} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
+                            <div key={key} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4 hover:border-white/15 transition-colors">
                                 <div>
                                     <div className="text-sm font-black text-white uppercase tracking-widest">{label}</div>
-                                    <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
+                                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
                                 </div>
                                 <Toggle checked={!!data[key]} onChange={v => onChange({ [key]: v })} labelOn="On" labelOff="Off" />
                             </div>
@@ -687,7 +867,7 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
 
                 {/* Max submissions per researcher */}
                 <div>
-                    <label className={LBL}>Max Submissions per Researcher <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                    <label className={LBL}>Max Submissions per Researcher <span className="text-gray-500 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
                     <input type="number" min="1" max="1000" className={F} placeholder="e.g. 50 (leave blank for unlimited)"
                         value={data.max_submissions || ''} onChange={e => onChange({ max_submissions: e.target.value })} />
                 </div>
@@ -721,7 +901,7 @@ function ReviewRow({ label, value, mono }) {
     if (!value) return null;
     return (
         <div className="flex justify-between py-3 border-b border-white/5 last:border-0 gap-6 items-start">
-            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest shrink-0 mt-0.5">{label}</span>
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest shrink-0 mt-0.5">{label}</span>
             <span className={`text-sm text-gray-200 text-right max-w-xs ${mono ? 'font-mono' : 'font-medium'}`}>{value}</span>
         </div>
     );
@@ -757,7 +937,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Left: Program info */}
                     <div>
-                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">Program</div>
+                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Program</div>
                         <div className="space-y-0">
                             <ReviewRow label="Title"       value={basics.title} />
                             <ReviewRow label="Type"        value={basics.program_type} />
@@ -781,7 +961,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
 
                     {/* Right: Bounty */}
                     <div>
-                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">Bounty Ranges</div>
+                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Bounty Ranges</div>
                         <div className="space-y-2">
                             {TIERS.map(({ key, label, color, bg, border }) => {
                                 const min = Number(bounty[`${key}_min`]) || 0;
@@ -797,7 +977,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                                 );
                             })}
                             {bounty.reward_range && (
-                                <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest px-1 pt-1">
+                                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 pt-1">
                                     Listing: "{bounty.reward_range}"
                                 </div>
                             )}
@@ -808,7 +988,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 {/* Scope summary */}
                 {scopes.length > 0 && (
                     <div className="mt-6 pt-5 border-t border-white/5">
-                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-3">
+                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">
                             Scope — {inScope.length} in / {outScope.length} out
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -832,7 +1012,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 {/* Disclosure snippet */}
                 {settings.disclosure_policy && (
                     <div className="mt-5 p-4 bg-white/[0.02] border border-white/5 rounded-2xl">
-                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-2">Disclosure Policy</div>
+                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Disclosure Policy</div>
                         <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.disclosure_policy}</p>
                     </div>
                 )}
@@ -846,7 +1026,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 </button>
                 <div className="flex gap-3">
                     <button type="button" onClick={() => { toast.success('Program saved as draft.'); navigate('/org/programs'); }}
-                        className="px-8 py-3 bg-white/[0.03] border border-white/8 text-gray-500 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                        className="px-8 py-3 bg-white/[0.03] border border-white/8 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
                         Save Draft
                     </button>
                     <button type="button" onClick={handlePublish} disabled={publishing}
@@ -885,14 +1065,59 @@ export default function CreateProgram() {
         safe_harbor: true, max_submissions: '',
     });
 
+    const [hasResumed, setHasResumed] = useState(false);
+
+    // Persistence logic
+    useEffect(() => {
+        const saved = localStorage.getItem('cypher_create_program_draft');
+        if (saved && !hasResumed) {
+            try {
+                const draft = JSON.parse(saved);
+                setStep(draft.step || 0);
+                setProgramId(draft.programId);
+                setBasics(draft.basics);
+                setScopes(draft.scopes || []);
+                setBounty(draft.bounty);
+                setSettings(draft.settings);
+                setHasResumed(true);
+                toast.info('Progress resumed from draft', { position: 'bottom-right', autoClose: 2000 });
+            } catch (e) {
+                console.warn('Failed to resume draft', e);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (programId) {
+            const draft = { step, programId, basics, scopes, bounty, settings };
+            localStorage.setItem('cypher_create_program_draft', JSON.stringify(draft));
+        }
+    }, [step, programId, basics, scopes, bounty, settings]);
+
     const merge = setter => patch => setter(p => ({ ...p, ...patch }));
 
+    const handleClearDraft = () => {
+        localStorage.removeItem('cypher_create_program_draft');
+        window.location.reload();
+    };
+
     return (
-        <div className="max-w-2xl mx-auto">
-            <PageHeader
-                title="Create New Program"
-                subtitle="Your progress is auto-saved at each step — you can publish or save as draft at the end."
-            />
+        <div className="max-w-5xl mx-auto px-4 md:px-0">
+            <div className="flex justify-between items-start">
+                <PageHeader
+                    title="Create New Program"
+                    subtitle="Your progress is auto-saved at each step — you can publish or save as draft at the end."
+                />
+                {programId && (
+                    <button 
+                        onClick={handleClearDraft}
+                        className="mt-6 flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                        title="Discard draft and start over"
+                    >
+                        <RotateCcw size={12} /> Reset
+                    </button>
+                )}
+            </div>
 
             <StepIndicator current={step} />
 

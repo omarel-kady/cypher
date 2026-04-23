@@ -111,8 +111,9 @@ function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
 // ---------------------------------------------------------------------------
 function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelEscrow }) {
     const r = app.researcher || {};
-    const revealed = app.identity_revealed;
     const status = typeof app.status === 'object' ? app.status?.value ?? String(app.status) : String(app.status);
+    // Identity is only truly revealed once the engagement is ACTIVE (payment funded)
+    const revealed = app.identity_revealed && (status === 'ACTIVE' || status === 'COMPLETED');
     const next = NEXT_ACTION[status] || NEXT_ACTION.REJECTED;
     const NextIcon = next.icon;
 

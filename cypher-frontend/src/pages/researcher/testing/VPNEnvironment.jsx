@@ -60,9 +60,9 @@ export default function ResearcherVPN() {
             }
         },
         enabled: !!selectedProgram,
-        retry: false,
-        staleTime: 0,           // always re-validate
-        gcTime: 0,              // do not keep stale data in cache
+        retry: 1,               // retry once on failure
+        staleTime: 5000,        // consider fresh for 5 seconds
+        gcTime: 30000,          // keep in cache for 30 seconds
     });
 
     // ── Mutations ─────────────────────────────────────────────────────────────
@@ -72,10 +72,10 @@ export default function ResearcherVPN() {
         mutationFn: () => testingApi.setupTesting(selectedProgram),
         onSuccess: async () => {
             toast.success('VPN credentials generated successfully.');
-            // Invalidate the cached null result so the refetch gets fresh data
+            // Force a hard invalidate and wait for it
             await qc.invalidateQueries({ queryKey: ['vpnCreds', selectedProgram] });
-            // Small delay to let the backend commit the new record
-            setTimeout(() => refetchVpn(), 600);
+            // The next line ensures we actually get the new data into the state
+            await refetchVpn();
         },
         onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to generate VPN credentials.'),
     });
@@ -158,6 +158,8 @@ export default function ResearcherVPN() {
     }
 
     const activePrograms = applications || [];
+    const currentProgramObj = activePrograms.find(p => p.program_id === selectedProgram);
+    const programDisplayName = currentProgramObj?.program_title || (selectedProgram ? `Program ${selectedProgram.substring(0, 8)}` : '');
     const compliance = vpnData?.compliance;
 
     return (
@@ -195,20 +197,35 @@ export default function ResearcherVPN() {
             ) : (
                 <div className="space-y-6">
                     {/* Program Selector */}
-                    <div className="card p-6">
-                        <label className="block text-sm font-medium text-gray-300 mb-2">Select Target Program</label>
-                        <select
-                            value={selectedProgram}
-                            onChange={(e) => { setSelectedProgram(e.target.value); setActiveSessionId(null); }}
-                            className="input max-w-md"
-                        >
-                            <option value="">Select an authorized program…</option>
-                            {activePrograms.map(app => (
-                                <option key={app.program_id} value={app.program_id}>
-                                    Program {app.program_id.substring(0, 8)}
-                                </option>
-                            ))}
-                        </select>
+                    <div className="card p-8 border-l-4 border-l-indigo-500 bg-gradient-to-r from-white/[0.03] to-transparent">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                            <div className="space-y-1">
+                                <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-2">Operational Scope</label>
+                                <h3 className="text-xl font-bold text-white tracking-tight">Select Target Program</h3>
+                                <p className="text-xs text-gray-500 italic">Select an authorized infrastructure node to begin secure testing protocols.</p>
+                            </div>
+                            <div className="relative w-full md:w-80 group">
+                                <Activity size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 group-hover:scale-110 transition-transform" />
+                                <select
+                                    value={selectedProgram}
+                                    onChange={(e) => { setSelectedProgram(e.target.value); setActiveSessionId(null); }}
+                                    className="w-full pl-11 pr-4 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-xs font-black text-white hover:border-indigo-500/50 hover:bg-white/[0.02] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all cursor-pointer appearance-none uppercase tracking-widest"
+                                    style={{ WebkitAppearance: 'none' }}
+                                >
+                                    <option value="" className="bg-[#0a0a0b]">CHOOSE PROTOCOL ASSET</option>
+                                    {activePrograms.map(app => (
+                                        <option key={app.program_id} value={app.program_id} className="bg-[#0a0a0b] py-4">
+                                            {app.program_title || `Program ${app.program_id.substring(0, 8)}`}
+                                        </option>
+                                    ))}
+                                </select>
+                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600">
+                                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     {selectedProgram && (
@@ -244,9 +261,9 @@ export default function ResearcherVPN() {
                                                 <Shield className="h-6 w-6 text-indigo-400" />
                                             </div>
                                             <div>
-                                                <h2 className="text-xl font-bold text-white">VPN Access Configuration</h2>
-                                                <p className="text-sm text-gray-400">
-                                                    WireGuard · Program {selectedProgram.substring(0, 8)}
+                                                <h2 className="text-xl font-bold text-white uppercase tracking-tight">{programDisplayName}</h2>
+                                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+                                                    WireGuard Protocol Node
                                                 </p>
                                             </div>
                                         </div>
@@ -292,7 +309,7 @@ export default function ResearcherVPN() {
                                                 {vpnData.vpn_config && (
                                                     <a
                                                         href={`data:text/plain;charset=utf-8,${encodeURIComponent(vpnData.vpn_config)}`}
-                                                        download={`cypher_${selectedProgram.substring(0, 8)}.conf`}
+                                                        download={`cypher_${programDisplayName.replace(/\s+/g, '_').toLowerCase()}.conf`}
                                                         className="w-full btn-secondary justify-center py-2.5 mt-2 flex items-center"
                                                     >
                                                         <Download className="h-4 w-4 mr-2" /> Download WireGuard .conf

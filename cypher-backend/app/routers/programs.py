@@ -204,8 +204,9 @@ def list_programs(
         org = _get_user_org(db, current_user.user_id)
         if org:
             query = query.filter(Program.organization_id == org.organization_id)
-
-    if status and current_user and current_user.user_type in [UserType.ADMIN, UserType.STAFF]:
+        else:
+            # Prevent org members without an active org from seeing all programs
+            query = query.filter(Program.organization_id == uuid_to_bin('00000000-0000-0000-0000-000000000000'))
         query = query.filter(Program.status == status)
     if visibility:
         query = query.filter(Program.visibility == visibility)

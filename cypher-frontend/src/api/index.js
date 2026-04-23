@@ -253,6 +253,7 @@ export const adminVpnApi = {
     // Phase 5 — session list & access review
     getSessions: (params) => api.get('/admin/vpn/sessions', { params }),
     getAccessReview: () => api.get('/admin/vpn/access-review'),
+    revokeAccess: (id) => api.post(`/admin/vpn/revoke/${id}`),
 };
 
 export const notificationsApi = {

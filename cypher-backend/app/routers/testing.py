@@ -223,8 +223,9 @@ def get_testing_credentials(
     ) if pr.assigned_ip_address else None
 
     # Phase 2 — TOTP provisioning URI for authenticator app enrolment
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
     totp_uri = (
-        get_totp_uri(pr.testing_totp_secret, pr.vpn_username)
+        get_totp_uri(pr.testing_totp_secret, pr.vpn_username, program_title=program.title if program else None)
         if pr.testing_totp_secret
         else None
     )
@@ -521,6 +522,14 @@ def log_session_connect(
         active_sessions=active_sessions,
     )
 
+    # Zombie Session Cleanup: Close any existing active sessions for this user
+    # that weren't properly disconnected (e.g. browser closed or crash).
+    db.query(VPN_Session_Log).filter(
+        VPN_Session_Log.user_id == current_user.user_id,
+        VPN_Session_Log.disconnected_at.is_(None)
+    ).update({VPN_Session_Log.disconnected_at: now})
+    db.commit()
+
     # Create session log record
     session = VPN_Session_Log(
         session_id=generate_uuid_bin(),
@@ -724,6 +733,34 @@ def vpn_access_review(
         "review_date": datetime.now(timezone.utc).isoformat(),
         "accounts": result,
     }
+
+
+@router.post("/admin/vpn/revoke/{program_researcher_id}")
+def admin_revoke_vpn(
+    program_researcher_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Phase 5 Task 5.5 — Manual deprovisioning by admin.
+    """
+    if current_user.user_type != UserType.ADMIN:
+        raise HTTPException(403, "Admins only")
+
+    from app.services.vpn_service import revoke_access
+    result = revoke_access(program_researcher_id, db)
+    db.commit()
+
+    write_audit(
+        db,
+        action="VPN_ACCESS_REVOKED_MANUAL",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="program_researcher",
+        target_entity_id=program_researcher_id,
+        new_payload=result,
+    )
+    db.commit()
+    return result
 
 
 # ─────────────────────────────────────────────────────────────────────────────

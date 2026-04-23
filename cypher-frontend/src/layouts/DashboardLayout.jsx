@@ -188,23 +188,28 @@ function TopHeader({ title }) {
                     <Home size={16} />
                 </button>
                 <button
-                    className="dash-header-btn"
+                    className="dash-header-btn relative"
                     onClick={() => navigate(getNotificationsRoute())}
                     aria-label="Notifications"
                 >
                     <Bell size={16} />
                     {unreadCount > 0 && (
-                        <span className="dash-notif-dot" />
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] flex items-center justify-center bg-indigo-600 text-[8px] font-black text-white rounded-full border border-[#0d0e10] shadow-[0_0_10px_rgba(79,70,229,0.5)] scale-110">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
                     )}
                 </button>
-                <div className="flex items-center gap-2">
-                    <div className="dash-avatar" title={user?.email}>
+                <button 
+                    onClick={() => navigate(getSettingsRoute())}
+                    className="flex items-center gap-2 hover:bg-white/5 p-1.5 rounded-xl transition-all group"
+                >
+                    <div className="dash-avatar group-hover:border-indigo-500/50" title={user?.email}>
                         <User size={14} />
                     </div>
-                    <span className="text-xs font-medium text-gray-400 hidden sm:block truncate max-w-[120px]">
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-400 group-hover:text-white hidden transition-colors sm:block truncate max-w-[120px]">
                         {user?.full_name || user?.email?.split('@')[0] || 'User'}
                     </span>
-                </div>
+                </button>
 
                 {/* Burger menu */}
                 <div className="relative">

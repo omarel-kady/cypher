@@ -658,19 +658,18 @@ def sign_nda(
     nda_text = _generate_nda_text(program.title)
     pr.document_hash = hashlib.sha256(nda_text.encode('utf-8')).hexdigest()
 
-    # 5.7 Unmask — flip the identity_revealed flag
-    pr.identity_revealed = True
-    db.flush()
+
+    # 5.7 Identity unmasking deferred until escrow is funded (payments.py)
+    # Notify org that NDA was signed (without revealing PII yet)
 
     # Notify org with researcher's real identity
     org_user = _get_org_owner_user(db, program)
     if org_user:
         bg.add_task(
-            _notify_org_identity_revealed,
+            _notify_nda_signed,
             org_user.email,
             program.title,
-            current_user.full_name,
-            current_user.email,
+            _hacker_alias(researcher.researcher_id)
         )
 
     # Auto-generate initial down-payment invoice (DRAFT) so billing is ready
@@ -1037,3 +1036,20 @@ def _notify_org_identity_revealed(
         researcher_name=researcher_name,
         researcher_email=researcher_email,
     )
+
+
+def _notify_nda_signed(org_email: str, program_title: str, hacker_alias: str):
+    try:
+        from app.services.email_service import send_email
+        send_email(
+            to=org_email,
+            subject=f"NDA Signed: {program_title}",
+            body=(
+                f"A researcher ({hacker_alias}) has signed the NDA for your program '{program_title}'.\n\n"
+                f"Their identity will be revealed, and engagement will begin, once you have "
+                f"successfully funded the initial escrow pool.\n\n"
+                f"Please visit your dashboard to complete the payment."
+            )
+        )
+    except Exception:
+        pass

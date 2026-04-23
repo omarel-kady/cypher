@@ -425,8 +425,20 @@ def hold_escrow(
         org_wallet.current_balance = new_balance
         org_wallet.last_updated_at = datetime.now(timezone.utc)
 
-        # 5. Flip Limbo to ACTIVE and Generate VPN
+        # 5. Flip Limbo to ACTIVE and Reveal Identity
         pr.status = ProgramResearcherStatus.ACTIVE
+        pr.identity_revealed = True
+        
+        # Notify org with researcher's real identity now that funds are held
+        if researcher_user and program:
+            from app.tasks.email_tasks import send_identity_reveal_notification
+            send_identity_reveal_notification.delay(
+                org_email=org.email if hasattr(org, 'email') else current_user.email,
+                program_title=program.title,
+                researcher_name=getattr(researcher_user, "full_name", "Researcher"),
+                researcher_email=researcher_user.email,
+            )
+
         creds = generate_vpn_credentials(
             bin_to_uuid(pr.researcher_id),
             bin_to_uuid(invoice.program_id),
