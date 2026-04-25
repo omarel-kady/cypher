@@ -102,7 +102,7 @@ export default function AdminUsers() {
         return () => clearTimeout(timer)
     }, [search])
 
-    const { data, isLoading, isFetching } = useQuery({
+    const { data, isLoading } = useQuery({
         queryKey: ['admin-users', activeTab, debouncedSearch, page],
         queryFn: () => adminApi.getUsers({
             page,
@@ -113,9 +113,23 @@ export default function AdminUsers() {
         placeholderData: (prev) => prev, // Keep previous data during segment transitions
     })
 
+    const { data: statsData } = useQuery({
+        queryKey: ['adminStats'],
+        queryFn: () => adminApi.getStats().then(r => r.data),
+        staleTime: 60_000,
+    })
+
     const users = data?.data?.items ?? []
     const total = data?.data?.total ?? 0
     const pages = data?.data?.pages ?? 1
+
+    const bannedCount = statsData?.banned_users_count ?? 0
+    const newLast7 = statsData?.new_users_last_7_days ?? 0
+    const newPrev7 = statsData?.new_users_prev_7_days ?? 0
+    const newUsersTrend = newPrev7 === 0
+        ? (newLast7 > 0 ? '+100%' : '0%')
+        : `${newLast7 >= newPrev7 ? '+' : ''}${Math.round(((newLast7 - newPrev7) / newPrev7) * 100)}%`
+    const atRisk = statsData?.high_abuse_users ?? 0
 
     const statusMutation = useMutation({
         mutationFn: ({ userId, isActive }) =>
@@ -150,9 +164,9 @@ export default function AdminUsers() {
             <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox title="Active Users" value={total} icon={Users} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="New Users" value="+12" icon={Zap} color="emerald" trend="LIVE" />
-                <PremiumStatBox title="At Risk" value="4" icon={ShieldAlert} color="amber" trend="WARNING" />
-                <PremiumStatBox title="Banned" value="1.2k" icon={XCircle} color="red" trend="-2" />
+                <PremiumStatBox title="New Users (7d)" value={`+${newLast7}`} icon={Zap} color="emerald" trend={newUsersTrend} />
+                <PremiumStatBox title="At Risk" value={atRisk} icon={ShieldAlert} color="amber" trend={atRisk > 0 ? 'WARNING' : 'OK'} />
+                <PremiumStatBox title="Banned" value={bannedCount > 999 ? `${(bannedCount / 1000).toFixed(1)}k` : bannedCount} icon={XCircle} color="red" trend={bannedCount > 0 ? `-${bannedCount}` : '0'} />
             </div>
             </ScrollReveal>
 

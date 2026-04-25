@@ -35,6 +35,13 @@ class SetSeverityRequest(BaseModel):
     bug_id: str
 
 
+class BugReviewRequest(BaseModel):
+    action: TriageDecision
+    final_severity: Optional[Severity] = None
+    final_cvss_score: Optional[float] = None
+    comment: Optional[str] = None
+
+
 class AssignReportRequest(BaseModel):
     staff_id: str
 
@@ -111,6 +118,25 @@ def _staff_display(db: Session, staff_id) -> dict | None:
     }
 
 
+def _bug_review_status_counts(bugs: list[Bug]) -> dict:
+    completed_statuses = {BugStatus.CONFIRMED, BugStatus.WONT_FIX, BugStatus.DUPLICATE, BugStatus.FIXED}
+    reviewed = sum(1 for bug in bugs if bug.status in completed_statuses)
+    return {
+        "reviewed": reviewed,
+        "total": len(bugs),
+        "remaining": max(len(bugs) - reviewed, 0),
+        "complete": bool(bugs) and reviewed == len(bugs),
+    }
+
+
+def _bug_status_for_decision(action: TriageDecision) -> BugStatus:
+    if action == TriageDecision.ACCEPTED:
+        return BugStatus.CONFIRMED
+    if action == TriageDecision.DUPLICATE:
+        return BugStatus.DUPLICATE
+    return BugStatus.WONT_FIX
+
+
 # ── Queue ────────────────────────────────────────────────────────────────────
 
 @router.get("/queue")
@@ -145,6 +171,7 @@ def get_triage_queue(
     result = []
     for r in reports:
         bugs = db.query(Bug).filter(Bug.report_id == r.report_id).all()
+        review_progress = _bug_review_status_counts(bugs)
         ai_flags = []
         for bug in bugs:
             t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
@@ -158,7 +185,10 @@ def get_triage_queue(
             "status": r.status,
             "submitted_at": r.submitted_at,
             "created_at": r.submitted_at,
-            "total_bugs": r.total_bugs_submitted,
+            "total_bugs": r.total_bugs_submitted or len(bugs),
+            "reviewed_bugs": review_progress["reviewed"],
+            "remaining_bugs": review_progress["remaining"],
+            "review_complete": review_progress["complete"],
             "claimed_severity": claimed_severity,
             "ai_flags": ai_flags,
             "assigned_to": _staff_display(db, r.assigned_staff_id),
@@ -169,6 +199,88 @@ def get_triage_queue(
 
 
 # ── Review ───────────────────────────────────────────────────────────────────
+
+@router.post("/{report_id}/bugs/{bug_id}/review")
+def review_bug(
+    report_id: str,
+    bug_id: str,
+    body: BugReviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_triage_or_admin(current_user)
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    if report.status in [ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED]:
+        raise HTTPException(409, f"Report is already finalized: {report.status.value}")
+
+    bug = db.query(Bug).filter(
+        Bug.bug_id == uuid_to_bin(bug_id),
+        Bug.report_id == report.report_id,
+    ).first()
+    if not bug:
+        raise HTTPException(404, "Bug not found for this report")
+
+    if body.final_cvss_score is not None and (body.final_cvss_score < 0.0 or body.final_cvss_score > 10.0):
+        raise HTTPException(400, "CVSS score must be between 0.0 and 10.0")
+
+    if body.action == TriageDecision.NEEDS_INFO:
+        bug.status = BugStatus.IN_REVIEW
+        report.status = ReportStatus.NEEDS_INFO
+    else:
+        bug.status = _bug_status_for_decision(body.action)
+        if report.status == ReportStatus.SUBMITTED:
+            report.status = ReportStatus.IN_REVIEW
+
+    if body.final_severity is not None:
+        bug.final_severity = body.final_severity
+    if body.final_cvss_score is not None:
+        bug.final_cvss_score = str(body.final_cvss_score)
+    if body.action != TriageDecision.NEEDS_INFO:
+        bug.finalized_at = datetime.now(timezone.utc)
+
+    triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+    if not triage:
+        triage = Triage(bug_id=bug.bug_id)
+        db.add(triage)
+    triage.triage_decision = body.action
+    triage.triage_comment = body.comment
+    triage.review_status = TriageReviewStatus.PENDING if body.action == TriageDecision.NEEDS_INFO else TriageReviewStatus.COMPLETED
+    triage.reviewed_at = datetime.now(timezone.utc)
+    report.updated_at = datetime.now(timezone.utc)
+
+    db.commit()
+
+    write_audit(
+        db,
+        action=f"BUG_TRIAGE_{body.action.value}",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="bug",
+        target_entity_id=bug_id,
+        new_payload={
+            "report_id": report_id,
+            "action": body.action,
+            "final_severity": body.final_severity,
+            "final_cvss_score": body.final_cvss_score,
+            "comment": body.comment,
+        },
+    )
+    db.commit()
+
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    return {
+        "message": f"Bug {body.action.value.lower()}",
+        "bug_id": bug_id,
+        "bug_status": bug.status.value,
+        "report_status": report.status.value,
+        "review_progress": _bug_review_status_counts(bugs),
+    }
+
 
 @router.post("/{report_id}/review")
 def review_report(
@@ -189,19 +301,32 @@ def review_report(
     if report.status in terminal_statuses:
         raise HTTPException(409, f"Report is already in terminal status: {report.status.value}")
 
-    if body.action == TriageDecision.ACCEPTED:
-        report.status = ReportStatus.ACCEPTED
-        db.query(Bug).filter(Bug.report_id == report.report_id, Bug.status == BugStatus.NEW).update(
-            {"status": BugStatus.CONFIRMED}
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    progress = _bug_review_status_counts(bugs)
+
+    if body.action != TriageDecision.NEEDS_INFO and not progress["complete"]:
+        raise HTTPException(
+            409,
+            f"Review every bug before finalizing this report ({progress['reviewed']}/{progress['total']} complete)",
         )
+
+    confirmed_count = sum(1 for bug in bugs if bug.status == BugStatus.CONFIRMED)
+    duplicate_count = sum(1 for bug in bugs if bug.status == BugStatus.DUPLICATE)
+
+    if body.action == TriageDecision.ACCEPTED:
+        if confirmed_count == 0:
+            raise HTTPException(409, "Cannot accept a report with no confirmed bugs")
+        report.status = ReportStatus.ACCEPTED
     elif body.action == TriageDecision.REJECTED:
+        if confirmed_count > 0:
+            raise HTTPException(409, "Cannot reject a report that has confirmed bugs")
         report.status = ReportStatus.REJECTED
-        db.query(Bug).filter(Bug.report_id == report.report_id).update({"status": BugStatus.WONT_FIX})
     elif body.action == TriageDecision.NEEDS_INFO:
         report.status = ReportStatus.NEEDS_INFO
     elif body.action == TriageDecision.DUPLICATE:
+        if duplicate_count != len(bugs):
+            raise HTTPException(409, "Mark each bug as duplicate before finalizing the report as duplicate")
         report.status = ReportStatus.REJECTED
-        db.query(Bug).filter(Bug.report_id == report.report_id).update({"status": BugStatus.DUPLICATE})
 
     report.updated_at = datetime.now(timezone.utc)
 
@@ -209,12 +334,9 @@ def review_report(
     if report.status in terminal_statuses:
         triage_service.release_report_load(db, report)
 
-    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
     for bug in bugs:
         t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
         if t:
-            t.triage_decision = body.action
-            t.triage_comment = body.comment
             t.review_status = TriageReviewStatus.COMPLETED
             t.reviewed_at = datetime.now(timezone.utc)
 
@@ -226,6 +348,35 @@ def review_report(
                 target_entity="vulnerability_report", target_entity_id=report_id,
                 new_payload={"action": body.action, "comment": body.comment})
     db.commit()
+
+    # Enqueue scoring task asynchronously
+    from app.config import settings as _cfg
+    if body.action == TriageDecision.ACCEPTED:
+        from app.tasks.ai_tasks import award_bug_points_task
+        accepted_bugs = db.query(Bug).filter(
+            Bug.report_id == report.report_id, Bug.status == BugStatus.CONFIRMED
+        ).all()
+        for bug in accepted_bugs:
+            award_bug_points_task.delay(
+                str(bin_to_uuid(bug.bug_id)),
+                str(bin_to_uuid(report.report_id)),
+                str(bin_to_uuid(report.program_id)),
+                _cfg.DATABASE_URL,
+            )
+    elif body.action in (TriageDecision.REJECTED, TriageDecision.DUPLICATE):
+        from app.tasks.ai_tasks import apply_penalty_task
+        from app.models.user import Researcher as _Researcher
+        researcher = db.query(_Researcher).filter(
+            _Researcher.researcher_id == report.researcher_id
+        ).first()
+        if researcher:
+            reason = "DUPLICATE" if body.action == TriageDecision.DUPLICATE else "INVALID"
+            apply_penalty_task.delay(
+                str(bin_to_uuid(researcher.researcher_id)),
+                reason,
+                _cfg.DATABASE_URL,
+            )
+
     return {"message": f"Report {body.action.value.lower()}"}
 
 
@@ -581,3 +732,86 @@ def send_triage_message(
         "created_at": msg.created_at.isoformat(),
         "message": "Message sent",
     }
+
+
+# ── NVIDIA NIM AI endpoints ──────────────────────────────────────────────────
+
+def _require_staff_or_admin(user: User):
+    if user.user_type not in (UserType.STAFF, UserType.ADMIN):
+        raise HTTPException(403, "Staff or Admin only")
+
+
+@router.get("/{report_id}/executive-summary")
+def get_executive_summary(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a CISO-level executive summary for the entire report using NIM distill model."""
+    _require_staff_or_admin(current_user)
+
+    from app.services.ai_cache import cache_get, cache_set, is_rate_limited
+    from app.utils.uuid_helpers import bin_to_uuid as _b2u
+
+    user_id = str(_b2u(current_user.user_id))
+    if is_rate_limited(user_id):
+        raise HTTPException(429, "AI rate limit exceeded — try again in an hour")
+
+    # Return cached result if available
+    cached = cache_get("distill-llama-8b", report_id)
+    if cached:
+        return {"summary": cached, "cached": True}
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    bugs = db.query(Bug).filter(Bug.report_id == uuid_to_bin(report_id)).all()
+    bugs_summary = "; ".join(
+        f"{b.bug_type or 'Unknown'} ({b.reported_severity or 'N/A'}): {(b.bug_description or '')[:120]}"
+        for b in bugs
+    ) or "No bugs submitted."
+
+    from app.services.nvidia_nim_service import generate_executive_summary
+    summary = generate_executive_summary(
+        report_title=report.title or "Untitled Report",
+        bugs_summary=bugs_summary,
+    )
+    cache_set("distill-llama-8b", report_id, value=summary)
+    return {"summary": summary, "cached": False}
+
+
+@router.get("/bugs/{bug_id}/remediation")
+def get_remediation(
+    bug_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate step-by-step remediation suggestions for a single bug using NIM llama-405b."""
+    _require_staff_or_admin(current_user)
+
+    from app.services.ai_cache import cache_get, cache_set, is_rate_limited
+    from app.utils.uuid_helpers import bin_to_uuid as _b2u
+
+    user_id = str(_b2u(current_user.user_id))
+    if is_rate_limited(user_id):
+        raise HTTPException(429, "AI rate limit exceeded — try again in an hour")
+
+    cached = cache_get("llama-405b-remediation", bug_id)
+    if cached:
+        return {"remediation": cached, "cached": True}
+
+    bug = db.query(Bug).filter(Bug.bug_id == uuid_to_bin(bug_id)).first()
+    if not bug:
+        raise HTTPException(404, "Bug not found")
+
+    from app.services.nvidia_nim_service import suggest_remediation
+    remediation = suggest_remediation(
+        bug_type=bug.bug_type or "Unknown",
+        description=bug.bug_description or "",
+        cwe=getattr(bug, "cwe_type", None),
+    )
+    cache_set("llama-405b-remediation", bug_id, value=remediation)
+    return {"remediation": remediation, "cached": False}

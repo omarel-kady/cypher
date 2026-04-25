@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timezone, date, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr
 
@@ -49,6 +50,8 @@ class ProgramSettingRequest(BaseModel):
 class CreateProgramRequest(BaseModel):
     title: str
     description: Optional[str] = None
+    program_type: str = "WEB"
+    tags: List[str] = []
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     visibility: ProgramVisibility = ProgramVisibility.PUBLIC
@@ -59,6 +62,8 @@ class CreateProgramRequest(BaseModel):
 class UpdateProgramRequest(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
+    program_type: Optional[str] = None
+    tags: Optional[List[str]] = None
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     visibility: Optional[ProgramVisibility] = None
@@ -89,6 +94,8 @@ def _program_to_dict(program: Program, include_setting=True, include_rewards=Tru
         "organization_id": bin_to_uuid(program.organization_id),
         "title": program.title,
         "description": program.description,
+        "program_type": program.program_type,
+        "tags": program.tags or [],
         "start_date": str(program.start_date) if program.start_date else None,
         "end_date": str(program.end_date) if program.end_date else None,
         "status": program.status,
@@ -117,6 +124,8 @@ def create_program(
         organization_id=org.organization_id,
         title=body.title,
         description=body.description,
+        program_type=body.program_type,
+        tags=body.tags,
         start_date=body.start_date,
         end_date=body.end_date,
         visibility=body.visibility,
@@ -202,16 +211,25 @@ def list_programs(
             query = query.filter(public_filter)
     elif current_user.user_type == UserType.ORG_MEMBER:
         org = _get_user_org(db, current_user.user_id)
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"[DEBUG] list_programs for ORG_MEMBER: user_id={current_user.user_id}, found_org={org.organization_id if org else 'NONE'}")
         if org:
             query = query.filter(Program.organization_id == org.organization_id)
         else:
             # Prevent org members without an active org from seeing all programs
             query = query.filter(Program.organization_id == uuid_to_bin('00000000-0000-0000-0000-000000000000'))
+    
+    if status:
         query = query.filter(Program.status == status)
     if visibility:
         query = query.filter(Program.visibility == visibility)
     if search:
-        query = query.filter(Program.title.ilike(f"%{search}%"))
+        query = query.filter(or_(
+            Program.title.ilike(f"%{search}%"),
+            Program.description.ilike(f"%{search}%"),
+            cast(Program.tags, String).ilike(f"%{search}%"),
+        ))
     if min_bounty is not None or max_bounty is not None:
         query = query.join(Program_Reward_Config, Program_Reward_Config.program_id == Program.program_id)
         if min_bounty is not None:
@@ -290,6 +308,8 @@ def update_program(
 
     if body.title: program.title = body.title
     if body.description is not None: program.description = body.description
+    if body.program_type is not None: program.program_type = body.program_type
+    if body.tags is not None: program.tags = body.tags
     if body.start_date is not None: program.start_date = body.start_date
     if body.end_date is not None: program.end_date = body.end_date
     if body.visibility: program.visibility = body.visibility

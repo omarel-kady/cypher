@@ -340,6 +340,11 @@ def _build_profile_response(current_user: User, db: Session):
                 "total_earnings": str(researcher.total_earnings),
                 "onboarding_completed": researcher.onboarding_completed,
             }
+    if current_user.user_type == UserType.ADMIN:
+        from app.models.user import Admin
+        admin_rec = db.query(Admin).filter(Admin.user_id == current_user.user_id).first()
+        if admin_rec:
+            profile["admin_level"] = admin_rec.admin_level.value
     return profile
 
 
@@ -733,3 +738,55 @@ def get_user_profile(
                 "country": researcher.country,
             }
     return profile
+
+
+# ── Public leaderboard ────────────────────────────────────────────────────────
+
+@router.get("/leaderboard")
+def get_leaderboard(
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Public leaderboard — top researchers by reputation score."""
+    from app.services.scoring_service import get_leaderboard
+    return {"leaderboard": get_leaderboard(db, limit=limit)}
+
+
+@router.get("/me/score")
+def get_my_score(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the current researcher's full scoring breakdown."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher profile not found")
+
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.services.scoring_service import _accuracy_multiplier
+    from app.utils.uuid_helpers import bin_to_uuid
+
+    total = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == researcher.researcher_id,
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.REJECTED]),
+    ).count()
+    accepted = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == researcher.researcher_id,
+        Vulnerability_Report.status == ReportStatus.ACCEPTED,
+    ).count()
+
+    accuracy = round((accepted / total * 100) if total else 0, 1)
+    acc_mult = round(_accuracy_multiplier(accepted, total), 3)
+
+    return {
+        "researcher_id":    str(bin_to_uuid(researcher.researcher_id)),
+        "reputation_score": round(float(researcher.reputation_score or 0), 2),
+        "accuracy_rate":    accuracy,
+        "accuracy_multiplier": acc_mult,
+        "total_submitted":  total,
+        "total_accepted":   accepted,
+        "streak_weeks":     getattr(researcher, "streak_weeks", 0) or 0,
+    }

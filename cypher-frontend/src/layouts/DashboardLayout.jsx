@@ -9,7 +9,7 @@ import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
     Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X, Sun, Moon,
-    UsersRound, TrendingUp, BrainCircuit, Home
+    UsersRound, TrendingUp, BrainCircuit, Home, Trophy
 } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
@@ -292,6 +292,7 @@ export function ResearcherLayout({ children }) {
         { to: '/researcher/reports', icon: FileText, label: 'Reports' },
         { to: '/researcher/wallet', icon: Wallet, label: 'Wallet' },
         { to: '/researcher/vpn', icon: Wifi, label: 'VPN Access' },
+        { to: '/researcher/leaderboard', icon: Trophy, label: 'Leaderboard' },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Researcher" />} title="Researcher">
@@ -336,6 +337,9 @@ export function TriageLayout({ children }) {
 }
 
 export function AdminLayout({ children }) {
+    const { user } = useAuthStore();
+    const isSuperAdmin = user?.admin_level === 'SUPER_ADMIN';
+
     const links = [
         { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
         { to: '/admin/command-center', icon: BarChart2, label: 'Command Center' },
@@ -345,7 +349,7 @@ export function AdminLayout({ children }) {
         { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
         { to: '/admin/users', icon: User, label: 'Users' },
         { to: '/admin/disputes', icon: AlertCircle, label: 'Disputes' },
-        { to: '/admin/management', icon: Shield, label: 'Super Admin' },
+        ...(isSuperAdmin ? [{ to: '/admin/management', icon: Shield, label: 'Management Panel' }] : []),
         { to: '/admin/notifications', icon: Bell, label: 'Notifications' },
         { to: '/admin/audit-logs', icon: ScrollText, label: 'Audit Logs' },
         { to: '/admin/support', icon: LifeBuoy, label: 'Support' },

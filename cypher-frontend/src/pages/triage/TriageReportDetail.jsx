@@ -3,10 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
+import { PremiumShimmer } from '../../components/PremiumUI';
 import {
-    ShieldAlert, ShieldCheck, FileText, CheckCircle, XCircle, Sparkles,
+    ShieldAlert, ShieldCheck, FileText, CheckCircle, XCircle,
     AlertCircle, Wifi, WifiOff, Activity, TriangleAlert, Bot, Loader2,
-    ArrowLeft, MessageSquare, Send, User, Clock, Copy, Terminal
+    ArrowLeft, MessageSquare, Send, User, Clock, Copy, Terminal,
+    ChevronDown, ChevronUp, ExternalLink, Cpu, BrainCircuit, Wrench,
+    GitCompare, AlertTriangle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -27,6 +30,18 @@ const AI_RESULT_STYLE = {
     FAILED:   'text-red-400',
     ERROR:    'text-orange-400',
 };
+
+const COMPLETED_BUG_STATUSES = ['CONFIRMED', 'WONT_FIX', 'DUPLICATE', 'FIXED'];
+
+function bugReviewProgress(bugs = []) {
+    const reviewed = bugs.filter(b => COMPLETED_BUG_STATUSES.includes(b.status)).length;
+    return {
+        reviewed,
+        total: bugs.length,
+        remaining: Math.max(bugs.length - reviewed, 0),
+        complete: bugs.length > 0 && reviewed === bugs.length,
+    };
+}
 
 // ─── Sub-Components ────────────────────────────────────────────────────────
 
@@ -86,8 +101,9 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
                 {bugs.length > 1 && (
                     <div className="flex gap-1.5 overflow-x-auto">
                         {bugs.map((b, idx) => (
-                            <button key={idx} onClick={() => setActiveBug(idx)} className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border ${activeBug === idx ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-white/5 border-white/5 text-zinc-500'}`}>
-                                Bug #{idx + 1}
+                            <button key={b.bug_id || idx} onClick={() => setActiveBug(idx)} className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border flex items-center gap-2 ${activeBug === idx ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-white/5 border-white/5 text-zinc-500'}`}>
+                                <span>Bug #{idx + 1}</span>
+                                <StatusBadge status={b.status} />
                             </button>
                         ))}
                     </div>
@@ -209,57 +225,303 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
     );
 }
 
-function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading }) {
-    const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
-    const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
+// Parse ai_summary into ML section and NIM section
+function parseAiSummary(summary) {
+    if (!summary) return { mlSection: '', nimSection: '' };
+    
+    // Support multiple possible tags (current and legacy)
+    const nimTags = ['[NVIDIA NIM]', '[NIM deepseek-r1]', '[NIM llama-3.3-70b]'];
+    let nimIdx = -1;
+    let foundTag = '';
+
+    for (const tag of nimTags) {
+        nimIdx = summary.indexOf(tag);
+        if (nimIdx !== -1) {
+            foundTag = tag;
+            break;
+        }
+    }
+
+    if (nimIdx === -1) return { mlSection: summary, nimSection: '' };
+
+    let mlPart = summary.slice(0, nimIdx).trim();
+    let nimPart = summary.slice(nimIdx).trim();
+
+    // Clean up ML part (remove repetitive boilerplates)
+    mlPart = mlPart
+        .replace(/Re-analyzed:\s*/g, '• ')
+        .replace(/AI Analysis:\s*/g, '\n• ')
+        .replace(/similar bug\(s\)/g, 'similar reports');
+
+    return {
+        mlSection: mlPart,
+        nimSection: nimPart,
+    };
+}
+
+function RemediationPanel({ bugId }) {
+    const [open, setOpen] = useState(false);
+    const { data, isFetching, isError, refetch } = useQuery({
+        queryKey: ['remediation', bugId],
+        queryFn: () => triageApi.getRemediation(bugId).then(r => r.data.remediation),
+        enabled: open,
+        staleTime: Infinity,
+        retry: 1,
+    });
 
     return (
-        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-6">
-            <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-indigo-400" /> AI Analysis
-            </h3>
-
-            <div className="grid grid-cols-2 gap-4">
-                <div className="p-5 rounded-[20px] bg-gradient-to-br from-indigo-500/10 to-transparent border border-indigo-500/20 space-y-3">
-                    <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">Predicted Severity</div>
-                    {triageInfo?.ai_severity ? <SeverityBadge severity={triageInfo.ai_severity} /> : <div className="text-sm font-black text-zinc-500 uppercase">Evaluating...</div>}
-                    <div className="text-[9px] text-zinc-600 font-black uppercase flex items-center gap-1"><Bot className="h-3 w-3 text-indigo-400/40" /> AI Sugestion</div>
+        <div className="border border-white/5 rounded-2xl overflow-hidden">
+            <button
+                onClick={() => setOpen(o => !o)}
+                className="w-full flex items-center justify-between px-5 py-3.5 bg-white/[0.02] hover:bg-indigo-500/5 transition-colors"
+            >
+                <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                    <Wrench className="h-3.5 w-3.5" /> AI Remediation Guide
+                </span>
+                {open ? <ChevronUp className="h-3.5 w-3.5 text-zinc-500" /> : <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />}
+            </button>
+            {open && (
+                <div className="px-5 pb-5 pt-3 bg-black/30 border-t border-white/5">
+                    {isFetching ? (
+                        <div className="space-y-2">
+                            <PremiumShimmer className="h-4 rounded-lg" />
+                            <PremiumShimmer className="h-4 rounded-lg w-4/5" />
+                            <PremiumShimmer className="h-4 rounded-lg w-3/5" />
+                        </div>
+                    ) : isError ? (
+                        <div className="flex items-center justify-between py-2">
+                            <span className="text-xs text-red-400 font-black">AI unavailable — rate limit or service error</span>
+                            <button onClick={() => refetch()} className="text-[9px] font-black text-indigo-400 hover:text-indigo-300 underline">Retry</button>
+                        </div>
+                    ) : data ? (
+                        <pre className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed font-mono">{data}</pre>
+                    ) : (
+                        <div className="text-xs text-zinc-600 font-black uppercase text-center py-2">No remediation data available</div>
+                    )}
                 </div>
-                <div className="p-5 rounded-[20px] bg-white/[0.02] border border-white/5 space-y-3">
-                    <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">Confidence Score</div>
-                    {confidence != null ? (
-                        <>
-                            <div className="text-2xl font-black text-white tabular-nums">{confidence}%</div>
-                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.min(parseFloat(confidence), 100)}%` }} />
-                            </div>
-                        </>
-                    ) : <div className="text-sm font-black text-zinc-600 uppercase">N/A</div>}
+            )}
+        </div>
+    );
+}
+
+function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification }) {
+    const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
+    const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
+    const { mlSection, nimSection } = parseAiSummary(triageInfo?.ai_summary);
+
+    const mlSeverity = triageInfo?.ai_severity;
+    // Extract NIM severity from the nimSection string
+    const nimSeverityMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
+    const nimSeverity = nimSeverityMatch ? nimSeverityMatch[1].toUpperCase() : null;
+    const nimCvssMatch = nimSection.match(/CVSS:\s*([\d.]+)/i);
+    const nimCvss = nimCvssMatch ? nimCvssMatch[1] : null;
+    const nimVectorMatch = nimSection.match(/Vector:\s*([^.]+)\./i);
+    const nimVector = nimVectorMatch ? nimVectorMatch[1].trim() : null;
+    const nimImpactMatch = nimSection.match(/Impact:\s*([^.R]+)/i);
+    const nimImpact = nimImpactMatch ? nimImpactMatch[1].trim() : null;
+    const nimReasoningMatch = nimSection.match(/Reasoning:\s*(.*)/is);
+    const nimReasoning = nimReasoningMatch ? nimReasoningMatch[1].trim() : nimSection;
+
+    const bothHaveSeverity = mlSeverity && nimSeverity;
+    const sevAgree = bothHaveSeverity && mlSeverity === nimSeverity;
+    const sevConflict = bothHaveSeverity && mlSeverity !== nimSeverity;
+
+    // HTTP verification status pill
+    const verifyPill = aiVerification ? (() => {
+        const r = aiVerification.result;
+        const s = aiVerification.status;
+        if (s === 'RUNNING') return { label: 'RUNNING ⏳', cls: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' };
+        if (s === 'COMPLETED' && r === 'VERIFIED') return { label: 'HTTP VERIFIED ✓', cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
+        if (s === 'COMPLETED' && r === 'FAILED') return { label: 'HTTP FAILED ✗', cls: 'bg-red-500/20 text-red-400 border-red-500/30' };
+        if (s === 'PENDING_ADMIN_APPROVAL') return { label: 'PENDING APPROVAL ⏳', cls: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' };
+        return { label: s.replace(/_/g, ' '), cls: 'bg-gray-500/20 text-gray-400 border-gray-500/30' };
+    })() : null;
+
+    return (
+        <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 space-y-6">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+                <h3 className="text-[10px] font-black text-indigo-400/70 uppercase tracking-widest flex items-center gap-2">
+                    <BrainCircuit className="h-4 w-4 text-indigo-400" /> Multi-Engine AI Consensus
+                </h3>
+                {sevConflict && (
+                    <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-[9px] font-black text-red-400 uppercase animate-pulse">
+                        <AlertTriangle className="h-3 w-3" /> Technical Conflict detected
+                    </span>
+                )}
+            </div>
+
+            {/* Section A — Threat Header Bar */}
+            <div className="relative group overflow-hidden p-4 bg-indigo-500/[0.03] border border-white/5 rounded-2xl">
+                <div className="relative z-10 flex flex-wrap items-center gap-3">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-[8px] font-black text-indigo-400/50 uppercase tracking-[0.2em]">Final Authority</span>
+                        {mlSeverity && <SeverityBadge severity={mlSeverity} />}
+                    </div>
+                    
+                    <div className="h-8 w-px bg-white/10 mx-2" />
+
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm font-black text-white uppercase tracking-tight">{currentBug.bug_type || 'Unknown Type'}</span>
+                            {nimCvss && (
+                                <span className="px-2 py-0.5 bg-indigo-500/20 border border-indigo-500/40 rounded text-[10px] font-black text-indigo-200">
+                                    CVSS {nimCvss}
+                                </span>
+                            )}
+                        </div>
+                        {currentBug.asset_domain && <p className="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">{currentBug.asset_domain}</p>}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded text-[9px] font-black text-zinc-400 font-mono">{currentBug.cwe_type}</span>}
+                        {currentBug.endpoint_url && (
+                            <a href={currentBug.endpoint_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 rounded-lg text-[9px] font-black text-cyan-400 transition-all">
+                                Target <ExternalLink className="h-3 w-3" />
+                            </a>
+                        )}
+                    </div>
+                </div>
+                <div className="absolute top-0 right-0 p-1 opacity-20">
+                    <ShieldCheck className="h-16 w-16 text-indigo-500 -mr-4 -mt-4 rotate-12" />
                 </div>
             </div>
 
-            {triageInfo?.ai_summary && (
-                <div className="space-y-2">
-                    <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2"><ShieldCheck className="h-3 w-3 text-emerald-400" /> Executive Summary</div>
-                    <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-xs text-gray-400 leading-relaxed">{triageInfo.ai_summary}</div>
+            {/* Section B — Dual-Engine Analysis */}
+            {sevConflict && (
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    <span className="text-[9px] font-black text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
                 </div>
             )}
 
-            <div className="space-y-3">
-                <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Duplicate Detection</div>
-                {isSimilarLoading ? <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div> : similarForBug.length > 0 ? (
-                    <div className="space-y-2">
-                        {similarForBug.map((sim, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                                <div className="text-xs font-black text-zinc-400 font-mono">BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}</div>
-                                <span className={`text-[9px] font-black px-2.5 py-1 rounded-lg border ${sim.score >= 0.8 ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'}`}>
-                                    {(sim.score * 100).toFixed(0)}% Match
-                                </span>
-                            </div>
-                        ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* ML Engine column */}
+                <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                    <div className="flex items-center gap-2">
+                        <Cpu className="h-3.5 w-3.5 text-indigo-400" />
+                        <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">ML Engine</span>
+                        <span className="text-[8px] font-black text-zinc-600 uppercase ml-auto">TF-IDF + NLP</span>
                     </div>
-                ) : <div className="text-xs text-zinc-600 font-black py-2 text-center uppercase">No duplicates detected</div>}
+                    <div className="space-y-2">
+                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
+                        {mlSeverity ? <SeverityBadge severity={mlSeverity} /> : <div className="text-xs font-black text-zinc-600">Evaluating...</div>}
+                    </div>
+                    {confidence != null && (
+                        <div className="space-y-2">
+                            <div className="flex justify-between items-center">
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Duplicate Similarity</div>
+                                <span className="text-sm font-black text-white tabular-nums">{confidence}%</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                <div
+                                    className={`h-full rounded-full transition-all ${parseFloat(confidence) >= 80 ? 'bg-red-500' : parseFloat(confidence) >= 50 ? 'bg-amber-500' : 'bg-indigo-500'}`}
+                                    style={{ width: `${Math.min(parseFloat(confidence), 100)}%` }}
+                                />
+                            </div>
+                        </div>
+                    )}
+                    {mlSection && (
+                        <div className="text-[10px] text-zinc-400 leading-relaxed border-t border-white/5 pt-3 whitespace-pre-line">
+                            {mlSection}
+                        </div>
+                    )}
+                </div>
+
+                {/* NIM column */}
+                <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                    <div className="flex items-center gap-2">
+                        <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
+                        <span className="text-[9px] font-black text-violet-400 uppercase tracking-widest">NVIDIA NIM</span>
+                        <span className="text-[8px] font-black text-zinc-600 uppercase ml-auto">llama-3.3-70b</span>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Severity</div>
+                            {nimSeverity ? <SeverityBadge severity={nimSeverity} /> : <div className="text-[10px] font-black text-zinc-600">Pending...</div>}
+                        </div>
+                        <div className="space-y-1">
+                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">CVSS</div>
+                            <div className="text-sm font-black text-indigo-300 font-mono">{nimCvss || 'N/A'}</div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3 pt-1">
+                        {nimVector && (
+                            <div className="space-y-1">
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Attack Vector</div>
+                                <div className="text-[10px] text-violet-300 font-mono bg-violet-500/10 px-2 py-1 rounded-md border border-violet-500/20">{nimVector}</div>
+                            </div>
+                        )}
+                        {nimImpact && (
+                            <div className="space-y-1">
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Impact Analysis</div>
+                                <div className="text-[10px] text-red-300 bg-red-500/5 px-2 py-1.5 rounded-md border border-red-500/10 leading-snug">{nimImpact}</div>
+                            </div>
+                        )}
+                    </div>
+
+                    {nimReasoning && nimSection && (
+                        <div className="space-y-1 pt-2 border-t border-white/5">
+                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
+                            <div className="text-[10px] text-zinc-400 leading-relaxed italic">
+                                "{nimReasoning.length > 300 ? nimReasoning.substring(0, 300) + '...' : nimReasoning}"
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {/* Section C — Duplicate Intelligence */}
+            <div className="space-y-3">
+                <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2">
+                    <GitCompare className="h-3.5 w-3.5" /> Duplicate Intelligence
+                </div>
+                {isSimilarLoading ? (
+                    <div className="space-y-2">
+                        <PremiumShimmer className="h-10 rounded-xl" />
+                        <PremiumShimmer className="h-10 rounded-xl w-4/5" />
+                    </div>
+                ) : similarForBug.length > 0 ? (
+                    <div className="space-y-2">
+                        {similarForBug.map((sim, idx) => {
+                            const score = sim.score * 100;
+                            const scoreColor = score >= 90 ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+                            const barColor = score >= 90 ? 'bg-red-500' : 'bg-amber-500';
+                            return (
+                                <div key={idx} className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <div className="flex-1 min-w-0">
+                                        <div className="text-[10px] font-black text-zinc-400 font-mono mb-1">BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}</div>
+                                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                            <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(score, 100)}%` }} />
+                                        </div>
+                                    </div>
+                                    <span className={`text-[9px] font-black px-2.5 py-1 rounded-lg border shrink-0 ${scoreColor}`}>
+                                        {score.toFixed(0)}% Match
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 px-4 py-3 bg-emerald-500/[0.04] border border-emerald-500/10 rounded-xl">
+                        <CheckCircle className="h-3.5 w-3.5 text-emerald-500/50" />
+                        <span className="text-[9px] font-black text-zinc-600 uppercase">No known duplicates detected</span>
+                    </div>
+                )}
+            </div>
+
+            {/* Section D — Remediation (collapsible) */}
+            {currentBug?.bug_id && <RemediationPanel bugId={currentBug.bug_id} />}
+
+            {/* Section E — HTTP Verification badge */}
+            {verifyPill && (
+                <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                    <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">HTTP Probe Result</span>
+                    <span className={`text-[9px] font-black px-3 py-1.5 rounded-xl border ${verifyPill.cls}`}>{verifyPill.label}</span>
+                </div>
+            )}
         </div>
     );
 }
@@ -340,6 +602,101 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
 
 // ─── Main Page ─────────────────────────────────────────────────────────────
 
+function BugValidationPanel({
+    bug,
+    bugIndex,
+    selectedSeverity,
+    setSelectedSeverity,
+    cvssScore,
+    setCvssScore,
+    bugComment,
+    setBugComment,
+    onReviewBug,
+    isSubmitting,
+    triageInfo,
+}) {
+    if (!bug) return null;
+    const isDone = COMPLETED_BUG_STATUSES.includes(bug.status);
+
+    return (
+        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Bug Validation</h3>
+                    <div className="text-sm font-black text-white uppercase tracking-tight mt-2">Bug #{bugIndex + 1}</div>
+                </div>
+                <StatusBadge status={bug.status} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
+                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Claimed</div>
+                    <div className="mt-2"><SeverityBadge severity={bug.reported_severity || 'NONE'} /></div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
+                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">AI Score</div>
+                    <div className="mt-2 text-xs font-black text-indigo-300">{triageInfo?.ai_cvss || 'N/A'}</div>
+                </div>
+            </div>
+
+            <div className="space-y-4">
+                <select value={selectedSeverity} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-black text-white outline-none cursor-pointer">
+                    <option value="NONE">NONE</option><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option>
+                </select>
+                <div className="space-y-2">
+                    <div className="flex justify-between text-[9px] font-black uppercase tracking-widest"><span className="text-zinc-600">Final CVSS</span><span className="text-white font-mono">{parseFloat(cvssScore || 0).toFixed(1)}</span></div>
+                    <input type="range" min="0" max="10" step="0.1" value={cvssScore} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer" />
+                </div>
+                <textarea value={bugComment} onChange={(e) => setBugComment(e.target.value)} placeholder="Bug-specific validation notes..." rows={4} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-[10px] font-black uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
+                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-[10px] font-black uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
+                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-[10px] font-black uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
+                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-[10px] font-black uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
+            </div>
+
+            {isDone && <div className="text-[9px] font-black text-emerald-400 uppercase tracking-widest text-center">This bug is validated. You can still revise it before final report submission.</div>}
+        </div>
+    );
+}
+
+function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment, onDecision, isSubmitting }) {
+    const finalized = TERMINAL_STATUSES.includes(report.status);
+    const confirmedCount = report.bugs.filter(b => b.status === 'CONFIRMED').length;
+    const duplicateCount = report.bugs.filter(b => b.status === 'DUPLICATE').length;
+    const canAccept = progress.complete && confirmedCount > 0;
+    const canReject = progress.complete && confirmedCount === 0;
+    const canDuplicate = progress.complete && duplicateCount === report.bugs.length;
+
+    return (
+        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+                <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Report Finalization</h3>
+                <span className={`text-[9px] font-black uppercase tracking-widest ${progress.complete ? 'text-emerald-400' : 'text-amber-400'}`}>{progress.reviewed}/{progress.total} Bugs</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                <div className={`h-full rounded-full ${progress.complete ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${progress.total ? (progress.reviewed / progress.total) * 100 : 0}%` }} />
+            </div>
+            {!progress.complete && <div className="text-[10px] text-amber-300/80 font-bold leading-relaxed">Validate every bug in this report before sending a final report decision.</div>}
+            {finalized ? (
+                <div className="text-center py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-[9px] font-black text-zinc-500 uppercase">Final status: {report.status}</div>
+            ) : (
+                <>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Final report notes..." rows={3} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
+                    <div className="grid grid-cols-2 gap-2">
+                        <button onClick={() => onDecision('ACCEPTED')} disabled={isSubmitting || !canAccept} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-[10px] font-black uppercase disabled:opacity-30">Accept Report</button>
+                        <button onClick={() => onDecision('REJECTED')} disabled={isSubmitting || !canReject} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-[10px] font-black uppercase disabled:opacity-30">Reject Report</button>
+                        <button onClick={() => onDecision('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-[10px] font-black uppercase disabled:opacity-30">Need Info</button>
+                        <button onClick={() => onDecision('DUPLICATE')} disabled={isSubmitting || !canDuplicate} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-[10px] font-black uppercase disabled:opacity-30">All Duplicate</button>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
 export default function TriageReportDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -347,6 +704,7 @@ export default function TriageReportDetail() {
 
     const [activeBug, setActiveBug] = useState(0);
     const [reviewComment, setReviewComment] = useState('');
+    const [bugComment, setBugComment] = useState('');
     const [selectedSeverity, setSelectedSeverity] = useState('NONE');
     const [cvssScore, setCvssScore] = useState(0);
     const [messageInput, setMessageInput] = useState('');
@@ -389,6 +747,7 @@ export default function TriageReportDetail() {
         if (bug) {
             setSelectedSeverity(bug.final_severity || bug.reported_severity || 'NONE');
             setCvssScore(bug.final_cvss_score ?? report?.triage?.[bug.bug_id]?.ai_cvss ?? 0);
+            setBugComment(report?.triage?.[bug.bug_id]?.triage_comment || '');
         }
     }, [activeBug, report]);
 
@@ -409,18 +768,24 @@ export default function TriageReportDetail() {
             toast.success(`Report ${action.toLowerCase().replace('_',' ')}`);
             queryClient.invalidateQueries({ queryKey: ['report', id] });
             setReviewComment('');
-        } catch (err) { toast.error('Failed to update report'); } finally { setIsSubmitting(false); }
+        } catch (err) { toast.error(err?.response?.data?.detail || 'Failed to update report'); } finally { setIsSubmitting(false); }
     };
 
-    const handleSetSeverity = async () => {
+    const handleBugReview = async (action) => {
         const bug = report?.bugs?.[activeBug];
         if (!bug) return;
         try {
             setIsSubmitting(true);
-            await triageApi.setSeverity(id, { bug_id: bug.bug_id, final_severity: selectedSeverity, final_cvss_score: parseFloat(cvssScore) });
-            toast.success('Severity Override Saved');
+            await triageApi.reviewBug(id, bug.bug_id, {
+                action,
+                final_severity: selectedSeverity,
+                final_cvss_score: parseFloat(cvssScore),
+                comment: bugComment,
+            });
+            toast.success(`Bug ${action.toLowerCase().replace('_',' ')}`);
             queryClient.invalidateQueries({ queryKey: ['report', id] });
-        } catch (err) { toast.error('Failed to set severity'); } finally { setIsSubmitting(false); }
+            queryClient.invalidateQueries({ queryKey: ['triageQueue'] });
+        } catch (err) { toast.error(err?.response?.data?.detail || 'Failed to validate bug'); } finally { setIsSubmitting(false); }
     };
 
     if (isLoading) return <div className="py-32 flex flex-col items-center gap-4"><LoadingSpinner size="lg" /><span className="text-[10px] font-black text-indigo-400 uppercase">Synchronizing with secure vault...</span></div>;
@@ -429,6 +794,7 @@ export default function TriageReportDetail() {
 
     const currentBug = report.bugs[activeBug];
     const triageInfo = report.triage?.[currentBug?.bug_id];
+    const progress = bugReviewProgress(report.bugs);
 
     return (
         <div className="flex flex-col gap-6 pb-20">
@@ -454,7 +820,7 @@ export default function TriageReportDetail() {
                 {/* Left Column (8 units) */}
                 <div className="lg:col-span-8 space-y-6">
                     <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
-                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} />
+                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} />
                     <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
                     <MessageThreadPanel messages={messages} input={messageInput} setInput={setMessageInput} onSend={() => msgMutation.mutate(messageInput)} isSending={msgMutation.isPending} endRef={messagesEndRef} />
                 </div>
@@ -462,40 +828,29 @@ export default function TriageReportDetail() {
                 {/* Right Column (4 units) */}
                 <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
                     <ResearcherProfilePanel profile={report.researcher_profile} />
-                    
-                    {/* Triage Decision */}
-                    <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
-                        <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Decision Terminal</h3>
-                        {TERMINAL_STATUSES.includes(report.status) ? (
-                            <div className="text-center py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-[9px] font-black text-zinc-500 uppercase">Process finalized at status: {report.status}</div>
-                        ) : (
-                            <div className="grid grid-cols-2 gap-2">
-                                <button onClick={() => handleDecision('ACCEPTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-[10px] font-black uppercase">Accept</button>
-                                <button onClick={() => handleDecision('REJECTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-[10px] font-black uppercase">Reject</button>
-                                <button onClick={() => handleDecision('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-[10px] font-black uppercase">Info</button>
-                                <button onClick={() => handleDecision('DUPLICATE')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-[10px] font-black uppercase">Dup</button>
-                            </div>
-                        )}
-                        <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Internal notes (staff only)..." rows={3} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
-                    </div>
 
-                    {/* Severity Panel */}
-                    <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Severity Override</h3>
-                            {triageInfo?.ai_cvss && <span className="px-2 py-1 bg-indigo-500/10 text-indigo-400 text-[9px] font-black rounded-lg border border-indigo-500/20 flex items-center gap-1"><Sparkles className="h-2.5 w-2.5" /> AI: {triageInfo.ai_cvss}</span>}
-                        </div>
-                        <div className="space-y-4">
-                            <select value={selectedSeverity} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-black text-white outline-none cursor-pointer">
-                                <option value="NONE">NONE</option><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option>
-                            </select>
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-[9px] font-black uppercase tracking-widest"><span className="text-zinc-600">CVSS v3</span><span className="text-white font-mono">{parseFloat(cvssScore).toFixed(1)}</span></div>
-                                <input type="range" min="0" max="10" step="0.1" value={cvssScore} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer" />
-                            </div>
-                            <button onClick={handleSetSeverity} disabled={isSubmitting} className="w-full py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase transition-all disabled:opacity-40">Apply Severity</button>
-                        </div>
-                    </div>
+                    <BugValidationPanel
+                        bug={currentBug}
+                        bugIndex={activeBug}
+                        selectedSeverity={selectedSeverity}
+                        setSelectedSeverity={setSelectedSeverity}
+                        cvssScore={cvssScore}
+                        setCvssScore={setCvssScore}
+                        bugComment={bugComment}
+                        setBugComment={setBugComment}
+                        onReviewBug={handleBugReview}
+                        isSubmitting={isSubmitting}
+                        triageInfo={triageInfo}
+                    />
+
+                    <ReportFinalizePanel
+                        report={report}
+                        progress={progress}
+                        reviewComment={reviewComment}
+                        setReviewComment={setReviewComment}
+                        onDecision={handleDecision}
+                        isSubmitting={isSubmitting}
+                    />
 
                     {/* AI Verifier Mini */}
                     <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4 overflow-hidden relative">

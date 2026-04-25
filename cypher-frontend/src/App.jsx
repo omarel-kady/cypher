@@ -67,6 +67,9 @@ import TriageMyPerformance from './pages/triage/MyPerformance';
 import TriageDashboard from './pages/triage/Dashboard';
 import TriageAILogs from './pages/triage/AILogs';
 
+// Shared Pages
+import Leaderboard from './pages/shared/Leaderboard';
+
 // Financial & Review Pages
 import ResearcherWallet from './pages/researcher/wallet/Wallet';
 import OrgPayments from './pages/org/payments/Payments';
@@ -153,12 +156,14 @@ function InitialRouter() {
               <Route path="applications" element={<ResearcherApplicationList />} />
               <Route path="reports" element={<ReportList />} />
               <Route path="reports/new" element={<SubmitReport />} />
+              <Route path="reports/edit/:id" element={<SubmitReport />} />
               <Route path="reports/:id" element={<ResearcherReportDetail />} />
               <Route path="wallet" element={<ResearcherWallet />} />
               <Route path="vpn" element={<VPNEnvironment />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
+              <Route path="leaderboard" element={<Leaderboard />} />
             </Routes>
           </ResearcherLayout>
         </ProtectedRoute>

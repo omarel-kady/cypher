@@ -251,6 +251,8 @@ export default function EditProgram() {
             await programsApi.update(programId, {
                 title:       basics.title,
                 description: basics.description,
+                program_type: basics.program_type,
+                tags:        basics.tags || [],
                 visibility:  basics.visibility,
                 ...(basics.start_date && { start_date: basics.start_date }),
                 ...(basics.end_date   && { end_date:   basics.end_date   }),

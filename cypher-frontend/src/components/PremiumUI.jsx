@@ -80,7 +80,7 @@ export function PremiumCard({ children, className = "", title, icon: Icon, actio
     );
 }
 
-export function PremiumDropdown({ options, value, onChange, placeholder, icon: Icon, className = "" }) {
+export function PremiumDropdown({ options, value, onChange, placeholder, icon: Icon, className = "", buttonClassName = "" }) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
 
@@ -101,13 +101,13 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex items-center justify-between px-4 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 rounded-xl text-sm text-white transition-all outline-none focus:border-indigo-500/50"
+                className={`w-full flex items-center justify-between px-5 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-[10px] font-black text-white hover:border-indigo-500/50 hover:bg-white/[0.02] transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 uppercase tracking-[0.2em] ${buttonClassName}`}
             >
-                <div className="flex items-center gap-3">
-                    {Icon && <Icon size={16} className="text-gray-500" />}
-                    <span className="font-medium whitespace-nowrap">{selectedOption ? selectedOption.label : placeholder}</span>
+                <div className="flex items-center gap-4 min-w-0">
+                    {Icon && <Icon size={14} className="text-indigo-500 shrink-0" />}
+                    <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
                 </div>
-                <ChevronDown size={14} className={`text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`text-zinc-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             <AnimatePresence>
@@ -117,7 +117,7 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="absolute z-[100] left-0 right-0 mt-2 bg-[#0a0a0c]/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+                        className="absolute z-[100] left-0 right-0 mt-3 bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden"
                     >
                         <div className="max-h-[300px] overflow-y-auto p-2 custom-scrollbar">
                             {options.map((option) => (
@@ -128,14 +128,14 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
                                         onChange(option.value);
                                         setIsOpen(false);
                                     }}
-                                    className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-sm text-left transition-all ${
+                                    className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-left transition-all mb-1 last:mb-0 ${
                                         value === option.value
-                                            ? 'bg-indigo-600/10 text-indigo-400 font-bold'
-                                            : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                            ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'
+                                            : 'text-gray-500 hover:bg-white/5 hover:text-white'
                                     }`}
                                 >
                                     <span>{option.label}</span>
-                                    {value === option.value && <Check size={14} />}
+                                    {value === option.value && <Check size={14} className="text-indigo-400" />}
                                 </button>
                             ))}
                         </div>
