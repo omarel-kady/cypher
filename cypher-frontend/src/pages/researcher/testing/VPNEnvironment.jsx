@@ -279,8 +279,8 @@ export default function ResearcherVPN() {
                                                     Connection Details
                                                 </h3>
                                                 <div className="bg-black/40 rounded-lg p-4 font-mono text-sm border border-gray-800 space-y-3">
-                                                    <Row label="VPN Host" value={vpnData.vpn_host || 'vpn.cypher.io'} color="emerald" />
-                                                    <Row label="Port" value={vpnData.vpn_port || 51820} color="emerald" />
+                                                    <Row label="VPN Host" value={vpnData.vpn_host} color="emerald" />
+                                                    <Row label="Port" value={vpnData.vpn_port} color="emerald" />
                                                     <Row label="Username" value={vpnData.vpn_username} />
                                                     <div>
                                                         <span className="text-gray-500">Password:</span>
@@ -309,15 +309,25 @@ export default function ResearcherVPN() {
                                                     <Row label="Assigned IP" value={vpnData.assigned_ip_address} color="sky" />
                                                 </div>
 
-                                                {/* Download WireGuard config */}
+                                                {/* Download / Copy WireGuard config */}
                                                 {vpnData.vpn_config && (
-                                                    <a
-                                                        href={`data:text/plain;charset=utf-8,${encodeURIComponent(vpnData.vpn_config)}`}
-                                                        download={`cypher_${programDisplayName.replace(/\s+/g, '_').toLowerCase()}.conf`}
-                                                        className="w-full btn-secondary justify-center py-2.5 mt-2 flex items-center"
-                                                    >
-                                                        <Download className="h-4 w-4 mr-2" /> Download WireGuard .conf
-                                                    </a>
+                                                    <div className="flex gap-2 mt-2">
+                                                        <a
+                                                            href={`data:text/plain;charset=utf-8,${encodeURIComponent(vpnData.vpn_config)}`}
+                                                            download={`cypher_${programDisplayName.replace(/\s+/g, '_').toLowerCase()}.conf`}
+                                                            className="flex-1 btn-secondary justify-center py-2.5 flex items-center"
+                                                        >
+                                                            <Download className="h-4 w-4 mr-2" /> Download .conf
+                                                        </a>
+                                                        <button
+                                                            onClick={() => copyToClipboard(vpnData.vpn_config, '.conf')}
+                                                            className="btn-secondary px-4 py-2.5 flex items-center gap-2"
+                                                            title="Copy .conf contents to clipboard"
+                                                        >
+                                                            {copied ? <CheckCircle className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                                                            Copy
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
 

@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
@@ -239,8 +240,8 @@ def get_testing_credentials(
         "vpn_username": pr.vpn_username,
         "vpn_password": pr.vpn_password,
         "assigned_ip_address": pr.assigned_ip_address,
-        "vpn_host": "vpn.cypher.io",
-        "vpn_port": 51820,
+        "vpn_host": settings.VPN_SERVER_ENDPOINT.split(":")[0],
+        "vpn_port": int(settings.VPN_SERVER_ENDPOINT.split(":")[1]) if ":" in settings.VPN_SERVER_ENDPOINT else 51820,
         "vpn_config": vpn_config,
         "totp_uri": totp_uri,
         "testing_totp_secret": pr.testing_totp_secret,
@@ -426,7 +427,7 @@ def get_vpn_rbac_matrix(
         })
 
     return {
-        "vpn_server": "vpn.cypher.io:51820",
+        "vpn_server": settings.VPN_SERVER_ENDPOINT,
         "ip_pool": "10.100.0.0/16",
         "split_tunnel": True,
         "access_matrix": matrix,
