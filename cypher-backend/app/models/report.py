@@ -46,8 +46,8 @@ class Vulnerability_Report(Base):
     report_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     researcher_id = Column(UUIDType, ForeignKey("researcher.researcher_id"), nullable=False)
     program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
-    title = Column(String(500), nullable=False)
-    overview = Column(Text, nullable=False)
+    title = Column(String(500), nullable=True) # Drafts can have no title
+    overview = Column(Text, nullable=True)     # Drafts can have no overview
     total_bugs_submitted = Column(Integer, default=0, nullable=False)
     account_details = Column(LargeBinary, nullable=True)  # AES-256 encrypted
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
@@ -68,10 +68,10 @@ class Bug(Base):
 
     bug_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=False)
-    bug_title = Column(String(500), nullable=False)
-    bug_type = Column(String(100), nullable=False)
+    bug_title = Column(String(500), nullable=True)
+    bug_type = Column(String(100), nullable=True)
     bug_summary = Column(Text, nullable=True)
-    bug_description = Column(Text, nullable=False)
+    bug_description = Column(Text, nullable=True)
     asset_domain = Column(String(500), nullable=True)
     affected_component = Column(String(500), nullable=True)
     vulnerable_parameter = Column(String(500), nullable=True)
@@ -87,6 +87,7 @@ class Bug(Base):
     finalized_at = Column(DateTime, nullable=True)
     cwe_type = Column(String(100), nullable=True)
     endpoint_url = Column(String(500), nullable=True)
+    asset_identifier = Column(String(500), nullable=True)
     contributed_to_training = Column(Boolean, default=False, nullable=False)
 
 

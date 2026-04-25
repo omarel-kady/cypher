@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { triageApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../components/common.jsx';
-import { FileText, Clock, Activity, Shield, Zap, ChevronRight, Filter, User } from 'lucide-react';
+import { FileText, Activity, Shield, Zap, ChevronRight, Filter, User, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../components/PremiumUI';
 import { motion } from 'framer-motion';
@@ -36,6 +36,7 @@ export default function TriageQueue() {
     const reports = data?.items || [];
     const pendingCount = reports.filter(r => r.status === 'SUBMITTED').length;
     const reviewCount = reports.filter(r => r.status === 'IN_REVIEW').length;
+    const readyCount = reports.filter(r => r.review_complete).length;
 
     return (
         <div className="pb-20 space-y-10 leading-none">
@@ -44,10 +45,11 @@ export default function TriageQueue() {
                 subtitle="Review submitted reports, assign priorities, and manage the disclosure process."
             />
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 <PremiumStatBox title="Total Reports" value={data?.total ?? reports.length} icon={Activity} color="indigo" trend="MONITORED" />
                 <PremiumStatBox title="New Reports" value={pendingCount} icon={Zap} color="amber" trend="PRIORITY" />
-                <PremiumStatBox title="Under Review" value={reviewCount} icon={Shield} color="emerald" trend="OPTIMIZED" className="col-span-2 md:col-span-1" />
+                <PremiumStatBox title="Under Review" value={reviewCount} icon={Shield} color="emerald" trend="ACTIVE" />
+                <PremiumStatBox title="Ready Finalize" value={readyCount} icon={CheckCircle2} color="blue" trend="VALIDATED" />
             </div>
 
             <PremiumCard
@@ -94,11 +96,11 @@ export default function TriageQueue() {
                 ) : (
                     <div className="space-y-4">
                         <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400/80 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
-                            <div className="col-span-4">Report Details</div>
+                            <div className="col-span-3">Report Details</div>
                             <div className="col-span-2 text-center">Assigned To</div>
+                            <div className="col-span-2 text-center">Validation</div>
                             <div className="col-span-2 text-center">Severity</div>
                             <div className="col-span-2 text-center">Status</div>
-                            <div className="col-span-1 text-center">Date</div>
                             <div className="col-span-1 text-right">Link</div>
                         </div>
 
@@ -112,7 +114,7 @@ export default function TriageQueue() {
                                     className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-8 py-5 sm:py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] sm:rounded-[32px] transition-all group gap-4 sm:gap-6"
                                 >
                                     {/* Title */}
-                                    <div className="lg:col-span-4 flex items-center gap-4">
+                                    <div className="lg:col-span-3 flex items-center gap-4">
                                         <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-colors shrink-0">
                                             <FileText size={20} />
                                         </div>
@@ -128,6 +130,31 @@ export default function TriageQueue() {
 
                                     {/* Middle info container for mobile */}
                                     <div className="flex flex-wrap items-center justify-between gap-4 lg:contents pt-4 lg:pt-0 border-t lg:border-none border-white/5">
+                                        {/* AI Risk */}
+                                        {(() => {
+                                            const maxSim = Math.max(0, ...(report.ai_flags || []).map(f => f.ai_similarity || 0));
+                                            const reviewed = report.reviewed_bugs ?? 0;
+                                            const total = report.total_bugs ?? 0;
+                                            const pct = total ? Math.round((reviewed / total) * 100) : 0;
+                                            const riskLabel = maxSim >= 0.95 ? 'Likely Dup' : maxSim >= 0.8 ? 'Dupe Risk' : 'Clean';
+                                            const riskCls = maxSim >= 0.95
+                                                ? 'text-red-400 bg-red-500/10 border-red-500/30'
+                                                : maxSim >= 0.8
+                                                    ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
+                                                    : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+                                            return (
+                                                <div className="lg:col-span-2 min-w-[150px]">
+                                                    <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest mb-2">
+                                                        <span className="text-zinc-500">{reviewed}/{total} Bugs</span>
+                                                        <span className={`px-2 py-0.5 rounded-md border ${riskCls}`}>{riskLabel}</span>
+                                                    </div>
+                                                    <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                                                        <div className={`h-full rounded-full ${report.review_complete ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${pct}%` }} />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
+
                                         {/* Assigned to */}
                                         <div className="lg:col-span-2 flex justify-start lg:justify-center">
                                             {report.assigned_to ? (
@@ -152,14 +179,6 @@ export default function TriageQueue() {
                                         {/* Status */}
                                         <div className="lg:col-span-2 flex justify-center">
                                             <StatusBadge status={report.status} />
-                                        </div>
-
-                                        {/* Date */}
-                                        <div className="lg:col-span-1 text-right lg:text-center">
-                                            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest flex items-center justify-end lg:justify-center gap-1.5">
-                                                <Clock size={11} className="text-indigo-400/30" />
-                                                {new Date(report.created_at).toLocaleDateString()}
-                                            </div>
                                         </div>
 
                                         {/* Action */}

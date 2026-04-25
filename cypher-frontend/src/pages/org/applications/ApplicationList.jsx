@@ -311,15 +311,14 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                     <div className="flex items-center gap-4 flex-1 max-w-sm">
                         <div className="w-full">
                             <label className="block text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Select Program</label>
-                            <select 
+                            <PremiumDropdown
+                                placeholder="Select Program"
+                                options={programs.map(p => ({ label: p.title, value: p.program_id }))}
                                 value={selectedProgramId}
-                                onChange={(e) => setSelectedProgramId(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-indigo-500/50"
-                            >
-                                {programs.map(p => (
-                                    <option key={p.program_id} value={p.program_id} className="bg-[#111214]">{p.title}</option>
-                                ))}
-                            </select>
+                                onChange={setSelectedProgramId}
+                                className="w-full"
+                                buttonClassName="!py-2.5 !rounded-xl"
+                            />
                         </div>
                         <button onClick={onClose} className="p-3 hover:bg-white/5 rounded-xl text-gray-400 hover:text-white transition-all shrink-0 mt-4">
                             <X size={20} />

@@ -35,8 +35,14 @@ class Settings(BaseSettings):
     # Firebase Admin SDK (JSON string of service account)
     FIREBASE_SERVICE_ACCOUNT_JSON: str = ""
 
-    # AI Config
-    GEMINI_API_KEY: str = ""
+    # NVIDIA NIM AI
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    # Default startup state. Super Admins can override at runtime via Redis.
+    NVIDIA_NIM_ENABLED: bool = True
+
+    # AI rate limiting (calls per user per hour)
+    NIM_RATE_LIMIT_PER_HOUR: int = 20
 
     # ── Phase 1 · VPN Server Configuration ──────────────────────────────
     # Override these in .env when deploying a real WireGuard server.

@@ -7,10 +7,11 @@ import {
     Shield, Key, Download, AlertCircle, Copy, CheckCircle,
     Wifi, WifiOff, ShieldCheck, ShieldAlert, MonitorSmartphone,
     RotateCcw, Lock, Unlock, Activity, ShieldOff,
-    Terminal, Monitor, ChevronDown, ChevronUp, BookOpen,
+    Terminal, Monitor, ChevronDown, ChevronUp, BookOpen, Filter
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
+import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
 
 // ─── Compliance check labels ────────────────────────────────────────────────
 const COMPLIANCE_LABELS = {
@@ -208,27 +209,20 @@ export default function ResearcherVPN() {
                                 <h3 className="text-xl font-bold text-white tracking-tight">Select Target Program</h3>
                                 <p className="text-xs text-gray-500 italic">Select an authorized infrastructure node to begin secure testing protocols.</p>
                             </div>
-                            <div className="relative w-full md:w-80 group">
-                                <Activity size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 group-hover:scale-110 transition-transform" />
-                                <select
-                                    value={selectedProgram}
-                                    onChange={(e) => { setSelectedProgram(e.target.value); setActiveSessionId(null); }}
-                                    className="w-full pl-11 pr-4 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-xs font-black text-white hover:border-indigo-500/50 hover:bg-white/[0.02] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all cursor-pointer appearance-none uppercase tracking-widest"
-                                    style={{ WebkitAppearance: 'none' }}
-                                >
-                                    <option value="" className="bg-[#0a0a0b]">CHOOSE PROTOCOL ASSET</option>
-                                    {activePrograms.map(app => (
-                                        <option key={app.program_id} value={app.program_id} className="bg-[#0a0a0b] py-4">
-                                            {app.program_title || `Program ${app.program_id.substring(0, 8)}`}
-                                        </option>
-                                    ))}
-                                </select>
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-600">
-                                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                    </svg>
-                                </div>
-                            </div>
+                            <PremiumDropdown
+                                placeholder="CHOOSE PROTOCOL ASSET"
+                                icon={Activity}
+                                className="w-full md:w-80"
+                                options={[
+                                    { label: 'CHOOSE PROTOCOL ASSET', value: '' },
+                                    ...activePrograms.map(app => ({
+                                        value: app.program_id,
+                                        label: app.program_title || `Program ${app.program_id.substring(0, 8)}`
+                                    }))
+                                ]}
+                                value={selectedProgram}
+                                onChange={(val) => { setSelectedProgram(val); setActiveSessionId(null); }}
+                            />
                         </div>
                     </div>
 

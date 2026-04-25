@@ -2,14 +2,23 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
-import { 
-    X, Sparkles, Shield, Activity, Clock, ChevronRight, 
-    Bot, AlertCircle, CheckCircle, XCircle, HelpCircle, 
-    Terminal, Globe, ShieldCheck, Wifi, Loader2, Send, Zap
+import {
+    X, Sparkles, Shield, Activity, Clock, ChevronRight,
+    Bot, AlertCircle, CheckCircle, XCircle, HelpCircle,
+    Terminal, Globe, ShieldCheck, Wifi, Loader2, Send, Zap,
+    Cpu, BrainCircuit, GitCompare, AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
+
+function parseAiSummaryDrawer(summary) {
+    if (!summary) return { mlSection: '', nimSection: '' };
+    const nimTag = '[NIM deepseek-r1]';
+    const nimIdx = summary.indexOf(nimTag);
+    if (nimIdx === -1) return { mlSection: summary, nimSection: '' };
+    return { mlSection: summary.slice(0, nimIdx).trim(), nimSection: summary.slice(nimIdx).trim() };
+}
 
 export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
     const { user } = useAuthStore();
@@ -173,32 +182,21 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
 
                                 {currentBug && (
                                     <div className="space-y-10">
-                                        {/* AI Severity Card */}
+                                        {/* AI Threat Header */}
                                         <div className="relative overflow-hidden p-6 rounded-[32px] bg-gradient-to-br from-indigo-500/10 to-transparent border border-indigo-500/20">
-                                            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                                                <div className="space-y-4">
-                                                    <div className="flex items-center gap-2 text-[10px] font-black text-indigo-400 tracking-widest">
-                                                        <Sparkles size={14} className="animate-pulse" />
-                                                        THREAT_INTELLIGENCE_LAYER
-                                                    </div>
-                                                    <div className="flex flex-col gap-1">
-                                                        <span className="text-[9px] font-black text-gray-500 tracking-widest">PREDICTED_SEVERITY</span>
-                                                        <span className="text-2xl font-black text-white tracking-tight">{triageInfo?.ai_severity || 'EVALUATING...'}</span>
-                                                    </div>
+                                            <div className="relative z-10 flex flex-wrap items-center gap-4">
+                                                <div className="flex items-center gap-2 text-[10px] font-black text-indigo-400 tracking-widest">
+                                                    <BrainCircuit size={14} className="animate-pulse" />
+                                                    DUAL ENGINE AI INTELLIGENCE
                                                 </div>
-                                                
-                                                <div className="flex items-center gap-4">
-                                                    <div className="text-right space-y-1">
-                                                        <div className="text-[9px] font-black text-indigo-400 tracking-widest">CONFIDENCE_SCORE</div>
-                                                        <div className="text-xl font-black text-white tabular-nums">
-                                                            {triageInfo?.ai_similarity ? (triageInfo.ai_similarity * 100).toFixed(1) : '94.2'}%
-                                                        </div>
-                                                    </div>
-                                                    <div className="h-12 w-[1px] bg-white/5" />
-                                                    <Bot size={32} className="text-indigo-400/20" />
-                                                </div>
+                                                {triageInfo?.ai_severity && <SeverityBadge severity={triageInfo.ai_severity} />}
+                                                {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded-md text-[8px] font-black text-zinc-400">{currentBug.cwe_type}</span>}
+                                                {triageInfo?.ai_similarity != null && (
+                                                    <span className="ml-auto text-[9px] font-black text-indigo-300">
+                                                        Sim: {(triageInfo.ai_similarity * 100).toFixed(1)}%
+                                                    </span>
+                                                )}
                                             </div>
-                                            {/* AI Wave Decor */}
                                             <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-[60px] -mr-16 -mt-16" />
                                         </div>
 
@@ -248,29 +246,53 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                             </div>
                                         </div>
 
-                                        {/* AI Summary Blocks */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <div className="p-6 rounded-[32px] bg-white/[0.02] border border-white/5 space-y-4">
-                                                <div className="flex items-center gap-2 text-[9px] font-black text-emerald-400 tracking-widest uppercase">
-                                                    <ShieldCheck size={14} />
-                                                    EXECUTIVE_SUMMARY
+                                        {/* Dual-Engine Analysis columns */}
+                                        {(() => {
+                                            const { mlSection, nimSection } = parseAiSummaryDrawer(triageInfo?.ai_summary);
+                                            const nimSevMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
+                                            const nimSev = nimSevMatch ? nimSevMatch[1].toUpperCase() : null;
+                                            const mlSev = triageInfo?.ai_severity;
+                                            const conflict = mlSev && nimSev && mlSev !== nimSev;
+                                            const agree = mlSev && nimSev && mlSev === nimSev;
+                                            const borderCls = agree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : conflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]';
+                                            return (
+                                                <div className="space-y-3">
+                                                    {conflict && (
+                                                        <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                                                            <AlertTriangle size={12} className="text-amber-400 shrink-0" />
+                                                            <span className="text-[9px] font-black text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
+                                                        </div>
+                                                    )}
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        <div className={`p-5 rounded-[24px] border space-y-3 ${borderCls}`}>
+                                                            <div className="flex items-center gap-2 text-[9px] font-black text-indigo-400 uppercase tracking-widest">
+                                                                <Cpu size={12} /> ML Engine
+                                                            </div>
+                                                            {mlSev ? <SeverityBadge severity={mlSev} /> : <span className="text-[9px] text-zinc-600 uppercase">Evaluating...</span>}
+                                                            {triageInfo?.ai_similarity != null && (
+                                                                <div className="space-y-1">
+                                                                    <div className="flex justify-between text-[8px] font-black text-zinc-600 uppercase tracking-widest">
+                                                                        <span>Dup Sim</span><span>{(triageInfo.ai_similarity * 100).toFixed(1)}%</span>
+                                                                    </div>
+                                                                    <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                                                        <div className={`h-full rounded-full ${triageInfo.ai_similarity >= 0.8 ? 'bg-red-500' : 'bg-indigo-500'}`} style={{ width: `${Math.min(triageInfo.ai_similarity * 100, 100)}%` }} />
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                            {mlSection && <p className="text-[10px] text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{mlSection}</p>}
+                                                        </div>
+                                                        <div className={`p-5 rounded-[24px] border space-y-3 ${borderCls}`}>
+                                                            <div className="flex items-center gap-2 text-[9px] font-black text-violet-400 uppercase tracking-widest">
+                                                                <BrainCircuit size={12} /> NVIDIA NIM
+                                                            </div>
+                                                            {nimSev ? <SeverityBadge severity={nimSev} /> : <span className="text-[9px] text-zinc-600 uppercase">{nimSection ? 'Parsing...' : 'Not analyzed'}</span>}
+                                                            <div className="text-[9px] font-black text-zinc-600 uppercase">deepseek-r1</div>
+                                                            {nimSection && <p className="text-[10px] text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection.replace('[NIM deepseek-r1]', '').trim()}</p>}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <p className="text-[11px] font-medium text-gray-400 leading-relaxed capitalize normal-case">
-                                                    {triageInfo?.ai_summary || "The reported vulnerability indicates a potential flaw in the input validation mechanism, which could allow an attacker to bypass standard security controls. Immediate review of the affected module is advised."}
-                                                </p>
-                                            </div>
-                                            <div className="p-6 rounded-[32px] bg-white/[0.02] border border-white/5 space-y-4">
-                                                <div className="flex items-center gap-2 text-[9px] font-black text-indigo-400 tracking-widest uppercase">
-                                                    <Terminal size={14} />
-                                                    TECHNICAL_INTEL
-                                                </div>
-                                                <p className="text-[11px] font-medium text-indigo-400/80 leading-relaxed font-mono normal-case">
-                                                    Vector: {currentBug.bug_type} | CWE: {currentBug.cwe_type || 'N/A'}
-                                                    <br/><br/>
-                                                    Analysis: Pattern matches known SSRF/RCE signatures. Suggested isolation of {currentBug.endpoint_url || 'N/A'}.
-                                                </p>
-                                            </div>
-                                        </div>
+                                            );
+                                        })()}
 
                                         {/* VPN Activity Timeline Sidebar */}
                                         <div className="space-y-6">

@@ -32,6 +32,9 @@ export const usersApi = {
     getMySkillsInterests: () => api.get('/users/me/skills-interests'),
     updateMySkillsInterests: (data) => api.patch('/users/me/skills-interests', data),
     getTopResearchers: (params) => api.get('/users/researchers/top', { params }),
+    // Scoring & leaderboard
+    getLeaderboard: (limit = 50) => api.get('/users/leaderboard', { params: { limit } }),
+    getMyScore: () => api.get('/users/me/score'),
     uploadDocument: (type, file, description) => {
         const form = new FormData();
         form.append('file', file);
@@ -116,6 +119,7 @@ export const applicationsApi = {
 export const triageApi = {
     getQueue: (params) => api.get('/triage/queue', { params }),
     review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
+    reviewBug: (reportId, bugId, data) => api.post(`/triage/${reportId}/bugs/${bugId}/review`, data),
     setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
     getSimilar: (reportId) => api.get(`/triage/${reportId}/similar`),
     getVpnActivity: (reportId) => api.get(`/triage/reports/${reportId}/vpn-activity`),
@@ -129,6 +133,9 @@ export const triageApi = {
     // Messaging
     getMessages: (reportId) => api.get(`/triage/${reportId}/messages`),
     sendMessage: (reportId, data) => api.post(`/triage/${reportId}/messages`, data),
+    // NIM AI endpoints
+    getExecutiveSummary: (reportId) => api.get(`/triage/${reportId}/executive-summary`),
+    getRemediation: (bugId) => api.get(`/triage/bugs/${bugId}/remediation`),
 };
 
 export const reportsApi = {
@@ -150,6 +157,7 @@ export const reportsApi = {
     // Messaging (researcher side)
     getMessages: (reportId) => api.get(`/reports/${reportId}/messages`),
     sendMessage: (reportId, data) => api.post(`/reports/${reportId}/messages`, data),
+    delete: (id) => api.delete(`/reports/${id}`),
 };
 
 export const paymentsApi = {
@@ -224,6 +232,9 @@ export const adminApi = {
     // Super Admin
     getStaff: () => api.get('/admin/staff'),
     createStaff: (data) => api.post('/admin/staff', data),
+    // Platform AI controls (Super Admin only)
+    getAiStatus: () => api.get('/admin/platform/ai-status'),
+    setAiStatus: (data) => api.post('/admin/platform/ai-status', data),
 };
 
 export const kycApi = {

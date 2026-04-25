@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { reportsApi } from '../../../api';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Plus, FileText, ChevronRight, Clock, Box } from 'lucide-react';
+import { Loader2, Plus, FileText, ChevronRight, Clock, Box, Pencil } from 'lucide-react';
 import { PageHeader, StatusBadge } from '../../../components/common';
 import { PremiumCard, PremiumStatBox } from '../../../components/PremiumUI';
 import { motion } from 'framer-motion';
@@ -84,7 +84,7 @@ export default function ReportList() {
                                 key={report.report_id}
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                onClick={() => navigate(`/researcher/reports/${report.report_id}`)}
+                                onClick={() => navigate(report.status === 'DRAFT' ? `/researcher/reports/edit/${report.report_id}` : `/researcher/reports/${report.report_id}`)}
                                 className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-10 py-6 sm:py-8 bg-[#111214] border border-white/5 hover:border-indigo-500/30 rounded-[28px] sm:rounded-[40px] transition-all cursor-pointer group relative overflow-hidden gap-6"
                             >
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.02] blur-[80px] group-hover:bg-indigo-500/5 transition-all" />
@@ -126,7 +126,7 @@ export default function ReportList() {
 
                                     <div className="lg:col-span-1 flex justify-end">
                                         <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-800 group-hover:text-white group-hover:bg-indigo-600 transition-all">
-                                            <ChevronRight size={20} />
+                                            {report.status === 'DRAFT' ? <Pencil size={18} /> : <ChevronRight size={20} />}
                                         </div>
                                     </div>
                                 </div>

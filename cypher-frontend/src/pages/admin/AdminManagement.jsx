@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Shield, Plus, UserPlus, Trash, ShieldCheck, Loader2 } from 'lucide-react'
+import { Shield, Plus, UserPlus, Trash, ShieldCheck, Loader2, BrainCircuit, Power, PowerOff, CheckCircle, XCircle } from 'lucide-react'
 import { adminApi } from '../../api/index'
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common'
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI'
@@ -12,6 +12,24 @@ export default function AdminManagement() {
   const [modalOpen, setModalOpen] = useState(false)
   const [formData, setFormData] = useState({ email: '', full_name: '', password: '', staff_type: 'TRIAGE' })
   const qc = useQueryClient()
+
+  // NIM AI toggle
+  const { data: aiStatusData, isLoading: isAiStatusLoading } = useQuery({
+    queryKey: ['platform-ai-status'],
+    queryFn: () => adminApi.getAiStatus().then(r => r.data),
+    staleTime: 30_000,
+  })
+  const nimEnabled = aiStatusData?.nim_enabled ?? true
+  const apiKeyConfigured = aiStatusData?.api_key_configured ?? false
+
+  const aiToggleMutation = useMutation({
+    mutationFn: (enabled) => adminApi.setAiStatus({ nim_enabled: enabled }),
+    onSuccess: (_, enabled) => {
+      toast.success(`NVIDIA NIM AI ${enabled ? 'enabled' : 'disabled'} platform-wide`)
+      qc.invalidateQueries(['platform-ai-status'])
+    },
+    onError: err => toast.error(err.response?.data?.detail || 'Failed to update AI status'),
+  })
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-staff-list'],
@@ -55,6 +73,65 @@ export default function AdminManagement() {
           </button>
         }
       />
+      </ScrollReveal>
+
+      {/* NVIDIA NIM AI Control Panel */}
+      <ScrollReveal once={false} delay={0.08} distance={20}>
+        <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border ${nimEnabled ? 'bg-violet-500/10 border-violet-500/30' : 'bg-red-500/10 border-red-500/20'}`}>
+                <BrainCircuit className={`h-6 w-6 ${nimEnabled ? 'text-violet-400' : 'text-red-400'}`} />
+              </div>
+              <div>
+                <div className="text-sm font-black text-white uppercase tracking-tight flex items-center gap-3">
+                  NVIDIA NIM AI Engine
+                  {isAiStatusLoading ? (
+                    <span className="px-2 py-0.5 rounded-md text-[8px] font-black bg-white/5 border border-white/5 text-zinc-500 uppercase">Loading...</span>
+                  ) : nimEnabled ? (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 uppercase"><CheckCircle className="h-2.5 w-2.5" /> Active</span>
+                  ) : (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black bg-red-500/15 border border-red-500/25 text-red-400 uppercase"><XCircle className="h-2.5 w-2.5" /> Disabled</span>
+                  )}
+                </div>
+                <div className="text-[10px] text-zinc-500 font-bold mt-1">
+                  {apiKeyConfigured
+                    ? 'API key configured — models: deepseek-r1, distill-llama-8b, llama-3.1-405b, phi-3-vision'
+                    : 'API key not configured in .env — NIM calls will return stubs'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">
+                {nimEnabled ? 'Click to disable' : 'Click to enable'}
+              </span>
+              <button
+                onClick={() => aiToggleMutation.mutate(!nimEnabled)}
+                disabled={aiToggleMutation.isPending || isAiStatusLoading}
+                className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all disabled:opacity-50 ${
+                  nimEnabled
+                    ? 'bg-red-500/10 border-red-500/25 text-red-400 hover:bg-red-500/20'
+                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/20'
+                }`}
+              >
+                {aiToggleMutation.isPending
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : nimEnabled
+                    ? <><PowerOff className="h-3.5 w-3.5" /> Disable NIM</>
+                    : <><Power className="h-3.5 w-3.5" /> Enable NIM</>
+                }
+              </button>
+            </div>
+          </div>
+          {!nimEnabled && (
+            <div className="mt-4 flex items-start gap-2 px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+              <XCircle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-[10px] text-amber-300 font-bold">
+                NIM AI is <strong>disabled</strong>. Triage analysis, executive summaries, remediation suggestions, and document verification will return stub responses until re-enabled.
+              </p>
+            </div>
+          )}
+        </div>
       </ScrollReveal>
 
       <ScrollReveal once={false} delay={0.1} distance={20}>

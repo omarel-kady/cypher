@@ -204,6 +204,8 @@ function StepBasics({ data, onChange, onNext }) {
             const payload = {
                 title: data.title,
                 description: data.description,
+                program_type: data.program_type,
+                tags: data.tags || [],
                 visibility: data.visibility,
                 ...(data.start_date && { start_date: data.start_date }),
                 ...(data.end_date   && { end_date:   data.end_date   }),

@@ -60,6 +60,18 @@ def _suggest_cvss(bug_type: str, description: str) -> tuple:
     return "LOW", 4.0
 
 
+def reconcile_severity(cvss: float, fallback_severity: str) -> str:
+    """
+    Consensus Engine: Maps CVSS to formal severity levels.
+    CVSS holds highest authority.
+    """
+    if cvss >= 9.0: return "CRITICAL"
+    if cvss >= 7.0: return "HIGH"
+    if cvss >= 4.0: return "MEDIUM"
+    if cvss >= 0.1: return "LOW"
+    return fallback_severity
+
+
 def run_ai_analysis(db: Session, report_id: str):
     """
     Run TF-IDF duplicate detection and CVSS suggestion for all bugs in a report.
@@ -130,16 +142,55 @@ def run_ai_analysis(db: Session, report_id: str):
                 bug.bug_type or '',
             )
             if nlp_severity and confidence:
-                nlp_note = f"NLP Model: {nlp_severity} ({int(confidence * 100)}% confidence). "
+                nlp_note = f"• NLP Model: {nlp_severity} ({confidence*100:.0f}% confidence)\n"
                 if confidence > 0.80:
                     ai_severity = nlp_severity
         except Exception:
             pass  # fallback to legacy TF-IDF result
 
+        # NVIDIA NIM deepseek-r1 deep reasoning
+        nim_note = ""
+        try:
+            from app.services.nvidia_nim_service import analyze_vulnerability
+            nim_result = analyze_vulnerability(
+                bug_type=bug.bug_type or "",
+                description=bug.bug_description or "",
+                cwe=getattr(bug, 'cwe_type', None),
+            )
+            nim_severity = nim_result.get("severity", "")
+            nim_cvss = nim_result.get("cvss_estimate", "")
+            nim_reasoning = nim_result.get("reasoning", "")
+            nim_attack = nim_result.get("attack_vector", "")
+            nim_impact = nim_result.get("impact", "")
+            if nim_cvss:
+                try:
+                    ai_cvss = float(nim_cvss)
+                except ValueError:
+                    pass
+
+            # CONSENSUS ENGINE: Authority Hierarchy
+            # 1. CVSS from NVIDIA NIM (High authoritative)
+            # 2. NIM reasoning-based severity
+            # 3. NLP Model (Bert/TF-IDF)
+            
+            reconciled = reconcile_severity(ai_cvss, nim_severity or ai_severity)
+            ai_severity = reconciled
+            nim_note = (
+                f"[NVIDIA NIM]\n"
+                f"Severity: {nim_severity}\n"
+                f"CVSS: {nim_cvss}\n"
+                f"Vector: {nim_attack}\n"
+                f"Impact: {nim_impact}\n"
+                f"Reasoning: {nim_reasoning}"
+            )
+        except Exception as nim_exc:
+            logger.warning("[AI] NIM analysis skipped: %s", nim_exc)
+
         ai_summary_text = (
             nlp_note +
-            f"AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})." +
-            (f" {len(similar_bug_ids)} similar bug(s) found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else "")
+            f"• AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})." +
+            (f"\n• {len(similar_bug_ids)} similar reports found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else "") +
+            (f"\n\n{nim_note}" if nim_note else "")
         )
 
         # Create or update Triage record

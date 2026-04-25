@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Date, Text, ForeignKey, DECIMAL
+    Column, String, Boolean, Enum, DateTime, Date, Text, ForeignKey, DECIMAL, JSON
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -27,6 +27,8 @@ class Program(Base):
     organization_id = Column(UUIDType, ForeignKey("organization.organization_id"), nullable=False)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
+    program_type = Column(String(50), default="WEB", nullable=False)
+    tags = Column(JSON, nullable=True)
     start_date = Column(Date, nullable=True)
     end_date = Column(Date, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

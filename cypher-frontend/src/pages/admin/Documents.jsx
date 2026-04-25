@@ -134,7 +134,7 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
                     }`}>
                         <Bot className="h-5 w-5 text-indigo-400 mt-0.5 shrink-0" />
                         <div className="flex-1">
-                            <p className="text-xs font-semibold text-indigo-400 mb-1.5 uppercase tracking-wider">Gemini AI Analysis</p>
+                            <p className="text-xs font-semibold text-indigo-400 mb-1.5 uppercase tracking-wider">NVIDIA NIM AI Analysis</p>
                             {doc.ai_analysis_feedback ? (
                                 <p className="text-sm text-gray-200 leading-relaxed">{doc.ai_analysis_feedback}</p>
                             ) : (

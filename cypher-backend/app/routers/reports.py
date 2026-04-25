@@ -21,20 +21,20 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 class BugRequest(BaseModel):
     bug_title: Optional[str] = None # Will be auto-populated if missing
-    bug_type: str = Field(..., min_length=1)
+    bug_type: Optional[str] = None
     bug_summary: Optional[str] = None
-    bug_description: str = Field(..., min_length=20)
+    bug_description: Optional[str] = None
     asset_domain: Optional[str] = None
     affected_component: Optional[str] = None
     vulnerable_parameter: Optional[str] = None
-    reproduction_steps: str = Field(..., min_length=20)
+    reproduction_steps: Optional[str] = None
     poc_details: Optional[str] = None
     impact: Optional[str] = None
     recommendation: Optional[str] = None
-    reported_severity: Severity = Field(..., description="Severity is required")
+    reported_severity: Optional[Severity] = None
     cwe_type: Optional[str] = None
     endpoint_url: Optional[str] = None
-    asset_identifier: str = Field(..., min_length=1)
+    asset_identifier: Optional[str] = None
 
     @field_validator("bug_title")
     def populate_title(cls, v, values):
@@ -52,16 +52,19 @@ class EditPermissionRequestBody(BaseModel):
 
 class CreateReportRequest(BaseModel):
     program_id: str = Field(..., min_length=1)
-    title: str = Field(..., min_length=5)
+    title: Optional[str] = None
     overview: Optional[str] = None
-    bugs: List[BugRequest] = Field(..., min_items=1)
+    bugs: List[BugRequest] = []
     account_details: Optional[str] = None
+    is_draft: bool = False
 
 
 class UpdateReportRequest(BaseModel):
     title: Optional[str] = None
     overview: Optional[str] = None
     account_details: Optional[str] = None
+    bugs: Optional[List[BugRequest]] = None
+    is_draft: bool = True
 
 
 class OrgReviewRequest(BaseModel):
@@ -123,19 +126,28 @@ def create_report(
     if not _is_active_researcher(db, researcher.researcher_id, program.program_id):
         raise HTTPException(403, "You must be an active researcher in this program to submit reports")
 
-    if not body.bugs:
-        raise HTTPException(400, "At least one bug is required")
+    is_draft = body.is_draft
+    if not is_draft:
+        if not body.title or len(body.title) < 5:
+            raise HTTPException(400, "Title must be at least 5 characters for submission")
+        if not body.bugs:
+            raise HTTPException(400, "At least one bug is required for submission")
+        for b in body.bugs:
+            if not b.bug_description or len(b.bug_description) < 20:
+                raise HTTPException(400, "Bug description must be at least 20 characters")
+            if not b.asset_identifier:
+                raise HTTPException(400, "Asset identifier is required")
 
     report = Vulnerability_Report(
         report_id=generate_uuid_bin(),
         researcher_id=researcher.researcher_id,
         program_id=program.program_id,
-        title=body.title,
-        overview=body.overview,
+        title=body.title or "Untitled Draft",
+        overview=body.overview or "",
         total_bugs_submitted=len(body.bugs),
-        status=ReportStatus.SUBMITTED,
-        submitted_at=datetime.now(timezone.utc),
-        is_locked=True,
+        status=ReportStatus.DRAFT if is_draft else ReportStatus.SUBMITTED,
+        submitted_at=None if is_draft else datetime.now(timezone.utc),
+        is_locked=not is_draft,
     )
     db.add(report)
     db.flush()
@@ -144,8 +156,8 @@ def create_report(
         bug = Bug(
             bug_id=generate_uuid_bin(),
             report_id=report.report_id,
-            bug_title=bug_data.bug_title,
-            bug_type=bug_data.bug_type,
+            bug_title=bug_data.bug_title or f"{bug_data.bug_type or 'Unknown'} Bug",
+            bug_type=bug_data.bug_type or "OTHER",
             bug_summary=bug_data.bug_summary,
             bug_description=bug_data.bug_description,
             asset_domain=bug_data.asset_domain,
@@ -205,7 +217,10 @@ def list_reports(
         if member:
             programs = db.query(Program).filter(Program.organization_id == member.organization_id).all()
             program_ids = [p.program_id for p in programs]
-            query = query.filter(Vulnerability_Report.program_id.in_(program_ids))
+            query = query.filter(
+                Vulnerability_Report.program_id.in_(program_ids),
+                Vulnerability_Report.status != ReportStatus.DRAFT
+            )
     # TRIAGE and ADMIN see all
 
     total = query.count()
@@ -310,6 +325,7 @@ def get_report(
                     "ai_severity": t.ai_severity,
                     "ai_summary": t.ai_summary,
                     "triage_decision": t.triage_decision,
+                    "triage_comment": t.triage_comment,
                     "review_status": t.review_status,
                 }
         result["triage"] = triages
@@ -330,7 +346,8 @@ def get_report(
             ).count()
             result["researcher_profile"] = {
                 "full_name":        r_user.full_name if r_user else "Unknown",
-                "alias":            r_rec.alias or "",
+                "username":         r_user.username if r_user else "",
+                "alias":            getattr(r_rec, "alias", "") or "",
                 "reputation_score": float(r_rec.reputation_score or 0),
                 "experience_level": str(r_rec.experience_level or "N/A"),
                 "past_submissions": total_sub,
@@ -365,15 +382,54 @@ def update_report(
         raise HTTPException(403, "Report is locked. Request edit permission from admin.")
 
     was_needs_info = report.status == ReportStatus.NEEDS_INFO
+    is_submitting = not getattr(body, "is_draft", True) and report.status == ReportStatus.DRAFT
+
     if body.title: report.title = body.title
     if body.overview: report.overview = body.overview
-    if was_needs_info:
+
+    # Handle bug updates for drafts
+    if report.status == ReportStatus.DRAFT:
+        if hasattr(body, "bugs") and body.bugs is not None:
+            db.query(Bug).filter(Bug.report_id == report.report_id).delete()
+            for bug_data in body.bugs:
+                bug = Bug(
+                    bug_id=generate_uuid_bin(),
+                    report_id=report.report_id,
+                    bug_title=bug_data.bug_title or f"{bug_data.bug_type or 'Unknown'} Bug",
+                    bug_type=bug_data.bug_type or "OTHER",
+                    bug_summary=bug_data.bug_summary,
+                    bug_description=bug_data.bug_description,
+                    asset_domain=bug_data.asset_domain,
+                    affected_component=bug_data.affected_component,
+                    vulnerable_parameter=bug_data.vulnerable_parameter,
+                    reproduction_steps=bug_data.reproduction_steps,
+                    poc_details=bug_data.poc_details,
+                    impact=bug_data.impact,
+                    recommendation=bug_data.recommendation,
+                    reported_severity=bug_data.reported_severity,
+                    cwe_type=bug_data.cwe_type,
+                    endpoint_url=bug_data.endpoint_url,
+                    asset_identifier=bug_data.asset_identifier,
+                    status=BugStatus.NEW,
+                )
+                db.add(bug)
+            report.total_bugs_submitted = len(body.bugs)
+
+    if was_needs_info or is_submitting:
+        # Validate before submitting
+        if not report.title or len(report.title) < 5:
+            raise HTTPException(400, "Title too short for submission")
+        if report.total_bugs_submitted == 0:
+            raise HTTPException(400, "At least one bug is required for submission")
+
         report.status = ReportStatus.SUBMITTED
-        report.is_locked = True  # re-lock on resubmit
+        report.is_locked = True
+        report.submitted_at = datetime.now(timezone.utc)
+
     report.updated_at = datetime.now(timezone.utc)
     db.commit()
 
-    if was_needs_info:
+    if was_needs_info or is_submitting:
         import logging
         _log = logging.getLogger(__name__)
         try:
@@ -381,14 +437,15 @@ def update_report(
             send_report_status_notification.delay(
                 email=settings.TRIAGE_NOTIFICATION_EMAIL,
                 report_title=report.title,
-                new_status="RESUBMITTED",
+                new_status="SUBMITTED" if is_submitting else "RESUBMITTED",
             )
+            if is_submitting:
+                from app.tasks.ai_tasks import analyze_report_ai
+                analyze_report_ai.delay(bin_to_uuid(report.report_id), settings.DATABASE_URL)
         except Exception as e:
-            _log.warning("Failed to dispatch resubmit notification: %s", e)
+            _log.warning("Failed notification: %s", e)
 
     return {"message": "Report updated"}
-
-
 @router.post("/{report_id}/attachments", status_code=201)
 async def upload_attachment(
     report_id: str,
@@ -730,3 +787,30 @@ def send_researcher_message(
         "created_at": msg.created_at.isoformat(),
         "message": "Reply sent",
     }
+
+@router.delete("/{report_id}")
+def delete_report(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can delete reports")
+
+    researcher = _get_researcher(db, current_user)
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.researcher_id != researcher.researcher_id:
+        raise HTTPException(403, "Access denied")
+    if report.status != ReportStatus.DRAFT:
+        raise HTTPException(400, "Only drafts can be deleted")
+
+    db.query(Bug).filter(Bug.report_id == report.report_id).delete()
+    db.query(Attachment).filter(Attachment.report_id == report.report_id).delete()
+    db.delete(report)
+    db.commit()
+    return {"message": "Draft deleted successfully"}

@@ -35,6 +35,10 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
     from app.models.program import Program
     from app.models.finance import Invoice, InvoiceStatus
 
+    now = datetime.now(timezone.utc)
+    seven_days_ago = now - timedelta(days=7)
+    fourteen_days_ago = now - timedelta(days=14)
+
     total_users = db.query(UserModel).filter(UserModel.deleted_at == None).count()
     active_programs = db.query(Program).filter(Program.status == "PUBLISHED").count()
     total_reports = db.query(Vulnerability_Report).count()
@@ -50,6 +54,20 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
         Invoice.status == InvoiceStatus.PAID
     ).scalar() or 0
 
+    banned_users_count = db.query(UserModel).filter(
+        UserModel.is_active == False,
+        UserModel.deleted_at == None,
+    ).count()
+    new_users_last_7_days = db.query(UserModel).filter(
+        UserModel.created_at >= seven_days_ago,
+        UserModel.deleted_at == None,
+    ).count()
+    new_users_prev_7_days = db.query(UserModel).filter(
+        UserModel.created_at >= fourteen_days_ago,
+        UserModel.created_at < seven_days_ago,
+        UserModel.deleted_at == None,
+    ).count()
+
     return {
         "total_users": total_users,
         "active_programs": active_programs,
@@ -59,6 +77,9 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
         "high_abuse_users": high_abuse,
         "open_disputes": open_disputes,
         "total_bounties_paid": float(total_bounties_paid),
+        "banned_users_count": banned_users_count,
+        "new_users_last_7_days": new_users_last_7_days,
+        "new_users_prev_7_days": new_users_prev_7_days,
     }
 
 
@@ -1590,4 +1611,64 @@ def admin_create_staff(
     db.commit()
 
     return {"message": "Staff member created", "user_id": bin_to_uuid(new_user.user_id)}
+
+
+# ── Super Admin: Platform AI Controls ────────────────────────────────────────
+
+_REDIS_NIM_KEY = "platform:nim_enabled"
+
+
+def _get_redis():
+    import redis as _redis
+    from app.config import get_settings
+    return _redis.from_url(get_settings().REDIS_URL, decode_responses=True)
+
+
+@router.get("/platform/ai-status")
+def get_ai_status(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Return current NIM AI enabled/disabled status. Super Admin only."""
+    _require_super_admin(current_user, db)
+    from app.config import get_settings
+    settings = get_settings()
+    try:
+        r = _get_redis()
+        val = r.get(_REDIS_NIM_KEY)
+        if val is not None:
+            enabled = val != "0"
+        else:
+            enabled = settings.NVIDIA_NIM_ENABLED
+    except Exception:
+        enabled = settings.NVIDIA_NIM_ENABLED
+    return {
+        "nim_enabled": enabled,
+        "api_key_configured": bool(settings.NVIDIA_API_KEY.strip()),
+    }
+
+
+@router.post("/platform/ai-status")
+def set_ai_status(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Enable or disable NVIDIA NIM AI analysis platform-wide. Super Admin only."""
+    _require_super_admin(current_user, db)
+    enabled = bool(body.get("nim_enabled", True))
+    try:
+        r = _get_redis()
+        r.set(_REDIS_NIM_KEY, "1" if enabled else "0")
+    except Exception as exc:
+        raise HTTPException(503, f"Redis unavailable: {exc}")
+
+    from app.utils.audit import write_audit
+    write_audit(
+        db,
+        "SUPER_ADMIN_AI_TOGGLE",
+        str(bin_to_uuid(current_user.user_id)),
+        "platform",
+        "nim_enabled",
+        new_payload={"nim_enabled": enabled},
+    )
+    db.commit()
+    return {"message": f"NIM AI {'enabled' if enabled else 'disabled'}", "nim_enabled": enabled}
 
