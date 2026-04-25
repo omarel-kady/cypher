@@ -62,7 +62,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 
 ## 7. Known Gotchas, Constraints, and Non-Obvious Behaviors
 
-- **VPN service is a stub** — `vpn_service.py` generates mock IPs and TOTP seeds. Real WireGuard/OpenVPN integration is planned but not implemented.
+- **VPN service uses mock credentials** — `vpn_service.py` generates mock IPs and TOTP seeds. The 5-phase VPN flow (setup → MFA → compliance → session → monitoring) is fully implemented in the frontend and backend; real WireGuard/OpenVPN tunnel integration is deferred.
 - **python-magic** must be installed (including the native `libmagic` binary) for file type detection on uploads.
 - **Twilio credentials required** for SMS/WhatsApp MFA — without them, OTP delivery falls back to console logging.
 - **SMTP credentials required** for email — without them, email tasks fall back to console logging (no crash).
@@ -76,8 +76,9 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 ## 8. Current Build Status
 
 **Working:**
-- Full authentication (registration, login, MFA via TOTP/Email/SMS/WhatsApp, password reset, email verification)
+- Full authentication (registration, login, MFA via TOTP/Email/SMS/WhatsApp/Face ID, password reset, email verification)
 - Firebase phone authentication for SMS/WhatsApp MFA and phone number verification (`phone_verified` on user)
+- Face ID biometric MFA (5th MFA method — `@vladmandic/face-api` in-browser face recognition)
 - reCAPTCHA pre-rendering before OTP send
 - Resend API integration for transactional email (alternative to SMTP)
 - Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages
@@ -88,6 +89,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - Cancel-selecting-researcher workflow (org can rescind selection before acceptance)
 - Vulnerability report submission with multi-bug support and file attachments
 - AI-powered triage (TF-IDF similarity, CVSS keyword scoring) via Celery
+- NVIDIA NIM AI integration — vulnerability analysis, executive summaries, and remediation recommendations
 - Complete financial system (wallets, ledger, invoices, bounty payouts)
 - Withdrawal request flow (PENDING → PROCESSING → COMPLETED/FAILED/CANCELLED)
 - Escrow payment system (hold-escrow → down-payment → final-payment)
@@ -96,7 +98,9 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - Organization KYC document verification (Gemini AI analysis + admin review)
 - Researcher identity KYC pipeline (ID document OCR, face liveness match, cross-validation, admin review)
 - Admin dashboard (users, documents, disputes, audit logs, VPN session monitoring)
-- VPN session logging, RBAC access matrix, device compliance tracking (stub credentials)
+- VPN 5-phase testing flow (setup → MFA → compliance → session → monitoring) — session logging, RBAC access matrix, device compliance tracking (mock credentials)
+- In-app notification center (`/notifications` router — list, mark-read, mark-all-read)
+- Researcher scoring and leaderboard (`scoring_service.py` — reputation score, rank, badge system)
 - Researcher onboarding wizard (multi-step skills and preference collection)
 - Organization onboarding (legal info, team management, invitations by email or hex code)
 - Full React frontend with role-based routing for all four user roles
@@ -108,4 +112,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 **Planned (Not Started):**
 - Real VPN integration (WireGuard/OpenVPN) — `vpn_service.py` still generates mock credentials
 - External payment gateway (Stripe/PayPal)
-- In-app notification center
+
+---
+
+*Last updated: 2026-04-26*

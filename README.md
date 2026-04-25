@@ -11,12 +11,14 @@ A full-stack web application connecting organizations running bug bounty program
 | **Backend** | FastAPI, SQLAlchemy 2.0, Pydantic 2, Alembic |
 | **Database** | PostgreSQL (local/XAMPP or configurable) |
 | **Task Queue** | Celery + Redis |
-| **Auth** | JWT, bcrypt, TOTP (pyotp), Firebase (phone auth), Twilio (SMS/WhatsApp) |
+| **Auth** | JWT, bcrypt, TOTP (pyotp), Firebase (phone auth), Twilio (SMS/WhatsApp), Face ID |
+| **AI** | NVIDIA NIM (deepseek-r1) — vulnerability analysis, CVSS scoring, duplicate detection, executive summaries |
 | **Frontend** | React 19, Vite, React Router 6 |
 | **Styling** | Tailwind CSS |
-| **State** | Zustand (auth), TanStack Query (server state) |
+| **State** | Zustand (auth, theme, UI), TanStack Query (server state) |
 | **Forms** | React Hook Form + Zod |
 | **Charts** | Recharts |
+| **3D / Animation** | Three.js, React Three Fiber, Framer Motion, GSAP |
 
 ---
 
@@ -33,7 +35,7 @@ cypher/
 │   │   ├── models/          # ORM models (user, org, program, report, finance…)
 │   │   ├── routers/         # API route handlers (one file per domain)
 │   │   ├── schemas/         # Pydantic request/response schemas (e.g. kyc.py)
-│   │   ├── services/        # Business logic (auth, email, AI scoring, KYC, Gemini, VPN)
+│   │   ├── services/        # Business logic (auth, email, AI scoring, KYC, NIM, VPN)
 │   │   ├── tasks/           # Celery async tasks (email, finance, kyc, doc)
 │   │   └── utils/           # Security helpers, audit logging, UUID utils
 │   ├── alembic/             # Database migrations
@@ -48,14 +50,15 @@ cypher/
 │   │   ├── api/             # Axios client + API functions
 │   │   ├── pages/
 │   │   │   ├── auth/        # Login, register, MFA, password reset
-│   │   │   ├── public/      # Home, About, FAQ
-│   │   │   ├── researcher/  # Researcher dashboard, programs, reports, wallet
+│   │   │   ├── public/      # Home, About, FAQ, Explore
+│   │   │   ├── researcher/  # Researcher dashboard, programs, reports, wallet, VPN
 │   │   │   ├── org/         # Org dashboard, programs, applications, payments
-│   │   │   ├── triage/      # Triage queue and report review
-│   │   │   └── admin/       # Admin dashboard, documents, disputes
+│   │   │   ├── triage/      # Triage queue, report review, AI logs, performance
+│   │   │   ├── admin/       # Admin dashboard, command center, user management
+│   │   │   └── shared/      # Leaderboard, reviews, settings, notifications
 │   │   ├── components/      # Shared UI components
 │   │   ├── layouts/         # Role-specific dashboard layouts
-│   │   └── store/           # Zustand stores (authStore, uiStore)
+│   │   └── store/           # Zustand stores (authStore, uiStore, themeStore)
 │   ├── package.json
 │   ├── vite.config.js
 │   └── tailwind.config.js
@@ -81,7 +84,7 @@ cypher/
 
 ## API Overview
 
-The backend runs at `http://localhost:8000`.
+The backend runs at `http://localhost:8000` (API version **2.0.0**).
 
 - **Swagger UI:** `http://localhost:8000/docs`
 - **ReDoc:** `http://localhost:8000/redoc`
@@ -92,19 +95,20 @@ Key route groups:
 | Prefix | Description |
 |---|---|
 | `/auth` | Register, login, MFA, token refresh, password reset |
-| `/users` | Profile management, document uploads, top researchers |
+| `/users` | Profile management, document uploads, top researchers, leaderboard |
 | `/organizations` | Org CRUD, members, invitations |
 | `/programs` | Bug bounty program lifecycle, scope, rewards |
 | `/applications` | Researcher applications, NDA signing, selection |
 | `/reports` | Vulnerability report submission, review, comments, attachments |
-| `/triage` | Triage queue, severity decisions |
+| `/triage` | Triage queue, severity decisions, AI triage logs |
 | `/payments` | Escrow funding, down payments, final bounty payouts, invoices |
 | `/wallet` | Researcher wallet, withdrawals |
 | `/kyc` | Researcher identity KYC submission and status |
 | `/reviews` | Reviews and disputes |
 | `/disputes` | Dispute resolution |
-| `/programs/{id}/testing` | VPN testing setup, session logging, device compliance |
-| `/admin` | Admin-only operations (users, documents, disputes, VPN monitoring) |
+| `/notifications` | In-app notification delivery and read/unread management |
+| `/programs/{id}/testing` | VPN testing setup (5-phase flow), session logging, device compliance |
+| `/admin` | Admin-only operations (users, documents, disputes, VPN monitoring, command center) |
 
 ---
 
@@ -184,6 +188,12 @@ KYC_ENABLE_REAL_OCR=false
 # Gemini AI (org document analysis — optional, falls back to MODERATE score if absent)
 GEMINI_API_KEY=
 
+# NVIDIA NIM AI (deepseek-r1 — optional, degrades gracefully if absent)
+NVIDIA_API_KEY=
+NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+NVIDIA_NIM_ENABLED=true
+NIM_RATE_LIMIT_PER_HOUR=20
+
 # Resend email API (alternative to SMTP; takes priority if set)
 RESEND_API_KEY=
 
@@ -192,6 +202,12 @@ FIREBASE_SERVICE_ACCOUNT_JSON=
 
 # Triage notification email
 TRIAGE_NOTIFICATION_EMAIL=triage@cypher.io
+
+# VPN server configuration (WireGuard)
+VPN_SERVER_ENDPOINT=vpn.cypher.io:51820
+VPN_SERVER_PUBLIC_KEY=<SERVER_PUBLIC_KEY>
+VPN_CLIENT_IP_POOL=10.100.0.0/16
+VPN_DNS_SERVERS=10.100.0.1, 1.1.1.1
 ```
 
 ### 3. Run Database Migrations
@@ -252,22 +268,31 @@ npm run stop
 | `/faq` | FAQ |
 | `/privacy` | Privacy Policy |
 | `/terms` | Terms of Service |
+| `/explore` | Explore Home |
+| `/explore/researcher` | Researcher Info |
+| `/explore/organization` | Organization Info |
 | `/login` | Login |
 | `/register` | Register |
 | `/forgot-password` | Password Recovery |
 | `/reset-password` | Password Reset |
 | `/mfa` | MFA Verification |
+| `/verify-email` | Email Verification |
 
 ### Researcher
 | Path | Page |
 |---|---|
 | `/researcher/dashboard` | Dashboard |
 | `/researcher/onboarding` | Onboarding wizard (skills, preferences) |
-| `/researcher/programs` | Browse programs |
 | `/researcher/applications` | My applications |
 | `/researcher/reports` | My reports |
 | `/researcher/reports/new` | Submit report |
+| `/researcher/reports/:id` | Report detail |
 | `/researcher/wallet` | Wallet & withdrawals |
+| `/researcher/vpn` | VPN testing environment |
+| `/researcher/reviews` | Reviews & disputes |
+| `/researcher/leaderboard` | Researcher leaderboard & scoring |
+| `/researcher/settings` | Account settings |
+| `/researcher/notifications` | Notifications |
 
 ### Organization
 | Path | Page |
@@ -276,25 +301,67 @@ npm run stop
 | `/org/onboarding` | Organization onboarding |
 | `/org/programs` | My programs |
 | `/org/programs/create` | Create program |
+| `/org/programs/:id/edit` | Edit program |
+| `/org/programs/:id/activity` | Program activity |
+| `/org/programs/:id` | Program detail |
 | `/org/applications` | Received applications |
 | `/org/reports` | Vulnerability reports |
+| `/org/documents` | Organization documents |
 | `/org/payments` | Bounty payments |
 | `/org/wallet` | Organization wallet |
 | `/org/team` | Team management |
+| `/org/profile` | Organization profile |
+| `/org/reviews` | Reviews & disputes |
+| `/org/settings` | Account settings |
+| `/org/notifications` | Notifications |
 
 ### Staff / Triage
 | Path | Page |
 |---|---|
+| `/triage/dashboard` | Triage dashboard |
 | `/triage/queue` | Triage queue |
 | `/triage/reports/:id` | Report review |
+| `/triage/team` | Team load & assignments |
+| `/triage/performance` | My performance metrics |
+| `/triage/ai-logs` | AI triage decision logs |
+| `/triage/settings` | Account settings |
+| `/triage/notifications` | Notifications |
 
 ### Admin
 | Path | Page |
 |---|---|
 | `/admin/dashboard` | User overview |
+| `/admin/command-center` | Platform command center |
+| `/admin/reports` | All vulnerability reports |
+| `/admin/organizations` | Organization management |
+| `/admin/finance` | Platform finance overview |
 | `/admin/documents` | Verification documents (KYC review) |
+| `/admin/users` | User management |
 | `/admin/disputes` | Disputes management |
+| `/admin/notifications` | Platform notifications |
+| `/admin/audit-logs` | Audit log viewer |
+| `/admin/support` | Support tickets |
+| `/admin/management` | Admin account management |
 | `/admin/vpn` | VPN session monitoring & RBAC matrix |
+| `/admin/settings` | Account settings |
+
+### Shared
+| Path | Page |
+|---|---|
+| `/programs` | Browse programs (role-aware) |
+| `/programs/:id` | Program detail (role-aware) |
+
+---
+
+## Key Features
+
+- **Researcher scoring & leaderboard** — reputation points accumulated from accepted reports, severity multipliers, and program activity; ranked leaderboard visible to all authenticated users
+- **5-method MFA** — TOTP (authenticator app), Email OTP, SMS, WhatsApp, and Face ID (webcam-based liveness match via `@vladmandic/face-api`)
+- **NVIDIA NIM AI pipeline** — deepseek-r1 powers vulnerability severity analysis, CVSS scoring, duplicate detection, and executive summary generation; degrades gracefully when `NVIDIA_API_KEY` is absent
+- **VPN testing environment** — 5-phase flow: (1) server setup & WireGuard key provisioning, (2) MFA confirmation, (3) device compliance check, (4) session activation, (5) anomaly monitoring & session logging
+- **KYC identity verification** — OCR extraction (EasyOCR), face liveness match, admin review workflow
+- **Double-entry ledger** — wallet balances are always `SUM(CREDIT) - SUM(DEBIT)` across ledger entries; never stored directly
+- **Theme system** — dark / light / system modes, persisted via `themeStore` (Zustand + localStorage)
 
 ---
 
@@ -321,6 +388,19 @@ python seed_egyptian_data.py
 
 ---
 
+## Authentication & Security
+
+- **JWT** access tokens (30 min) + refresh tokens (7 days)
+- **MFA** via TOTP (authenticator app), Email OTP, SMS (Twilio), WhatsApp (Twilio), or Face ID (webcam liveness)
+- **Password reset** via email link
+- **KYC identity verification** for researchers (ID document OCR, face liveness match, admin review)
+- **Document verification** (KYC) for organizations
+- **Audit logging** on all sensitive operations
+- **Abuse scoring** and rate limiting on API endpoints
+- **CORS** restricted to frontend origin
+
+---
+
 ## Documentation
 
 | File | Contents |
@@ -342,17 +422,4 @@ python seed_egyptian_data.py
 
 ---
 
-## Authentication & Security
-
-- **JWT** access tokens (30 min) + refresh tokens (7 days)
-- **MFA** via TOTP (authenticator app), Email OTP, SMS (Firebase phone auth), or WhatsApp (Firebase phone auth)
-- **Password reset** via email link
-- **KYC identity verification** for researchers (ID document OCR, face liveness match, admin review)
-- **Document verification** (KYC) for organizations
-- **Audit logging** on all sensitive operations
-- **Abuse scoring** and rate limiting on API endpoints
-- **CORS** restricted to frontend origin
-
----
-
-*Last updated: 2026-04-15 — auto-generated by md-sync.*
+*Last updated: 2026-04-26 — auto-generated by md-sync.*

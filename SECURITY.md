@@ -49,26 +49,23 @@ Passwords are never stored in plaintext. `verify_password` uses constant-time co
 
 ## 3. Multi-Factor Authentication
 
-Four supported methods — user-selectable via `user.mfa_method`:
+Five supported methods — user-selectable via `user.mfa_method`:
 
 | Method | Delivery | Library |
 |---|---|---|
 | `TOTP` | Authenticator app (Google Auth, Authy) | `pyotp` |
 | `EMAIL` | OTP to registered email | Internal email service |
 | `SMS` | Phone number verification via Firebase phone auth | `firebase-admin` |
-| `WHATSAPP` | Phone number verification via Firebase phone auth | `firebase-admin` |
+| `WHATSAPP` | Enum value present; enabling via API is disabled (returns HTTP 400 — use SMS instead) | — |
+| `FACE_ID` | Biometric face comparison against stored KYC selfie | `onnxruntime` (YuNet + SFace) |
 
 **OTP expiry:** 5 minutes for EMAIL (`OTP_EXPIRE_MINUTES = 5`); Firebase phone tokens have their own TTL.
 
-**Phone verification requirement:** A user's phone number must be verified (`user.phone_verified = true`) before SMS or WhatsApp MFA can be enabled. The verification flow uses Firebase: the client initiates verification via the Firebase SDK, then submits the resulting ID token to `POST /auth/phone-verify/check` to mark the phone as verified server-side.
+**Phone verification requirement:** A user's phone number must be verified (`user.phone_verified = true`) before SMS MFA can be enabled. See [Firebase Phone Verification](#firebase-phone-verification) below.
 
-**Firebase phone auth flow (SMS/WhatsApp MFA login):**
-1. `POST /auth/send-mfa-code` — returns `{"message": "firebase", "phone_number": "..."}` for phone methods
-2. Client completes phone verification via Firebase SDK and receives a Firebase ID token
-3. `POST /auth/login/2fa` — submits `{firebase_token}` — backend validates via `firebase_service.verify_firebase_phone_token()` and issues access+refresh tokens
-
-**Implementation:** `app/services/firebase_service.py`  
-**Config key:** `FIREBASE_SERVICE_ACCOUNT_JSON` — JSON string of the Firebase service account credentials
+**Login flow with MFA:**
+1. `POST /auth/login` — validates password, returns `session_token` (`mfa_pending: true`)
+2. `POST /auth/login/2fa` — validates credential against session token; on success returns access + refresh tokens
 
 **Lockout logic** (`app/routers/auth.py`):
 - `MAX_OTP_ATTEMPTS = 5` — failed verifications before lockout
@@ -76,9 +73,67 @@ Four supported methods — user-selectable via `user.mfa_method`:
 - After 5 failures: `user.mfa_otp_locked_until` is set; subsequent attempts receive HTTP 429
 - Successful verification calls `_reset_otp_attempts()` which clears the counter and lockout timestamp
 
-**Login flow with MFA:**
-1. `POST /auth/login` — validates password, returns `session_token` (`mfa_pending: true`)
-2. `POST /auth/login/2fa` — validates OTP against session token; on success returns access + refresh tokens
+### Firebase Phone Auth (SMS MFA login)
+
+Used during login for users whose `mfa_method` is `SMS` or `WHATSAPP`.
+
+1. `POST /auth/send-mfa-code` — returns `{"message": "firebase", "phone_number": "..."}` for phone methods
+2. Client completes phone verification via Firebase SDK and receives a Firebase ID token
+3. `POST /auth/login/2fa` — submits `{firebase_token}` — backend validates via `firebase_service.verify_firebase_phone_token()` and issues access + refresh tokens
+
+**Implementation:** `app/services/firebase_service.py`  
+**Config key:** `FIREBASE_SERVICE_ACCOUNT_JSON` — JSON string of the Firebase service account credentials. If not set, Firebase verification is skipped and the function returns `None` (phone MFA will always fail gracefully in that state).
+
+### Firebase Phone Verification
+
+Before SMS MFA can be enabled, the user's phone number must be confirmed as reachable. This is a two-step flow distinct from the MFA login flow above:
+
+1. `POST /auth/phone-verify/send` — requires a valid access token. Checks that the user has a phone number on their profile and returns `{"method": "firebase", "phone_number": "..."}`. The client then initiates the Firebase Phone Auth challenge (sends the OTP SMS) entirely client-side via the Firebase SDK.
+2. `POST /auth/phone-verify/check` — requires a valid access token. Body: `{firebase_token: "<Firebase ID token>"}`. The backend calls `firebase_service.verify_firebase_phone_token()` to extract the phone number from the token, then `compare_phones()` to confirm it matches `user.phone_number`. On success, sets `user.phone_verified = True` and writes a `PHONE_VERIFIED` audit event.
+
+After verification, the user may call `POST /auth/enable-mfa/sms` to activate SMS 2FA.
+
+**Implementation:** `app/routers/auth.py` (`phone_verify_send`, `phone_verify_check`)  
+**Service:** `app/services/firebase_service.py` (`verify_firebase_phone_token`)
+
+### Face ID MFA
+
+Face ID is a biometric second factor available exclusively to researchers with an approved KYC submission.
+
+**Enabling Face ID:**
+
+`POST /auth/enable-mfa/face` — requires a valid access token. Checks:
+1. `user.is_verified = True` (email verified)
+2. An approved `KYCVerificationReport` record exists for the user with a non-null `selfie_path`
+
+On success: sets `user.mfa_method = FACE_ID`, `user.mfa_enabled = True`, and writes a `MFA_METHOD_FACE_ID` audit event. The stored KYC selfie becomes the permanent reference image for all future Face ID logins.
+
+**Login with Face ID:**
+
+1. `POST /auth/login` — returns `session_token` (`mfa_pending: true`) and `mfa_method: "FACE_ID"`
+2. (Optional) `GET /auth/face-mfa/selfie?session_token=<token>` — returns the user's stored KYC selfie as a base64 string (`{selfie_b64: "..."}`). Protected by the MFA session token. Intended for client-side display to guide the user into frame; the actual comparison is always server-side.
+3. `POST /auth/login/2fa` — body: `{session_token, face_image: "<base64 JPEG>"}`. The backend:
+   - Decodes the base64 image into a temporary file
+   - Calls `face_service.compare_faces(kyc_selfie_path, tmp_path)` → returns a score 0–100
+   - Deletes the temporary file immediately after comparison
+   - Rejects with HTTP 401 if `score < FACE_MFA_THRESHOLD` (60.0)
+
+**Face recognition engine** (`app/services/face_service.py`):
+- **Detector:** YuNet (anchor-free, `yunet.onnx` — 228 KB, OpenCV Zoo)
+- **Recognizer:** SFace INT8 (`sface.onnx` — 9.5 MB, OpenCV Zoo)
+- **Runtime:** `onnxruntime` (CPU only, 2 threads)
+- **Alignment:** Umeyama similarity transform to canonical 112×112 ArcFace layout using 5 facial landmarks
+- **Score:** Cosine similarity of L2-normalised 128-d embeddings, scaled to 0–100
+
+| Score range | Interpretation |
+|---|---|
+| 65–98 | Same person (typical match) |
+| 0–45 | Different person |
+| 60 | MFA acceptance threshold (`FACE_MFA_THRESHOLD` in `auth.py`) |
+
+**Threshold note:** `FACE_MFA_THRESHOLD = 60.0` (hardcoded in `app/routers/auth.py`) is intentionally lower than `KYC_FACE_MATCH_THRESHOLD = 85.0` (`config.py`) — KYC requires a stricter match during identity onboarding; MFA allows for natural variation in live selfies captured at login time.
+
+**Model files:** `app/services/face_models/yunet.onnx`, `app/services/face_models/sface.onnx` — must be present for Face ID to function. If models are missing, `compare_faces()` raises `RuntimeError` and the endpoint returns HTTP 503.
 
 ---
 
@@ -124,7 +179,7 @@ write_audit(
 
 | Category | Actions |
 |---|---|
-| Auth | `USER_REGISTERED`, `PASSWORD_RESET`, `PASSWORD_CHANGED`, `MFA_ENABLED`, `MFA_DISABLED`, `MFA_METHOD_EMAIL/SMS/WHATSAPP`, `PHONE_VERIFY_SENT`, `PHONE_VERIFIED` |
+| Auth | `USER_REGISTERED`, `PASSWORD_RESET`, `PASSWORD_CHANGED`, `MFA_ENABLED`, `MFA_DISABLED`, `MFA_METHOD_EMAIL/SMS/WHATSAPP/FACE_ID`, `PHONE_VERIFY_SENT`, `PHONE_VERIFIED` |
 | Organization | `ORG_CREATED`, `ORG_ONBOARDING_COMPLETED`, `ORG_DOC_SUBMITTED` |
 | Program | `PROGRAM_CREATED`, `PROGRAM_UPDATED`, `PROGRAM_STATUS_CHANGED` |
 | Application | `APPLICATION_SUBMITTED`, `APPLICATION_SELECTED`, `APPLICATION_ACCEPTED_BY_RESEARCHER`, `SELECTION_CANCELLED`, `RESEARCHER_DIRECTLY_INVITED` |
@@ -205,10 +260,12 @@ The production domain `cypherplatfrom.me` is hardcoded. `FRONTEND_URL` on Railwa
 ## 9. KYC Security
 
 **Rate limiting:** `KYC_MAX_SUBMISSIONS_PER_DAY = 3` per user per UTC day  
-**Face match threshold:** `KYC_FACE_MATCH_THRESHOLD = 85.0` (minimum confidence to pass automated check)  
+**Face match threshold:** `KYC_FACE_MATCH_THRESHOLD = 85.0` (minimum confidence to pass automated check; configurable via `.env`)  
 **Storage:** Images stored under `uploads/kyc/{user_id}/` — not publicly accessible without a direct URL  
 **Pipeline:** OCR + face match run asynchronously via Celery; result moves to `PENDING_ADMIN_REVIEW` for human review before approval  
 **Toggle:** `KYC_ENABLE_REAL_OCR = false` by default — set to `true` to use EasyOCR instead of mock data
+
+Note: the KYC face match threshold (85.0) is intentionally stricter than the Face ID MFA threshold (60.0). See [Face ID MFA](#face-id-mfa) for the distinction.
 
 ---
 
@@ -258,4 +315,4 @@ When adding features, verify:
 
 ---
 
-*Last updated: 2026-04-15 — auto-generated by md-sync.*
+*Last updated: 2026-04-26*
