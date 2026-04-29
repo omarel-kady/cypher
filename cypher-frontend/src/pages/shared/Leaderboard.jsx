@@ -7,7 +7,7 @@ import { PremiumShimmer } from '../../components/PremiumUI'
 import { motion } from 'framer-motion'
 import {
     Trophy, Medal, Star, TrendingUp, Shield, Globe,
-    Zap, Crown, ChevronUp, Target
+    Zap, Crown, ChevronUp, Target, Loader2
 } from 'lucide-react'
 import { staggerContainer, staggerItem } from '../../utils/motionVariants'
 
@@ -48,13 +48,21 @@ function RankBadge({ rank }) {
 
 export default function Leaderboard() {
     const { user } = useAuthStore()
-    const [limit, setLimit] = useState(25)
+    const PAGE_SIZE = 25
+    const [offset, setOffset] = useState(0)
+    const [allEntries, setAllEntries] = useState([])
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['leaderboard', limit],
-        queryFn: () => usersApi.getLeaderboard(limit).then(r => r.data.leaderboard),
+    const { data, isLoading, isFetching } = useQuery({
+        queryKey: ['leaderboard', offset],
+        queryFn: () => usersApi.getLeaderboard(PAGE_SIZE, offset).then(r => r.data),
         staleTime: 60_000,
+        keepPreviousData: true,
     })
+
+    // Append new page results rather than replace
+    const pageEntries = data?.leaderboard ?? []
+    const total = data?.total ?? 0
+    const hasMore = offset + PAGE_SIZE < total
 
     const { data: myScore } = useQuery({
         queryKey: ['myScore'],
@@ -63,8 +71,8 @@ export default function Leaderboard() {
         staleTime: 60_000,
     })
 
-    const entries = data || []
-    const maxScore = entries[0]?.reputation_score || 1
+    const entries = offset === 0 ? pageEntries : [...allEntries, ...pageEntries.filter(e => !allEntries.find(a => a.rank === e.rank))]
+    const maxScore = (data?.leaderboard?.[0]?.reputation_score) || (entries[0]?.reputation_score) || 1
 
     return (
         <div className="pb-20 space-y-10">
@@ -220,13 +228,15 @@ export default function Leaderboard() {
                 )}
 
                 {/* Load more */}
-                {!isLoading && entries.length >= limit && (
+                {!isLoading && hasMore && (
                     <div className="p-6 border-t border-white/5 text-center">
                         <button
-                            onClick={() => setLimit(l => l + 25)}
-                            className="px-8 py-3 bg-white/5 hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/25 rounded-2xl text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-indigo-400 transition-all"
+                            onClick={() => { setAllEntries(entries); setOffset(o => o + PAGE_SIZE) }}
+                            disabled={isFetching}
+                            className="flex items-center gap-2 mx-auto px-8 py-3 bg-white/5 hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/25 rounded-2xl text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-indigo-400 transition-all disabled:opacity-50"
                         >
-                            Load More
+                            {isFetching && <Loader2 className="h-3 w-3 animate-spin" />}
+                            Load More ({total - entries.length} remaining)
                         </button>
                     </div>
                 )}

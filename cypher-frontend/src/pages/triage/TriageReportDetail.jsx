@@ -741,6 +741,17 @@ export default function TriageReportDetail() {
         refetchInterval: (query) => query.state.data?.status === 'RUNNING' ? 10000 : false,
     });
 
+    // AI job status — polls while QUEUED or PROCESSING, stops when DONE/FAILED
+    const { data: aiJobStatus } = useQuery({
+        queryKey: ['aiJobStatus', id],
+        queryFn: () => triageApi.getAiJobStatus(id).then(r => r.data),
+        staleTime: 0,
+        refetchInterval: (query) => {
+            const s = query.state.data?.status;
+            return (s === 'QUEUED' || s === 'PROCESSING') ? 5000 : false;
+        },
+    });
+
     // -- Lifecycle
     useEffect(() => {
         const bug = report?.bugs?.[activeBug];
@@ -810,9 +821,25 @@ export default function TriageReportDetail() {
                         </div>
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                     <StatusBadge status={report.status} />
                     {report.is_paid && <span className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 text-[9px] font-black uppercase tracking-widest rounded-xl border border-emerald-500/20"><CheckCircle className="h-3 w-3" /> Bounty Paid</span>}
+                    {/* AI analysis job status */}
+                    {aiJobStatus && aiJobStatus.status !== 'UNKNOWN' && (() => {
+                        const s = aiJobStatus.status;
+                        const cfg = {
+                            QUEUED:     { cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30',    label: 'AI Queued ⏳' },
+                            PROCESSING: { cls: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', label: 'AI Analyzing…' },
+                            DONE:       { cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', label: 'AI Done ✓' },
+                            FAILED:     { cls: 'bg-red-500/20 text-red-400 border-red-500/30',       label: 'AI Failed ✗' },
+                        }[s] || null;
+                        return cfg ? (
+                            <span className={`flex items-center gap-1.5 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded-xl border ${cfg.cls}`}>
+                                {s === 'PROCESSING' && <Loader2 className="h-3 w-3 animate-spin" />}
+                                {cfg.label}
+                            </span>
+                        ) : null;
+                    })()}
                 </div>
             </div>
 

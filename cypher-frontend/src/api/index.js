@@ -33,7 +33,7 @@ export const usersApi = {
     updateMySkillsInterests: (data) => api.patch('/users/me/skills-interests', data),
     getTopResearchers: (params) => api.get('/users/researchers/top', { params }),
     // Scoring & leaderboard
-    getLeaderboard: (limit = 50) => api.get('/users/leaderboard', { params: { limit } }),
+    getLeaderboard: (limit = 50, offset = 0) => api.get('/users/leaderboard', { params: { limit, offset } }),
     getMyScore: () => api.get('/users/me/score'),
     uploadDocument: (type, file, description) => {
         const form = new FormData();
@@ -136,6 +136,7 @@ export const triageApi = {
     // NIM AI endpoints
     getExecutiveSummary: (reportId) => api.get(`/triage/${reportId}/executive-summary`),
     getRemediation: (bugId) => api.get(`/triage/bugs/${bugId}/remediation`),
+    getAiJobStatus: (reportId) => api.get(`/triage/${reportId}/ai-status`),
 };
 
 export const reportsApi = {
@@ -235,6 +236,9 @@ export const adminApi = {
     // Platform AI controls (Super Admin only)
     getAiStatus: () => api.get('/admin/platform/ai-status'),
     setAiStatus: (data) => api.post('/admin/platform/ai-status', data),
+    getAiFeatures: () => api.get('/admin/platform/ai-features'),
+    setAiFeature: (data) => api.post('/admin/platform/ai-features', data),
+    getAiMetrics: () => api.get('/admin/platform/ai-metrics'),
 };
 
 export const kycApi = {

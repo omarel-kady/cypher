@@ -188,7 +188,8 @@ def create_report(
     _log = logging.getLogger(__name__)
     from app.tasks.finance_tasks import celery_app  # noqa: avoid circular
     try:
-        from app.tasks.ai_tasks import analyze_report_ai
+        from app.tasks.ai_tasks import analyze_report_ai, set_ai_job_status
+        set_ai_job_status(report_uuid, "QUEUED")
         analyze_report_ai.delay(report_uuid, settings.DATABASE_URL)
     except Exception as e:
         _log.warning("AI analysis dispatch failed for report %s: %s — triage staff should review manually", report_uuid, e)

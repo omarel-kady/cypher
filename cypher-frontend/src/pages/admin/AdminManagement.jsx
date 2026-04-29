@@ -13,7 +13,7 @@ export default function AdminManagement() {
   const [formData, setFormData] = useState({ email: '', full_name: '', password: '', staff_type: 'TRIAGE' })
   const qc = useQueryClient()
 
-  // NIM AI toggle
+  // NIM AI — global toggle
   const { data: aiStatusData, isLoading: isAiStatusLoading } = useQuery({
     queryKey: ['platform-ai-status'],
     queryFn: () => adminApi.getAiStatus().then(r => r.data),
@@ -29,6 +29,28 @@ export default function AdminManagement() {
       qc.invalidateQueries(['platform-ai-status'])
     },
     onError: err => toast.error(err.response?.data?.detail || 'Failed to update AI status'),
+  })
+
+  // NIM AI — per-feature toggles
+  const { data: aiFeaturesData, isLoading: isFeaturesLoading } = useQuery({
+    queryKey: ['platform-ai-features'],
+    queryFn: () => adminApi.getAiFeatures().then(r => r.data.features),
+    staleTime: 30_000,
+  })
+  const featureToggleMutation = useMutation({
+    mutationFn: ({ feature, enabled }) => adminApi.setAiFeature({ feature, enabled }),
+    onSuccess: (_, { feature, enabled }) => {
+      toast.success(`NIM '${feature}' ${enabled ? 'enabled' : 'disabled'}`)
+      qc.invalidateQueries(['platform-ai-features'])
+    },
+    onError: err => toast.error(err.response?.data?.detail || 'Failed to update feature'),
+  })
+
+  // NIM metrics
+  const { data: aiMetrics } = useQuery({
+    queryKey: ['platform-ai-metrics'],
+    queryFn: () => adminApi.getAiMetrics().then(r => r.data),
+    staleTime: 60_000,
   })
 
   const { data, isLoading } = useQuery({
@@ -77,8 +99,9 @@ export default function AdminManagement() {
 
       {/* NVIDIA NIM AI Control Panel */}
       <ScrollReveal once={false} delay={0.08} distance={20}>
-        <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 space-y-6">
+          {/* Global toggle header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border ${nimEnabled ? 'bg-violet-500/10 border-violet-500/30' : 'bg-red-500/10 border-red-500/20'}`}>
                 <BrainCircuit className={`h-6 w-6 ${nimEnabled ? 'text-violet-400' : 'text-red-400'}`} />
@@ -95,40 +118,72 @@ export default function AdminManagement() {
                   )}
                 </div>
                 <div className="text-[10px] text-zinc-500 font-bold mt-1">
-                  {apiKeyConfigured
-                    ? 'API key configured — models: deepseek-r1, distill-llama-8b, llama-3.1-405b, phi-3-vision'
-                    : 'API key not configured in .env — NIM calls will return stubs'}
+                  {apiKeyConfigured ? 'API key configured — deepseek-r1 · distill-llama-8b · llama-3.1-405b · phi-3-vision' : 'API key not configured — NIM calls return stubs'}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">
-                {nimEnabled ? 'Click to disable' : 'Click to enable'}
-              </span>
-              <button
-                onClick={() => aiToggleMutation.mutate(!nimEnabled)}
-                disabled={aiToggleMutation.isPending || isAiStatusLoading}
-                className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all disabled:opacity-50 ${
-                  nimEnabled
-                    ? 'bg-red-500/10 border-red-500/25 text-red-400 hover:bg-red-500/20'
-                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/20'
-                }`}
-              >
-                {aiToggleMutation.isPending
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  : nimEnabled
-                    ? <><PowerOff className="h-3.5 w-3.5" /> Disable NIM</>
-                    : <><Power className="h-3.5 w-3.5" /> Enable NIM</>
-                }
-              </button>
+            <button
+              onClick={() => aiToggleMutation.mutate(!nimEnabled)}
+              disabled={aiToggleMutation.isPending || isAiStatusLoading}
+              className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all disabled:opacity-50 shrink-0 ${nimEnabled ? 'bg-red-500/10 border-red-500/25 text-red-400 hover:bg-red-500/20' : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/20'}`}
+            >
+              {aiToggleMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : nimEnabled ? <><PowerOff className="h-3.5 w-3.5" /> Disable All</> : <><Power className="h-3.5 w-3.5" /> Enable All</>}
+            </button>
+          </div>
+
+          {/* Per-feature toggles */}
+          <div className="border-t border-white/5 pt-5">
+            <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-4">Per-Feature Controls</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { key: 'triage',      label: 'Triage Analysis',   desc: 'deepseek-r1' },
+                { key: 'summary',     label: 'Exec Summary',       desc: 'distill-llama-8b' },
+                { key: 'remediation', label: 'Remediation',        desc: 'llama-3.1-405b' },
+                { key: 'docs',        label: 'Doc Verification',   desc: 'phi-3-vision' },
+              ].map(({ key, label, desc }) => {
+                const on = !isFeaturesLoading && (aiFeaturesData?.[key] ?? true)
+                const isPending = featureToggleMutation.isPending && featureToggleMutation.variables?.feature === key
+                return (
+                  <button
+                    key={key}
+                    onClick={() => featureToggleMutation.mutate({ feature: key, enabled: !on })}
+                    disabled={featureToggleMutation.isPending || !nimEnabled}
+                    className={`flex flex-col items-start gap-2 p-4 rounded-2xl border text-left transition-all disabled:opacity-40 ${on ? 'bg-violet-500/[0.06] border-violet-500/20 hover:bg-violet-500/10' : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.04]'}`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className={`text-[9px] font-black uppercase tracking-widest ${on ? 'text-violet-400' : 'text-zinc-600'}`}>{label}</span>
+                      {isPending ? <Loader2 className="h-3 w-3 animate-spin text-zinc-500" /> : on ? <CheckCircle className="h-3 w-3 text-emerald-400" /> : <XCircle className="h-3 w-3 text-red-400/50" />}
+                    </div>
+                    <span className="text-[8px] font-bold text-zinc-700 font-mono">{desc}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
+
+          {/* Metrics row */}
+          {aiMetrics && (
+            <div className="border-t border-white/5 pt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              {[
+                { label: 'Total Calls',   value: aiMetrics.total_calls ?? 0 },
+                { label: 'Cache Hit',     value: `${aiMetrics.cache_hit_rate_pct ?? 0}%` },
+                { label: 'Success Rate',  value: `${aiMetrics.success_rate_pct ?? 100}%` },
+                { label: 'Avg Latency',   value: `${aiMetrics.avg_latency_ms ?? 0}ms` },
+                { label: 'Est. Cost',     value: `$${aiMetrics.estimated_cost_usd ?? 0}` },
+                { label: 'DLQ Size',      value: aiMetrics.dlq_size ?? 0, warn: aiMetrics.dlq_size > 0 },
+              ].map(({ label, value, warn }) => (
+                <div key={label} className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                  <div className={`text-sm font-black tabular-nums ${warn ? 'text-amber-400' : 'text-white'}`}>{value}</div>
+                  <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mt-0.5">{label}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {!nimEnabled && (
-            <div className="mt-4 flex items-start gap-2 px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+            <div className="flex items-start gap-2 px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
               <XCircle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-amber-300 font-bold">
-                NIM AI is <strong>disabled</strong>. Triage analysis, executive summaries, remediation suggestions, and document verification will return stub responses until re-enabled.
-              </p>
+              <p className="text-[10px] text-amber-300 font-bold">NIM AI is globally <strong>disabled</strong>. All four features will return stub responses until re-enabled.</p>
             </div>
           )}
         </div>

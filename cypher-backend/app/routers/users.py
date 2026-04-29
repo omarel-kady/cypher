@@ -745,11 +745,12 @@ def get_user_profile(
 @router.get("/leaderboard")
 def get_leaderboard(
     limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
-    """Public leaderboard — top researchers by reputation score."""
-    from app.services.scoring_service import get_leaderboard
-    return {"leaderboard": get_leaderboard(db, limit=limit)}
+    """Public leaderboard — paginated, ranked by reputation score."""
+    from app.services.scoring_service import get_leaderboard as _lb
+    return _lb(db, limit=limit, offset=offset)
 
 
 @router.get("/me/score")

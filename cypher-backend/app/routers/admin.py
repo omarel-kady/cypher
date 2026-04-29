@@ -1672,3 +1672,72 @@ def set_ai_status(
     db.commit()
     return {"message": f"NIM AI {'enabled' if enabled else 'disabled'}", "nim_enabled": enabled}
 
+
+_NIM_FEATURE_KEYS = {
+    "triage":      "platform:nim:triage",
+    "remediation": "platform:nim:remediation",
+    "summary":     "platform:nim:summary",
+    "docs":        "platform:nim:docs",
+}
+
+
+@router.get("/platform/ai-features")
+def get_ai_features(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Return per-feature NIM toggle states. Super Admin only."""
+    _require_super_admin(current_user, db)
+    try:
+        r = _get_redis()
+        result = {}
+        for feature, key in _NIM_FEATURE_KEYS.items():
+            val = r.get(key)
+            # None means never set → default on
+            result[feature] = val != "0"
+        return {"features": result}
+    except Exception as exc:
+        raise HTTPException(503, f"Redis unavailable: {exc}")
+
+
+@router.post("/platform/ai-features")
+def set_ai_feature(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Enable or disable a specific NIM feature. Super Admin only.
+    Body: { "feature": "triage"|"remediation"|"summary"|"docs", "enabled": bool }
+    """
+    _require_super_admin(current_user, db)
+    feature = body.get("feature", "")
+    if feature not in _NIM_FEATURE_KEYS:
+        raise HTTPException(400, f"Invalid feature. Choose from: {list(_NIM_FEATURE_KEYS)}")
+    enabled = bool(body.get("enabled", True))
+    try:
+        r = _get_redis()
+        r.set(_NIM_FEATURE_KEYS[feature], "1" if enabled else "0")
+    except Exception as exc:
+        raise HTTPException(503, f"Redis unavailable: {exc}")
+
+    from app.utils.audit import write_audit
+    write_audit(db, "SUPER_ADMIN_AI_FEATURE_TOGGLE",
+                str(bin_to_uuid(current_user.user_id)), "platform", feature,
+                new_payload={"feature": feature, "enabled": enabled})
+    db.commit()
+    return {"message": f"NIM '{feature}' {'enabled' if enabled else 'disabled'}", "enabled": enabled}
+
+
+@router.get("/platform/ai-metrics")
+def get_ai_metrics(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Return NIM AI call metrics (latency, cache hit rate, cost). Super Admin only."""
+    _require_super_admin(current_user, db)
+    from app.services.ai_cache import get_metrics
+    metrics = get_metrics()
+    # Also return DLQ size
+    try:
+        r = _get_redis()
+        dlq_size = r.llen("dlq:scoring")
+    except Exception:
+        dlq_size = -1
+    metrics["dlq_size"] = dlq_size
+    return metrics
+

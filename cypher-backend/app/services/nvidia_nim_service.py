@@ -36,29 +36,87 @@ def _get_settings():
 
 _REDIS_NIM_KEY = "platform:nim_enabled"
 
+# Per-feature Redis keys — Super Admin can disable individual features independently
+_FEATURE_KEYS = {
+    "triage":      "platform:nim:triage",
+    "remediation": "platform:nim:remediation",
+    "summary":     "platform:nim:summary",
+    "docs":        "platform:nim:docs",
+}
 
-def _nim_enabled() -> bool:
+# Max output chars per feature — prevents DB bloat and UI lag
+_MAX_OUTPUT = {
+    "triage":      3000,
+    "remediation": 4000,
+    "summary":     1500,
+    "docs":        1000,
+}
+
+
+def _redis_client():
+    s = _get_settings()
+    try:
+        import redis as _redis
+        return _redis.from_url(s.REDIS_URL, socket_connect_timeout=1, decode_responses=True)
+    except Exception:
+        return None
+
+
+def _nim_enabled(feature: str = "") -> bool:
     """
-    Return True only when NIM is configured AND not disabled by Super Admin.
-    Redis key `platform:nim_enabled` overrides the config default at runtime:
-      "1" or missing → enabled, "0" → disabled by Super Admin.
+    Return True only when NIM is configured AND neither the platform-wide flag
+    nor the per-feature flag has been disabled by a Super Admin.
+
+    Redis keys:
+      platform:nim_enabled         — global (0 = fully off)
+      platform:nim:<feature>       — per-feature override (0 = that feature off)
     """
     s = _get_settings()
     api_key = getattr(s, "NVIDIA_API_KEY", "").strip()
     if not api_key:
         return False
 
-    # Check Redis runtime toggle first
-    try:
-        import redis as _redis
-        r = _redis.from_url(s.REDIS_URL, socket_connect_timeout=1)
-        val = r.get(_REDIS_NIM_KEY)
-        if val is not None:
-            return val.decode() != "0"
-    except Exception:
-        pass  # Redis unreachable → fall back to config
+    r = _redis_client()
+    if r is not None:
+        try:
+            # Global toggle
+            global_val = r.get(_REDIS_NIM_KEY)
+            if global_val == "0":
+                return False
+            # Per-feature toggle
+            if feature and feature in _FEATURE_KEYS:
+                feat_val = r.get(_FEATURE_KEYS[feature])
+                if feat_val == "0":
+                    return False
+        except Exception:
+            pass
 
     return bool(getattr(s, "NVIDIA_NIM_ENABLED", True))
+
+
+def _sanitize_output(text: str, feature: str = "") -> str:
+    """
+    Sanitize LLM output:
+      - Remove hidden instruction patterns that might have leaked from adversarial input
+      - Trim to feature-specific max length
+      - Strip null bytes and control characters
+    """
+    if not text:
+        return ""
+    # Remove potential output injections / hidden payloads
+    output_injection_patterns = [
+        r"<\|.*?\|>",
+        r"\[INST\].*?\[/INST\]",
+        r"(?i)ignore.*?instruction",
+        r"(?i)system prompt",
+    ]
+    cleaned = text
+    for pattern in output_injection_patterns:
+        cleaned = re.sub(pattern, "", cleaned, flags=re.DOTALL)
+    # Strip control chars (except newlines and tabs which are useful in code blocks)
+    cleaned = re.sub(r"[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]", "", cleaned)
+    max_len = _MAX_OUTPUT.get(feature, 4000)
+    return cleaned.strip()[:max_len]
 
 
 def _get_client():
@@ -181,18 +239,21 @@ def analyze_vulnerability(
     Returns:
         severity, cvss_estimate, attack_vector, impact, reasoning, confidence (0–1)
     """
+    def _stub(note: str) -> dict:
+        return {
+            "severity": "MEDIUM", "cvss_estimate": "5.0",
+            "attack_vector": "Network",
+            "impact": f"{note} Unable to assess impact.",
+            "reasoning": f"[NIM deepseek-r1] {note}", "confidence": 0.0,
+        }
+
+    if not _nim_enabled("triage"):
+        has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
+        return _stub("[NIM DISABLED by Admin]" if has_key else "[NIM stub — no API key]")
+
     client = _get_client()
     if not client:
-        disabled = not _nim_enabled() and getattr(_get_settings(), "NVIDIA_API_KEY", "")
-        stub_note = "[NIM DISABLED by Admin]" if disabled else "[NIM stub — no API key]"
-        return {
-            "severity": "MEDIUM",
-            "cvss_estimate": "5.0",
-            "attack_vector": "Network",
-            "impact": f"{stub_note} Unable to assess impact.",
-            "reasoning": f"[NIM deepseek-r1] {stub_note}",
-            "confidence": 0.0,
-        }
+        return _stub("[NIM stub — no API key]")
 
     safe_type = _sanitize(bug_type, 200)
     safe_desc = _sanitize(description)
@@ -212,24 +273,20 @@ def analyze_vulnerability(
     )
     try:
         raw = _call_with_retry(
-            client, "meta/llama-3.3-70b-instruct",
+            client, "deepseek-ai/deepseek-r1",
             [{"role": "user", "content": prompt}],
             temperature=0.2, max_tokens=512,
         )
-        raw = _strip_think_tags(raw)
-        # Extract JSON even if model wraps it in markdown
+        raw = _strip_think_tags(_sanitize_output(raw, "triage"))
         json_match = re.search(r'\{.*\}', raw, re.DOTALL)
         data = json.loads(json_match.group() if json_match else raw)
         return _validate_vuln_response(data)
     except Exception as exc:
         logger.exception("NIM analyze_vulnerability failed: %s", exc)
         return {
-            "severity": "MEDIUM",
-            "cvss_estimate": "5.0",
-            "attack_vector": "Unknown",
-            "impact": "Analysis failed.",
-            "reasoning": f"[NIM deepseek-r1] Error: {str(exc)[:200]}",
-            "confidence": 0.0,
+            "severity": "MEDIUM", "cvss_estimate": "5.0",
+            "attack_vector": "Unknown", "impact": "Analysis failed.",
+            "reasoning": f"[NIM deepseek-r1] Error: {str(exc)[:200]}", "confidence": 0.0,
         }
 
 
@@ -237,14 +294,14 @@ def analyze_vulnerability(
 
 def generate_executive_summary(report_title: str, bugs_summary: str) -> str:
     """Generate a 3-5 sentence business-level executive summary."""
+    if not _nim_enabled("summary"):
+        has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
+        return ("[NIM DISABLED by Admin] Executive summary unavailable."
+                if has_key else "[NIM stub — no API key] Executive summary unavailable.")
+
     client = _get_client()
     if not client:
-        disabled = not _nim_enabled() and getattr(_get_settings(), "NVIDIA_API_KEY", "")
-        return (
-            "[NIM DISABLED by Admin] Executive summary unavailable."
-            if disabled else
-            "[NIM stub — no API key] Executive summary unavailable."
-        )
+        return "[NIM stub — no API key] Executive summary unavailable."
 
     safe_title = _sanitize(report_title, 200)
     safe_bugs = _sanitize(bugs_summary, 2000)
@@ -256,11 +313,12 @@ def generate_executive_summary(report_title: str, bugs_summary: str) -> str:
         f"Report title: {safe_title}\nFindings: {safe_bugs}"
     )
     try:
-        return _call_with_retry(
-            client, "meta/llama-3.2-3b-instruct",
+        raw = _call_with_retry(
+            client, "deepseek-ai/deepseek-r1-distill-llama-8b",
             [{"role": "user", "content": prompt}],
             temperature=0.4, max_tokens=300,
         )
+        return _sanitize_output(raw, "summary")
     except Exception as exc:
         logger.exception("NIM generate_executive_summary failed: %s", exc)
         return f"[NIM distill-llama-8b] Summary generation failed: {str(exc)[:200]}"
@@ -275,12 +333,18 @@ def suggest_remediation(
     code_context: Optional[str] = None,
 ) -> str:
     """Return a numbered remediation guide with a code snippet where applicable."""
-    client = _get_client()
-    if not client:
-        disabled = not _nim_enabled() and getattr(_get_settings(), "NVIDIA_API_KEY", "")
-        stub = "[NIM DISABLED by Admin]" if disabled else "[NIM stub]"
+    if not _nim_enabled("remediation"):
+        has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
+        stub = "[NIM DISABLED by Admin]" if has_key else "[NIM stub]"
         return (
             f"1. {stub} Configure NVIDIA_API_KEY to enable AI-powered remediation.\n"
+            f"2. Consult OWASP guidelines for {bug_type} vulnerabilities."
+        )
+
+    client = _get_client()
+    if not client:
+        return (
+            f"1. [NIM stub] Configure NVIDIA_API_KEY to enable AI-powered remediation.\n"
             f"2. Consult OWASP guidelines for {bug_type} vulnerabilities."
         )
 
@@ -300,11 +364,12 @@ def suggest_remediation(
         f"Description: {safe_desc}{code_section}"
     )
     try:
-        return _call_with_retry(
+        raw = _call_with_retry(
             client, "meta/llama-3.1-405b-instruct",
             [{"role": "user", "content": prompt}],
             temperature=0.3, max_tokens=600,
         )
+        return _sanitize_output(raw, "remediation")
     except Exception as exc:
         logger.exception("NIM suggest_remediation failed: %s", exc)
         return f"[NIM llama-3.1-405b] Remediation failed: {str(exc)[:200]}"
@@ -321,11 +386,14 @@ def analyze_organization_document(
     Analyze a KYC/KYB document using a vision-capable NIM model.
     Returns: (score: "GOOD"|"MODERATE"|"BAD", feedback: str)
     """
+    if not _nim_enabled("docs"):
+        has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
+        stub = "[NIM DISABLED by Admin]" if has_key else "[NIM stub — no API key]"
+        return "MODERATE", f"{stub} Document analysis unavailable."
+
     client = _get_client()
     if not client:
-        disabled = not _nim_enabled() and getattr(_get_settings(), "NVIDIA_API_KEY", "")
-        stub = "[NIM DISABLED by Admin]" if disabled else "[NIM stub — no API key]"
-        return "MODERATE", f"{stub} Document analysis unavailable."
+        return "MODERATE", "[NIM stub — no API key] Document analysis unavailable."
 
     ext = os.path.splitext(file_path)[1].lower()
     if ext in (".jpg", ".jpeg"):
@@ -373,14 +441,15 @@ def analyze_organization_document(
             ]}],
             temperature=0.1, max_tokens=256,
         )
-        json_match = re.search(r'\{.*\}', raw, re.DOTALL)
-        result = json.loads(json_match.group() if json_match else raw)
+        cleaned = _sanitize_output(raw, "docs")
+        json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
+        result = json.loads(json_match.group() if json_match else cleaned)
         score = result.get("score", "MODERATE")
-        feedback = result.get("feedback", "No feedback provided.")
+        feedback = _sanitize_output(str(result.get("feedback", "No feedback provided.")), "docs")
         if score not in ("GOOD", "MODERATE", "BAD"):
             score = "MODERATE"
         return score, feedback
 
     except Exception as exc:
         logger.exception("NIM analyze_organization_document failed: %s", exc)
-        return "MODERATE", f"[NVIDIA NIM llama-3.2] Analysis failed: {str(exc)[:200]}"
+        return "MODERATE", f"[NIM phi-3-vision] Analysis failed: {str(exc)[:200]}"

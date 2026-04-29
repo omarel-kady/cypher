@@ -371,9 +371,11 @@ def review_report(
         ).first()
         if researcher:
             reason = "DUPLICATE" if body.action == TriageDecision.DUPLICATE else "INVALID"
+            event_id = f"penalty:{report_id}:{reason}"
             apply_penalty_task.delay(
                 str(bin_to_uuid(researcher.researcher_id)),
                 reason,
+                event_id,
                 _cfg.DATABASE_URL,
             )
 
@@ -741,6 +743,17 @@ def _require_staff_or_admin(user: User):
         raise HTTPException(403, "Staff or Admin only")
 
 
+@router.get("/{report_id}/ai-status")
+def get_ai_job_status_endpoint(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Return the AI analysis job status for a report (QUEUED/PROCESSING/DONE/FAILED/UNKNOWN)."""
+    _require_staff_or_admin(current_user)
+    from app.tasks.ai_tasks import get_ai_job_status
+    return get_ai_job_status(report_id)
+
+
 @router.get("/{report_id}/executive-summary")
 def get_executive_summary(
     report_id: str,
@@ -757,16 +770,17 @@ def get_executive_summary(
     if is_rate_limited(user_id):
         raise HTTPException(429, "AI rate limit exceeded — try again in an hour")
 
-    # Return cached result if available
-    cached = cache_get("distill-llama-8b", report_id)
-    if cached:
-        return {"summary": cached, "cached": True}
-
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
     ).first()
     if not report:
         raise HTTPException(404, "Report not found")
+
+    # Version key: cache auto-invalidates when report is updated
+    version = str(report.updated_at or report.submitted_at or "v1")
+    cached = cache_get("distill-llama-8b", report_id, version=version)
+    if cached:
+        return {"summary": cached, "cached": True}
 
     bugs = db.query(Bug).filter(Bug.report_id == uuid_to_bin(report_id)).all()
     bugs_summary = "; ".join(
@@ -779,7 +793,7 @@ def get_executive_summary(
         report_title=report.title or "Untitled Report",
         bugs_summary=bugs_summary,
     )
-    cache_set("distill-llama-8b", report_id, value=summary)
+    cache_set("distill-llama-8b", report_id, value=summary, version=version)
     return {"summary": summary, "cached": False}
 
 
@@ -799,13 +813,15 @@ def get_remediation(
     if is_rate_limited(user_id):
         raise HTTPException(429, "AI rate limit exceeded — try again in an hour")
 
-    cached = cache_get("llama-405b-remediation", bug_id)
-    if cached:
-        return {"remediation": cached, "cached": True}
-
     bug = db.query(Bug).filter(Bug.bug_id == uuid_to_bin(bug_id)).first()
     if not bug:
         raise HTTPException(404, "Bug not found")
+
+    # Version key: cache invalidates when bug description changes
+    version = str(bug.updated_at or bug.bug_id)
+    cached = cache_get("llama-405b-remediation", bug_id, version=version)
+    if cached:
+        return {"remediation": cached, "cached": True}
 
     from app.services.nvidia_nim_service import suggest_remediation
     remediation = suggest_remediation(
@@ -813,5 +829,5 @@ def get_remediation(
         description=bug.bug_description or "",
         cwe=getattr(bug, "cwe_type", None),
     )
-    cache_set("llama-405b-remediation", bug_id, value=remediation)
+    cache_set("llama-405b-remediation", bug_id, value=remediation, version=version)
     return {"remediation": remediation, "cached": False}
