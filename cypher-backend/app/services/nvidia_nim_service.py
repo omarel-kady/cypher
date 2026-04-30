@@ -389,11 +389,11 @@ def analyze_organization_document(
     if not _nim_enabled("docs"):
         has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
         stub = "[NIM DISABLED by Admin]" if has_key else "[NIM stub — no API key]"
-        return "MODERATE", f"{stub} Document analysis unavailable."
+        return None, f"{stub} Document analysis unavailable."
 
     client = _get_client()
     if not client:
-        return "MODERATE", "[NIM stub — no API key] Document analysis unavailable."
+        return None, "[NIM stub — no API key] Document analysis unavailable."
 
     ext = os.path.splitext(file_path)[1].lower()
     if ext in (".jpg", ".jpeg"):
@@ -411,9 +411,9 @@ def analyze_organization_document(
             mime_type = "image/jpeg"
         except Exception as pdf_exc:
             logger.warning("PDF→image conversion failed: %s", pdf_exc)
-            return "MODERATE", f"[NIM] PDF conversion failed: {str(pdf_exc)[:200]}"
+            return None, f"[NIM] PDF conversion failed: {str(pdf_exc)[:200]}"
     else:
-        return "MODERATE", f"[NIM] Unsupported file extension '{ext}'."
+        return None, f"[NIM] Unsupported file extension '{ext}'."
 
     try:
         if ext == ".pdf":
@@ -443,13 +443,17 @@ def analyze_organization_document(
         )
         cleaned = _sanitize_output(raw, "docs")
         json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
-        result = json.loads(json_match.group() if json_match else cleaned)
-        score = result.get("score", "MODERATE")
-        feedback = _sanitize_output(str(result.get("feedback", "No feedback provided.")), "docs")
-        if score not in ("GOOD", "MODERATE", "BAD"):
-            score = "MODERATE"
-        return score, feedback
+        
+        try:
+            result = json.loads(json_match.group() if json_match else cleaned)
+            score = result.get("score")
+            if score not in ("GOOD", "MODERATE", "BAD"):
+                score = None
+            feedback = _sanitize_output(str(result.get("feedback", "No valid response from model.")), "docs")
+            return score, feedback
+        except json.JSONDecodeError:
+            return None, "No valid response from model."
 
     except Exception as exc:
         logger.exception("NIM analyze_organization_document failed: %s", exc)
-        return "MODERATE", f"[NIM phi-3-vision] Analysis failed: {str(exc)[:200]}"
+        return None, f"[NIM phi-3-vision] Analysis failed: {str(exc)[:200]}"

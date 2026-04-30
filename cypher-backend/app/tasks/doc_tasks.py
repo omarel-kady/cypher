@@ -65,7 +65,7 @@ def process_org_document(self, document_id: bytes) -> dict:
             self.retry(exc=exc)
         except self.MaxRetriesExceededError:
             if "doc" in dir() and doc:
-                doc.ai_analysis_score = "MODERATE"
+                doc.ai_analysis_score = None
                 doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"
                 db.commit()
         return {"error": str(exc)}
