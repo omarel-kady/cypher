@@ -6,6 +6,7 @@ import { Loader2, Plus, FileText, ChevronRight, Clock, Box, Pencil } from 'lucid
 import { PageHeader, StatusBadge } from '../../../components/common';
 import { PremiumCard, PremiumStatBox } from '../../../components/PremiumUI';
 import { motion } from 'framer-motion';
+import { useAuthStore } from '../../../store/authStore';
 
 const STATUS_STYLES = {
     SUBMITTED: 'bg-blue-500/20 text-blue-400',
@@ -19,8 +20,11 @@ const STATUS_STYLES = {
 
 export default function ReportList() {
     const [page, setPage] = useState(1);
+    const [view, setView] = useState('all');
     const navigate = useNavigate();
     const pageSize = 20;
+    const user = useAuthStore((s) => s.user);
+    const userResearcherId = user?.researcher?.researcher_id ?? user?.researcher_id;
 
     const { data, isLoading, isError } = useQuery({
         queryKey: ['my-reports', page],
@@ -28,6 +32,15 @@ export default function ReportList() {
     });
 
     const reports = data?.items || [];
+    const filteredReports = reports.filter((report) => {
+        if (view === 'mine') {
+            return report.researcher_id === userResearcherId;
+        }
+        if (view === 'collaborations') {
+            return report.researcher_id !== userResearcherId;
+        }
+        return true;
+    });
     const totalPages = data?.pages || 1;
 
     return (
@@ -70,6 +83,26 @@ export default function ReportList() {
 
             {reports.length > 0 && (
                 <div className="space-y-4">
+                    <div className="flex flex-wrap gap-2">
+                        {[
+                            { key: 'all', label: 'All Reports' },
+                            { key: 'mine', label: 'My Reports' },
+                            { key: 'collaborations', label: 'Collaborations' },
+                        ].map((option) => (
+                            <button
+                                key={option.key}
+                                onClick={() => setView(option.key)}
+                                className={`px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all ${
+                                    view === option.key
+                                        ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400'
+                                        : 'bg-white/[0.03] border-white/5 text-zinc-500 hover:border-white/10'
+                                }`}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+
                     <div className="hidden lg:grid grid-cols-12 px-10 py-5 text-[10px] font-black text-indigo-400/60 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
                         <div className="col-span-5">Report Title</div>
                         <div className="col-span-2 text-center">Bugs</div>
@@ -79,7 +112,7 @@ export default function ReportList() {
                     </div>
 
                     <div className="space-y-4">
-                        {reports.map((report) => (
+                        {filteredReports.map((report) => (
                             <motion.div
                                 key={report.report_id}
                                 initial={{ opacity: 0, y: 10 }}

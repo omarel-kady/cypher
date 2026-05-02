@@ -61,6 +61,13 @@ class Vulnerability_Report(Base):
     status = Column(Enum(ReportStatus), default=ReportStatus.DRAFT, nullable=False)
     is_locked = Column(Boolean, default=False, nullable=False)
     assigned_staff_id = Column(UUIDType, ForeignKey("staff.staff_id"), nullable=True)
+    quality_score = Column(Integer, default=0)
+
+    # B2: Disclosure policy workflow
+    disclosure_requested_at = Column(DateTime, nullable=True)
+    disclosure_approved_at = Column(DateTime, nullable=True)
+    disclosure_deadline = Column(DateTime, nullable=True)
+    is_publicly_disclosed = Column(Boolean, default=False, nullable=False)
 
 
 class Bug(Base):

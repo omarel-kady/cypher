@@ -37,6 +37,13 @@ export default function OrgDashboard() {
         staleTime: 15_000,
     });
 
+    const { data: detailedStats } = useQuery({
+        queryKey: ['orgDashboardStats', org?.organization_id],
+        queryFn: () => orgsApi.getDashboardStats(org.organization_id).then(r => r.data),
+        enabled: !!org?.organization_id,
+        staleTime: 30_000,
+    });
+
     if (isLoading) {
         return (
             <div className="space-y-6 sm:space-y-10">

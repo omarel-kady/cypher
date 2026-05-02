@@ -307,20 +307,69 @@ def apply_decay(db: Session):
     return updated
 
 
-def get_leaderboard(db: Session, limit: int = 50, offset: int = 0) -> dict:
+def _badge_tier(score: float) -> str:
+    if score >= 75:
+        return "Platinum"
+    if score >= 50:
+        return "Gold"
+    if score >= 25:
+        return "Silver"
+    return "Bronze"
+
+
+def _earnings_range(total_earnings) -> str:
+    try:
+        amount = float(total_earnings or 0)
+    except (TypeError, ValueError):
+        amount = 0.0
+    if amount < 500:
+        return "$0-500"
+    if amount < 2000:
+        return "$500-2k"
+    if amount < 10000:
+        return "$2k-10k"
+    return "$10k+"
+
+
+def get_leaderboard(db: Session, limit: int = 50, offset: int = 0, period: str = "all_time") -> dict:
     """
     Return paginated leaderboard ordered by reputation_score descending.
     Absolute rank is based on position across all researchers (not just this page).
+
+    period: "monthly" (last 30 days), "quarterly" (last 90 days), "all_time" (no filter)
     """
     from app.models.user import Researcher, User
+    from app.models.report import Vulnerability_Report, ReportStatus
     from app.utils.uuid_helpers import bin_to_uuid
     from sqlalchemy import func
+
+    # Determine period cutoff
+    now = datetime.now(timezone.utc)
+    if period == "monthly":
+        cutoff = now - timedelta(days=30)
+    elif period == "quarterly":
+        cutoff = now - timedelta(days=90)
+    else:
+        cutoff = None
 
     base_query = (
         db.query(Researcher, User)
         .join(User, Researcher.user_id == User.user_id)
         .filter(User.is_active == True, User.deleted_at == None)
     )
+
+    if cutoff is not None:
+        # Only include researchers who submitted at least one report in the period
+        active_researcher_ids = (
+            db.query(Vulnerability_Report.researcher_id)
+            .filter(Vulnerability_Report.submitted_at >= cutoff)
+            .distinct()
+            .subquery()
+        )
+        base_query = base_query.filter(
+            Researcher.researcher_id.in_(active_researcher_ids)
+        )
+
     total = base_query.count()
     rows = (
         base_query
@@ -331,15 +380,30 @@ def get_leaderboard(db: Session, limit: int = 50, offset: int = 0) -> dict:
     )
     result = []
     for idx, (r, u) in enumerate(rows):
+        # Count accepted reports for this researcher
+        accepted_reports = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.researcher_id == r.researcher_id,
+            Vulnerability_Report.status == ReportStatus.ACCEPTED,
+        )
+        if cutoff is not None:
+            accepted_reports = accepted_reports.filter(
+                Vulnerability_Report.submitted_at >= cutoff
+            )
+        reports_accepted = accepted_reports.count()
+
+        score = round(float(r.reputation_score or 0), 2)
         result.append({
             "rank":              offset + idx + 1,   # absolute rank across all pages
             "researcher_id":     str(bin_to_uuid(r.researcher_id)),
             "username":          u.username,
             "full_name":         u.full_name,
-            "reputation_score":  round(float(r.reputation_score or 0), 2),
+            "reputation_score":  score,
+            "badge_tier":        _badge_tier(score),
             "country":           r.country,
             "profile_pic_url":   r.profile_pic_url,
             "total_earnings":    str(r.total_earnings or 0),
+            "earnings_range":    _earnings_range(r.total_earnings),
             "streak_weeks":      getattr(r, "streak_weeks", 0) or 0,
+            "reports_accepted":  reports_accepted,
         })
-    return {"leaderboard": result, "total": total, "offset": offset, "limit": limit}
+    return {"leaderboard": result, "total": total, "offset": offset, "limit": limit, "period": period}

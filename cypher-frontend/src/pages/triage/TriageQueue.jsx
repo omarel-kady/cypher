@@ -144,10 +144,16 @@ export default function TriageQueue() {
                                                     : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
                                             return (
                                                 <div className="lg:col-span-2 min-w-[150px]">
-                                                    <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest mb-2">
+                                                    <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest mb-1.5">
                                                         <span className="text-zinc-500">{reviewed}/{total} Bugs</span>
                                                         <span className={`px-2 py-0.5 rounded-md border ${riskCls}`}>{riskLabel}</span>
                                                     </div>
+                                                    {report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
+                                                        <div className="flex items-center justify-between text-[8px] font-black uppercase tracking-widest mb-2 text-indigo-400">
+                                                            <span>Quality Score:</span>
+                                                            <span className="text-white">{report.quality_score_overall}/100</span>
+                                                        </div>
+                                                    )}
                                                     <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
                                                         <div className={`h-full rounded-full ${report.review_complete ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${pct}%` }} />
                                                     </div>

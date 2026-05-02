@@ -1,13 +1,18 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, CheckCircle2, Circle, Trash2, X } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { notificationsApi } from '../api/index';
 import { LoadingSpinner } from './common';
+import { useAuthStore } from '../store/authStore';
 
 export function NotificationBell() {
     const [isOpen, setIsOpen] = useState(false);
+    const [sseConnected, setSseConnected] = useState(false);
     const dropdownRef = useRef(null);
+    const esRef = useRef(null);
     const queryClient = useQueryClient();
+    const token = useAuthStore(s => s.token);
 
     const { data, isLoading } = useQuery({
         queryKey: ['notifications'],
@@ -17,6 +22,39 @@ export function NotificationBell() {
 
     const notifs = data?.data?.items || [];
     const unreadCount = data?.data?.unread_count || 0;
+
+    // SSE connection for real-time notifications
+    useEffect(() => {
+        if (!token) return;
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+        const es = new EventSource(`${baseUrl}/notifications/stream?token=${token}`);
+        esRef.current = es;
+
+        es.onopen = () => setSseConnected(true);
+
+        es.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                queryClient.invalidateQueries(['notifications']);
+                toast.info(data.title || data.message || 'New notification', { position: 'bottom-right' });
+            } catch {
+                // ignore parse errors
+            }
+        };
+
+        es.onerror = () => {
+            setSseConnected(false);
+            es.close();
+            esRef.current = null;
+            // Fall back to polling via existing useQuery
+        };
+
+        return () => {
+            es.close();
+            esRef.current = null;
+            setSseConnected(false);
+        };
+    }, [token]);
 
     const readMutation = useMutation({
         mutationFn: (id) => notificationsApi.markRead(id),
@@ -50,6 +88,10 @@ export function NotificationBell() {
                 {unreadCount > 0 && (
                     <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-red-500 rounded-full ring-2 ring-[#0a0e1a]"></span>
                 )}
+                {/* SSE connection status indicator */}
+                <div className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ${
+                    sseConnected ? 'bg-emerald-400' : 'bg-zinc-600'
+                } transition-colors`} />
             </button>
 
             {isOpen && (

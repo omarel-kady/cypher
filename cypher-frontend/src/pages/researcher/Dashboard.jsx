@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Wallet, ShieldAlert, AlertTriangle, Search, Star, ArrowRight, Target, TrendingUp, Zap } from 'lucide-react';
+import { Send, Wallet, ShieldAlert, AlertTriangle, Search, Star, ArrowRight, Target, TrendingUp, Zap, CheckCircle, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { applicationsApi, reportsApi, walletApi } from '../../api';
+import { applicationsApi, reportsApi, walletApi, usersApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
@@ -28,6 +28,12 @@ export default function ResearcherDashboard() {
         queryKey: ['wallet'],
         queryFn: () => walletApi.get().then(r => r.data),
         retry: false
+    });
+
+    const { data: researcherStats } = useQuery({
+        queryKey: ['researcherStats'],
+        queryFn: () => usersApi.getResearcherStats().then(r => r.data),
+        staleTime: 30_000,
     });
 
     const isLoading = appsLoading || reportsLoading || walletLoading;
@@ -73,19 +79,19 @@ export default function ResearcherDashboard() {
 
             <StaggerChildren staggerDelay={0.07} className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="My Applications" value={appsList.length} icon={Send} color="indigo" trend="LIVE" />
+                  <PremiumStatBox title="Reports Submitted" value={researcherStats?.reports_submitted ?? 0} icon={Send} color="indigo" trend="LIVE" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="Needs Action" value={actionRequired.length} icon={AlertTriangle} color="red" trend="URGENT" />
+                  <PremiumStatBox title="Reports Accepted" value={researcherStats?.reports_accepted ?? 0} icon={CheckCircle} color="green" trend="ACCEPTED" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="Reports Submitted" value={reportsData?.total ?? 0} icon={Zap} color="blue" trend="+3" />
+                  <PremiumStatBox title="Total Earnings" value={researcherStats ? '$' + Number(researcherStats.total_earnings || 0).toFixed(0) : '—'} icon={Wallet} color="blue" trend="PAID" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="Total Balance" value={`$${(wallet?.current_balance ?? 0).toLocaleString()}`} icon={Wallet} color="green" trend="STABLE" />
+                  <PremiumStatBox title="Active Programs" value={researcherStats?.active_programs ?? 0} icon={Activity} color="amber" trend="ENROLLED" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="Reputation" value={`${reputationScore}/5`} icon={Star} color="amber" trend="TOP 4%" />
+                  <PremiumStatBox title="Reputation" value={researcherStats ? researcherStats.reputation_score?.toFixed(1) : reputationScore.toFixed(1)} icon={Star} color="red" trend="SCORE" />
                 </StaggerChildren.Item>
             </StaggerChildren>
 

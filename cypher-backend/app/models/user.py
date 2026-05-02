@@ -77,6 +77,9 @@ class User(Base):
     deleted_at = Column(DateTime, nullable=True)
     user_type = Column(Enum(UserType), nullable=False)
 
+    # B2: Suspension support
+    suspended_until = Column(DateTime, nullable=True)
+
 
 class Researcher(Base):
     __tablename__ = "researcher"
@@ -107,6 +110,10 @@ class Researcher(Base):
     # Onboarding
     onboarding_completed = Column(Boolean, default=False, nullable=False)
     open_to_collaboration = Column(Boolean, nullable=True)
+
+    # B2/B6: Public profile and hall-of-fame opt-in
+    profile_is_public = Column(Boolean, default=False, nullable=False)
+    hall_of_fame_opt_in = Column(Boolean, default=True, nullable=False)
 
 
 class Staff(Base):

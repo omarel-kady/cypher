@@ -223,7 +223,7 @@ function Card({ icon: Icon, title, accent = 'indigo', children }) {
 }
 
 /* ── Bug card ────────────────────────────────────────────────── */
-function BugCard({ index, control, register, remove, errors, total, scopeAssets }) {
+function BugCard({ index, control, register, remove, errors, total, scopeAssets, programDetail }) {
     const [open, setOpen] = useState(true);
     const [severity, bugType] = useWatch({
         control,
@@ -356,7 +356,17 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets 
                                 <ErrorMsg message={errors?.bugs?.[index]?.bug_type?.message} />
                             </div>
                             <div>
-                                <label className={LBL}>Severity Level</label>
+                                <div className="flex items-center justify-between mb-2">
+                                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest">Severity Level</label>
+                                    {programDetail?.reward_config && severity && severity !== 'NONE' && (
+                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
+                                            <span>Est. Bounty:</span>
+                                            <span>
+                                                ${parseFloat(programDetail.reward_config[severity.toLowerCase()][0]).toLocaleString()} - ${parseFloat(programDetail.reward_config[severity.toLowerCase()][1]).toLocaleString()}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
                                 <Controller
                                     control={control}
                                     name={`bugs.${index}.severity`}
@@ -436,8 +446,11 @@ export default function SubmitReport() {
     const [isDraftSaving, setIsDraftSaving] = useState(false);
     const [attachments, setAttachments] = useState([]);
     const [hasLocalDraft, setHasLocalDraft] = useState(false);
+    const [submittedReportId, setSubmittedReportId] = useState(null);
+    const [duplicateResults, setDuplicateResults] = useState(null);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const [duplicates, setDuplicates] = useState([]);
 
     const { register, control, handleSubmit, watch, reset, getValues, formState: { errors } } = useForm({
         resolver: zodResolver(reportSchema),
@@ -456,6 +469,27 @@ export default function SubmitReport() {
     });
 
     const { fields, append, remove } = useFieldArray({ control, name: 'bugs' });
+
+    const watchedTitle = watch('title');
+    const watchedProgramId = watch('program_id');
+
+    useEffect(() => {
+        if (!watchedTitle || watchedTitle.length < 10 || !watchedProgramId) {
+            setDuplicates([]);
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            try {
+                const res = await reportsApi.checkDuplicate({ title: watchedTitle, program_id: watchedProgramId });
+                setDuplicates(res.data || []);
+            } catch (err) {
+                console.error("Duplicate check failed", err);
+            }
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    }, [watchedTitle, watchedProgramId]);
 
     // ── Fetch existing report if editing ──
     const { isLoading: isEditLoading } = useQuery({
@@ -494,6 +528,14 @@ export default function SubmitReport() {
         enabled: !!selectedProgramId,
         retry: false,
     });
+    
+    const { data: programDetail } = useQuery({
+        queryKey: ['programDetail', selectedProgramId],
+        queryFn: () => programsApi.get(selectedProgramId).then(r => r.data),
+        enabled: !!selectedProgramId,
+        retry: false,
+    });
+
     const scopeAssets = (scopeData ?? [])
         .filter(s => s.is_in_scope)
         .map(s => ({ value: s.asset_identifier, label: s.asset_identifier }));
@@ -615,7 +657,7 @@ export default function SubmitReport() {
 
             localStorage.removeItem('cypher_report_draft_local');
             toast.success('Report submitted successfully!');
-            navigate('/researcher/reports');
+            setSubmittedReportId(reportId);
         } catch (err) {
             toast.error(err.userMessage ?? 'Failed to submit report.');
         } finally {
@@ -623,12 +665,86 @@ export default function SubmitReport() {
         }
     };
 
+    // Polling for AI analysis (Duplicate detection)
+    useEffect(() => {
+        if (!submittedReportId) return;
+
+        let attempts = 0;
+        let pollTimer;
+
+        const pollSimilar = async () => {
+            try {
+                const res = await reportsApi.getSimilar(submittedReportId);
+                // similar_reports comes back as { similar_reports: [...] }
+                const similar = res.data?.similar_reports || [];
+                
+                // If the AI found a duplicate with high score
+                if (similar.length > 0) {
+                    setDuplicateResults(similar);
+                    return; // Stop polling
+                }
+            } catch (err) {
+                console.error("Polling error:", err);
+            }
+
+            attempts++;
+            if (attempts >= 5) {
+                // Done polling, no duplicates found. Redirect normally.
+                navigate('/researcher/reports');
+            } else {
+                pollTimer = setTimeout(pollSimilar, 2000);
+            }
+        };
+
+        pollTimer = setTimeout(pollSimilar, 2000);
+
+        return () => clearTimeout(pollTimer);
+    }, [submittedReportId, navigate]);
+
     const onFormErrors = (errors) => {
         toast.error('Please check the form for errors.');
         console.log('Form Errors:', errors);
     };
 
     if (isAppsLoading || isEditLoading) return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+
+    if (submittedReportId) {
+        return (
+            <div className="max-w-xl mx-auto mt-16 p-10 bg-[#0b0d14] border border-white/5 rounded-[32px] text-center space-y-6">
+                {!duplicateResults ? (
+                    <div className="flex flex-col items-center py-10 space-y-4">
+                        <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
+                        <h2 className="text-lg font-black text-white uppercase tracking-widest">Analyzing Report</h2>
+                        <p className="text-xs text-gray-500">Cypher AI is scanning for duplicates and assessing severity...</p>
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center py-6 space-y-5">
+                        <div className="h-16 w-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-400">
+                            <ShieldAlert className="h-8 w-8" />
+                        </div>
+                        <h2 className="text-xl font-black text-white uppercase tracking-widest text-amber-400">Duplicate Detected</h2>
+                        <p className="text-sm text-gray-300 leading-relaxed max-w-md mx-auto">
+                            Cypher AI found a very similar report already submitted to this program. Your report has been flagged for manual triage.
+                        </p>
+                        
+                        <div className="w-full text-left bg-black/20 p-4 rounded-xl border border-white/5 space-y-2 mt-4">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-gray-500">Similar Reports Found</div>
+                            {duplicateResults.map((dup, idx) => (
+                                <div key={idx} className="flex justify-between items-center text-sm">
+                                    <span className="text-gray-300 font-mono text-xs">Bug #{dup.similar_bug_id.substring(0, 8)}</span>
+                                    <span className="text-amber-400 font-black text-xs uppercase tracking-widest">{(dup.similarity_score * 100).toFixed(0)}% Match</span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button onClick={() => navigate('/researcher/reports')} className="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all mt-4">
+                            View My Reports
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     if (!(applications?.length)) {
         return (
@@ -667,6 +783,36 @@ export default function SubmitReport() {
                 title={editReportId ? "Edit Report Draft" : "Submit Vulnerability Report"}
                 subtitle="Fill in report details and evidence. You can save your progress as a draft and continue later."
             />
+
+            {/* Duplicate Warning */}
+            <AnimatePresence>
+                {duplicates.length > 0 && (
+                    <motion.div
+                        initial={{ height: 0, opacity: 0, marginBottom: 0 }}
+                        animate={{ height: 'auto', opacity: 1, marginBottom: 32 }}
+                        exit={{ height: 0, opacity: 0, marginBottom: 0 }}
+                        className="overflow-hidden"
+                    >
+                        <div className="p-6 bg-amber-500/10 border border-amber-500/20 rounded-[32px] flex items-start gap-5">
+                            <div className="h-10 w-10 bg-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 shrink-0">
+                                <AlertCircle size={20} />
+                            </div>
+                            <div className="flex-1">
+                                <h4 className="text-sm font-black text-amber-400 uppercase tracking-tight">Potential Duplicates Detected</h4>
+                                <p className="text-[10px] text-amber-200/50 mt-1 font-bold uppercase tracking-widest">We found similar bugs in this program. Check if your finding is truly unique.</p>
+                                <div className="mt-4 space-y-2">
+                                    {duplicates.map(d => (
+                                        <div key={d.bug_id} className="flex items-center justify-between p-3 bg-black/40 rounded-2xl border border-white/5">
+                                            <span className="text-[10px] font-mono text-zinc-400 uppercase truncate pr-4">{d.bug_title}</span>
+                                            <span className="text-[8px] font-black px-2 py-1 rounded-lg bg-white/5 text-zinc-500 border border-white/5 shrink-0 uppercase">{d.status}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <form onSubmit={handleSubmit(onFormSubmit, onFormErrors)}>
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
@@ -737,7 +883,7 @@ export default function SubmitReport() {
                             </button>
                         </div>
                         {fields.map((field, index) => (
-                            <BugCard key={field.id} index={index} control={control} register={register} remove={remove} errors={errors} total={fields.length} scopeAssets={scopeAssets} />
+                            <BugCard key={field.id} index={index} control={control} register={register} remove={remove} errors={errors} total={fields.length} scopeAssets={scopeAssets} programDetail={programDetail} />
                         ))}
                     </div>
                 </div>

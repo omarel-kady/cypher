@@ -255,6 +255,99 @@ def list_programs(
     }
 
 
+# ── C5: Program Creation Templates ────────────────────────────────────────────
+@router.get("/templates")
+def get_program_templates(
+    current_user: User = Depends(get_current_user),
+):
+    """Return available program creation templates from data/program_templates.json."""
+    import json, os
+    templates_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "data", "program_templates.json"
+    )
+    try:
+        with open(templates_path) as f:
+            templates = json.load(f)
+    except FileNotFoundError:
+        templates = []
+    return {"templates": templates}
+
+
+# ── C2: Researcher Skill-Match Recommendations ────────────────────────────────
+@router.get("/recommended")
+def get_recommended_programs(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Top 10 programs recommended for the researcher based on skill/vulnerability overlap."""
+    from app.models.user import Researcher
+    from app.models.application import ProgramResearcherStatus
+
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher profile not found")
+
+    researcher_skills = set(researcher.skills_json or [])
+    researcher_vuln_types = set(researcher.vulnerability_types or [])
+
+    # Exclude already-joined programs
+    joined_prog_ids = [
+        pr.program_id
+        for pr in db.query(Program_Researcher).filter(
+            Program_Researcher.researcher_id == researcher.researcher_id,
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).all()
+    ]
+
+    q = db.query(Program).filter(Program.status == ProgramStatus.PUBLISHED)
+    if joined_prog_ids:
+        q = q.filter(Program.program_id.notin_(joined_prog_ids))
+
+    if not (researcher_skills or researcher_vuln_types):
+        programs = q.order_by(Program.created_at.desc()).limit(10).all()
+        return {
+            "programs": [
+                {
+                    "program_id": str(bin_to_uuid(p.program_id)),
+                    "name": p.title,
+                    "match_score": 0,
+                    "matched_skills": [],
+                }
+                for p in programs
+            ]
+        }
+
+    programs = q.limit(100).all()
+    scored = []
+    for prog in programs:
+        prog_text = f"{prog.title or ''} {prog.description or ''}".lower()
+        score = 0
+        matched = []
+        for skill in researcher_skills:
+            if str(skill).lower() in prog_text:
+                score += 2
+                matched.append(skill)
+        for vuln in researcher_vuln_types:
+            if str(vuln).lower() in prog_text:
+                score += 3
+                matched.append(vuln)
+        if score > 0:
+            scored.append({
+                "program_id": str(bin_to_uuid(prog.program_id)),
+                "name": prog.title,
+                "description": (prog.description or "")[:120],
+                "match_score": score,
+                "matched_skills": list(set(matched))[:5],
+            })
+
+    scored.sort(key=lambda x: x["match_score"], reverse=True)
+    return {"programs": scored[:10]}
+
+
 @router.get("/{program_id}")
 def get_program(
     program_id: str,
@@ -575,6 +668,142 @@ def list_invitations(
     ]
 
 
+# ── B3: Program Analytics ────────────────────────────────────────────────────
+
+@router.get("/{program_id}/analytics")
+def get_program_analytics(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Program analytics — org members, staff, and admin only."""
+    from app.models.report import Vulnerability_Report, Bug, ReportStatus
+    from app.models.application import Program_Researcher, Application
+    from app.models.user import UserType as UT
+    from sqlalchemy import func
+
+    prog = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not prog:
+        raise HTTPException(404, "Program not found")
+
+    if current_user.user_type == UT.ORG_MEMBER:
+        from app.models.org import Organization_Member
+        member = db.query(Organization_Member).filter(
+            Organization_Member.organization_id == prog.organization_id,
+            Organization_Member.user_id == current_user.user_id,
+            Organization_Member.is_active == True,
+        ).first()
+        if not member:
+            raise HTTPException(403, "Not a member of this program's organization")
+    elif current_user.user_type not in [UT.STAFF, UT.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    # Bug type distribution
+    bugs_q = (
+        db.query(Bug.bug_type, func.count(Bug.bug_id))
+        .join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+        .filter(Vulnerability_Report.program_id == prog.program_id)
+        .group_by(Bug.bug_type)
+        .all()
+    )
+    bug_type_distribution = {bt or "Unknown": cnt for bt, cnt in bugs_q}
+
+    # Severity distribution
+    severity_q = (
+        db.query(Bug.final_severity, func.count(Bug.bug_id))
+        .join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+        .filter(Vulnerability_Report.program_id == prog.program_id)
+        .group_by(Bug.final_severity)
+        .all()
+    )
+    severity_distribution = {str(sev.value) if sev else "UNKNOWN": cnt for sev, cnt in severity_q}
+
+    # Researcher funnel
+    applied = db.query(Application).filter(Application.program_id == prog.program_id).count()
+    accepted_researchers = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == prog.program_id
+    ).count()
+    submitted_reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id == prog.program_id
+    ).count()
+    resolved_reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id == prog.program_id,
+        Vulnerability_Report.status == ReportStatus.RESOLVED,
+    ).count()
+
+    return {
+        "bug_type_distribution": bug_type_distribution,
+        "severity_distribution": severity_distribution,
+        "researcher_funnel": {
+            "applied": applied,
+            "accepted": accepted_researchers,
+            "submitted": submitted_reports,
+            "resolved": resolved_reports,
+        },
+        "total_reports": submitted_reports,
+        "resolved_reports": resolved_reports,
+    }
+
+
+# ── B7: Program Hall of Fame ──────────────────────────────────────────────────
+
+@router.get("/{program_id}/hall-of-fame")
+def get_hall_of_fame(
+    program_id: str,
+    db: Session = Depends(get_db),
+):
+    """Public hall of fame for researchers who found accepted bugs in this program."""
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.models.user import Researcher as ResearcherModel, User as UserModel
+    from sqlalchemy import func
+
+    prog = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not prog:
+        raise HTTPException(404, "Program not found")
+
+    rows = (
+        db.query(
+            Vulnerability_Report.researcher_id,
+            func.count(Vulnerability_Report.report_id).label("bugs_found"),
+        )
+        .filter(
+            Vulnerability_Report.program_id == prog.program_id,
+            Vulnerability_Report.status == ReportStatus.ACCEPTED,
+        )
+        .group_by(Vulnerability_Report.researcher_id)
+        .all()
+    )
+
+    result = []
+    for researcher_id, bugs_found in rows:
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == researcher_id
+        ).first()
+        if not researcher:
+            continue
+        if not getattr(researcher, "hall_of_fame_opt_in", True):
+            continue
+        user = db.query(UserModel).filter(UserModel.user_id == researcher.user_id).first()
+        score = float(researcher.reputation_score or 0)
+        if score >= 75:
+            badge = "Platinum"
+        elif score >= 50:
+            badge = "Gold"
+        elif score >= 25:
+            badge = "Silver"
+        else:
+            badge = "Bronze"
+        result.append({
+            "researcher_id": str(bin_to_uuid(researcher.researcher_id)),
+            "username": user.username if user else "Anonymous",
+            "badge_tier": badge,
+            "bugs_found": bugs_found,
+        })
+
+    result.sort(key=lambda x: x["bugs_found"], reverse=True)
+    return {"hall_of_fame": result, "program_name": prog.title}
+
+
 @router.get("/{program_id}/scope")
 def get_scope(
     program_id: str,
@@ -614,3 +843,57 @@ def get_scope(
         }
         for s in scopes
     ]
+
+
+# ── C4: SLA Compliance ─────────────────────────────────────────────────────
+@router.get("/{program_id}/sla-compliance")
+def get_sla_compliance(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return SLA compliance report for a program. Org/staff/admin only."""
+    from app.models.report import Vulnerability_Report, ReportStatus
+
+    prog = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
+    if not prog:
+        raise HTTPException(404, "Program not found")
+
+    if current_user.user_type == UserType.ORG_MEMBER:
+        from app.models.org import Organization_Member
+        member = db.query(Organization_Member).filter(
+            Organization_Member.organization_id == prog.organization_id,
+            Organization_Member.user_id == current_user.user_id,
+            Organization_Member.is_active == True,
+        ).first()
+        if not member:
+            raise HTTPException(403, "Access denied")
+    elif current_user.user_type not in [UserType.STAFF, UserType.ADMIN]:
+        raise HTTPException(403, "Access denied")
+
+    sla_days = 30  # default; could be extended to read from Program_Setting
+
+    reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id == prog.program_id
+    ).all()
+
+    total = len(reports)
+    within_sla = 0
+    breached = 0
+
+    for r in reports:
+        if r.status == ReportStatus.RESOLVED and r.submitted_at and r.updated_at:
+            resolution_time = r.updated_at - r.submitted_at
+            if resolution_time.days <= sla_days:
+                within_sla += 1
+            else:
+                breached += 1
+
+    compliance_pct = round((within_sla / total * 100) if total > 0 else 100.0, 1)
+    return {
+        "total_reports": total,
+        "within_sla_count": within_sla,
+        "breached_count": breached,
+        "compliance_percentage": compliance_pct,
+        "sla_days": sla_days,
+    }

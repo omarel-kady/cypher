@@ -57,6 +57,12 @@ export const usersApi = {
         return api.post('/users/me/certifications/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } });
     },
     getUserProfile: (userId) => api.get(`/users/${userId}/profile`),
+    getResearcherStats: () => api.get('/users/me/researcher-stats'),
+    getPublicProfile: (researcherId) => api.get(`/users/researchers/${researcherId}/public`),
+    updateSettings: (data) => api.patch('/users/me/settings', data),
+    getLeaderboardPeriod: (limit, offset, period) => api.get('/users/leaderboard', { params: { limit, offset, period } }),
+    getResearcherCertifications: (researcherId) => api.get(`/users/researchers/${researcherId}/certifications`),
+    searchResearchers: (q) => api.get('/users/researchers/search', { params: { q } }),
 };
 
 export const orgsApi = {
@@ -82,6 +88,9 @@ export const orgsApi = {
     getMembers: (orgId) => api.get(`/organizations/${orgId}/members`),
     removeMember: (orgId, userId) => api.delete(`/organizations/${orgId}/members/${userId}`),
     getStats: () => api.get('/organizations/stats'),
+    getDashboardStats: (orgId) => api.get(`/organizations/${orgId}/dashboard-stats`),
+    getHallOfFame: (programId) => api.get(`/programs/${programId}/hall-of-fame`),
+    getBenchmark: (orgId) => api.get(`/organizations/${orgId}/benchmark`),
     // Admin
     getPendingVerifications: () => api.get('/organizations/admin/pending-verification'),
     adminVerify: (orgId, data) => api.post(`/organizations/admin/${orgId}/verify`, data),
@@ -99,6 +108,11 @@ export const programsApi = {
     getScope: (id) => api.get(`/programs/${id}/scope`),
     sendInvitation: (programId, data) => api.post(`/programs/${programId}/invitations`, data),
     listInvitations: (programId) => api.get(`/programs/${programId}/invitations`),
+    getAnalytics: (programId, params) => api.get(`/programs/${programId}/analytics`, { params }),
+    getHallOfFame: (programId) => api.get(`/programs/${programId}/hall-of-fame`),
+    getRecommended: () => api.get('/programs/recommended'),
+    getTemplates: () => api.get('/programs/templates'),
+    getSlaCompliance: (programId) => api.get(`/programs/${programId}/sla-compliance`),
 };
 
 export const applicationsApi = {
@@ -133,6 +147,10 @@ export const triageApi = {
     // Messaging
     getMessages: (reportId) => api.get(`/triage/${reportId}/messages`),
     sendMessage: (reportId, data) => api.post(`/triage/${reportId}/messages`, data),
+    getDashboardStats: () => api.get('/triage/dashboard-stats'),
+    getNotes: (reportId) => api.get(`/triage/${reportId}/notes`),
+    addNote: (reportId, data) => api.post(`/triage/${reportId}/notes`, data),
+    escalate: (reportId, data) => api.post(`/triage/${reportId}/escalate`, data),
     // NIM AI endpoints
     getExecutiveSummary: (reportId) => api.get(`/triage/${reportId}/executive-summary`),
     getRemediation: (bugId) => api.get(`/triage/bugs/${bugId}/remediation`),
@@ -159,6 +177,31 @@ export const reportsApi = {
     getMessages: (reportId) => api.get(`/reports/${reportId}/messages`),
     sendMessage: (reportId, data) => api.post(`/reports/${reportId}/messages`, data),
     delete: (id) => api.delete(`/reports/${id}`),
+    getSimilar: (reportId) => api.get(`/reports/${reportId}/similar`),
+    requestDisclosure: (reportId) => api.post(`/reports/${reportId}/request-disclosure`),
+    approveDisclosure: (reportId) => api.post(`/reports/${reportId}/approve-disclosure`),
+    denyDisclosure: (reportId) => api.post(`/reports/${reportId}/deny-disclosure`),
+    exportPdf: (reportId) => api.get(`/reports/${reportId}/export/pdf`, { responseType: 'blob' }),
+    checkDuplicate: (data) => api.post('/reports/check-duplicate', data),
+    calculateQuality: (reportId) => api.post(`/reports/${reportId}/calculate-quality`),
+    // D1: Collaborators
+    getCollaborators: (reportId) => api.get(`/reports/${reportId}/collaborators`),
+    inviteCollaborator: (reportId, data) => api.post(`/reports/${reportId}/invite-collaborator`, data),
+    acceptCollaboration: (reportId, collaboratorId) => api.post(`/reports/${reportId}/collaborators/${collaboratorId}/accept`),
+    declineCollaboration: (reportId, collaboratorId) => api.post(`/reports/${reportId}/collaborators/${collaboratorId}/decline`),
+    respondCollaborator: (reportId, data) => {
+        const action = String(data?.action || '').toUpperCase();
+        const collaboratorId = data?.collaborator_id;
+        if (!collaboratorId) {
+            throw new Error('collaborator_id is required');
+        }
+        return action === 'ACCEPT'
+            ? api.post(`/reports/${reportId}/collaborators/${collaboratorId}/accept`)
+            : api.post(`/reports/${reportId}/collaborators/${collaboratorId}/decline`);
+    },
+    updateBountySplit: (reportId, data) => api.patch(`/reports/${reportId}/bounty-split`, data),
+    // Comment stream URL builder (used with EventSource directly)
+    getCommentStreamUrl: (reportId, token) => `${api.defaults.baseURL}/reports/${reportId}/comments/stream?token=${token}`,
 };
 
 export const paymentsApi = {
@@ -230,6 +273,10 @@ export const adminApi = {
     disableMfa: (id) => api.post(`/admin/users/${id}/disable-mfa`),
     removeKyc: (id) => api.delete(`/admin/users/${id}/kyc`),
     deleteUser: (id) => api.delete(`/admin/users/${id}`),
+    getAbuseScores: (params) => api.get('/admin/abuse-scores', { params }),
+    banUser: (userId, data) => api.post(`/admin/users/${userId}/ban`, data),
+    unbanUser: (userId) => api.post(`/admin/users/${userId}/unban`),
+    suspendUser: (userId, data) => api.post(`/admin/users/${userId}/suspend`, data),
     // Super Admin
     getStaff: () => api.get('/admin/staff'),
     createStaff: (data) => api.post('/admin/staff', data),

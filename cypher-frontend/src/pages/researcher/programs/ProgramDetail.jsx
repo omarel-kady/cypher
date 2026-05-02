@@ -8,7 +8,7 @@ import {
     Shield, CheckCircle, ShieldAlert, Loader2, Mail, Lock, Globe,
     Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Calendar,
     Users, AlertTriangle, FileText, ChevronLeft, Zap, X,
-    ShieldCheck, BookOpen, Clock, ArrowRight,
+    ShieldCheck, BookOpen, Clock, ArrowRight, Search
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
@@ -115,6 +115,88 @@ function InvitationsPanel({ programId }) {
                 </div>
             )}
         </motion.div>
+    );
+}
+
+/* ─── Scope Validator Widget ─────────────────────────────────────────────── */
+function ScopeValidator({ inScope, outScope }) {
+    const [query, setQuery] = useState('');
+    const [result, setResult] = useState(null);
+
+    const checkScope = () => {
+        if (!query.trim()) {
+            setResult(null);
+            return;
+        }
+        const q = query.trim().toLowerCase();
+        
+        const isMatch = (assetId, queryStr) => {
+            if (!assetId) return false;
+            const a = assetId.toLowerCase();
+            if (a.startsWith('*.')) {
+                const domain = a.slice(2);
+                return queryStr === domain || queryStr.endsWith('.' + domain);
+            }
+            return a === queryStr || queryStr.includes(a);
+        };
+
+        for (const s of outScope) {
+            if (isMatch(s.asset_identifier, q)) {
+                setResult({ status: 'OUT_OF_SCOPE', matchedAsset: s.asset_identifier });
+                return;
+            }
+        }
+        for (const s of inScope) {
+            if (isMatch(s.asset_identifier, q)) {
+                setResult({ status: 'IN_SCOPE', matchedAsset: s.asset_identifier });
+                return;
+            }
+        }
+        setResult({ status: 'UNKNOWN', matchedAsset: null });
+    };
+
+    return (
+        <div className="mt-6 p-4 rounded-xl bg-black/20 border border-white/5 space-y-4">
+            <h3 className="text-xs font-semibold text-white flex items-center gap-2 uppercase tracking-widest">
+                <Search size={14} className="text-violet-400" /> Test an Asset
+            </h3>
+            <p className="text-xs text-gray-400">
+                Not sure if an endpoint is in scope? Enter it below to check against the program's rules.
+            </p>
+            <div className="flex gap-2">
+                <input 
+                    type="text" 
+                    placeholder="e.g. api.target.com"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && checkScope()}
+                    className="input flex-1 text-sm bg-white/5 border-white/10"
+                />
+                <button onClick={checkScope} className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
+                    Check
+                </button>
+            </div>
+            {result && (
+                <div className={`p-3 rounded-lg flex items-start gap-2 text-sm border ${
+                    result.status === 'IN_SCOPE' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' :
+                    result.status === 'OUT_OF_SCOPE' ? 'bg-red-500/10 border-red-500/20 text-red-300' :
+                    'bg-gray-500/10 border-gray-500/20 text-gray-300'
+                }`}>
+                    {result.status === 'IN_SCOPE' && <CheckCircle size={16} className="mt-0.5 text-emerald-400 shrink-0" />}
+                    {result.status === 'OUT_OF_SCOPE' && <X size={16} className="mt-0.5 text-red-400 shrink-0" />}
+                    {result.status === 'UNKNOWN' && <AlertTriangle size={16} className="mt-0.5 text-gray-400 shrink-0" />}
+                    
+                    <div>
+                        <div className="font-semibold text-xs uppercase tracking-widest mb-1">
+                            {result.status === 'IN_SCOPE' ? 'In Scope' : result.status === 'OUT_OF_SCOPE' ? 'Out of Scope' : 'Not Found in Scope'}
+                        </div>
+                        {result.matchedAsset && (
+                            <div className="text-xs opacity-80 font-mono">Matched rule: {result.matchedAsset}</div>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -477,6 +559,8 @@ export default function ProgramDetail() {
                                     )}
                                 </motion.div>
                             )}
+
+                            {hasScope && <ScopeValidator inScope={inScope} outScope={outScope} />}
                         </div>
                     </Section>
 

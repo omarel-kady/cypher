@@ -46,6 +46,7 @@ import EditProgram from './pages/org/programs/EditProgram';
 import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
 import ProgramActivity from './pages/org/programs/ProgramActivity';
+import ProgramAnalytics from './pages/org/programs/ProgramAnalytics';
 import OrgProfile from './pages/org/OrgProfile';
 
 // Researcher Pages
@@ -92,6 +93,11 @@ import AdminNotifications from './pages/admin/Notifications';
 import AdminAuditLogs from './pages/admin/AuditLogs';
 import AdminSupport from './pages/admin/Support';
 import AdminManagement from './pages/admin/AdminManagement';
+import AbuseManagement from './pages/admin/AbuseManagement';
+
+// Public discovery pages
+import ThreatIntelligence from './pages/public/ThreatIntelligence';
+import ResearcherProfile from './pages/public/ResearcherProfile';
 
 // Role-aware wrappers so the layout is determined after user data loads,
 // avoiding the stale-null user?.user_type race during async hydration.
@@ -185,9 +191,10 @@ function InitialRouter() {
               <Route path="team" element={<TeamManagement />} />
               <Route path="programs" element={<OrgProgramList />} />
               <Route path="programs/create" element={<CreateProgram />} />
+              <Route path="programs/:id" element={<ProgramDetailPage />} />
               <Route path="programs/:id/edit" element={<EditProgram />} />
               <Route path="programs/:id/activity" element={<ProgramActivity />} />
-              <Route path="programs/:id" element={<ProgramDetail />} />
+              <Route path="programs/:id/analytics" element={<ProgramAnalytics />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports"      element={<OrgReportReview />} />
               <Route path="documents"    element={<OrgDocuments />} />
@@ -241,6 +248,7 @@ function InitialRouter() {
               <Route path="audit-logs"    element={<AdminAuditLogs />} />
               <Route path="support"       element={<AdminSupport />} />
               <Route path="management"    element={<AdminManagement />} />
+              <Route path="abuse"         element={<AbuseManagement />} />
               <Route path="vpn"           element={<AdminVPNDashboard />} />
               <Route path="settings"      element={<Settings />} />
               <Route path="my-notifications" element={<MyNotifications />} />
@@ -258,6 +266,8 @@ function InitialRouter() {
       <Route path="/explore" element={<ExploreHome />} />
       <Route path="/explore/researcher" element={<ResearcherInfo />} />
       <Route path="/explore/organization" element={<OrganizationInfo />} />
+      <Route path="/intelligence" element={<ThreatIntelligence />} />
+      <Route path="/researchers/:id" element={<ResearcherProfile />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />

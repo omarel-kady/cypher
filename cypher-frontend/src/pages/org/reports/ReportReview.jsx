@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, programsApi } from '../../../api';
 import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../../components/common';
-import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Zap, Fingerprint, Activity, ChevronRight, MessageSquare, Database, ArrowRight, Loader2, Search } from 'lucide-react';
+import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Zap, Fingerprint, Activity, ChevronRight, MessageSquare, Database, ArrowRight, Loader2, Search, Download } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
@@ -15,7 +15,25 @@ export default function OrgReportReview() {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterProgram, setFilterProgram] = useState('');
     const [filterSeverity, setFilterSeverity] = useState('');
+    const [exportingId, setExportingId] = useState(null);
     const queryClient = useQueryClient();
+
+    const handleExportPdf = async (reportId) => {
+        setExportingId(reportId);
+        try {
+            const response = await reportsApi.exportPdf(reportId);
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `report-${reportId.slice(0, 8)}.pdf`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        } catch {
+            toast.error('Failed to export PDF');
+        } finally {
+            setExportingId(null);
+        }
+    };
 
     const { data: reportsData, isLoading } = useQuery({
         queryKey: ['orgReports'],
@@ -209,6 +227,16 @@ export default function OrgReportReview() {
                                 <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 leading-none pt-4 sm:pt-0 border-t sm:border-none border-white/5">
                                     <StatusBadge status={report.status} />
                                     <div className="text-[8px] sm:text-[9px] font-black text-indigo-400/60 uppercase tracking-widest font-mono">ID: {report.report_id.substring(0, 10)}</div>
+                                    <button
+                                        onClick={() => handleExportPdf(report.report_id)}
+                                        disabled={exportingId === report.report_id}
+                                        className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-white transition-all disabled:opacity-50"
+                                    >
+                                        {exportingId === report.report_id
+                                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                            : <Download className="h-3.5 w-3.5" />}
+                                        {exportingId === report.report_id ? 'Exporting...' : 'Export PDF'}
+                                    </button>
                                 </div>
                             </div>
 

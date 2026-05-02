@@ -301,6 +301,111 @@ def get_org_stats(
     }
 
 
+@router.get("/{org_id}/dashboard-stats")
+def get_org_dashboard_stats(
+    org_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return aggregated dashboard stats for a specific organization. Org member or admin only."""
+    from app.models.program import Program, ProgramStatus
+    from app.models.application import Program_Researcher, ProgramResearcherStatus
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.models.finance import Invoice, InvoiceStatus
+    from sqlalchemy import func
+
+    org_id_bin = uuid_to_bin(org_id)
+    org = db.query(Organization).filter(
+        Organization.organization_id == org_id_bin,
+        Organization.deleted_at == None,
+    ).first()
+    if not org:
+        raise HTTPException(404, "Organization not found")
+
+    # Check access: must be an active member of this org OR be an admin
+    is_member = _is_org_member(db, org_id_bin, current_user.user_id)
+    if not is_member and current_user.user_type != UserType.ADMIN:
+        raise HTTPException(403, "You are not a member of this organization")
+
+    programs = db.query(Program).filter(Program.organization_id == org_id_bin).all()
+    program_ids = [p.program_id for p in programs]
+    program_count = len(program_ids)
+
+    active_program_count = sum(
+        1 for p in programs if p.status == ProgramStatus.PUBLISHED
+    )
+
+    if not program_ids:
+        return {
+            "program_count": program_count,
+            "active_program_count": active_program_count,
+            "total_researchers": 0,
+            "open_reports": 0,
+            "resolved_reports": 0,
+            "total_bounties_paid": 0.0,
+            "avg_resolution_days": None,
+        }
+
+    # Unique researchers across all programs
+    total_researchers = (
+        db.query(Program_Researcher.researcher_id)
+        .filter(
+            Program_Researcher.program_id.in_(program_ids),
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        )
+        .distinct()
+        .count()
+    )
+
+    open_reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id.in_(program_ids),
+        Vulnerability_Report.status.in_([
+            ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO,
+        ]),
+    ).count()
+
+    resolved_reports = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id.in_(program_ids),
+        Vulnerability_Report.status == ReportStatus.RESOLVED,
+    ).count()
+
+    total_bounties_paid = db.query(func.sum(Invoice.total_bounty_amount)).filter(
+        Invoice.program_id.in_(program_ids),
+        Invoice.status == InvoiceStatus.PAID,
+    ).scalar() or 0
+
+    # Average resolution days: (resolved_at or updated_at) - submitted_at for RESOLVED reports
+    resolved_rows = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.program_id.in_(program_ids),
+        Vulnerability_Report.status == ReportStatus.RESOLVED,
+        Vulnerability_Report.submitted_at != None,
+    ).all()
+
+    avg_resolution_days = None
+    if resolved_rows:
+        total_seconds = 0.0
+        count = 0
+        for r in resolved_rows:
+            end_time = r.updated_at or r.submitted_at
+            if r.submitted_at and end_time:
+                diff = (end_time - r.submitted_at).total_seconds()
+                if diff >= 0:
+                    total_seconds += diff
+                    count += 1
+        if count > 0:
+            avg_resolution_days = round(total_seconds / count / 86400, 2)
+
+    return {
+        "program_count": program_count,
+        "active_program_count": active_program_count,
+        "total_researchers": total_researchers,
+        "open_reports": open_reports,
+        "resolved_reports": resolved_reports,
+        "total_bounties_paid": float(total_bounties_paid),
+        "avg_resolution_days": avg_resolution_days,
+    }
+
+
 @router.get("/{org_id}")
 def get_organization(org_id: str, db: Session = Depends(get_db)):
     org = db.query(Organization).filter(
@@ -753,3 +858,149 @@ def admin_verify_organization(
                 new_payload={"feedback": body.feedback})
     db.commit()
     return {"message": msg, "verified_status": org.verified_status}
+
+
+# ── D2: Org Security Benchmark ─────────────────────────────────────────────────
+
+@router.get("/{org_id}/benchmark")
+def get_org_benchmark(
+    org_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the latest benchmark score for an organization, computing on-the-fly if needed."""
+    from app.models.benchmark import OrgBenchmark
+    from app.models.program import Program, ProgramStatus
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.models.finance import Invoice, InvoiceStatus
+    from app.models.review import Review
+    from sqlalchemy import func
+    from datetime import date
+
+    org_id_bin = uuid_to_bin(org_id)
+    org = db.query(Organization).filter(
+        Organization.organization_id == org_id_bin,
+        Organization.deleted_at == None,
+    ).first()
+    if not org:
+        raise HTTPException(404, "Organization not found")
+
+    # Access check
+    is_member = _is_org_member(db, org_id_bin, current_user.user_id)
+    if not is_member and current_user.user_type not in (UserType.ADMIN, UserType.STAFF):
+        raise HTTPException(403, "Access denied")
+
+    # Try to find existing benchmark for this month
+    today = date.today()
+    period_start = date(today.year, today.month, 1)
+    existing = db.query(OrgBenchmark).filter(
+        OrgBenchmark.organization_id == org_id_bin,
+        OrgBenchmark.period == period_start,
+    ).first()
+    if existing:
+        return {
+            "grade": existing.grade,
+            "overall_score": existing.overall_score,
+            "mttr_score": existing.mttr_score,
+            "program_count_score": existing.program_count_score,
+            "bounty_pool_score": existing.bounty_pool_score,
+            "researcher_satisfaction_score": existing.researcher_satisfaction_score,
+            "period": str(existing.period),
+            "computed_at": existing.computed_at.isoformat(),
+        }
+
+    # Compute on-the-fly
+    programs = db.query(Program).filter(Program.organization_id == org_id_bin).all()
+    program_ids = [p.program_id for p in programs]
+
+    # Factor 1: program count score (0-25)
+    prog_count = len(program_ids)
+    program_count_score = min(prog_count * 5.0, 25.0)
+
+    # Factor 2: MTTR score (0-25) — lower MTTR = higher score
+    mttr_score = 0.0
+    if program_ids:
+        resolved_rows = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.program_id.in_(program_ids),
+            Vulnerability_Report.status == ReportStatus.RESOLVED,
+            Vulnerability_Report.submitted_at != None,
+        ).all()
+        if resolved_rows:
+            deltas = []
+            for r in resolved_rows:
+                end = r.updated_at or r.submitted_at
+                if r.submitted_at and end:
+                    diff_days = (end - r.submitted_at).total_seconds() / 86400
+                    if diff_days >= 0:
+                        deltas.append(diff_days)
+            if deltas:
+                avg_mttr = sum(deltas) / len(deltas)
+                # Score: 25 for ≤3 days, 0 for ≥30 days, linear in between
+                mttr_score = max(0.0, 25.0 * (1 - (avg_mttr - 3) / 27)) if avg_mttr > 3 else 25.0
+
+    # Factor 3: bounty pool score (0-25)
+    bounty_pool_score = 0.0
+    if program_ids:
+        total_paid = db.query(func.sum(Invoice.total_bounty_amount)).filter(
+            Invoice.program_id.in_(program_ids),
+            Invoice.status == InvoiceStatus.PAID,
+        ).scalar() or 0
+        # Score: $0 = 0, $10k+ = 25
+        bounty_pool_score = min(float(total_paid) / 400.0, 25.0)
+
+    # Factor 4: researcher satisfaction (0-25) from reviews
+    satisfaction_score = 0.0
+    try:
+        if program_ids:
+            avg_rating = db.query(func.avg(Review.rating)).filter(
+                Review.target_id.in_(program_ids),
+            ).scalar()
+            if avg_rating:
+                # Scale 1-5 to 0-25
+                satisfaction_score = (float(avg_rating) - 1) / 4 * 25.0
+    except Exception:
+        pass
+
+    overall = program_count_score + mttr_score + bounty_pool_score + satisfaction_score
+
+    if overall >= 80:
+        grade = "A"
+    elif overall >= 60:
+        grade = "B"
+    elif overall >= 40:
+        grade = "C"
+    elif overall >= 20:
+        grade = "D"
+    else:
+        grade = "F"
+
+    from app.utils.uuid_helpers import generate_uuid_bin
+    from datetime import datetime as _dt, timezone as _tz
+    benchmark = OrgBenchmark(
+        id=generate_uuid_bin(),
+        organization_id=org_id_bin,
+        period=period_start,
+        grade=grade,
+        mttr_score=round(mttr_score, 2),
+        program_count_score=round(program_count_score, 2),
+        bounty_pool_score=round(bounty_pool_score, 2),
+        researcher_satisfaction_score=round(satisfaction_score, 2),
+        overall_score=round(overall, 2),
+        computed_at=_dt.now(_tz.utc),
+    )
+    db.add(benchmark)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+
+    return {
+        "grade": grade,
+        "overall_score": round(overall, 2),
+        "mttr_score": round(mttr_score, 2),
+        "program_count_score": round(program_count_score, 2),
+        "bounty_pool_score": round(bounty_pool_score, 2),
+        "researcher_satisfaction_score": round(satisfaction_score, 2),
+        "period": str(period_start),
+        "computed_at": benchmark.computed_at.isoformat(),
+    }

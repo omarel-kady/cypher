@@ -1,0 +1,119 @@
+[
+  {
+    "id": "web-app",
+    "name": "Web Application",
+    "icon": "Globe",
+    "description": "Standard web application bug bounty program covering OWASP Top 10 vulnerabilities.",
+    "scope_examples": ["https://app.example.com", "https://api.example.com", "*.example.com"],
+    "out_of_scope": [
+      "Physical attacks",
+      "Social engineering",
+      "Denial of service attacks",
+      "Automated scanning without prior written permission",
+      "Issues in third-party services not directly controlled by the company"
+    ],
+    "disclosure_policy": "Coordinated disclosure required. Researcher may request public disclosure 90 days after initial report.",
+    "reward_config": {
+      "low_bounty_min": 50, "low_bounty_max": 200,
+      "medium_bounty_min": 200, "medium_bounty_max": 1000,
+      "high_bounty_min": 1000, "high_bounty_max": 5000,
+      "critical_bounty_min": 5000, "critical_bounty_max": 15000
+    }
+  },
+  {
+    "id": "mobile-app",
+    "name": "Mobile Application",
+    "icon": "Smartphone",
+    "description": "Mobile bug bounty covering iOS and Android applications and their backend APIs.",
+    "scope_examples": [
+      "iOS App (available on App Store)",
+      "Android App (available on Play Store)",
+      "Mobile-specific API endpoints"
+    ],
+    "out_of_scope": [
+      "Issues requiring physical device access",
+      "Issues exclusively in third-party SDKs not controlled by us",
+      "Attacks requiring jailbreak or root",
+      "Automated vulnerability scanners"
+    ],
+    "disclosure_policy": "90-day coordinated disclosure window from initial report submission.",
+    "reward_config": {
+      "low_bounty_min": 50, "low_bounty_max": 100,
+      "medium_bounty_min": 100, "medium_bounty_max": 500,
+      "high_bounty_min": 500, "high_bounty_max": 3000,
+      "critical_bounty_min": 3000, "critical_bounty_max": 10000
+    }
+  },
+  {
+    "id": "api-backend",
+    "name": "API / Backend Services",
+    "icon": "Server",
+    "description": "REST/GraphQL API security program focusing on authentication, authorization, and data exposure.",
+    "scope_examples": [
+      "api.example.com",
+      "graphql.example.com",
+      "All documented REST API endpoints"
+    ],
+    "out_of_scope": [
+      "Rate limiting findings without security impact",
+      "Theoretical attacks without working proof of concept",
+      "Missing HTTP security headers (informational only)",
+      "Password complexity policies"
+    ],
+    "disclosure_policy": "60-day coordinated disclosure window.",
+    "reward_config": {
+      "low_bounty_min": 100, "low_bounty_max": 300,
+      "medium_bounty_min": 300, "medium_bounty_max": 1000,
+      "high_bounty_min": 1000, "high_bounty_max": 5000,
+      "critical_bounty_min": 5000, "critical_bounty_max": 20000
+    }
+  },
+  {
+    "id": "infrastructure",
+    "name": "Infrastructure / Cloud",
+    "icon": "Cloud",
+    "description": "Cloud infrastructure and network security program targeting AWS/GCP/Azure deployments.",
+    "scope_examples": [
+      "AWS infrastructure (specified IP ranges)",
+      "Kubernetes clusters exposed to the internet",
+      "Internal services accessible via VPN (coordinate first)"
+    ],
+    "out_of_scope": [
+      "DDoS / volumetric attacks",
+      "Physical facility access",
+      "Third-party managed services",
+      "Social engineering of employees or support"
+    ],
+    "disclosure_policy": "Strict coordinated disclosure. 120-day window. No public disclosure without explicit written approval.",
+    "reward_config": {
+      "low_bounty_min": 100, "low_bounty_max": 500,
+      "medium_bounty_min": 500, "medium_bounty_max": 2000,
+      "high_bounty_min": 2000, "high_bounty_max": 10000,
+      "critical_bounty_min": 10000, "critical_bounty_max": 50000
+    }
+  },
+  {
+    "id": "smart-contract",
+    "name": "Smart Contract / Blockchain",
+    "icon": "Code",
+    "description": "Blockchain smart contract audit and live bug bounty covering deployed contracts and on-chain logic.",
+    "scope_examples": [
+      "All deployed contracts on Ethereum mainnet",
+      "Solidity source code in specified GitHub repositories",
+      "Bridge contracts and cross-chain integrations"
+    ],
+    "out_of_scope": [
+      "Issues in third-party dependencies (OpenZeppelin, etc.) already known",
+      "Gas optimization suggestions only (no security impact)",
+      "Theoretical attacks with no realistic economic exploit path",
+      "Informational or best-practice-only findings"
+    ],
+    "disclosure_policy": "Private disclosure only. No public disclosure without explicit approval from the security team.",
+    "reward_config": {
+      "low_bounty_min": 250, "low_bounty_max": 1000,
+      "medium_bounty_min": 1000, "medium_bounty_max": 5000,
+      "high_bounty_min": 5000, "high_bounty_max": 20000,
+      "critical_bounty_min": 20000, "critical_bounty_max": 100000
+    }
+  }
+]

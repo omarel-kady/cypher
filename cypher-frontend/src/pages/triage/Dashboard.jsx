@@ -60,6 +60,12 @@ export default function TriageDashboard() {
         retry: false,
     });
 
+    const { data: dashStats } = useQuery({
+        queryKey: ['triageDashStats'],
+        queryFn: () => triageApi.getDashboardStats().then(r => r.data),
+        staleTime: 30_000,
+    });
+
     const { data: queueData, isLoading: queueLoading } = useQuery({
         queryKey: ['triageQueue', { page: 1, page_size: 5, my_queue: false }],
         queryFn: () => triageApi.getQueue({ page: 1, page_size: 5 }).then(r => r.data),
@@ -121,6 +127,16 @@ export default function TriageDashboard() {
                     <StatCard label="Pending"          value={stats.pending}         icon={Clock}        color="blue"    sub="Awaiting action"     to="/triage/queue" />
                     <StatCard label="Resolved"         value={stats.resolved}        icon={CheckCircle}  color="emerald" sub="Terminal decisions" />
                     <StatCard label="Total Assigned"   value={stats.total_assigned}  icon={Inbox}        color="indigo"  sub="All time" />
+                </div>
+            )}
+
+            {/* Platform-wide triage stats */}
+            {dashStats && (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <StatCard label="Queue Depth"        value={dashStats.queue_depth ?? '—'}                                              icon={Inbox}       color="indigo"  sub="Platform-wide" />
+                    <StatCard label="Resolved Today"     value={dashStats.resolved_today ?? '—'}                                          icon={CheckCircle} color="emerald" sub="Last 24h" />
+                    <StatCard label="Resolved This Week" value={dashStats.resolved_this_week ?? '—'}                                      icon={TrendingUp}  color="blue"    sub="Last 7 days" />
+                    <StatCard label="Avg Resolution"     value={dashStats.avg_resolution_hours != null ? dashStats.avg_resolution_hours.toFixed(1) + 'h' : '—'} icon={Zap} color="amber" sub="Per report" />
                 </div>
             )}
 

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
@@ -9,8 +10,9 @@ import {
     AlertCircle, Wifi, WifiOff, Activity, TriangleAlert, Bot, Loader2,
     ArrowLeft, MessageSquare, Send, User, Clock, Copy, Terminal,
     ChevronDown, ChevronUp, ExternalLink, Cpu, BrainCircuit, Wrench,
-    GitCompare, AlertTriangle
+    GitCompare, AlertTriangle, Zap
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
@@ -304,7 +306,7 @@ function RemediationPanel({ bugId }) {
     );
 }
 
-function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification }) {
+function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification, report }) {
     const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
     const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
     const { mlSection, nimSection } = parseAiSummary(triageInfo?.ai_summary);
@@ -350,6 +352,41 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     </span>
                 )}
             </div>
+
+            {/* AI Quality Score */}
+            {report && report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
+                <div className="p-5 bg-indigo-500/[0.03] border border-indigo-500/20 rounded-[20px] space-y-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Zap className="h-4 w-4 text-indigo-400" />
+                            <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Report Quality Score</h4>
+                        </div>
+                        <span className="text-xl font-black text-white">{report.quality_score_overall}<span className="text-xs text-gray-500">/100</span></span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                        {[
+                            { label: 'Reproducibility', score: report.quality_score_reproducibility || 0 },
+                            { label: 'Evidence', score: report.quality_score_evidence || 0 },
+                            { label: 'Clarity', score: report.quality_score_clarity || 0 }
+                        ].map((metric) => (
+                            <div key={metric.label} className="space-y-1.5">
+                                <div className="flex justify-between items-end">
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{metric.label}</span>
+                                    <span className="text-[10px] font-bold text-white">{metric.score}%</span>
+                                </div>
+                                <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                    <motion.div 
+                                        initial={{ width: 0 }}
+                                        animate={{ width: `${metric.score}%` }}
+                                        transition={{ duration: 1, ease: 'easeOut' }}
+                                        className={`h-full rounded-full ${metric.score >= 80 ? 'bg-emerald-400' : metric.score >= 50 ? 'bg-amber-400' : 'bg-red-400'}`}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Section A — Threat Header Bar */}
             <div className="relative group overflow-hidden p-4 bg-indigo-500/[0.03] border border-white/5 rounded-2xl">
@@ -720,8 +757,25 @@ export default function TriageReportDetail() {
     const { data: messages = [] } = useQuery({
         queryKey: ['triageMessages', id],
         queryFn: () => triageApi.getMessages(id).then(r => r.data),
-        refetchInterval: 15000,
     });
+
+    useEffect(() => {
+        const token = useAuthStore.getState().token;
+        if (!token) return;
+        const url = `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/reports/${id}/comments/stream?token=${token}`;
+        const es = new EventSource(url);
+        es.onmessage = (event) => {
+            try {
+                const newMsg = JSON.parse(event.data);
+                queryClient.setQueryData(['triageMessages', id], (old) => {
+                    if (!old) return [newMsg];
+                    if (old.find(m => m.message_id === newMsg.message_id)) return old;
+                    return [...old, newMsg];
+                });
+            } catch (err) {}
+        };
+        return () => es.close();
+    }, [id, queryClient]);
 
     const { data: vpnActivity, isLoading: isVpnLoading } = useQuery({
         queryKey: ['reportVpnActivity', id],
@@ -770,6 +824,16 @@ export default function TriageReportDetail() {
     const msgMutation = useMutation({
         mutationFn: (content) => triageApi.sendMessage(id, { content }),
         onSuccess: () => { setMessageInput(''); queryClient.invalidateQueries({ queryKey:['triageMessages', id] }); },
+    });
+
+    const calculateQualityMutation = useMutation({
+        mutationFn: () => reportsApi.calculateQuality(id),
+        onSuccess: () => {
+            toast.success('Quality score recalculated');
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
+            queryClient.invalidateQueries({ queryKey: ['triageQueue'] });
+        },
+        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to recalculate quality'),
     });
 
     const handleDecision = async (action) => {
@@ -824,6 +888,14 @@ export default function TriageReportDetail() {
                 <div className="flex items-center gap-2 flex-wrap">
                     <StatusBadge status={report.status} />
                     {report.is_paid && <span className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 text-[9px] font-black uppercase tracking-widest rounded-xl border border-emerald-500/20"><CheckCircle className="h-3 w-3" /> Bounty Paid</span>}
+                    <button
+                        onClick={() => calculateQualityMutation.mutate()}
+                        disabled={calculateQualityMutation.isPending}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 text-[9px] font-black uppercase tracking-widest rounded-xl border border-white/10 disabled:opacity-50 transition-all"
+                    >
+                        {calculateQualityMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
+                        Recalculate Quality
+                    </button>
                     {/* AI analysis job status */}
                     {aiJobStatus && aiJobStatus.status !== 'UNKNOWN' && (() => {
                         const s = aiJobStatus.status;
@@ -847,7 +919,7 @@ export default function TriageReportDetail() {
                 {/* Left Column (8 units) */}
                 <div className="lg:col-span-8 space-y-6">
                     <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
-                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} />
+                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
                     <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
                     <MessageThreadPanel messages={messages} input={messageInput} setInput={setMessageInput} onSend={() => msgMutation.mutate(messageInput)} isSending={msgMutation.isPending} endRef={messagesEndRef} />
                 </div>

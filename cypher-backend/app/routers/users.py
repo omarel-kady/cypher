@@ -746,11 +746,12 @@ def get_user_profile(
 def get_leaderboard(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    period: str = Query("all_time", pattern="^(monthly|quarterly|all_time)$"),
     db: Session = Depends(get_db),
 ):
-    """Public leaderboard — paginated, ranked by reputation score."""
+    """Public leaderboard — paginated, ranked by reputation score. period: monthly/quarterly/all_time."""
     from app.services.scoring_service import get_leaderboard as _lb
-    return _lb(db, limit=limit, offset=offset)
+    return _lb(db, limit=limit, offset=offset, period=period)
 
 
 @router.get("/me/score")
@@ -791,3 +792,162 @@ def get_my_score(
         "total_accepted":   accepted,
         "streak_weeks":     getattr(researcher, "streak_weeks", 0) or 0,
     }
+
+
+@router.get("/me/researcher-stats")
+def get_my_researcher_stats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return comprehensive stats for the authenticated researcher."""
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Researchers only")
+
+    researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher profile not found")
+
+    from app.models.report import Vulnerability_Report, ReportStatus
+    from app.models.application import Program_Researcher, ProgramResearcherStatus
+    from app.models.finance import Wallet, Ledger_Entry, LedgerEntryType
+    from app.services.scoring_service import _badge_tier
+
+    reports_submitted = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == researcher.researcher_id,
+        Vulnerability_Report.status != ReportStatus.DRAFT,
+    ).count()
+
+    reports_accepted = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == researcher.researcher_id,
+        Vulnerability_Report.status == ReportStatus.ACCEPTED,
+    ).count()
+
+    reports_rejected = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.researcher_id == researcher.researcher_id,
+        Vulnerability_Report.status == ReportStatus.REJECTED,
+    ).count()
+
+    active_programs = db.query(Program_Researcher).filter(
+        Program_Researcher.researcher_id == researcher.researcher_id,
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).count()
+
+    # Wallet totals: total earnings from CREDIT entries, pending from held/uninvoiced
+    wallet = db.query(Wallet).filter(Wallet.user_id == current_user.user_id).first()
+    total_earnings_wallet = 0.0
+    pending_earnings = 0.0
+    if wallet:
+        from sqlalchemy import func as _func
+        total_credits = db.query(_func.sum(Ledger_Entry.amount)).filter(
+            Ledger_Entry.wallet_id == wallet.wallet_id,
+            Ledger_Entry.entry_type == LedgerEntryType.CREDIT,
+        ).scalar() or 0
+        total_debits = db.query(_func.sum(Ledger_Entry.amount)).filter(
+            Ledger_Entry.wallet_id == wallet.wallet_id,
+            Ledger_Entry.entry_type == LedgerEntryType.DEBIT,
+        ).scalar() or 0
+        total_earnings_wallet = float(total_credits)
+        pending_earnings = max(0.0, float(total_credits) - float(total_debits))
+
+    reputation_score = round(float(researcher.reputation_score or 0), 2)
+
+    return {
+        "total_earnings": total_earnings_wallet or float(researcher.total_earnings or 0),
+        "pending_earnings": pending_earnings,
+        "reports_submitted": reports_submitted,
+        "reports_accepted": reports_accepted,
+        "reports_rejected": reports_rejected,
+        "active_programs": active_programs,
+        "reputation_score": reputation_score,
+        "badge_tier": _badge_tier(reputation_score),
+    }
+
+
+# ── D3: Researcher Certifications ─────────────────────────────────────────────
+
+@router.get("/researchers/{researcher_id}/certifications")
+def get_researcher_certifications(
+    researcher_id: str,
+    db: Session = Depends(get_db),
+):
+    """Public endpoint — list earned certifications for a researcher."""
+    from app.models.certification import ResearcherCertification
+
+    certs = (
+        db.query(ResearcherCertification)
+        .filter(ResearcherCertification.researcher_id == uuid_to_bin(researcher_id))
+        .order_by(ResearcherCertification.earned_at.desc())
+        .all()
+    )
+    return [
+        {
+            "cert_id": str(bin_to_uuid(c.cert_id)),
+            "certification_type": c.certification_type,
+            "earned_at": c.earned_at.isoformat() if c.earned_at else None,
+            "report_count": c.report_count,
+        }
+        for c in certs
+    ]
+
+
+@router.get("/researchers/{researcher_id}/public")
+def get_public_researcher_profile(
+    researcher_id: str,
+    db: Session = Depends(get_db),
+):
+    """Public researcher profile — only returned if profile_is_public is True."""
+    researcher = db.query(Researcher).filter(
+        Researcher.researcher_id == uuid_to_bin(researcher_id)
+    ).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher not found")
+    if not getattr(researcher, "profile_is_public", False):
+        raise HTTPException(403, "Profile is private")
+
+    user = db.query(User).filter(User.user_id == researcher.user_id).first()
+    score = float(researcher.reputation_score or 0)
+    from app.services.scoring_service import _badge_tier
+    return {
+        "researcher_id": str(bin_to_uuid(researcher.researcher_id)),
+        "username": user.username if user else "Anonymous",
+        "country": researcher.country,
+        "expertise_area": researcher.expertise_area,
+        "reputation_score": score,
+        "badge_tier": _badge_tier(score),
+        "total_earnings": str(researcher.total_earnings or "0.00"),
+        "bio": researcher.bio,
+        "profile_pic_url": researcher.profile_pic_url,
+        "skills": researcher.skills_json or [],
+        "vulnerability_types": researcher.vulnerability_types or [],
+        "hall_of_fame_opt_in": getattr(researcher, "hall_of_fame_opt_in", True),
+    }
+
+
+@router.get("/researchers/search")
+def search_researchers(
+    q: str = Query(..., min_length=2),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Search for researchers by username or full name."""
+    results = db.query(User).join(
+        Researcher, User.user_id == Researcher.user_id
+    ).filter(
+        User.user_type == UserType.RESEARCHER,
+        (User.username.ilike(f"%{q}%")) | (User.full_name.ilike(f"%{q}%"))
+    ).limit(10).all()
+    
+    output = []
+    for u in results:
+        # Get the researcher record (User.researcher is a list because it's a relationship)
+        # Assuming 1:1, but the relationship might be defined as 1:M in sqlalchemy
+        r = db.query(Researcher).filter(Researcher.user_id == u.user_id).first()
+        if r:
+            output.append({
+                "researcher_id": str(bin_to_uuid(r.researcher_id)),
+                "username": u.username,
+                "full_name": u.full_name,
+                "profile_pic_url": r.profile_pic_url,
+                "badge_tier": "Bronze", # Optional: could compute real badge here
+            })
+    return output
