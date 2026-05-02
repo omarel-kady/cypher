@@ -4,9 +4,11 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useAuthStore } from './store/authStore';
 import { useThemeStore } from './store/themeStore';
+import { useLanguageStore } from './store/languageStore';
 import { usersApi } from './api';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { useTranslation } from 'react-i18next';
 
 // Animation System
 import { AnimationProvider, PageLoader } from './components/animation';
@@ -293,11 +295,30 @@ function ThemeApplier() {
   return null;
 }
 
+function LanguageApplier() {
+  const { language } = useLanguageStore();
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    // Sync i18next with the persisted language store
+    if (i18n.language !== language) {
+      i18n.changeLanguage(language);
+    }
+    // Set HTML dir and lang attributes for RTL support
+    root.dir = language === 'ar' ? 'rtl' : 'ltr';
+    root.lang = language;
+  }, [language, i18n]);
+
+  return null;
+}
+
 function App() {
   return (
     <ErrorBoundary>
       <AnimationProvider>
         <ThemeApplier />
+        <LanguageApplier />
         <PageLoader />
         <InitialRouter />
         <GlobalNavDock />

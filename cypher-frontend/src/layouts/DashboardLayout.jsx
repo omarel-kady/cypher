@@ -16,6 +16,8 @@ import { useQuery } from '@tanstack/react-query';
 import { notificationsApi } from '../api';
 import { useState } from 'react';
 import GradientText from '../components/animation/GradientText';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 /* ─── Sidebar Link ─────────────────────────────────────────── */
 function SidebarLink({ to, icon: Icon, label, collapsed }) {
@@ -123,6 +125,7 @@ function TopHeader({ title }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
+    const { t } = useTranslation();
 
     const toggleTheme = () => {
         setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -199,6 +202,10 @@ function TopHeader({ title }) {
                         </span>
                     )}
                 </button>
+
+                {/* Language Switcher — standalone in header */}
+                <LanguageSwitcher />
+
                 <button 
                     onClick={() => navigate(getSettingsRoute())}
                     className="flex items-center gap-2 hover:bg-white/5 p-1.5 rounded-xl transition-all group"
@@ -226,7 +233,7 @@ function TopHeader({ title }) {
                         <>
                             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
                             <div
-                                className="absolute right-0 top-[calc(100%+8px)] z-50 w-48 rounded-xl overflow-hidden"
+                                className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-xl"
                                 style={{
                                     background: 'rgba(15,15,18,0.95)',
                                     backdropFilter: 'blur(20px)',
@@ -236,23 +243,23 @@ function TopHeader({ title }) {
                             >
                                 <button
                                     onClick={() => { navigate(getSettingsRoute()); setMenuOpen(false); }}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors rounded-t-xl"
                                 >
-                                    <Settings size={14} className="text-gray-500" /> Settings
+                                    <Settings size={14} className="text-gray-500" /> {t('header.settings')}
                                 </button>
                                 <button
                                     onClick={() => { toggleTheme(); setMenuOpen(false); }}
                                     className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
                                 >
                                     {theme === 'dark' ? <Sun size={14} className="text-gray-500" /> : <Moon size={14} className="text-gray-500" />}
-                                    {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                                    {theme === 'dark' ? t('header.lightMode') : t('header.darkMode')}
                                 </button>
-                                <div className="border-t border-white/5" />
+                                <div className="border-t border-white/5 mx-2" />
                                 <button
                                     onClick={() => { handleLogout(); setMenuOpen(false); }}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/5 transition-colors"
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/5 transition-colors rounded-b-xl"
                                 >
-                                    <LogOut size={14} /> Logout
+                                    <LogOut size={14} /> {t('header.logout')}
                                 </button>
                             </div>
                         </>
@@ -285,14 +292,15 @@ function MainLayout({ sidebar, children, title }) {
 
 /* ─── Role Layouts ─────────────────────────────────────────── */
 export function ResearcherLayout({ children }) {
+    const { t } = useTranslation();
     const links = [
-        { to: '/researcher/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/programs', icon: Shield, label: 'Programs' },
-        { to: '/researcher/applications', icon: Send, label: 'Applications' },
-        { to: '/researcher/reports', icon: FileText, label: 'Reports' },
-        { to: '/researcher/wallet', icon: Wallet, label: 'Wallet' },
-        { to: '/researcher/vpn', icon: Wifi, label: 'VPN Access' },
-        { to: '/researcher/leaderboard', icon: Trophy, label: 'Leaderboard' },
+        { to: '/researcher/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { to: '/programs', icon: Shield, label: t('sidebar.programs') },
+        { to: '/researcher/applications', icon: Send, label: t('sidebar.applications') },
+        { to: '/researcher/reports', icon: FileText, label: t('sidebar.reports') },
+        { to: '/researcher/wallet', icon: Wallet, label: t('sidebar.wallet') },
+        { to: '/researcher/vpn', icon: Wifi, label: t('sidebar.vpn') },
+        { to: '/researcher/leaderboard', icon: Trophy, label: t('sidebar.leaderboard') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Researcher" />} title="Researcher">
@@ -302,16 +310,17 @@ export function ResearcherLayout({ children }) {
 }
 
 export function OrgLayout({ children }) {
+    const { t } = useTranslation();
     const links = [
-        { to: '/org/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/org/programs', icon: Shield, label: 'Programs' },
-        { to: '/org/applications', icon: Send, label: 'Applications' },
-        { to: '/org/reports', icon: FileText, label: 'Reports' },
-        { to: '/org/team', icon: Users, label: 'Team' },
-        { to: '/org/documents', icon: FolderOpen, label: 'Documents' },
-        { to: '/org/profile', icon: Building2, label: 'Profile' },
-        { to: '/org/wallet', icon: Wallet, label: 'Wallet' },
-        { to: '/org/payments', icon: CreditCard, label: 'Payments' },
+        { to: '/org/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { to: '/org/programs', icon: Shield, label: t('sidebar.programs') },
+        { to: '/org/applications', icon: Send, label: t('sidebar.applications') },
+        { to: '/org/reports', icon: FileText, label: t('sidebar.reports') },
+        { to: '/org/team', icon: Users, label: t('sidebar.team') },
+        { to: '/org/documents', icon: FolderOpen, label: t('sidebar.documents') },
+        { to: '/org/profile', icon: Building2, label: t('sidebar.profile') },
+        { to: '/org/wallet', icon: Wallet, label: t('sidebar.wallet') },
+        { to: '/org/payments', icon: CreditCard, label: t('sidebar.payments') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Organization" />} title="Organization">
@@ -321,13 +330,14 @@ export function OrgLayout({ children }) {
 }
 
 export function TriageLayout({ children }) {
+    const { t } = useTranslation();
     const links = [
-        { to: '/triage/dashboard',     icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/triage/queue',         icon: Search,          label: 'Queue' },
-        { to: '/triage/team',          icon: UsersRound,      label: 'Team Load' },
-        { to: '/triage/performance',   icon: TrendingUp,      label: 'My Performance' },
-        { to: '/triage/ai-logs',       icon: BrainCircuit,    label: 'AI Logs' },
-        { to: '/triage/notifications', icon: Bell,            label: 'Notifications' },
+        { to: '/triage/dashboard',     icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { to: '/triage/queue',         icon: Search,          label: t('sidebar.queue') },
+        { to: '/triage/team',          icon: UsersRound,      label: t('sidebar.teamLoad') },
+        { to: '/triage/performance',   icon: TrendingUp,      label: t('sidebar.myPerformance') },
+        { to: '/triage/ai-logs',       icon: BrainCircuit,    label: t('sidebar.aiLogs') },
+        { to: '/triage/notifications', icon: Bell,            label: t('sidebar.notifications') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Triage" />} title="Triage">
@@ -338,22 +348,23 @@ export function TriageLayout({ children }) {
 
 export function AdminLayout({ children }) {
     const { user } = useAuthStore();
+    const { t } = useTranslation();
     const isSuperAdmin = user?.admin_level === 'SUPER_ADMIN';
 
     const links = [
-        { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/admin/command-center', icon: BarChart2, label: 'Command Center' },
-        { to: '/admin/reports', icon: FileText, label: 'Reports' },
-        { to: '/admin/organizations', icon: Building2, label: 'Organizations' },
-        { to: '/admin/finance', icon: DollarSign, label: 'Finance' },
-        { to: '/admin/documents', icon: ShieldCheck, label: 'Validation' },
-        { to: '/admin/users', icon: User, label: 'Users' },
-        { to: '/admin/disputes', icon: AlertCircle, label: 'Disputes' },
-        ...(isSuperAdmin ? [{ to: '/admin/management', icon: Shield, label: 'Management Panel' }] : []),
-        { to: '/admin/notifications', icon: Bell, label: 'Notifications' },
-        { to: '/admin/audit-logs', icon: ScrollText, label: 'Audit Logs' },
-        { to: '/admin/support', icon: LifeBuoy, label: 'Support' },
-        { to: '/admin/vpn', icon: Wifi, label: 'VPN Security' },
+        { to: '/admin/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { to: '/admin/command-center', icon: BarChart2, label: t('sidebar.commandCenter') },
+        { to: '/admin/reports', icon: FileText, label: t('sidebar.reports') },
+        { to: '/admin/organizations', icon: Building2, label: t('nav.programs') },
+        { to: '/admin/finance', icon: DollarSign, label: t('sidebar.finance') },
+        { to: '/admin/documents', icon: ShieldCheck, label: t('sidebar.validation') },
+        { to: '/admin/users', icon: User, label: t('sidebar.users') },
+        { to: '/admin/disputes', icon: AlertCircle, label: t('sidebar.disputes') },
+        ...(isSuperAdmin ? [{ to: '/admin/management', icon: Shield, label: t('sidebar.management') }] : []),
+        { to: '/admin/notifications', icon: Bell, label: t('sidebar.notifications') },
+        { to: '/admin/audit-logs', icon: ScrollText, label: t('sidebar.auditLogs') },
+        { to: '/admin/support', icon: LifeBuoy, label: t('sidebar.support') },
+        { to: '/admin/vpn', icon: Wifi, label: t('sidebar.vpnSecurity') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Admin" />} title="Admin">

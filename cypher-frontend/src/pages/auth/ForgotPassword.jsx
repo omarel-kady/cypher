@@ -9,6 +9,7 @@ import BorderGlow from '../../components/BorderGlow';
 import { ScrollReveal } from '../../components/animation';
 import PublicLayout from '../../layouts/PublicLayout';
 import { ErrorMsg } from '../../components/common';
+import { useTranslation } from 'react-i18next';
 
 const schema = z.object({
     email: z.string().email('Invalid email address'),
@@ -17,6 +18,7 @@ const schema = z.object({
 export default function ForgotPassword() {
     const [isLoading, setIsLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const { t } = useTranslation();
 
     const { register, handleSubmit, formState: { errors } } = useForm({
         resolver: zodResolver(schema),
@@ -53,9 +55,9 @@ export default function ForgotPassword() {
                     <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl items-center justify-center flex mb-4">
                         <Shield className="h-6 w-6 text-white" />
                     </div>
-                    <h2 className="text-3xl font-extrabold text-white">Reset your password</h2>
+                    <h2 className="text-3xl font-extrabold text-white">{t('auth.forgotPassword.title')}</h2>
                     <p className="mt-2 text-sm text-gray-400">
-                        Remember it? <Link to="/login" className="text-indigo-400 hover:text-indigo-300">Sign in</Link>
+                        {t('auth.forgotPassword.rememberIt')}{' '}<Link to="/login" className="text-indigo-400 hover:text-indigo-300">{t('auth.login.signIn')}</Link>
                     </p>
                 </div>
 
@@ -63,16 +65,16 @@ export default function ForgotPassword() {
                     <div className="flex flex-col items-center gap-3 py-4 text-center">
                         <CheckCircle className="h-12 w-12 text-green-400" />
                         <p className="text-gray-300">
-                            If that email is registered, you'll receive a reset link shortly.
+                            {t('auth.forgotPassword.successMsg')}
                         </p>
                         <Link to="/login" className="text-indigo-400 hover:text-indigo-300 text-sm mt-2">
-                            Back to sign in
+                            {t('auth.forgotPassword.backToSignIn')}
                         </Link>
                     </div>
                 ) : (
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
                         <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-1">Email address</label>
+                            <label className="block text-sm font-medium text-gray-300 mb-1">{t('auth.forgotPassword.emailLabel')}</label>
                             <input {...register('email')} type="email" className={`input ${errors.email ? 'border-red-500/50' : ''}`} placeholder="you@example.com" />
                             <ErrorMsg message={errors.email?.message} />
                         </div>
@@ -81,7 +83,7 @@ export default function ForgotPassword() {
                             disabled={isLoading}
                             className="w-full flex justify-center btn-primary py-2.5"
                         >
-                            {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Send reset link'}
+                            {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t('auth.forgotPassword.sendLink')}
                         </button>
                     </form>
                 )}

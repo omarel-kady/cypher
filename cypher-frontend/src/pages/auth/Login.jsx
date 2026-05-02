@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ErrorMsg } from '../../components/common';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
 
 const loginSchema = z.object({
   email:    z.string().email('Invalid email address'),
@@ -87,10 +89,11 @@ function DualMatrixRain() {
 
 /* ── Floating Role Card (left side) ─────────────────────────────────── */
 function RoleCards() {
+  const { t } = useTranslation();
   const roles = [
-    { label: 'Researcher',    sub: 'Hunt bugs & earn rewards',          icon: Bug,       color: '#7170ff' },
-    { label: 'Organization',  sub: 'Secure your product',               icon: Building2, color: '#10b981' },
-    { label: 'Admin / Staff', sub: 'Platform management & triage',      icon: Settings,  color: '#94a3b8' },
+    { label: t('auth.login.researcher'),  sub: t('auth.login.researcherSub'), icon: Bug,       color: '#7170ff' },
+    { label: t('auth.login.organization'), sub: t('auth.login.orgSub'),       icon: Building2, color: '#10b981' },
+    { label: t('auth.login.adminStaff'),  sub: t('auth.login.adminSub'),      icon: Settings,  color: '#94a3b8' },
   ];
 
   return (
@@ -99,7 +102,7 @@ function RoleCards() {
         className="text-xs font-mono font-semibold tracking-widest mb-1 text-center"
         style={{ color: 'rgba(255,255,255,0.22)', letterSpacing: '0.12em' }}
       >
-        ALL ROLES ENTER HERE
+        {t('auth.login.allRoles')}
       </p>
       {roles.map(({ label, sub, icon: Icon, color }) => (
         <div
@@ -130,11 +133,12 @@ function RoleCards() {
 
 /* ── Floating Stats (right side) ────────────────────────────────────── */
 function StatCards() {
+  const { t } = useTranslation();
   const stats = [
-    { value: '2,400+',  label: 'Researchers',  icon: Users,        color: '#7170ff' },
-    { value: '380+',    label: 'Orgs secured',  icon: Building2,    color: '#10b981' },
-    { value: '98.7%',   label: 'Resolved rate', icon: CheckCircle,  color: '#34d399' },
-    { value: '$4.2M+',  label: 'Paid out',      icon: TrendingUp,   color: '#fbbf24' },
+    { value: '2,400+',  label: t('auth.login.researchers'),  icon: Users,        color: '#7170ff' },
+    { value: '380+',    label: t('auth.login.orgSecured'),   icon: Building2,    color: '#10b981' },
+    { value: '98.7%',   label: t('auth.login.resolvedRate'), icon: CheckCircle,  color: '#34d399' },
+    { value: '$4.2M+',  label: t('auth.login.paidOut'),      icon: TrendingUp,   color: '#fbbf24' },
   ];
 
   return (
@@ -143,7 +147,7 @@ function StatCards() {
         className="text-xs font-mono font-semibold tracking-widest mb-1 text-center"
         style={{ color: 'rgba(255,255,255,0.22)', letterSpacing: '0.12em' }}
       >
-        PLATFORM STATS
+        {t('auth.login.platformStats')}
       </p>
       {stats.map(({ value, label, icon: Icon, color }) => (
         <div
@@ -178,6 +182,7 @@ export default function Login() {
   const navigate = useNavigate();
   const setToken = useAuthStore((s) => s.setToken);
   const setUser  = useAuthStore((s) => s.setUser);
+  const { t } = useTranslation();
 
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(loginSchema),
@@ -221,7 +226,7 @@ export default function Login() {
       {/* ── Full-page background ── */}
       <DualMatrixRain />
 
-      {/* Radial vignette — darkens edges, keeps centre readable */}
+      {/* Radial vignette */}
       <div
         style={{
           position: 'absolute', inset: 0, pointerEvents: 'none',
@@ -247,11 +252,12 @@ export default function Login() {
           display: 'flex', flexDirection: 'column',
         }}
       >
-        {/* Top logo bar */}
+        {/* Top logo + language switcher bar */}
         <header
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             gap: 10, padding: '28px 0 0',
+            position: 'relative',
           }}
         >
           <div
@@ -272,13 +278,16 @@ export default function Login() {
               borderRadius: 6, padding: '2px 8px', letterSpacing: '0.08em', textTransform: 'uppercase',
             }}
           >
-            Security Platform
+            {t('auth.login.securityPlatform')}
           </span>
+          {/* Language switcher — top right */}
+          <div style={{ position: 'absolute', right: 24, top: 0 }}>
+            <LanguageSwitcher />
+          </div>
         </header>
 
-        {/* Main content row — [roles] [card] [stats] */}
+        {/* Main content row */}
         <main className="flex-1 flex items-center justify-center gap-6 xl:gap-14 px-4 sm:px-10 pb-10 overflow-y-auto">
-          {/* Left: role cards — hidden below xl */}
           <div className="hidden xl:flex" style={{ alignItems: 'center' }}>
             <RoleCards />
           </div>
@@ -289,17 +298,17 @@ export default function Login() {
             {/* Card header */}
             <div style={{ marginBottom: 28 }}>
               <h1 style={{ fontSize: 26, fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', marginBottom: 6 }}>
-                Welcome back
+                {t('auth.login.title')}
               </h1>
               <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.38)', lineHeight: 1.5 }}>
-                Don't have an account?{' '}
+                {t('auth.login.noAccount')}{' '}
                 <Link
                   to="/register"
                   style={{ color: '#828fff', fontWeight: 600 }}
                   onMouseEnter={(e) => (e.target.style.color = '#a8aff8')}
                   onMouseLeave={(e) => (e.target.style.color = '#828fff')}
                 >
-                  Create one free
+                  {t('auth.login.createFree')}
                 </Link>
               </p>
             </div>
@@ -310,7 +319,7 @@ export default function Login() {
               {/* Email */}
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.65)', marginBottom: 6 }}>
-                  Email address
+                  {t('auth.login.emailLabel')}
                 </label>
                 <input
                   {...register('email')}
@@ -325,7 +334,7 @@ export default function Login() {
               {/* Password */}
               <div>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.65)', marginBottom: 6 }}>
-                  Password
+                  {t('auth.login.passwordLabel')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -352,7 +361,7 @@ export default function Login() {
                 <ErrorMsg message={errors.password?.message} />
               </div>
 
-              {/* Forgot password — card row */}
+              {/* Forgot password card row */}
               <Link to="/forgot-password" style={{ textDecoration: 'none' }}>
                 <div
                   style={{
@@ -383,8 +392,8 @@ export default function Login() {
                     <Lock size={14} color="#818cf8" />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: '#fff', lineHeight: 1 }}>Forgot your password?</p>
-                    <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>We'll send you a secure reset link</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: '#fff', lineHeight: 1 }}>{t('auth.login.forgotTitle')}</p>
+                    <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{t('auth.login.forgotSub')}</p>
                   </div>
                   <ChevronRight size={15} color="rgba(255,255,255,0.22)" />
                 </div>
@@ -406,25 +415,25 @@ export default function Login() {
                   marginTop: 4,
                 }}
               >
-                {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : <> Sign in <ArrowRight size={15} /></>}
+                {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : <>{t('auth.login.signIn')} <ArrowRight size={15} /></>}
               </button>
             </form>
 
             {/* Bottom links */}
             <p style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'rgba(255,255,255,0.25)' }}>
-              New to Cypher?{' '}
+              {t('auth.login.newToCypher')}{' '}
               <Link
                 to="/explore"
                 style={{ color: '#828fff' }}
                 onMouseEnter={(e) => (e.target.style.color = '#a8aff8')}
                 onMouseLeave={(e) => (e.target.style.color = '#828fff')}
               >
-                Explore what we offer →
+                {t('auth.login.exploreOffer')}
               </Link>
             </p>
           </div>
 
-          {/* Right: stats — hidden below xl */}
+          {/* Right: stats */}
           <div className="hidden xl:flex" style={{ alignItems: 'center' }}>
             <StatCards />
           </div>
@@ -437,11 +446,11 @@ export default function Login() {
             fontSize: 11, color: 'rgba(255,255,255,0.18)',
           }}
         >
-          Admin, Staff &amp; Triage use the same sign-in — you'll be routed to your dashboard automatically.
+          {t('auth.login.footerNote')}
           &nbsp;·&nbsp;
-          <Link to="/privacy" style={{ color: 'rgba(255,255,255,0.28)' }}>Privacy</Link>
+          <Link to="/privacy" style={{ color: 'rgba(255,255,255,0.28)' }}>{t('footer.privacy')}</Link>
           &nbsp;·&nbsp;
-          <Link to="/terms"   style={{ color: 'rgba(255,255,255,0.28)' }}>Terms</Link>
+          <Link to="/terms"   style={{ color: 'rgba(255,255,255,0.28)' }}>{t('footer.terms')}</Link>
         </footer>
       </div>
     </div>

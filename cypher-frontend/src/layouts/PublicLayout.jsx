@@ -5,12 +5,15 @@ import { Shield, Menu, X, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import GradientText from '../components/animation/GradientText';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 export default function PublicLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled]     = useState(false);
   const { token, user } = useAuthStore();
   const location = useLocation();
+  const { t } = useTranslation();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -21,10 +24,10 @@ export default function PublicLayout({ children }) {
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
   const navLinks = [
-    { to: '/',        label: 'Home' },
-    { to: '/explore', label: 'Programs' },
-    { to: '/about',   label: 'About' },
-    { to: '/faq',     label: 'FAQ' },
+    { to: '/',        label: t('nav.home') },
+    { to: '/explore', label: t('nav.programs') },
+    { to: '/about',   label: t('nav.about') },
+    { to: '/faq',     label: t('nav.faq') },
   ];
 
   const dashboardPath =
@@ -92,8 +95,9 @@ export default function PublicLayout({ children }) {
             })}
           </div>
 
-          {/* CTA */}
+          {/* CTA + Language Switcher */}
           <div className="hidden md:flex items-center gap-3 shrink-0">
+            <LanguageSwitcher />
             {token ? (
               <Link
                 to={dashboardPath}
@@ -103,12 +107,12 @@ export default function PublicLayout({ children }) {
                   boxShadow: '0 0 20px rgba(99,102,241,0.25)',
                 }}
               >
-                Dashboard <ChevronRight size={14} />
+                {t('nav.dashboard')} <ChevronRight size={14} />
               </Link>
             ) : (
               <>
                 <Link to="/login" className="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                  Sign In
+                  {t('nav.signIn')}
                 </Link>
                 <Link
                   to="/register"
@@ -118,7 +122,7 @@ export default function PublicLayout({ children }) {
                     boxShadow: '0 0 20px rgba(99,102,241,0.25)',
                   }}
                 >
-                  Get Started <ChevronRight size={14} />
+                  {t('nav.getStarted')} <ChevronRight size={14} />
                 </Link>
               </>
             )}
@@ -138,7 +142,7 @@ export default function PublicLayout({ children }) {
         <div
           className="md:hidden overflow-hidden transition-all duration-300"
           style={{
-            maxHeight: mobileOpen ? '400px' : '0',
+            maxHeight: mobileOpen ? '500px' : '0',
             opacity: mobileOpen ? 1 : 0,
           }}
         >
@@ -161,25 +165,31 @@ export default function PublicLayout({ children }) {
               );
             })}
             <div className="pt-3 flex flex-col gap-2 border-t border-white/5">
+              {/* Language switcher row */}
+              <div className="flex items-center justify-between px-1 pb-1">
+                <span className="text-xs text-gray-500 font-medium">{t('header.language')}</span>
+                <LanguageSwitcher compact />
+              </div>
+
               {token ? (
                 <Link
                   to={dashboardPath}
                   className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
                   style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
                 >
-                  Dashboard <ChevronRight size={14} />
+                  {t('nav.dashboard')} <ChevronRight size={14} />
                 </Link>
               ) : (
                 <>
                   <Link to="/login" className="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all text-center">
-                    Sign In
+                    {t('nav.signIn')}
                   </Link>
                   <Link
                     to="/register"
                     className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
                     style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
                   >
-                    Get Started Free <ChevronRight size={14} />
+                    {t('nav.getStartedFree')} <ChevronRight size={14} />
                   </Link>
                 </>
               )}
@@ -211,18 +221,18 @@ export default function PublicLayout({ children }) {
               </GradientText>
               </Link>
               <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
-                The trusted bug bounty platform connecting ethical security researchers with organizations to build a safer digital world.
+                {t('footer.tagline')}
               </p>
               <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium" style={{ borderColor: 'rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.05)', color: '#34d399' }}>
                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Ethical · Legal · Authorized
+                {t('footer.badge')}
               </div>
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Platform</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">{t('footer.platform')}</h4>
               <ul className="space-y-2.5">
-                {[['/', 'Home'], ['/explore', 'Programs'], ['/about', 'About Us'], ['/faq', 'FAQ']].map(([to, label]) => (
+                {[['/', t('nav.home')], ['/explore', t('nav.programs')], ['/about', t('nav.about')], ['/faq', t('nav.faq')]].map(([to, label]) => (
                   <li key={to}>
                     <Link to={to} className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{label}</Link>
                   </li>
@@ -231,19 +241,19 @@ export default function PublicLayout({ children }) {
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Legal</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">{t('footer.legal')}</h4>
               <ul className="space-y-2.5">
-                <li><Link to="/privacy" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Privacy Policy</Link></li>
-                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Terms of Service</Link></li>
-                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Responsible Disclosure</Link></li>
-                <li><Link to="/faq" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">Security Policy</Link></li>
+                <li><Link to="/privacy" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{t('footer.privacy')}</Link></li>
+                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{t('footer.terms')}</Link></li>
+                <li><Link to="/terms" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{t('footer.disclosure')}</Link></li>
+                <li><Link to="/faq" className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{t('footer.securityPolicy')}</Link></li>
               </ul>
             </div>
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5">
-            <p className="text-gray-600 text-xs">&copy; {new Date().getFullYear()} Cypher Security Platform. All rights reserved.</p>
-            <p className="text-gray-600 text-xs">All testing is authorized, ethical, and legally protected.</p>
+            <p className="text-gray-600 text-xs">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
+            <p className="text-gray-600 text-xs">{t('footer.authorized')}</p>
           </div>
         </div>
       </footer>

@@ -5,6 +5,7 @@ import { Shield, CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
 import BorderGlow from '../../components/BorderGlow';
 import { toast } from 'react-toastify';
 import PublicLayout from '../../layouts/PublicLayout';
+import { useTranslation } from 'react-i18next';
 
 export default function VerifyEmail() {
     const [searchParams] = useSearchParams();
@@ -18,6 +19,7 @@ export default function VerifyEmail() {
     const [resendEmail, setResendEmail] = useState(pendingEmail);
     const [isSending, setIsSending] = useState(false);
     const [resent, setResent] = useState(false);
+    const { t } = useTranslation();
 
     useEffect(() => {
         if (isPending) return; // Don't auto-verify in pending state
@@ -73,12 +75,12 @@ export default function VerifyEmail() {
                 {status === 'pending' && (
                     <>
                         <Mail className="h-12 w-12 text-indigo-400 mx-auto" />
-                        <h2 className="text-2xl font-bold text-white">Check your email</h2>
+                        <h2 className="text-2xl font-bold text-white">{t('auth.verifyEmail.checkEmail')}</h2>
                         <p className="text-gray-400">
-                            We sent a verification link to <span className="text-white font-medium">{resendEmail || 'your email'}</span>.
-                            Click the link to activate your account.
+                            {t('auth.verifyEmail.sentLink')} <span className="text-white font-medium">{resendEmail || 'your email'}</span>.
+                            {t('auth.verifyEmail.clickToActivate')}
                         </p>
-                        <p className="text-sm text-gray-500">Didn't receive it? Check your spam folder or resend below.</p>
+                        <p className="text-sm text-gray-500">{t('auth.verifyEmail.checkSpam')}</p>
 
                         {!resent ? (
                             <div className="space-y-3">
@@ -97,15 +99,15 @@ export default function VerifyEmail() {
                                     className="btn-primary px-6 py-2 flex items-center gap-2 mx-auto"
                                 >
                                     {isSending && <Loader2 className="animate-spin h-4 w-4" />}
-                                    Resend verification email
+                                    {t('auth.verifyEmail.resendBtn')}
                                 </button>
                             </div>
                         ) : (
-                            <p className="text-green-400 text-sm">Email resent — check your inbox again.</p>
+                            <p className="text-green-400 text-sm">{t('auth.verifyEmail.resendSuccess')}</p>
                         )}
 
                         <Link to="/login" className="block text-sm text-indigo-400 hover:text-indigo-300">
-                            Back to sign in
+                            {t('auth.verifyEmail.backToSignIn')}
                         </Link>
                     </>
                 )}
@@ -114,17 +116,17 @@ export default function VerifyEmail() {
                 {status === 'loading' && (
                     <>
                         <Loader2 className="animate-spin h-10 w-10 text-indigo-400 mx-auto" />
-                        <p className="text-gray-400">Verifying your email…</p>
+                        <p className="text-gray-400">{t('auth.verifyEmail.verifying')}</p>
                     </>
                 )}
 
                 {status === 'success' && (
                     <>
                         <CheckCircle className="h-12 w-12 text-green-400 mx-auto" />
-                        <h2 className="text-2xl font-bold text-white">Email verified!</h2>
-                        <p className="text-gray-400">Your account is now active. You can sign in.</p>
+                        <h2 className="text-2xl font-bold text-white">{t('auth.verifyEmail.verified')}</h2>
+                        <p className="text-gray-400">{t('auth.verifyEmail.verifiedSub')}</p>
                         <Link to="/login" className="btn-primary inline-block px-6 py-2">
-                            Go to sign in
+                            {t('auth.verifyEmail.goToSignIn')}
                         </Link>
                     </>
                 )}
@@ -132,7 +134,7 @@ export default function VerifyEmail() {
                 {status === 'error' && (
                     <>
                         <XCircle className="h-12 w-12 text-red-400 mx-auto" />
-                        <h2 className="text-2xl font-bold text-white">Verification failed</h2>
+                        <h2 className="text-2xl font-bold text-white">{t('auth.verifyEmail.failed')}</h2>
                         <p className="text-gray-400">{errorMsg}</p>
                         <div className="space-y-3">
                             <input
@@ -148,11 +150,11 @@ export default function VerifyEmail() {
                                 className="btn-primary px-6 py-2 flex items-center gap-2 mx-auto"
                             >
                                 {isSending && <Loader2 className="animate-spin h-4 w-4" />}
-                                Send new verification link
+                                {t('auth.verifyEmail.sendNewLink')}
                             </button>
                         </div>
                         <Link to="/login" className="block text-sm text-indigo-400 hover:text-indigo-300">
-                            Back to sign in
+                            {t('auth.verifyEmail.backToSignIn')}
                         </Link>
                     </>
                 )}
