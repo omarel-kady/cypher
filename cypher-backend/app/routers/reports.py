@@ -1185,28 +1185,62 @@ def calculate_report_quality(
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
     attachments = db.query(Attachment).filter(Attachment.report_id == report.report_id).all()
 
-    score = 0
-    # 1. Title & Overview (Max 30)
-    if report.title and len(report.title) > 10: score += 10
-    if report.overview:
-        if len(report.overview) > 100: score += 20
-        elif len(report.overview) > 20: score += 10
-
-    # 2. Bug Details (Max 50)
+    # Reproducibility (0-100): steps + PoC + clear target fields
+    reproducibility = 0
     if bugs:
-        score += 10 # At least one bug
-        avg_desc_len = sum(len(b.bug_description or "") for b in bugs) / len(bugs)
-        if avg_desc_len > 300: score += 20
-        elif avg_desc_len > 50: score += 10
-        
-        has_poc = any(b.poc_details and len(b.poc_details) > 50 for b in bugs)
-        if has_poc: score += 20
-    
-    # 3. Evidence (Max 20)
-    if attachments:
-        score += min(len(attachments) * 10, 20)
+        has_steps = any((b.reproduction_steps or "").strip() for b in bugs)
+        has_poc = any((b.poc_details or "").strip() for b in bugs)
+        has_target = any((b.endpoint_url or "").strip() or (b.asset_identifier or "").strip() for b in bugs)
+        if has_steps:
+            reproducibility += 40
+        if has_poc:
+            reproducibility += 40
+        if has_target:
+            reproducibility += 20
 
-    report.quality_score = score
+    # Evidence (0-100): attachments + technical depth signals
+    evidence = 0
+    if attachments:
+        evidence += min(len(attachments) * 25, 75)
+    if bugs:
+        avg_desc_len = sum(len(b.bug_description or "") for b in bugs) / len(bugs)
+        if avg_desc_len > 300:
+            evidence += 25
+        elif avg_desc_len > 120:
+            evidence += 15
+        elif avg_desc_len > 60:
+            evidence += 10
+    evidence = min(evidence, 100)
+
+    # Clarity (0-100): title/overview/bug titles completeness
+    clarity = 0
+    if report.title and len(report.title.strip()) >= 10:
+        clarity += 35
+    if report.overview:
+        ov_len = len(report.overview.strip())
+        if ov_len > 180:
+            clarity += 45
+        elif ov_len > 80:
+            clarity += 35
+        elif ov_len > 20:
+            clarity += 20
+    if bugs and all((b.bug_title or "").strip() for b in bugs):
+        clarity += 20
+    clarity = min(clarity, 100)
+
+    score = int(round((reproducibility + evidence + clarity) / 3))
+
+    report.quality_score_reproducibility = reproducibility
+    report.quality_score_evidence = evidence
+    report.quality_score_clarity = clarity
+    report.quality_score_overall = score
     db.commit()
 
-    return {"report_id": report_id, "quality_score": score}
+    return {
+        "report_id": report_id,
+        "quality_score": score,
+        "quality_score_overall": score,
+        "quality_score_reproducibility": reproducibility,
+        "quality_score_evidence": evidence,
+        "quality_score_clarity": clarity,
+    }
