@@ -5,7 +5,7 @@
   "scripts": {
     "build": "cd cypher-frontend && npm run build",
     "dev": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold\" --names \"CELERY ,BACKEND,FRONTEND\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\celery -A app.tasks.celery_app worker --loglevel=info --pool=solo\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload\" \"cd cypher-frontend && npm run dev\"",
-    "stop": "taskkill /F /IM python.exe /T 2>nul & taskkill /F /IM python3.13.exe /T 2>nul & taskkill /F /IM node.exe /T 2>nul & echo All services stopped."
+    "stop": "powershell -NoProfile -Command \"$patterns = @('uvicorn app.main:app','celery -A app.tasks.celery_app','vite','concurrently'); Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and ($patterns | Where-Object { $_ -and $_ -ne '' -and $_.ToString() -and $PSItem.CommandLine -like ('*' + $_ + '*') }) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Write-Host 'All services stopped.'; exit 0\""
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
