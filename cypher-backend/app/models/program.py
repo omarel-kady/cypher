@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Date, Text, ForeignKey, DECIMAL, JSON
+    Column, String, Boolean, Enum, DateTime, Date, Text, ForeignKey, DECIMAL, JSON, Integer
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -52,6 +52,8 @@ class Program_Setting(Base):
     testing_limitation = Column(Text, nullable=True)
     allow_duplicates = Column(Boolean, default=False, nullable=False)
     allow_public_disclosure = Column(Boolean, default=False, nullable=False)
+    sla_initial_response_days = Column(Integer, nullable=True)
+    sla_resolution_days = Column(Integer, nullable=True)
 
 
 class Program_Reward_Config(Base):

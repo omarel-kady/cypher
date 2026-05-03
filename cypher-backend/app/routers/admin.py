@@ -1163,6 +1163,42 @@ def unban_user(
     return {"message": "User unbanned", "user_id": user_id, "is_active": True}
 
 
+class SuspendUserRequest(BaseModel):
+    reason: str
+    duration_hours: int = 24
+
+
+@router.post("/users/{user_id}/suspend")
+def suspend_user(
+    user_id: str,
+    body: SuspendUserRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] Temporarily suspend a user account."""
+    _require_admin(current_user)
+    from datetime import datetime, timezone, timedelta
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id),
+        User.deleted_at == None,
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot suspend yourself")
+
+    target.suspended_until = datetime.now(timezone.utc) + timedelta(hours=body.duration_hours)
+    db.commit()
+
+    write_audit(db, "USER_SUSPENDED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id,
+                new_payload={"suspended_until": target.suspended_until.isoformat(), "reason": body.reason})
+    db.commit()
+    return {"message": "User suspended", "user_id": user_id, "suspended_until": target.suspended_until.isoformat()}
+
+
 # ── A5: Notification Center ────────────────────────────────────────────────
 
 class NotifyRequest(BaseModel):
@@ -1890,3 +1926,67 @@ def get_ai_metrics(current_user: User = Depends(get_current_user), db: Session =
     metrics["dlq_size"] = dlq_size
     return metrics
 
+
+
+# ── Rate Limits & Benchmarks ─────────────────────────────────────────────────
+
+@router.get('/rate-limits')
+def get_rate_limits(
+    page: int = 1,
+    page_size: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] List users with highest abuse scores as rate-limit proxy."""
+    _require_admin(current_user)
+    from app.models.meta import Abuse_Score
+    query = db.query(Abuse_Score, User).join(User, Abuse_Score.user_id == User.user_id).filter(
+        Abuse_Score.score > 0
+    ).order_by(Abuse_Score.score.desc())
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        'items': [
+            {
+                'user_id': str(bin_to_uuid(u.user_id)),
+                'username': u.username,
+                'email': u.email,
+                'abuse_score': ab.score,
+                'last_updated': ab.last_updated.isoformat() if ab.last_updated else None,
+            }
+            for ab, u in items
+        ],
+        'total': total, 'page': page, 'page_size': page_size,
+    }
+
+
+@router.get('/benchmarks')
+def get_all_benchmarks(
+    page: int = 1,
+    page_size: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] List latest benchmark scores for all organizations."""
+    _require_admin(current_user)
+    from app.models.org import Organization
+    from app.models.benchmark import OrgBenchmark
+    query = db.query(OrgBenchmark, Organization).join(
+        Organization, OrgBenchmark.organization_id == Organization.organization_id
+    ).order_by(OrgBenchmark.overall_score.desc())
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        'items': [
+            {
+                'org_id': str(bin_to_uuid(org.organization_id)),
+                'org_name': org.name,
+                'grade': bm.grade,
+                'overall_score': bm.overall_score,
+                'mttr_score': bm.mttr_score,
+                'computed_at': bm.computed_at.isoformat() if bm.computed_at else None,
+            }
+            for bm, org in items
+        ],
+        'total': total, 'page': page, 'page_size': page_size,
+    }

@@ -17,6 +17,7 @@ from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.phone import normalize_phone
 from app.utils.audit import write_audit
 from app.config import settings
+from app.database import get_redis_client
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -405,6 +406,18 @@ def get_my_profile(current_user: User = Depends(get_current_user), db: Session =
     return _build_profile_response(current_user, db)
 
 
+@router.get("/online")
+def get_online_users(current_user: User = Depends(get_current_user)):
+    try:
+        redis_client = get_redis_client()
+        keys = redis_client.keys("user:online:*")
+        # Extract user_ids from keys "user:online:uuid"
+        online_users = [key.split(":")[-1] for key in keys]
+        return {"online_users": online_users}
+    except Exception as e:
+        return {"online_users": []}
+
+
 @router.patch("/me")
 def update_profile(
     body: UpdateProfileRequest,
@@ -453,6 +466,30 @@ def update_profile(
         "message": "Settings updated successfully",
         "user": _build_profile_response(current_user, db),
     }
+
+
+class UpdateSettingsRequest(BaseModel):
+    profile_is_public: Optional[bool] = None
+    hall_of_fame_opt_in: Optional[bool] = None
+
+
+@router.patch("/me/settings")
+def update_researcher_settings(
+    body: UpdateSettingsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update researcher privacy/visibility settings."""
+    researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
+    if not researcher:
+        raise HTTPException(403, "Only researchers can update these settings")
+    if body.profile_is_public is not None:
+        researcher.profile_is_public = body.profile_is_public
+    if body.hall_of_fame_opt_in is not None:
+        researcher.hall_of_fame_opt_in = body.hall_of_fame_opt_in
+    db.commit()
+    return {"message": "Settings updated", "profile_is_public": researcher.profile_is_public,
+            "hall_of_fame_opt_in": researcher.hall_of_fame_opt_in}
 
 
 @router.get("/me/skills-interests")

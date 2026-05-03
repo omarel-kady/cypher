@@ -45,6 +45,8 @@ class ProgramSettingRequest(BaseModel):
     testing_limitation: Optional[str] = None
     allow_duplicates: bool = False
     allow_public_disclosure: bool = False
+    sla_initial_response_days: Optional[int] = None
+    sla_resolution_days: Optional[int] = None
 
 
 class CreateProgramRequest(BaseModel):
@@ -57,6 +59,7 @@ class CreateProgramRequest(BaseModel):
     visibility: ProgramVisibility = ProgramVisibility.PUBLIC
     setting: Optional[ProgramSettingRequest] = None
     reward_config: Optional[RewardConfigRequest] = None
+    template_id: Optional[str] = None
 
 
 class UpdateProgramRequest(BaseModel):
@@ -135,6 +138,20 @@ def create_program(
     db.flush()
 
     s = body.setting or ProgramSettingRequest()
+    # If template_id provided, pre-fill from template data
+    if body.template_id:
+        import json, os
+        tpl_path = os.path.join(os.path.dirname(__file__), "..", "data", "program_templates.json")
+        try:
+            with open(tpl_path) as f:
+                templates = json.load(f)
+            tpl = next((t for t in templates if t["id"] == body.template_id), None)
+            if tpl and tpl.get("setting"):
+                for k, v in tpl["setting"].items():
+                    if getattr(s, k, None) is None:
+                        setattr(s, k, v)
+        except Exception:
+            pass
     setting = Program_Setting(
         setting_id=generate_uuid_bin(),
         program_id=program.program_id,
@@ -143,6 +160,8 @@ def create_program(
         testing_limitation=s.testing_limitation,
         allow_duplicates=s.allow_duplicates,
         allow_public_disclosure=s.allow_public_disclosure,
+        sla_initial_response_days=s.sla_initial_response_days,
+        sla_resolution_days=s.sla_resolution_days,
     )
     db.add(setting)
 
@@ -371,6 +390,8 @@ def get_program(
             "testing_limitation": setting.testing_limitation,
             "allow_duplicates": setting.allow_duplicates,
             "allow_public_disclosure": setting.allow_public_disclosure,
+            "sla_initial_response_days": setting.sla_initial_response_days,
+            "sla_resolution_days": setting.sla_resolution_days,
         }
     if reward:
         result["reward_config"] = {

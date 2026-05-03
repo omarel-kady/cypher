@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usersApi } from '../../api'
 import { useAuthStore } from '../../store/authStore'
-import { PageHeader, LoadingSpinner } from '../../components/common'
+import { PageHeader } from '../../components/common'
 import { PremiumShimmer } from '../../components/PremiumUI'
 import { motion } from 'framer-motion'
 import {
-    Trophy, Medal, Star, TrendingUp, Shield, Globe,
-    Zap, Crown, ChevronUp, Target, Loader2
+    Trophy, Medal, Star, Shield, Globe,
+    Zap, Crown, Target, Loader2
 } from 'lucide-react'
 import { staggerContainer, staggerItem } from '../../utils/motionVariants'
 
@@ -49,7 +49,7 @@ function RankBadge({ rank }) {
     )
     return (
         <div className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-center">
-            <span className="text-[11px] font-black text-zinc-500 tabular-nums">#{rank}</span>
+            <span className="text-xs font-semibold text-zinc-500 tabular-nums">#{rank}</span>
         </div>
     )
 }
@@ -71,7 +71,6 @@ export default function Leaderboard() {
         keepPreviousData: true,
     })
 
-    // Append new page results rather than replace
     const pageEntries = data?.leaderboard ?? []
     const total = data?.total ?? 0
     const hasMore = offset + PAGE_SIZE < total
@@ -100,7 +99,7 @@ export default function Leaderboard() {
                     <button
                         key={p}
                         onClick={() => setPeriod(p)}
-                        className={`px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all
+                        className={`px-4 py-2 rounded-xl border text-xs font-semibold uppercase tracking-wider transition-all
                             ${period === p
                                 ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400'
                                 : 'bg-white/[0.03] border-white/5 text-zinc-500 hover:border-white/10'}`}
@@ -116,7 +115,7 @@ export default function Leaderboard() {
                     <button
                         key={t}
                         onClick={() => setTierFilter(t)}
-                        className={`px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all
+                        className={`px-4 py-2 rounded-xl border text-xs font-semibold uppercase tracking-wider transition-all
                             ${tierFilter === t
                                 ? t === 'All'
                                     ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400'
@@ -133,35 +132,35 @@ export default function Leaderboard() {
                 <div className="bg-[#0b0d14] border border-indigo-500/20 rounded-[24px] p-6">
                     <div className="flex flex-wrap items-center gap-6 justify-between">
                         <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-black text-lg">
+                            <div className="h-12 w-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-bold text-lg">
                                 {user?.full_name?.[0]?.toUpperCase() || '?'}
                             </div>
                             <div>
-                                <div className="text-white font-black text-sm uppercase tracking-tight">Your Score</div>
-                                <div className="text-[10px] text-zinc-500 font-bold mt-0.5">
+                                <div className="text-white font-semibold text-sm">Your Score</div>
+                                <div className="text-xs text-zinc-500 font-medium mt-0.5">
                                     {myScore.total_accepted} accepted / {myScore.total_submitted} submitted
                                 </div>
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-4">
                             <div className="text-center">
-                                <div className="text-2xl font-black text-indigo-400 tabular-nums">{myScore.reputation_score.toLocaleString()}</div>
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Reputation</div>
+                                <div className="text-2xl font-bold text-indigo-400 tabular-nums">{myScore.reputation_score.toLocaleString()}</div>
+                                <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider">Reputation</div>
                             </div>
                             <div className="text-center">
-                                <div className="text-2xl font-black text-emerald-400 tabular-nums">{myScore.accuracy_rate}%</div>
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Accuracy</div>
+                                <div className="text-2xl font-bold text-emerald-400 tabular-nums">{myScore.accuracy_rate}%</div>
+                                <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider">Accuracy</div>
                             </div>
                             <div className="text-center">
-                                <div className="text-2xl font-black text-amber-400 tabular-nums">{myScore.streak_weeks}w</div>
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Streak</div>
+                                <div className="text-2xl font-bold text-amber-400 tabular-nums">{myScore.streak_weeks}w</div>
+                                <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider">Streak</div>
                             </div>
                         </div>
                         {(() => {
                             const tier = getTier(myScore.reputation_score)
                             const TierIcon = tier.icon
                             return (
-                                <span className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest ${tier.bg} ${tier.color}`}>
+                                <span className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-medium uppercase tracking-wider ${tier.bg} ${tier.color}`}>
                                     <TierIcon className="h-3.5 w-3.5" /> {tier.label}
                                 </span>
                             )
@@ -173,7 +172,7 @@ export default function Leaderboard() {
             {/* Leaderboard table */}
             <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] overflow-hidden">
                 {/* Header */}
-                <div className="hidden md:grid grid-cols-13 px-8 py-4 text-[9px] font-black text-indigo-400/60 uppercase tracking-widest border-b border-white/5" style={{ gridTemplateColumns: '2.5rem 1fr 7rem 6rem 7rem 5rem 4rem' }}>
+                <div className="hidden md:grid px-8 py-4 text-xs font-medium text-indigo-400/60 uppercase tracking-wider border-b border-white/5" style={{ gridTemplateColumns: '2.5rem 1fr 7rem 6rem 7rem 5rem 4rem' }}>
                     <div>Rank</div>
                     <div>Researcher</div>
                     <div className="text-center">Tier</div>
@@ -190,7 +189,7 @@ export default function Leaderboard() {
                 ) : entries.length === 0 ? (
                     <div className="py-24 text-center">
                         <Trophy className="h-12 w-12 text-zinc-700 mx-auto mb-4" />
-                        <p className="text-zinc-600 font-black text-sm uppercase">No entries yet</p>
+                        <p className="text-zinc-600 font-medium text-sm uppercase tracking-wider">No entries yet</p>
                     </div>
                 ) : (
                     <motion.div
@@ -213,21 +212,19 @@ export default function Leaderboard() {
                                     style={{ gridTemplateColumns: '2.5rem 1fr 7rem 6rem 7rem 5rem 4rem' }}
                                 >
                                     {/* Rank */}
-                                    <div>
-                                        <RankBadge rank={entry.rank} />
-                                    </div>
+                                    <div><RankBadge rank={entry.rank} /></div>
 
                                     {/* Researcher */}
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="h-9 w-9 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-300 font-black text-sm shrink-0">
+                                        <div className="h-9 w-9 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-300 font-semibold text-sm shrink-0">
                                             {entry.full_name?.[0]?.toUpperCase() || '?'}
                                         </div>
                                         <div className="min-w-0">
-                                            <div className={`text-sm font-black truncate uppercase tracking-tight ${isMe ? 'text-indigo-400' : 'text-white'}`}>
+                                            <div className={`text-sm font-semibold truncate ${isMe ? 'text-indigo-400' : 'text-white'}`}>
                                                 {entry.full_name}
-                                                {isMe && <span className="ml-2 text-[8px] font-black text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded-md border border-indigo-500/20">YOU</span>}
+                                                {isMe && <span className="ml-2 text-xs font-medium text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded-md border border-indigo-500/20">YOU</span>}
                                             </div>
-                                            <div className="text-[9px] text-zinc-600 font-black mt-0.5 flex items-center gap-1">
+                                            <div className="text-xs text-zinc-600 font-medium mt-0.5 flex items-center gap-1">
                                                 {entry.country && <span>{entry.country}</span>}
                                                 {entry.country && <span>·</span>}
                                                 <span>@{entry.username}</span>
@@ -237,7 +234,7 @@ export default function Leaderboard() {
 
                                     {/* Reputation Tier */}
                                     <div className="flex justify-center">
-                                        <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[8px] font-black uppercase tracking-widest ${tier.bg} ${tier.color}`}>
+                                        <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium uppercase tracking-wider ${tier.bg} ${tier.color}`}>
                                             <TierIcon className="h-3 w-3" /> {tier.label}
                                         </span>
                                     </div>
@@ -245,20 +242,20 @@ export default function Leaderboard() {
                                     {/* Badge Tier */}
                                     <div className="flex justify-center">
                                         {entry.badge_tier ? (
-                                            <span className={`px-2.5 py-1 rounded-lg border text-[8px] font-black uppercase tracking-widest ${BADGE_COLORS[entry.badge_tier] || 'text-zinc-500 bg-white/5 border-white/10'}`}>
+                                            <span className={`px-2.5 py-1 rounded-lg border text-xs font-medium uppercase tracking-wider ${BADGE_COLORS[entry.badge_tier] || 'text-zinc-500 bg-white/5 border-white/10'}`}>
                                                 {entry.badge_tier}
                                             </span>
                                         ) : (
-                                            <span className="text-[9px] font-black text-zinc-700">—</span>
+                                            <span className="text-xs font-medium text-zinc-700">—</span>
                                         )}
                                     </div>
 
                                     {/* Score */}
                                     <div className="text-center">
-                                        <div className="text-base font-black text-white tabular-nums">
+                                        <div className="text-base font-bold text-white tabular-nums">
                                             {entry.reputation_score.toLocaleString()}
                                         </div>
-                                        <div className="text-[8px] font-black text-zinc-600 uppercase">pts</div>
+                                        <div className="text-xs font-medium text-zinc-600 uppercase">pts</div>
                                     </div>
 
                                     {/* Progress bar */}
@@ -274,11 +271,11 @@ export default function Leaderboard() {
                                     {/* Streak */}
                                     <div className="flex justify-end items-center gap-1">
                                         {entry.streak_weeks > 0 ? (
-                                            <span className="flex items-center gap-1 text-[9px] font-black text-amber-400">
+                                            <span className="flex items-center gap-1 text-xs font-medium text-amber-400">
                                                 <Zap className="h-3 w-3" /> {entry.streak_weeks}w
                                             </span>
                                         ) : (
-                                            <span className="text-[9px] font-black text-zinc-700">—</span>
+                                            <span className="text-xs font-medium text-zinc-700">—</span>
                                         )}
                                     </div>
                                 </motion.div>
@@ -293,7 +290,7 @@ export default function Leaderboard() {
                         <button
                             onClick={() => { setAllEntries(rawEntries); setOffset(o => o + PAGE_SIZE) }}
                             disabled={isFetching}
-                            className="flex items-center gap-2 mx-auto px-8 py-3 bg-white/5 hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/25 rounded-2xl text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-indigo-400 transition-all disabled:opacity-50"
+                            className="flex items-center gap-2 mx-auto px-8 py-3 bg-white/5 hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/25 rounded-2xl text-xs font-medium uppercase tracking-wider text-zinc-400 hover:text-indigo-400 transition-all disabled:opacity-50"
                         >
                             {isFetching && <Loader2 className="h-3 w-3 animate-spin" />}
                             Load More ({total - rawEntries.length} remaining)

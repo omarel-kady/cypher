@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 /* ─── Style tokens (match CreateProgram) ─────────────────────────────────────── */
 const F  = 'w-full bg-black/50 border border-white/15 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500 font-medium';
 const TA = F + ' leading-relaxed resize-none';
-const LBL = 'block text-[10px] font-black text-gray-300 uppercase tracking-widest mb-2';
+const LBL = 'block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2';
 
 /* ─── Constants ─────────────────────────────────────────────────────────────── */
 const PROGRAM_TYPES = [
@@ -64,7 +64,7 @@ function TagInput({ tags, onChange }) {
             onClick={() => ref.current?.focus()}
         >
             {tags.map((t, i) => (
-                <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded-lg">
                     <Tag size={9} />{t}
                     <button type="button" onClick={() => onChange(tags.filter((_, idx) => idx !== i))}
                         className="text-indigo-400/60 hover:text-red-400 transition-colors ml-0.5">
@@ -92,7 +92,7 @@ function Toggle({ checked, onChange, labelOn = 'On', labelOff = 'Off' }) {
             <div className={`relative h-6 w-11 rounded-full transition-all duration-300 ${checked ? 'bg-indigo-600' : 'bg-white/10'}`}>
                 <div className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-all duration-300 ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
             </div>
-            <span className={`text-xs font-black uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-500'}`}>
+            <span className={`text-xs font-semibold uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-500'}`}>
                 {checked ? labelOn : labelOff}
             </span>
         </button>
@@ -113,12 +113,12 @@ function Section({ title, onSave, saving, children, viewContent }) {
             <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/8 bg-white/[0.02]">
                 <div className="flex items-center gap-3">
                     <div className="h-2 w-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.6)]" />
-                    <h3 className="text-sm font-black text-white uppercase tracking-widest">{title}</h3>
+                    <h3 className="text-sm font-semibold text-white uppercase tracking-widest">{title}</h3>
                 </div>
                 {!editing ? (
                     <button
                         onClick={() => setEditing(true)}
-                        className="flex items-center justify-center gap-2 text-[11px] font-black text-gray-400 uppercase tracking-widest hover:text-white transition-all border border-white/10 hover:border-white/25 rounded-xl px-5 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] w-full sm:w-auto"
+                        className="flex items-center justify-center gap-2 text-xs font-semibold text-gray-400 uppercase tracking-widest hover:text-white transition-all border border-white/10 hover:border-white/25 rounded-xl px-5 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] w-full sm:w-auto"
                     >
                         <Pencil size={13} /> Edit
                     </button>
@@ -127,14 +127,14 @@ function Section({ title, onSave, saving, children, viewContent }) {
                         <button
                             onClick={handleSave}
                             disabled={saving}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-black uppercase tracking-widest rounded-xl px-5 py-2.5 transition-all disabled:opacity-50"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-semibold uppercase tracking-widest rounded-xl px-5 py-2.5 transition-all disabled:opacity-50"
                         >
                             {saving ? <Loader2 className="animate-spin" size={13} /> : <Check size={13} />}
                             Save
                         </button>
                         <button
                             onClick={() => setEditing(false)}
-                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-[11px] text-gray-400 font-black uppercase tracking-widest border border-white/10 hover:bg-white/5 rounded-xl px-5 py-2.5 transition-all"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-xs text-gray-400 font-semibold uppercase tracking-widest border border-white/10 hover:bg-white/5 rounded-xl px-5 py-2.5 transition-all"
                         >
                             <X size={13} /> Cancel
                         </button>
@@ -153,7 +153,7 @@ function ViewRow({ label, value }) {
     if (!value && value !== false && value !== 0) return null;
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 border-b border-white/[0.05] last:border-0 gap-1 sm:gap-6">
-            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{label}</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</span>
             <span className="text-sm font-medium text-gray-200 text-right max-w-xs truncate">{String(value)}</span>
         </div>
     );
@@ -373,7 +373,7 @@ export default function EditProgram() {
                 <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/[0.04] blur-[60px] pointer-events-none" />
                 <div className="flex items-center gap-4 w-full sm:w-auto">
                     <div className="flex flex-col gap-1">
-                        <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">Status</span>
+                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Status</span>
                         <StatusBadge status={programStatus} />
                     </div>
                 </div>
@@ -381,12 +381,12 @@ export default function EditProgram() {
                     <button
                         onClick={handleTransition}
                         disabled={transitioning}
-                        className={`w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-3 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-lg transition-all disabled:opacity-50 ${transition.color}`}
+                        className={`w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-3 rounded-2xl text-white text-xs font-semibold uppercase tracking-widest shadow-lg transition-all disabled:opacity-50 ${transition.color}`}
                     >
                         {transitioning ? <Loader2 className="animate-spin" size={14} /> : transition.label}
                     </button>
                 ) : (
-                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest bg-white/[0.03] px-5 py-3 rounded-xl border border-white/8 w-full sm:w-auto justify-center">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 uppercase tracking-widest bg-white/[0.03] px-5 py-3 rounded-xl border border-white/8 w-full sm:w-auto justify-center">
                         <Info size={13} /> Terminal state
                     </div>
                 )}
@@ -406,14 +406,14 @@ export default function EditProgram() {
                         <ViewRow label="End Date"   value={basics.end_date   || 'No expiry'} />
                         {basics.description && (
                             <div className="pt-3">
-                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Description</p>
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Description</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-4">{basics.description}</p>
                             </div>
                         )}
                         {(basics.tags || []).length > 0 && (
                             <div className="pt-3 flex flex-wrap gap-1.5">
                                 {basics.tags.map((t, i) => (
-                                    <span key={i} className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-lg">
+                                    <span key={i} className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-lg">
                                         <Tag size={8} />{t}
                                     </span>
                                 ))}
@@ -435,7 +435,7 @@ export default function EditProgram() {
                                             : 'border-white/10 bg-white/[0.02] text-gray-500 hover:border-white/20 hover:text-gray-300'
                                     }`}>
                                     <Icon size={15} />
-                                    <span className="text-[9px] font-black uppercase tracking-widest leading-tight">{label}</span>
+                                    <span className="text-xs font-semibold uppercase tracking-widest leading-tight">{label}</span>
                                 </button>
                             ))}
                         </div>
@@ -461,7 +461,7 @@ export default function EditProgram() {
                     <div>
                         <label className={LBL}>Tags / Keywords</label>
                         <TagInput tags={basics.tags || []} onChange={v => merge(setBasics)({ tags: v })} />
-                        <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Up to 10 tags · letters, numbers, hyphens only</p>
+                        <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">Up to 10 tags · letters, numbers, hyphens only</p>
                     </div>
 
                     {/* Visibility */}
@@ -480,8 +480,8 @@ export default function EditProgram() {
                                     }`}>
                                     <Icon size={16} className={basics.visibility === v ? 'text-indigo-400' : 'text-gray-500'} />
                                     <div>
-                                        <div className={`text-sm font-black uppercase tracking-widest ${basics.visibility === v ? 'text-white' : 'text-gray-400'}`}>{title}</div>
-                                        <div className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${basics.visibility === v ? 'text-indigo-400/70' : 'text-gray-600'}`}>{sub}</div>
+                                        <div className={`text-sm font-semibold uppercase tracking-widest ${basics.visibility === v ? 'text-white' : 'text-gray-400'}`}>{title}</div>
+                                        <div className={`text-xs font-semibold uppercase tracking-widest mt-0.5 ${basics.visibility === v ? 'text-indigo-400/70' : 'text-gray-600'}`}>{sub}</div>
                                     </div>
                                 </button>
                             ))}
@@ -498,7 +498,7 @@ export default function EditProgram() {
                                     <input type="date" className={F + ' pl-10'} value={basics.start_date}
                                         onChange={e => merge(setBasics)({ start_date: e.target.value })} />
                                 </div>
-                                <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">Start date — blank = immediate</p>
+                                <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">Start date — blank = immediate</p>
                             </div>
                             <div>
                                 <div className="relative">
@@ -506,7 +506,7 @@ export default function EditProgram() {
                                     <input type="date" className={F + ' pl-10'} value={basics.end_date}
                                         onChange={e => merge(setBasics)({ end_date: e.target.value })} />
                                 </div>
-                                <p className="mt-1.5 text-[9px] font-black text-gray-600 uppercase tracking-widest">End date — blank = no expiry</p>
+                                <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">End date — blank = no expiry</p>
                             </div>
                         </div>
                     </div>
@@ -518,11 +518,11 @@ export default function EditProgram() {
                 <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/8 bg-white/[0.02]">
                     <div className="flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                        <h3 className="text-sm font-black text-white uppercase tracking-widest">Vulnerability Scope</h3>
+                        <h3 className="text-sm font-semibold text-white uppercase tracking-widest">Vulnerability Scope</h3>
                     </div>
                     <button
                         onClick={() => setShowScopeForm(s => !s)}
-                        className="flex items-center justify-center gap-2 text-[11px] font-black text-indigo-300 uppercase tracking-widest hover:text-white transition-all border border-indigo-500/30 hover:border-indigo-500/60 rounded-xl px-5 py-2.5 bg-indigo-500/5 hover:bg-indigo-500/10 w-full sm:w-auto"
+                        className="flex items-center justify-center gap-2 text-xs font-semibold text-indigo-300 uppercase tracking-widest hover:text-white transition-all border border-indigo-500/30 hover:border-indigo-500/60 rounded-xl px-5 py-2.5 bg-indigo-500/5 hover:bg-indigo-500/10 w-full sm:w-auto"
                     >
                         <Plus size={13} className={`${showScopeForm ? 'rotate-45' : ''} transition-transform`} />
                         {showScopeForm ? 'Cancel' : 'Add Target'}
@@ -533,7 +533,7 @@ export default function EditProgram() {
                     {/* In-scope */}
                     {scopes.filter(s => s.is_in_scope).length > 0 && (
                         <div className="space-y-2">
-                            <div className="text-[9px] font-black text-emerald-500 uppercase tracking-widest px-1">
+                            <div className="text-xs font-semibold text-emerald-500 uppercase tracking-widest px-1">
                                 In Scope ({scopes.filter(s => s.is_in_scope).length})
                             </div>
                             {scopes.filter(s => s.is_in_scope).map((s, i) => {
@@ -546,14 +546,14 @@ export default function EditProgram() {
                                             <TypeIcon size={14} />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                            <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
                                             {s.instruction_notes && (
-                                                <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                                                <div className="text-xs text-gray-500 truncate mt-0.5">
                                                     {s.instruction_notes.replace(/^\[[A-Z]+\]\s?/, '')}
                                                 </div>
                                             )}
                                         </div>
-                                        <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                                        <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
                                             {ASSET_TYPES.find(a => a.v === assetType)?.label ?? assetType}
                                         </span>
                                     </div>
@@ -565,7 +565,7 @@ export default function EditProgram() {
                     {/* Out-of-scope */}
                     {scopes.filter(s => !s.is_in_scope).length > 0 && (
                         <div className="space-y-2">
-                            <div className="text-[9px] font-black text-red-500 uppercase tracking-widest px-1">
+                            <div className="text-xs font-semibold text-red-500 uppercase tracking-widest px-1">
                                 Out of Scope ({scopes.filter(s => !s.is_in_scope).length})
                             </div>
                             {scopes.filter(s => !s.is_in_scope).map((s, i) => (
@@ -574,14 +574,14 @@ export default function EditProgram() {
                                         <X size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                        <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                                            <div className="text-xs text-gray-500 truncate mt-0.5">
                                                 {s.instruction_notes.replace(/^\[[A-Z]+\]\s?/, '')}
                                             </div>
                                         )}
                                     </div>
-                                    <span className="text-[9px] font-black text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                                    <span className="text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
                                         Out of Scope
                                     </span>
                                 </div>
@@ -592,7 +592,7 @@ export default function EditProgram() {
                     {scopes.length === 0 && !showScopeForm && (
                         <div className="py-10 text-center border-2 border-dashed border-white/8 rounded-2xl">
                             <p className="text-sm text-gray-600">No scope targets defined yet</p>
-                            <p className="text-[10px] text-gray-700 mt-1 uppercase tracking-widest font-black">Click "Add Target" to get started</p>
+                            <p className="text-xs text-gray-700 mt-1 uppercase tracking-widest font-semibold">Click "Add Target" to get started</p>
                         </div>
                     )}
 
@@ -615,7 +615,7 @@ export default function EditProgram() {
                                                     : 'border-white/10 bg-white/[0.02] text-gray-500 hover:text-gray-300 hover:border-white/20'
                                             }`}>
                                             <Icon size={13} />
-                                            <span className="text-[8px] font-black uppercase tracking-widest leading-tight">{label}</span>
+                                            <span className="text-xs font-semibold uppercase tracking-widest leading-tight">{label}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -656,11 +656,11 @@ export default function EditProgram() {
                                 />
                                 <div className="flex gap-2">
                                     <button type="button" onClick={() => setShowScopeForm(false)}
-                                        className="px-5 py-2 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                        className="px-5 py-2 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all">
                                         Cancel
                                     </button>
                                     <button type="button" onClick={addScope} disabled={addingScope || !newScope.asset_identifier.trim()}
-                                        className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2">
+                                        className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-2">
                                         {addingScope ? <Loader2 className="animate-spin" size={12} /> : null}
                                         Add
                                     </button>
@@ -681,7 +681,7 @@ export default function EditProgram() {
                         {bounty.reward_range && (
                             <div className="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-between">
                                 <div>
-                                    <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-1">Listing Summary</p>
+                                    <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Listing Summary</p>
                                     <p className="text-sm font-medium text-white">{bounty.reward_range}</p>
                                 </div>
                                 <Zap size={18} className="text-indigo-400/30" />
@@ -690,7 +690,7 @@ export default function EditProgram() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {TIERS.map(({ key, label, color, bg, border }) => (
                                 <div key={key} className={`p-4 rounded-2xl border ${bg} ${border} flex flex-col gap-1.5`}>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                    <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                     <span className="text-lg font-bold text-white font-mono">
                                         {bounty[`${key}_min`] && bounty[`${key}_max`]
                                             ? `$${Number(bounty[`${key}_min`]).toLocaleString()} – $${Number(bounty[`${key}_max`]).toLocaleString()}`
@@ -722,7 +722,7 @@ export default function EditProgram() {
                             <div key={key} className={`flex flex-col sm:flex-row sm:items-center gap-4 p-4 ${bg} border ${border} rounded-2xl`}>
                                 <div className="flex items-center gap-2 sm:w-24 shrink-0">
                                     <Zap size={13} className={color} />
-                                    <span className={`text-sm font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                    <span className={`text-sm font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                 </div>
                                 <div className="flex-1 flex items-center gap-3">
                                     <div className="relative flex-1">
@@ -733,7 +733,7 @@ export default function EditProgram() {
                                             value={bounty[`${key}_min`]}
                                             onChange={e => merge(setBounty)({ [`${key}_min`]: e.target.value })} />
                                     </div>
-                                    <span className="text-gray-600 font-black shrink-0">—</span>
+                                    <span className="text-gray-600 font-semibold shrink-0">—</span>
                                     <div className="relative flex-1">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-bold">$</span>
                                         <input type="number" min="0"
@@ -762,13 +762,13 @@ export default function EditProgram() {
                         <ViewRow label="Max Submissions"   value={settings.max_submissions || 'Unlimited'} />
                         {settings.disclosure_policy && (
                             <div className="pt-3 p-4 bg-white/[0.02] border border-white/8 rounded-2xl mt-3">
-                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-2">Disclosure Policy</p>
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Disclosure Policy</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.disclosure_policy}</p>
                             </div>
                         )}
                         {settings.testing_limitation && (
                             <div className="p-4 bg-white/[0.02] border border-white/8 rounded-2xl mt-2">
-                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-2">Testing Limitations</p>
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Testing Limitations</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.testing_limitation}</p>
                             </div>
                         )}
@@ -787,8 +787,8 @@ export default function EditProgram() {
                             ].map(({ key, label, sub }) => (
                                 <div key={key} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
                                     <div>
-                                        <div className="text-sm font-black text-white">{label}</div>
-                                        <div className="text-[10px] font-medium text-gray-500 mt-0.5 leading-relaxed">{sub}</div>
+                                        <div className="text-sm font-semibold text-white">{label}</div>
+                                        <div className="text-xs font-medium text-gray-500 mt-0.5 leading-relaxed">{sub}</div>
                                     </div>
                                     <Toggle checked={!!settings[key]} onChange={v => merge(setSettings)({ [key]: v })} labelOn="On" labelOff="Off" />
                                 </div>
@@ -798,7 +798,7 @@ export default function EditProgram() {
 
                     {/* Max submissions */}
                     <div>
-                        <label className={LBL}>Max Submissions per Researcher <span className="text-gray-600 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                        <label className={LBL}>Max Submissions per Researcher <span className="text-gray-600 normal-case tracking-normal font-medium text-xs">— optional</span></label>
                         <input type="number" min="1" max="1000" className={F}
                             placeholder="e.g. 50 (leave blank for unlimited)"
                             value={settings.max_submissions || ''}
@@ -829,7 +829,7 @@ export default function EditProgram() {
             <div className="flex justify-end pb-10 pt-2">
                 <button
                     onClick={() => navigate('/org/programs')}
-                    className="flex items-center gap-2 px-8 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all border border-white/8"
+                    className="flex items-center gap-2 px-8 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-semibold uppercase tracking-widest transition-all border border-white/8"
                 >
                     <ArrowRight size={14} className="rotate-180" /> Back to Programs
                 </button>

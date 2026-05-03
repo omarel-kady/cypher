@@ -2,19 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { PremiumShimmer } from '../../components/PremiumUI'
 import { TrendingUp, Shield, Users, Bug, AlertCircle } from 'lucide-react'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-}
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1 } },
-}
-const staggerItem = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
-}
+import { fadeUp, staggerContainer, staggerItem, viewportOnce } from '../../utils/motionVariants'
 
 const SEVERITY_COLORS = {
   CRITICAL: '#ef4444',
@@ -29,7 +17,7 @@ function MiniBar({ label, count, maxCount, color = '#5e6ad2' }) {
   const pct = maxCount > 0 ? Math.min(100, (count / maxCount) * 100) : 0
   return (
     <div className="flex items-center gap-3">
-      <div className="w-36 text-[10px] font-black text-zinc-400 truncate flex-shrink-0">{label}</div>
+      <div className="w-36 text-xs font-medium text-zinc-400 truncate flex-shrink-0">{label}</div>
       <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
         <motion.div
           className="h-full rounded-full"
@@ -40,7 +28,7 @@ function MiniBar({ label, count, maxCount, color = '#5e6ad2' }) {
           transition={{ duration: 0.8, ease: 'easeOut' }}
         />
       </div>
-      <div className="w-8 text-right text-[10px] font-black text-zinc-500 tabular-nums flex-shrink-0">{count}</div>
+      <div className="w-8 text-right text-xs font-medium text-zinc-500 tabular-nums flex-shrink-0">{count}</div>
     </div>
   )
 }
@@ -54,7 +42,7 @@ export default function ThreatIntelligence() {
           if (!r.ok) throw new Error('Failed to fetch intelligence')
           return r.json()
         }),
-    staleTime: 60_000 * 60, // 1 hour cache
+    staleTime: 60_000 * 60,
   })
 
   const bugTypes = data?.top_bug_types || []
@@ -68,7 +56,7 @@ export default function ThreatIntelligence() {
       <div className="max-w-5xl mx-auto space-y-10">
         {/* Header */}
         <motion.div variants={fadeUp} initial="hidden" animate="visible" className="text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-400 text-xs font-medium uppercase tracking-wider mb-6">
             <TrendingUp className="h-3 w-3" />
             Live Intelligence Feed
           </div>
@@ -101,7 +89,7 @@ export default function ThreatIntelligence() {
               className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{s.label}</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">{s.label}</span>
                 <div className={`p-2 rounded-xl border ${s.bg}`}>
                   <s.icon className={`h-4 w-4 ${s.color}`} />
                 </div>
@@ -109,7 +97,7 @@ export default function ThreatIntelligence() {
               {isLoading ? (
                 <PremiumShimmer className="h-10 rounded-lg" />
               ) : (
-                <div className={`text-3xl font-black ${s.color}`}>
+                <div className={`text-3xl font-bold ${s.color}`}>
                   {s.value ?? '—'}
                 </div>
               )}
@@ -124,10 +112,10 @@ export default function ThreatIntelligence() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true }}
+            viewport={viewportOnce}
             className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6"
           >
-            <h2 className="text-xs font-black uppercase tracking-widest text-zinc-500 mb-6">
+            <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-6">
               Top Vulnerability Types (30d)
             </h2>
             {isLoading ? (
@@ -163,10 +151,10 @@ export default function ThreatIntelligence() {
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true }}
+            viewport={viewportOnce}
             className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6"
           >
-            <h2 className="text-xs font-black uppercase tracking-widest text-zinc-500 mb-6">
+            <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-6">
               Severity Distribution (6 months)
             </h2>
             {isLoading ? (
@@ -195,7 +183,6 @@ export default function ThreatIntelligence() {
                     />
                   ) : null
                 )}
-                {/* Any unlisted keys */}
                 {Object.entries(severities)
                   .filter(([k]) => !['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(k))
                   .map(([sev, cnt]) => (
@@ -214,7 +201,7 @@ export default function ThreatIntelligence() {
 
         {/* Footer timestamp */}
         {data?.generated_at && (
-          <p className="text-center text-[9px] font-black text-zinc-700 uppercase tracking-widest">
+          <p className="text-center text-xs font-medium text-zinc-700 uppercase tracking-wider">
             Data refreshed: {new Date(data.generated_at).toLocaleString()}
           </p>
         )}

@@ -17,13 +17,13 @@ function StatCard({ label, value, icon: Icon, color = 'indigo', sub }) {
     return (
         <div className="p-6 rounded-[32px] border" style={{ background: c.bg, borderColor: c.border }}>
             <div className="flex items-center justify-between mb-4">
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: c.text }}>{label}</span>
+                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: c.text }}>{label}</span>
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: c.bg, border: `1px solid ${c.border}` }}>
                     <Icon size={16} style={{ color: c.text }} />
                 </div>
             </div>
-            <div className="text-3xl font-black text-white mb-1">{value ?? '—'}</div>
-            {sub && <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest">{sub}</div>}
+            <div className="text-3xl font-semibold text-white mb-1">{value ?? '—'}</div>
+            {sub && <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">{sub}</div>}
         </div>
     );
 }
@@ -89,19 +89,19 @@ export default function MyPerformance() {
 
             {/* Identity strip */}
             <div className="flex items-center gap-5 p-6 rounded-[32px] border border-white/5 bg-white/[0.02]">
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-2xl"
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-semibold text-2xl"
                     style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}>
                     {(stats.full_name ?? user?.full_name ?? '?').charAt(0)}
                 </div>
                 <div>
-                    <div className="text-white font-black text-lg tracking-tight">{stats.full_name ?? user?.full_name}</div>
-                    <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
+                    <div className="text-white font-semibold text-lg tracking-tight">{stats.full_name ?? user?.full_name}</div>
+                    <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">
                         @{stats.username ?? user?.username} · {stats.staff_type ?? 'TRIAGE'}
                     </div>
                 </div>
                 <div className="ml-auto flex items-center gap-2 px-4 py-2 rounded-full border border-emerald-800/40 bg-emerald-900/20">
                     <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">ACTIVE ANALYST</span>
+                    <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest">ACTIVE ANALYST</span>
                 </div>
             </div>
 
@@ -117,12 +117,12 @@ export default function MyPerformance() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Completion rate */}
                 <div className="p-8 rounded-[40px] border border-white/5 bg-white/[0.02] flex flex-col items-center gap-6">
-                    <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest self-start">Completion Rate</div>
+                    <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest self-start">Completion Rate</div>
                     <div className="relative">
                         <ProgressRing pct={completionRate} size={160} stroke={12} color="#6366f1" />
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-3xl font-black text-white">{completionRate}%</span>
-                            <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">resolved</span>
+                            <span className="text-3xl font-semibold text-white">{completionRate}%</span>
+                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">resolved</span>
                         </div>
                     </div>
                     <p className="text-xs text-gray-500 text-center leading-relaxed max-w-xs">
@@ -132,7 +132,7 @@ export default function MyPerformance() {
 
                 {/* Throughput breakdown */}
                 <div className="p-8 rounded-[40px] border border-white/5 bg-white/[0.02]">
-                    <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-6">Throughput Breakdown</div>
+                    <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-6">Throughput Breakdown</div>
                     <div className="space-y-5">
                         {[
                             { label: 'Total Assigned', value: stats.total_assigned, color: '#6366f1' },
@@ -144,8 +144,8 @@ export default function MyPerformance() {
                             return (
                                 <div key={label}>
                                     <div className="flex justify-between mb-1.5">
-                                        <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{label}</span>
-                                        <span className="text-[10px] font-black text-white tabular-nums">{value}</span>
+                                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</span>
+                                        <span className="text-xs font-semibold text-white tabular-nums">{value}</span>
                                     </div>
                                     <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
                                         <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: color }} />
@@ -164,11 +164,11 @@ export default function MyPerformance() {
                         <TrendingUp size={20} className="text-indigo-400" />
                     </div>
                     <div>
-                        <div className="text-white font-black text-sm">Total Reports Reviewed</div>
-                        <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest">All-time completed triage decisions</div>
+                        <div className="text-white font-semibold text-sm">Total Reports Reviewed</div>
+                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">All-time completed triage decisions</div>
                     </div>
                 </div>
-                <div className="text-4xl font-black text-white">{stats.total_reviewed}</div>
+                <div className="text-4xl font-semibold text-white">{stats.total_reviewed}</div>
             </div>
         </div>
     );

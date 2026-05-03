@@ -51,7 +51,7 @@ export default function Reports() {
                         <button
                             key={tab}
                             onClick={() => { setActiveTab(tab); setPage(1) }}
-                            className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                            className={`px-5 py-2 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${
                                 activeTab === tab ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-500 hover:text-white'
                             }`}
                         >
@@ -77,16 +77,16 @@ export default function Reports() {
                         {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-16 rounded-2xl" />)}
                     </div>
                 ) : reports.length === 0 ? (
-                    <div className="py-40 text-center opacity-10"><Zap size={80} className="mx-auto mb-6" /><div className="font-black text-xl uppercase tracking-tighter">No Active Signals Detected</div></div>
+                    <div className="py-40 text-center opacity-10"><Zap size={80} className="mx-auto mb-6" /><div className="font-semibold text-xl uppercase tracking-tighter">No Active Signals Detected</div></div>
                 ) : (
                     <table className="w-full">
                         <thead>
                             <tr className="text-left">
-                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Classification</th>
-                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Asset</th>
-                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest">Agent</th>
-                                <th className="pb-6 text-[10px] font-black text-gray-600 uppercase tracking-widest text-center">Protocol Status</th>
-                                <th className="pb-6 text-right text-[10px] font-black text-gray-600 uppercase tracking-widest">Actions</th>
+                                <th className="pb-6 text-xs font-semibold text-gray-600 uppercase tracking-widest">Classification</th>
+                                <th className="pb-6 text-xs font-semibold text-gray-600 uppercase tracking-widest">Asset</th>
+                                <th className="pb-6 text-xs font-semibold text-gray-600 uppercase tracking-widest">Agent</th>
+                                <th className="pb-6 text-xs font-semibold text-gray-600 uppercase tracking-widest text-center">Protocol Status</th>
+                                <th className="pb-6 text-right text-xs font-semibold text-gray-600 uppercase tracking-widest">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -96,16 +96,16 @@ export default function Reports() {
                                         <div className="flex items-center gap-4">
                                             <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(94,106,210,0.5)]" />
                                             <div>
-                                                <div className="text-sm font-black text-white tracking-tight group-hover:text-indigo-400 transition-colors">{r.title}</div>
-                                                <div className="text-[9px] text-gray-600 font-extrabold mt-1.5 uppercase tracking-widest">{new Date(r.submitted_at).toLocaleDateString()}</div>
+                                                <div className="text-sm font-semibold text-white tracking-tight group-hover:text-indigo-400 transition-colors">{r.title}</div>
+                                                <div className="text-xs text-gray-600 font-extrabold mt-1.5 uppercase tracking-widest">{new Date(r.submitted_at).toLocaleDateString()}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-6 text-xs font-bold text-gray-400 uppercase tracking-tighter max-w-[150px] truncate">{r.program_title}</td>
                                     <td className="py-6">
                                         <div className="flex flex-col">
-                                            <span className="text-xs font-black text-gray-300 tracking-tight">{r.researcher_alias}</span>
-                                            <span className="text-[9px] text-gray-600 font-black uppercase mt-0.5 tracking-widest">{r.researcher_name}</span>
+                                            <span className="text-xs font-semibold text-gray-300 tracking-tight">{r.researcher_alias}</span>
+                                            <span className="text-xs text-gray-600 font-semibold uppercase mt-0.5 tracking-widest">{r.researcher_name}</span>
                                         </div>
                                     </td>
                                     <td className="py-6 text-center">
@@ -113,7 +113,7 @@ export default function Reports() {
                                     </td>
                                     <td className="py-6 text-right">
                                         <button
-                                            className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all hover:border-white/20"
+                                            className="px-6 py-2 bg-white/5 border border-white/10 rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-white/10 transition-all hover:border-white/20"
                                             onClick={() => navigate(`/triage/reports/${r.report_id}`)}
                                         >
                                             IDENTIFY
@@ -130,7 +130,7 @@ export default function Reports() {
             {pages > 1 && (
                 <div className="flex justify-center items-center gap-8 border-t border-white/5 pt-10 mt-6">
                     <button className="p-3 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all disabled:opacity-20" disabled={page <= 1} onClick={() => setPage(p => p - 1)}><ArrowRight size={18} className="rotate-180" /></button>
-                    <span className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Sector {page} of {pages}</span>
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]">Sector {page} of {pages}</span>
                     <button className="p-3 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/10 transition-all disabled:opacity-20" disabled={page >= pages} onClick={() => setPage(p => p + 1)}><ArrowRight size={18} /></button>
                 </div>
             )}

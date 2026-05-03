@@ -58,15 +58,15 @@ function GridBox({ title, value, icon: Icon, color, onClick, trend, subtitle, sp
                         <Icon className={`w-5 h-5 text-${color}-400`} />
                     </div>
                     {trend && (
-                         <span className="bg-emerald-500/10 text-emerald-400 text-[10px] font-black px-2 py-1 rounded-lg border border-emerald-500/20">
+                         <span className="bg-emerald-500/10 text-emerald-400 text-xs font-semibold px-2 py-1 rounded-lg border border-emerald-500/20">
                             {trend}
                         </span>
                     )}
                 </div>
 
                 <div className="mb-1">
-                    <h3 className="text-gray-500 font-bold text-[9px] uppercase tracking-[0.2em]">{title}</h3>
-                    <div className="text-3xl font-black text-white tracking-tight group-hover:text-indigo-200 uppercase">{value}</div>
+                    <h3 className="text-gray-500 font-bold text-xs uppercase tracking-widest">{title}</h3>
+                    <div className="text-3xl font-semibold text-white tracking-tight group-hover:text-indigo-200 uppercase">{value}</div>
                 </div>
 
                 <div className="h-12 w-full mt-auto opacity-30 group-hover:opacity-100 transition-opacity duration-500">
@@ -84,7 +84,7 @@ function GridBox({ title, value, icon: Icon, color, onClick, trend, subtitle, sp
                 </div>
                 
                 <div className="flex items-center justify-between mt-4">
-                    <div className="text-[10px] text-gray-500 font-bold max-w-[120px] truncate">{subtitle}</div>
+                    <div className="text-xs text-gray-500 font-bold max-w-[120px] truncate">{subtitle}</div>
                     <ArrowRight size={12} className="text-gray-600 group-hover:text-indigo-400 transform group-hover:translate-x-1 transition-all" />
                 </div>
             </div>
@@ -116,7 +116,7 @@ function ReportsSection({ analytics }) {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 tracking-tight">
                 <div className="lg:col-span-3 bg-[#111214] border border-white/5 p-8 rounded-[40px] shadow-2xl overflow-hidden relative">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
-                    <h3 className="text-white font-black text-2xl mb-10 flex items-center gap-3">
+                    <h3 className="text-white font-semibold text-2xl mb-10 flex items-center gap-3">
                         <Zap className="text-indigo-500 w-6 h-6" /> Report Activity
                     </h3>
                     <div className="h-[400px] w-full">
@@ -138,7 +138,7 @@ function ReportsSection({ analytics }) {
                     </div>
                 </div>
                 <div className="bg-[#111214] border border-white/5 p-8 rounded-[40px] flex flex-col items-center justify-center">
-                    <h3 className="text-gray-500 font-bold text-[10px] uppercase tracking-widest mb-10">Report Severity</h3>
+                    <h3 className="text-gray-500 font-bold text-xs uppercase tracking-widest mb-10">Report Severity</h3>
                     <div className="h-[260px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -165,10 +165,10 @@ function UsersSection({ analytics }) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn">
             <div className="lg:col-span-2 bg-[#111214] border border-white/5 p-10 rounded-[40px]">
                  <div className="flex justify-between items-center mb-10">
-                    <h3 className="text-white font-black text-2xl flex items-center gap-3 uppercase tracking-tighter">
+                    <h3 className="text-white font-semibold text-2xl flex items-center gap-3 uppercase tracking-tighter">
                         <Users className="text-blue-500" /> New Users
                     </h3>
-                    <div className="text-[10px] text-gray-500 font-black tracking-widest bg-white/5 px-4 py-1.5 rounded-full border border-white/5">ANALYTICS LIVE</div>
+                    <div className="text-xs text-gray-500 font-semibold tracking-widest bg-white/5 px-4 py-1.5 rounded-full border border-white/5">ANALYTICS LIVE</div>
                  </div>
                  <div className="h-[400px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -184,8 +184,8 @@ function UsersSection({ analytics }) {
                     </ResponsiveContainer>
                  </div>
             </div>
-            <div className="bg-[#111214] border border-white/5 p-8 rounded-[40px] flex flex-col font-black">
-                <h3 className="text-gray-500 text-[10px] uppercase tracking-widest mb-8 border-b border-white/5 pb-4">User Activity</h3>
+            <div className="bg-[#111214] border border-white/5 p-8 rounded-[40px] flex flex-col font-semibold">
+                <h3 className="text-gray-500 text-xs uppercase tracking-widest mb-8 border-b border-white/5 pb-4">User Activity</h3>
                 <div className="space-y-4 flex-1">
                      {[
                          { label: 'Total Paid Out', val: '$440,210', icon: DollarSign, color: 'text-emerald-400' },
@@ -198,7 +198,7 @@ function UsersSection({ analytics }) {
                                  <x.icon size={22} />
                              </div>
                              <div>
-                                 <div className="text-[10px] text-gray-600 uppercase mb-1 tracking-tight">{x.label}</div>
+                                 <div className="text-xs text-gray-600 uppercase mb-1 tracking-tight">{x.label}</div>
                                  <div className={`text-2xl ${x.color} tracking-tighter`}>{x.val}</div>
                              </div>
                          </div>
@@ -223,13 +223,13 @@ function FinanceSection({ analytics }) {
                     { label: 'Pending Payments', val: fin?.pending_withdrawals_count || 12, color: 'amber', icon: Clock }
                 ].map(x => (
                     <div key={x.label} className={`p-10 bg-${x.color}-500/5 border border-${x.color}-500/20 rounded-[40px] text-center group hover:bg-${x.color}-500/10 transition-all`}>
-                        <div className={`text-5xl font-black text-${x.color}-400 mb-2 tracking-tighter`}>{x.val}</div>
-                        <div className={`text-[11px] font-black text-${x.color}-600/60 uppercase tracking-[0.2em]`}>{x.label}</div>
+                        <div className={`text-5xl font-semibold text-${x.color}-400 mb-2 tracking-tighter`}>{x.val}</div>
+                        <div className={`text-xs font-semibold text-${x.color}-600/60 uppercase tracking-widest`}>{x.label}</div>
                     </div>
                 ))}
             </div>
             <div className="bg-[#111214] border border-white/5 p-12 rounded-[40px] h-[500px]">
-                <h3 className="text-white font-black text-2xl mb-12 flex items-center gap-3 tracking-tighter"><TrendingUp className="text-emerald-500" /> Payout History</h3>
+                <h3 className="text-white font-semibold text-2xl mb-12 flex items-center gap-3 tracking-tighter"><TrendingUp className="text-emerald-500" /> Payout History</h3>
                 <ResponsiveContainer width="100%" height="80%">
                     <BarChart data={data}>
                         <XAxis dataKey="date" hide />
@@ -280,14 +280,14 @@ export default function CommandCenter() {
                                 className="flex items-center gap-2 px-4 py-2 hover:bg-white/5 rounded-xl transition-all group"
                              >
                                 <ArrowLeft size={16} className="text-indigo-400 group-hover:-translate-x-1 transition-transform" />
-                                <span className="text-[10px] font-black tracking-widest text-indigo-400">HUB</span>
+                                <span className="text-xs font-semibold tracking-widest text-indigo-400">HUB</span>
                              </button>
                         )}
                         <div className="relative flex items-center">
                             <select
                                 value={period}
                                 onChange={(e) => setPeriod(Number(e.target.value))}
-                                className="bg-[#1a1b1e] text-[10px] font-black py-2.5 pl-4 pr-10 outline-none rounded-xl cursor-pointer hover:bg-[#25262b] transition-colors text-white appearance-none border border-white/5"
+                                className="bg-[#1a1b1e] text-xs font-semibold py-2.5 pl-4 pr-10 outline-none rounded-xl cursor-pointer hover:bg-[#25262b] transition-colors text-white appearance-none border border-white/5"
                                 style={{ minWidth: '150px' }}
                             >
                                 <option value={7}>LAST 7 DAYS</option>
@@ -323,10 +323,10 @@ export default function CommandCenter() {
                          <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
                              <div className="lg:col-span-2 bg-[#111214] border border-white/5 p-10 rounded-[48px] overflow-hidden group">
                                  <div className="flex justify-between items-center mb-10">
-                                     <h3 className="text-white font-black text-2xl flex items-center gap-4">
+                                     <h3 className="text-white font-semibold text-2xl flex items-center gap-4">
                                          <Fingerprint className="text-indigo-500 w-7 h-7" /> System Logs
                                      </h3>
-                                     <Link to="/admin/audit-logs" className="text-[9px] font-black text-indigo-400 hover:bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 transition-all">ALL EVENTS</Link>
+                                     <Link to="/admin/audit-logs" className="text-xs font-semibold text-indigo-400 hover:bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 transition-all">ALL EVENTS</Link>
                                  </div>
                                  <div className="space-y-3">
                                      {auditLogs?.items?.slice(0, 6).map(log => (
@@ -335,14 +335,14 @@ export default function CommandCenter() {
                                                  <div className="w-1.5 h-1.5 rounded-full bg-indigo-500/40" />
                                                  <div className="text-[12px] text-gray-200 font-bold">{log.action}</div>
                                              </div>
-                                             <div className="text-[9px] text-gray-600 font-black uppercase tracking-widest">{new Date(log.timestamp).toLocaleTimeString()}</div>
+                                             <div className="text-xs text-gray-600 font-semibold uppercase tracking-widest">{new Date(log.timestamp).toLocaleTimeString()}</div>
                                          </div>
                                      ))}
                                  </div>
                              </div>
                              
                              <div className="bg-[#111214] border border-white/5 p-10 rounded-[48px] flex flex-col justify-center">
-                                 <h3 className="text-white font-black text-2xl flex items-center gap-4 mb-10">
+                                 <h3 className="text-white font-semibold text-2xl flex items-center gap-4 mb-10">
                                      <Cpu className="text-amber-500 w-7 h-7" /> System Load
                                  </h3>
                                  <div className="space-y-8">
@@ -384,8 +384,8 @@ function LoadMetric({ label, value, percent, color }) {
     return (
         <div>
             <div className="flex justify-between items-end mb-3">
-                <span className="text-[10px] font-black text-gray-600 tracking-widest uppercase">{label}</span>
-                <span className="text-sm font-black text-white">{value}</span>
+                <span className="text-xs font-semibold text-gray-600 tracking-widest uppercase">{label}</span>
+                <span className="text-sm font-semibold text-white">{value}</span>
             </div>
             <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden shadow-inner border border-white/5">
                 <motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1.2, delay: 0.3 }} className={`h-full ${color}`} />
@@ -423,7 +423,7 @@ function DetailRenderer({ type, analytics, auditLogs }) {
         case 'PROGRAMS': return <UsersSection analytics={analytics} />;
         case 'ABUSE':    return <UsersSection analytics={analytics} />;
         case 'AUDIT':    return <AuditView auditLogs={auditLogs} />;
-        default: return <div className="p-40 text-center text-4xl font-black text-white/5 uppercase tracking-tighter">DATA UNAVAILABLE</div>;
+        default: return <div className="p-40 text-center text-4xl font-semibold text-white/5 uppercase tracking-tighter">DATA UNAVAILABLE</div>;
     }
 }
 
@@ -431,7 +431,7 @@ function AuditView({ auditLogs }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[48px] overflow-hidden">
             <div className="p-14 border-b border-white/5 bg-white/[0.01]">
-                <h3 className="text-white font-black text-4xl tracking-tighter flex items-center gap-6">
+                <h3 className="text-white font-semibold text-4xl tracking-tighter flex items-center gap-6">
                     <ScrollText className="text-indigo-400 w-12 h-12" /> Recent Activity
                 </h3>
             </div>
@@ -440,10 +440,10 @@ function AuditView({ auditLogs }) {
                      <div key={log.log_id} className="flex items-center gap-10 p-6 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/[0.04] transition-all group">
                         <div className="flex items-center gap-4 min-w-[200px]">
                             <div className="w-2 h-2 rounded-full bg-indigo-500/60 group-hover:scale-150 transition-all shadow-[0_0_10px_rgba(94,106,210,0.5)]" />
-                            <div className="text-xs text-gray-500 font-black uppercase tracking-widest">{new Date(log.timestamp).toLocaleTimeString()}</div>
+                            <div className="text-xs text-gray-500 font-semibold uppercase tracking-widest">{new Date(log.timestamp).toLocaleTimeString()}</div>
                         </div>
                         <div className="flex-1 text-sm text-gray-200 font-bold">{log.action}</div>
-                        <div className="text-[10px] text-gray-600 font-black uppercase bg-black/40 px-5 py-2 rounded-xl border border-white/5 tracking-widest">{log.target_entity || 'CORE'}</div>
+                        <div className="text-xs text-gray-600 font-semibold uppercase bg-black/40 px-5 py-2 rounded-xl border border-white/5 tracking-widest">{log.target_entity || 'CORE'}</div>
                      </div>
                  ))}
             </div>
@@ -456,7 +456,7 @@ function KYCSection({ analytics }) {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 animate-fadeIn">
             <div className="bg-[#111214] border border-white/5 p-16 rounded-[64px] text-center flex flex-col justify-center min-h-[550px]">
-                <h3 className="text-white font-black text-3xl mb-14 uppercase tracking-tighter">User Verifications</h3>
+                <h3 className="text-white font-semibold text-3xl mb-14 uppercase tracking-tighter">User Verifications</h3>
                 <div className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
@@ -473,10 +473,10 @@ function KYCSection({ analytics }) {
                         </PieChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="mt-14 flex justify-center gap-16 font-black">
-                    <div className="text-center"><div className="text-indigo-400 text-4xl tracking-tighter">{kyc.submitted}</div><div className="text-[10px] text-gray-600 uppercase mt-2">Requests</div></div>
-                    <div className="text-center"><div className="text-emerald-400 text-4xl tracking-tighter">{kyc.approved}</div><div className="text-[10px] text-gray-600 uppercase mt-2">Success</div></div>
-                    <div className="text-center"><div className="text-red-400 text-4xl tracking-tighter">{kyc.rejected}</div><div className="text-[10px] text-gray-600 uppercase mt-2">Denied</div></div>
+                <div className="mt-14 flex justify-center gap-16 font-semibold">
+                    <div className="text-center"><div className="text-indigo-400 text-4xl tracking-tighter">{kyc.submitted}</div><div className="text-xs text-gray-600 uppercase mt-2">Requests</div></div>
+                    <div className="text-center"><div className="text-emerald-400 text-4xl tracking-tighter">{kyc.approved}</div><div className="text-xs text-gray-600 uppercase mt-2">Success</div></div>
+                    <div className="text-center"><div className="text-red-400 text-4xl tracking-tighter">{kyc.rejected}</div><div className="text-xs text-gray-600 uppercase mt-2">Denied</div></div>
                 </div>
             </div>
             <div className="grid grid-cols-1 gap-6">
@@ -489,10 +489,10 @@ function KYCSection({ analytics }) {
                     <div key={x.l} className="bg-[#111214] border border-white/5 p-10 rounded-[48px] flex flex-col justify-center">
                         <div className="flex justify-between items-end mb-6">
                             <div>
-                                 <div className="text-[11px] text-gray-600 font-black uppercase mb-2 tracking-widest">{x.l}</div>
-                                 <div className="text-4xl font-black text-white">{x.v}%</div>
+                                 <div className="text-xs text-gray-600 font-semibold uppercase mb-2 tracking-widest">{x.l}</div>
+                                 <div className="text-4xl font-semibold text-white">{x.v}%</div>
                             </div>
-                            <div className={`text-[10px] text-${x.c}-400 font-black border border-${x.c}-500/30 px-4 py-2 rounded-full tracking-widest bg-${x.c}-500/5`}>{x.s}</div>
+                            <div className={`text-xs text-${x.c}-400 font-semibold border border-${x.c}-500/30 px-4 py-2 rounded-full tracking-widest bg-${x.c}-500/5`}>{x.s}</div>
                         </div>
                         <div className="h-2.5 w-full bg-white/5 rounded-full overflow-hidden shadow-inner border border-white/5">
                             <motion.div initial={{ width: 0 }} animate={{ width: `${x.v}%` }} transition={{ duration: 1.5, ease: "circOut" }} className={`h-full bg-gradient-to-r from-${x.c}-600 to-${x.c}-400 shadow-[0_0_25px_rgba(0,0,0,0.6)]`} />

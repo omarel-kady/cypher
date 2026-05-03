@@ -205,7 +205,7 @@ export default function ResearcherVPN() {
                     <div className="card p-8 border-l-4 border-l-indigo-500 bg-gradient-to-r from-white/[0.03] to-transparent">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="space-y-1">
-                                <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-2">Operational Scope</label>
+                                <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Operational Scope</label>
                                 <h3 className="text-xl font-bold text-white tracking-tight">Select Target Program</h3>
                                 <p className="text-xs text-gray-500 italic">Select an authorized infrastructure node to begin secure testing protocols.</p>
                             </div>
@@ -260,7 +260,7 @@ export default function ResearcherVPN() {
                                             </div>
                                             <div>
                                                 <h2 className="text-xl font-bold text-white uppercase tracking-tight">{programDisplayName}</h2>
-                                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+                                                <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">
                                                     WireGuard Protocol Node
                                                 </p>
                                             </div>

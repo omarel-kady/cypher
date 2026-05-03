@@ -524,7 +524,7 @@ export default function Register() {
 
           {/* Heading — new font style */}
           <div className="mb-6">
-            <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic mb-2">
+            <h1 className="text-4xl font-semibold text-white tracking-tighter uppercase italic mb-2">
               Create Account
             </h1>
             <p className="text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>

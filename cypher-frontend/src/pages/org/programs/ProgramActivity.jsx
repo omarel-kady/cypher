@@ -51,9 +51,9 @@ export default function ProgramActivity() {
                  <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-500/20">
                     <Shield className="text-red-500" size={32} />
                  </div>
-                <h3 className="text-xl font-black text-white uppercase tracking-tighter italic mb-2">Telemetry Failure</h3>
-                <p className="text-sm text-red-400 font-black uppercase tracking-widest opacity-60">Failed to establish connection with activity monitors.</p>
-                <button onClick={() => navigate(-1)} className="mt-8 px-10 py-4 bg-white/5 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5">ABORT & RETURN</button>
+                <h3 className="text-xl font-semibold text-white uppercase tracking-tighter italic mb-2">Telemetry Failure</h3>
+                <p className="text-sm text-red-400 font-semibold uppercase tracking-widest opacity-60">Failed to establish connection with activity monitors.</p>
+                <button onClick={() => navigate(-1)} className="mt-8 px-10 py-4 bg-white/5 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5">ABORT & RETURN</button>
             </div>
         );
     }
@@ -68,7 +68,7 @@ export default function ProgramActivity() {
             <div className="flex items-center justify-between gap-6">
                 <button
                     onClick={() => navigate(-1)}
-                    className="group flex items-center gap-2 text-[10px] font-black text-zinc-500 hover:text-white uppercase tracking-widest transition-all"
+                    className="group flex items-center gap-2 text-xs font-semibold text-zinc-500 hover:text-white uppercase tracking-widest transition-all"
                 >
                     <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" /> BACK_TO_DASHBOARD
                 </button>
@@ -81,7 +81,7 @@ export default function ProgramActivity() {
                     <button
                         onClick={() => provisionMutation.mutate()}
                         disabled={provisionMutation.isPending}
-                        className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3 disabled:opacity-50 group"
+                        className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3 disabled:opacity-50 group"
                     >
                         {provisionMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Shield size={16} className="group-hover:rotate-12 transition-transform" />}
                         <span>PROVISION_VPN_ACCESS</span>
@@ -121,7 +121,7 @@ export default function ProgramActivity() {
                     {days.length === 0 ? (
                         <div className="text-center py-20 opacity-20">
                             <Activity size={64} className="mx-auto mb-6 text-zinc-500" />
-                            <div className="font-black text-[12px] uppercase tracking-[0.3em] text-zinc-400 font-mono">Zero telemetry detected in the specified cycle</div>
+                            <div className="font-semibold text-[12px] uppercase tracking-[0.3em] text-zinc-400 font-mono">Zero telemetry detected in the specified cycle</div>
                         </div>
                     ) : (
                         <StaggerChildren className="space-y-6">
@@ -140,7 +140,7 @@ export default function ProgramActivity() {
                                         key={day.date}
                                         className="flex items-center gap-6 group"
                                     >
-                                        <div className="w-24 text-[10px] font-black text-zinc-500 text-right shrink-0 uppercase tracking-widest">{label}</div>
+                                        <div className="w-24 text-xs font-semibold text-zinc-500 text-right shrink-0 uppercase tracking-widest">{label}</div>
                                         <div className="flex-1 bg-white/[0.03] rounded-full h-8 relative overflow-hidden border border-white/5 group-hover:border-white/10 transition-all shadow-inner">
                                             <motion.div
                                                 initial={{ width: 0 }}
@@ -152,8 +152,8 @@ export default function ProgramActivity() {
                                             </motion.div>
                                         </div>
                                         <div className="w-20 text-right shrink-0">
-                                            <div className="text-sm font-black text-white tracking-tighter">{day.total_active_hours}h</div>
-                                            <div className="text-[9px] text-zinc-600 font-black uppercase tracking-widest">({day.session_count} SESS)</div>
+                                            <div className="text-sm font-semibold text-white tracking-tighter">{day.total_active_hours}h</div>
+                                            <div className="text-xs text-zinc-600 font-semibold uppercase tracking-widest">({day.session_count} SESS)</div>
                                         </div>
                                     </div>
                                 );
@@ -163,7 +163,7 @@ export default function ProgramActivity() {
 
                     <div className="mt-12 flex items-start gap-4 p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
                         <Shield className="text-zinc-600 shrink-0" size={16} />
-                        <p className="text-[9px] text-zinc-500 font-black uppercase leading-relaxed tracking-widest italic">
+                        <p className="text-xs text-zinc-500 font-semibold uppercase leading-relaxed tracking-widest italic">
                             Activity is measured by secure VPN session duration. Researcher identities,
                             source IPs, and specific payloads are never disclosed to preserve program integrity.
                             Structural session counts provided in parentheses for intensity scaling.

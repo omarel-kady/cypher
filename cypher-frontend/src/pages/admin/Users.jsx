@@ -27,8 +27,8 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
 
             <div className="flex justify-between items-start mb-6 relative z-10">
-                <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-lg group-hover:scale-110 transition-transform overflow-hidden">
-                    {user.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-cover" /> : <div className="text-xl font-black text-white">{(user.username || user.full_name || '?')[0].toUpperCase()}</div>}
+                <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-white font-semibold text-xl shadow-lg group-hover:scale-110 transition-transform overflow-hidden">
+                    {user.logo_url ? <img src={user.logo_url} alt="" className="w-full h-full object-cover" /> : <div className="text-xl font-semibold text-white">{(user.username || user.full_name || '?')[0].toUpperCase()}</div>}
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
                     <div className="flex gap-2">
@@ -41,29 +41,29 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
                         </button>
                         <StatusBadge status={user.is_active ? 'ACTIVE' : 'SUSPENDED'} />
                     </div>
-                    <div className="text-[8px] font-black text-gray-500 uppercase tracking-widest leading-none">{user.user_type}</div>
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest leading-none">{user.user_type}</div>
                 </div>
             </div>
 
             <div className="relative z-10 mb-6">
-                <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{user.full_name || user.username}</h3>
-                <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate min-w-0">
+                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{user.full_name || user.username}</h3>
+                <div className="flex items-center gap-2 text-xs text-zinc-400 font-bold uppercase tracking-widest truncate min-w-0">
                     <Mail size={10} className="text-zinc-600 flex-shrink-0" /> <span className="truncate">{user.email}</span>
                 </div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5 gap-2">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0 min-w-0 truncate"><Clock size={12} className="flex-shrink-0" /> <span className="truncate">Registered</span></span>
-                    <span className="text-[9px] font-black text-zinc-300 uppercase flex-shrink-0">{new Date(user.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0 min-w-0 truncate"><Clock size={12} className="flex-shrink-0" /> <span className="truncate">Registered</span></span>
+                    <span className="text-xs font-semibold text-zinc-300 uppercase flex-shrink-0">{new Date(user.created_at).toLocaleDateString()}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5 gap-2">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Risk Score</span>
+                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest flex items-center gap-2 flex-shrink-0"><Zap size={12} /> Risk Score</span>
                     <div className="flex items-center gap-2">
                         <div className="h-1 w-12 bg-gray-900 rounded-full overflow-hidden">
                             <div className="h-full bg-indigo-500" style={{ width: `${Math.min(user.abuse_score || 0, 100)}%` }} />
                         </div>
-                        <span className="text-[9px] font-black text-indigo-400">{user.abuse_score || 0}</span>
+                        <span className="text-xs font-semibold text-indigo-400">{user.abuse_score || 0}</span>
                     </div>
                 </div>
             </div>
@@ -72,7 +72,7 @@ function PremiumUserCard({ user, onToggleStatus, isPending }) {
                 <button
                     onClick={(e) => { e.stopPropagation(); onToggleStatus(user); }}
                     disabled={isPending}
-                    className={`w-full py-3.5 rounded-2xl transition-all border text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-3 ${user.is_active
+                    className={`w-full py-3.5 rounded-2xl transition-all border text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-3 ${user.is_active
                             ? 'bg-red-500/5 hover:bg-red-600 border-red-500/20 text-red-500 hover:text-white shadow-lg shadow-red-500/5'
                             : 'bg-emerald-500/5 hover:bg-emerald-600 border-emerald-500/20 text-emerald-500 hover:text-white shadow-lg shadow-emerald-500/5'
                         }`}
@@ -176,7 +176,7 @@ export default function AdminUsers() {
                         <button
                             key={tab.value}
                             onClick={() => { setActiveTab(tab.value); setPage(1) }}
-                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab.value
+                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab.value
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                                     : 'text-zinc-400 hover:text-white'
                                 }`}
@@ -193,7 +193,7 @@ export default function AdminUsers() {
                         placeholder="SEARCH USERS..." 
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
                     />
                 </div>
             </div>
@@ -217,7 +217,7 @@ export default function AdminUsers() {
             {pages > 1 && (
                 <div className="flex items-center justify-center gap-8 pt-10 border-t border-white/5">
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white rotate-180" /></button>
-                    <div className="text-[11px] font-black text-gray-500 uppercase tracking-[0.3em]">Page {page} of {pages}</div>
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]">Page {page} of {pages}</div>
                     <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white" /></button>
                 </div>
             )}
@@ -228,7 +228,7 @@ export default function AdminUsers() {
                         <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
                             <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'ban' ? 'bg-red-500/5' : 'bg-emerald-500/5'} blur-[80px] pointer-events-none`} />
 
-                            <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-3 text-center">Update User Status</h3>
+                            <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-3 text-center">Update User Status</h3>
                             <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
                                 {modal.action === 'ban' ? `Ban the user "${modal.user.full_name || modal.user.username}"?` : `Restore account access for "${modal.user.full_name || modal.user.username}"?`}
                             </p>
@@ -237,11 +237,11 @@ export default function AdminUsers() {
                                 <button
                                     onClick={() => statusMutation.mutate({ userId: modal.user.user_id, isActive: modal.action === 'restore' })}
                                     disabled={statusMutation.isPending}
-                                    className={`w-full py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'ban' ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'}`}
+                                    className={`w-full py-5 rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'ban' ? 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'}`}
                                 >
                                     {statusMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'ban' ? 'BAN USER' : 'RESTORE USER')}
                                 </button>
-                                <button onClick={() => setModal(null)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all text-center">CANCEL</button>
+                                <button onClick={() => setModal(null)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all text-center">CANCEL</button>
                             </div>
                         </motion.div>
                     </div>

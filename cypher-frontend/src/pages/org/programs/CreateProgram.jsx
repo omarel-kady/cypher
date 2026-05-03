@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { programsApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
@@ -16,7 +17,7 @@ import PremiumDatePicker from '../../../components/PremiumDatePicker';
 /* ── Style tokens ────────────────────────────────────────────── */
 const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium';
 const SEL = F + ' appearance-none cursor-pointer';
-const LBL = 'block text-[10px] font-black text-gray-300 uppercase tracking-widest mb-2';
+const LBL = 'block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2';
 const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden group/card';
 
 const STEPS = [
@@ -87,7 +88,7 @@ function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
             <div className={`relative h-6 w-11 rounded-full transition-all duration-300 ${checked ? 'bg-indigo-600' : 'bg-white/10'}`}>
                 <div className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-all duration-300 ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
             </div>
-            <span className={`text-sm font-black uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-400'}`}>
+            <span className={`text-sm font-semibold uppercase tracking-widest ${checked ? 'text-indigo-300' : 'text-gray-400'}`}>
                 {checked ? labelOn : labelOff}
             </span>
         </button>
@@ -108,7 +109,7 @@ function StepIndicator({ current }) {
                         }`}>
                             {i < current ? <Check size={16} /> : <Icon size={15} />}
                         </div>
-                        <span className={`text-[9px] font-black uppercase tracking-widest ${
+                        <span className={`text-xs font-semibold uppercase tracking-widest ${
                             i === current ? 'text-indigo-300' : i < current ? 'text-indigo-500' : 'text-gray-500'
                         }`}>{label}</span>
                     </div>
@@ -126,12 +127,12 @@ function NavButtons({ onBack, onNext, nextLabel = 'Next', loading, hideBack }) {
     return (
         <div className="flex justify-between pt-6 mt-6 border-t border-white/5">
             {!hideBack
-                ? <button type="button" onClick={onBack} className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                ? <button type="button" onClick={onBack} className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-semibold uppercase tracking-widest transition-all">
                     <ChevronLeft size={14} /> Back
                   </button>
                 : <div />}
             <button type="button" onClick={onNext} disabled={loading}
-                className="flex items-center gap-2 px-8 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-sm font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all group">
+                className="flex items-center gap-2 px-8 py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-sm font-semibold uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all group">
                 {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <>{nextLabel} <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" /></>}
             </button>
         </div>
@@ -164,7 +165,7 @@ function TagInput({ tags, onChange }) {
             onClick={() => inputRef.current?.focus()}
         >
             {tags.map((t, i) => (
-                <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded-lg">
                     <Tag size={9} />{t}
                     <button type="button" onClick={() => onChange(tags.filter((_, idx) => idx !== i))} className="text-indigo-400/60 hover:text-red-400 transition-colors ml-0.5">
                         <X size={9} />
@@ -180,6 +181,40 @@ function TagInput({ tags, onChange }) {
                 placeholder={tags.length === 0 ? 'Add keywords… (Enter or comma to add)' : ''}
                 className="flex-1 min-w-[140px] bg-transparent text-sm text-white outline-none placeholder:text-gray-400 font-medium py-0.5"
             />
+        </div>
+    );
+}
+
+const TEMPLATE_ICONS = { WEB: Globe, MOBILE: Smartphone, API: Wifi, INFRA: Cloud, SMART_CONTRACT: Database };
+
+function TemplateSelector({ onSelect }) {
+    const { data: templates = [], isLoading } = useQuery({
+        queryKey: ['programTemplates'],
+        queryFn: () => programsApi.getTemplates().then(r => r.data || []),
+        staleTime: Infinity,
+    });
+
+    if (isLoading) return <div className="h-20 bg-white/5 rounded-2xl animate-pulse mb-6" />;
+    if (!templates.length) return null;
+
+    return (
+        <div className="mb-8 p-5 bg-indigo-500/5 border border-indigo-500/20 rounded-2xl">
+            <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-medium text-indigo-400 uppercase tracking-wider">Start from a template</span>
+                <button type="button" onClick={() => onSelect(null)} className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">Start from scratch</button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-1">
+                {templates.map(tpl => {
+                    const Icon = TEMPLATE_ICONS[tpl.program_type] || Globe;
+                    return (
+                        <button key={tpl.id} type="button" onClick={() => onSelect(tpl)}
+                            className="shrink-0 flex flex-col items-center gap-2 p-4 bg-white/[0.03] hover:bg-indigo-500/10 border border-white/5 hover:border-indigo-500/30 rounded-xl transition-all min-w-[90px]">
+                            <Icon size={20} className="text-indigo-400" />
+                            <span className="text-xs font-medium text-white text-center leading-tight">{tpl.name}</span>
+                        </button>
+                    );
+                })}
+            </div>
         </div>
     );
 }
@@ -227,7 +262,16 @@ function StepBasics({ data, onChange, onNext }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in-up">
             <div className={`${CARD} lg:col-span-7 backdrop-blur-md`}>
                 <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none group-hover/card:bg-indigo-500/10 transition-all duration-700" />
-                <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2 relative z-10">
+                <TemplateSelector onSelect={tpl => {
+                    if (tpl) {
+                        onChange({
+                            title: data.title || tpl.name,
+                            description: data.description || tpl.description || '',
+                            program_type: tpl.program_type || data.program_type,
+                        });
+                    }
+                }} />
+                <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-6 flex items-center gap-2 relative z-10">
                     <span className="text-indigo-400">01</span> Basic Information
                 </h3>
 
@@ -243,7 +287,7 @@ function StepBasics({ data, onChange, onNext }) {
                                             : 'border-white/10 bg-white/[0.02] text-gray-400 hover:border-white/20 hover:text-gray-200'
                                     }`}>
                                     <Icon size={16} />
-                                    <span className="text-[9px] font-black uppercase tracking-widest leading-tight">{label}</span>
+                                    <span className="text-xs font-semibold uppercase tracking-widest leading-tight">{label}</span>
                                 </button>
                             ))}
                         </div>
@@ -255,7 +299,7 @@ function StepBasics({ data, onChange, onNext }) {
                             <input className={`${F} ${errors.title ? 'border-red-500/50 focus:border-red-500' : ''}`} 
                                 placeholder="e.g. Main Web Application Bug Bounty Program"
                                 value={data.title} onChange={e => update({ title: e.target.value })} />
-                            {errors.title && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
+                            {errors.title && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
                         </div>
                     </div>
 
@@ -264,11 +308,11 @@ function StepBasics({ data, onChange, onNext }) {
                         <textarea rows={5} className={`${F} leading-relaxed resize-none ${errors.description ? 'border-red-500/50 focus:border-red-500' : ''}`}
                             placeholder={"Describe the program goals, what you want researchers to find.\n\nExample:\n- Focus on authentication and data exposure\n- PoC required for all findings"}
                             value={data.description} onChange={e => update({ description: e.target.value })} />
-                        {errors.description && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.description}</p>}
+                        {errors.description && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.description}</p>}
                     </div>
 
                     <div>
-                        <label className={LBL}>Tags / Keywords <span className="text-gray-400 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                        <label className={LBL}>Tags / Keywords <span className="text-gray-400 normal-case tracking-normal font-medium text-xs">— optional</span></label>
                         <TagInput tags={data.tags || []} onChange={v => update({ tags: v })} />
                     </div>
 
@@ -287,19 +331,19 @@ function StepBasics({ data, onChange, onNext }) {
                                                 : 'border-white/10 bg-white/[0.02] text-gray-400'
                                         }`}>
                                         <Icon size={14} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">{title}</span>
+                                        <span className="text-xs font-semibold uppercase tracking-widest">{title}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
                         <div>
-                            <label className={LBL}>Duration <span className="text-gray-400 text-[9px]">— optional</span></label>
+                            <label className={LBL}>Duration <span className="text-gray-400 text-xs">— optional</span></label>
                             <div className="grid grid-cols-2 gap-2">
                                 <PremiumDatePicker value={data.start_date} onChange={v => update({ start_date: v })} placeholder="Start" />
                                 <PremiumDatePicker value={data.end_date} onChange={v => update({ end_date: v })} placeholder="No Expiry" minDate={data.start_date || new Date()} />
                             </div>
-                            <p className="mt-1.5 text-[9px] font-black text-gray-400 uppercase tracking-widest">End date — blank = no expiry</p>
-                            {errors.end_date && <p className="mt-1.5 text-[10px] font-black text-red-400 uppercase tracking-widest ml-1">{errors.end_date}</p>}
+                            <p className="mt-1.5 text-xs font-semibold text-gray-400 uppercase tracking-widest">End date — blank = no expiry</p>
+                            {errors.end_date && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.end_date}</p>}
                         </div>
                     </div>
                 </div>
@@ -316,8 +360,8 @@ function StepBasics({ data, onChange, onNext }) {
                             <ShieldCheck size={20} />
                         </div>
                         <div>
-                            <h4 className="text-sm font-black text-white uppercase tracking-widest leading-none">Discovery Preview</h4>
-                            <p className="text-[9px] font-black text-indigo-400/60 uppercase tracking-widest mt-1">This is how researchers will see your program</p>
+                            <h4 className="text-sm font-semibold text-white uppercase tracking-widest leading-none">Discovery Preview</h4>
+                            <p className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest mt-1">This is how researchers will see your program</p>
                         </div>
                     </div>
 
@@ -329,35 +373,35 @@ function StepBasics({ data, onChange, onNext }) {
                                     return <TypeIcon size={18} />;
                                 })()}
                             </div>
-                            <span className="px-2.5 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-[8px] font-black uppercase tracking-widest">
+                            <span className="px-2.5 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-xs font-semibold uppercase tracking-widest">
                                 Active
                             </span>
                         </div>
                         
                         <div>
-                            <h5 className="text-white font-black text-sm uppercase tracking-wider line-clamp-1">{data.title || 'Your Program Title'}</h5>
-                            <p className="text-gray-500 text-[10px] mt-2 line-clamp-3 leading-relaxed">
+                            <h5 className="text-white font-semibold text-sm uppercase tracking-wider line-clamp-1">{data.title || 'Your Program Title'}</h5>
+                            <p className="text-gray-500 text-xs mt-2 line-clamp-3 leading-relaxed">
                                 {data.description || 'Provide a compelling description of your program goals and scope to attract top security researchers.'}
                             </p>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5 py-1">
                             {data.tags?.length > 0 ? data.tags.map((t, i) => (
-                                <span key={i} className="text-[8px] font-black text-indigo-400/80 uppercase tracking-tighter px-2 py-0.5 bg-indigo-500/5 border border-indigo-500/10 rounded">#{t}</span>
+                                <span key={i} className="text-xs font-semibold text-indigo-400/80 uppercase tracking-tighter px-2 py-0.5 bg-indigo-500/5 border border-indigo-500/10 rounded">#{t}</span>
                             )) : (
                                 <>
-                                    <span className="text-[8px] font-black text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#security</span>
-                                    <span className="text-[8px] font-black text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#web</span>
+                                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#security</span>
+                                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#web</span>
                                 </>
                             )}
                         </div>
 
                         <div className="pt-4 border-t border-white/5 flex justify-between items-center">
                             <div className="flex flex-col">
-                                <span className="text-[8px] font-black text-gray-600 uppercase tracking-widest">Reward Range</span>
-                                <span className="text-xs font-black text-white uppercase mt-0.5">Up to $0</span>
+                                <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Reward Range</span>
+                                <span className="text-xs font-semibold text-white uppercase mt-0.5">Up to $0</span>
                             </div>
-                            <button className="px-4 py-2 bg-indigo-600/10 text-indigo-400 text-[9px] font-black uppercase tracking-widest rounded-lg border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
+                            <button className="px-4 py-2 bg-indigo-600/10 text-indigo-400 text-xs font-semibold uppercase tracking-widest rounded-lg border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
                                 View Details
                             </button>
                         </div>
@@ -366,11 +410,11 @@ function StepBasics({ data, onChange, onNext }) {
                     <div className="mt-8 space-y-4">
                         <div className="flex items-start gap-3">
                             <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
-                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">A clear title and concise description help researchers understand your security posture quickly.</p>
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">A clear title and concise description help researchers understand your security posture quickly.</p>
                         </div>
                         <div className="flex items-start gap-3">
                             <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
-                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">Private programs are only visible to researchers you explicitly invite from the dashboard.</p>
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">Private programs are only visible to researchers you explicitly invite from the dashboard.</p>
                         </div>
                     </div>
                 </div>
@@ -448,10 +492,10 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
         <div className={CARD + ' min-h-[480px] flex flex-col'}>
             <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/5 blur-[80px] pointer-events-none" />
             <div className="mb-6">
-                <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-white uppercase tracking-widest flex items-center gap-2">
                     <span className="text-emerald-400">02</span> Scope Definition
                 </h3>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-1">
                     Define exactly what researchers are authorized to test
                 </p>
             </div>
@@ -460,7 +504,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                 {/* In-scope list */}
                 {inScope.length > 0 && (
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-emerald-500 uppercase tracking-widest px-1">In Scope ({inScope.length})</div>
+                        <div className="text-xs font-semibold text-emerald-500 uppercase tracking-widest px-1">In Scope ({inScope.length})</div>
                         {inScope.map((s, i) => {
                             const realIdx = scopes.indexOf(s);
                             const TypeIcon = ASSET_TYPES.find(a => a.v === s.asset_type)?.icon ?? Globe;
@@ -470,12 +514,12 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                                         <TypeIcon size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                        <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-[10px] text-gray-400 font-black uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
+                                            <div className="text-xs text-gray-400 font-semibold uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
                                         )}
                                     </div>
-                                    <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                                    <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
                                         {ASSET_TYPES.find(a => a.v === s.asset_type)?.label ?? s.asset_type}
                                     </span>
                                     <div className="flex items-center gap-2 shrink-0">
@@ -495,7 +539,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                 {/* Out-of-scope list */}
                 {outScope.length > 0 && (
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-red-500 uppercase tracking-widest px-1">Out of Scope ({outScope.length})</div>
+                        <div className="text-xs font-semibold text-red-500 uppercase tracking-widest px-1">Out of Scope ({outScope.length})</div>
                         {outScope.map((s, i) => {
                             const realIdx = scopes.indexOf(s);
                             return (
@@ -504,9 +548,9 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                                         <X size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-mono font-black text-white truncate">{s.asset_identifier}</div>
+                                        <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-[10px] text-gray-500 truncate mt-0.5">{s.instruction_notes}</div>
+                                            <div className="text-xs text-gray-500 truncate mt-0.5">{s.instruction_notes}</div>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
@@ -565,12 +609,12 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                             <Toggle checked={form.is_in_scope} onChange={v => setForm(f => ({ ...f, is_in_scope: v }))}
                                 labelOn="In Scope" labelOff="Out of Scope" />
                             <div className="flex gap-2">
-                                <button type="button" onClick={() => { setShowForm(false); setEditingIndex(null); }} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                <button type="button" onClick={() => { setShowForm(false); setEditingIndex(null); }} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all">
                                     Cancel
                                 </button>
                                 <button type="button" onClick={saveScope}
                                     disabled={!form.asset_identifier.trim()}
-                                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all">
                                     {editingIndex !== null ? 'Update' : 'Add'}
                                 </button>
                             </div>
@@ -578,7 +622,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                     </div>
                 ) : (
                     <button type="button" onClick={() => setShowForm(true)}
-                        className="flex items-center gap-2 px-5 py-3 bg-white/[0.03] border border-dashed border-white/10 rounded-2xl text-sm font-black text-gray-400 hover:text-indigo-400 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all">
+                        className="flex items-center gap-2 px-5 py-3 bg-white/[0.03] border border-dashed border-white/10 rounded-2xl text-sm font-semibold text-gray-400 hover:text-indigo-400 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all">
                         <Plus size={14} /> Add Scope Target
                     </button>
                 )}
@@ -586,7 +630,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                 {scopes.length === 0 && !showForm && (
                     <div className="py-4 px-5 bg-amber-500/5 border border-amber-500/15 rounded-2xl flex items-start gap-3">
                         <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
-                        <p className="text-[10px] font-black text-amber-400/80 uppercase tracking-widest leading-relaxed">
+                        <p className="text-xs font-semibold text-amber-400/80 uppercase tracking-widest leading-relaxed">
                             No scope defined yet — researchers need to know what they're authorized to test. You can skip this step and add scope later from the program settings.
                         </p>
                     </div>
@@ -675,10 +719,10 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                 <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />
                 
                 <div className="mb-6 relative z-10">
-                    <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-1 flex items-center gap-2">
                         <span className="text-amber-400">03</span> Bounty Configuration
                     </h3>
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (USD)</p>
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (USD)</p>
                 </div>
 
                 <div className="space-y-6 relative z-10">
@@ -687,8 +731,8 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                         {Object.entries(BOUNTY_PRESETS).map(([k, { label, sub, color }]) => (
                             <button key={k} type="button" onClick={() => applyPreset(k)}
                                 className={`py-3 px-4 rounded-2xl border border-white/8 bg-white/[0.02] hover:border-${color}-500/30 hover:bg-${color}-500/5 transition-all text-center`}>
-                                <div className="text-xs font-black text-white uppercase tracking-widest">{label}</div>
-                                <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5">{sub}</div>
+                                <div className="text-xs font-semibold text-white uppercase tracking-widest">{label}</div>
+                                <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5">{sub}</div>
                             </button>
                         ))}
                     </div>
@@ -700,21 +744,21 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                 <div className="flex items-center justify-between mb-3">
                                     <div className="flex items-center gap-2">
                                         <div className={`w-1.5 h-1.5 rounded-full bg-current ${color}`} />
-                                        <span className={`text-[10px] font-black uppercase tracking-widest ${color}`}>{label}</span>
+                                        <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                     </div>
-                                    {errors[key + '_max'] && <span className="text-[9px] font-black text-red-400 uppercase tracking-widest">{errors[key + '_max']}</span>}
+                                    {errors[key + '_max'] && <span className="text-xs font-semibold text-red-400 uppercase tracking-widest">{errors[key + '_max']}</span>}
                                 </div>
                                 
                                 <div className="flex-1 flex flex-col gap-1">
                                     <div className="flex items-center gap-3">
                                         <div className="relative flex-1">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-black">$</span>
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">$</span>
                                             <input type="number" min="0" className={F + ' pl-8'} placeholder="Min"
                                                 value={data[`${key}_min`]} onChange={e => { onChange({ [`${key}_min`]: e.target.value }); setErrors({}); }} />
                                         </div>
-                                        <span className="text-gray-500 font-black shrink-0">—</span>
+                                        <span className="text-gray-500 font-semibold shrink-0">—</span>
                                         <div className="relative flex-1">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-black">$</span>
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">$</span>
                                             <input type="number" min="0" className={F + ' pl-8'} placeholder="Max"
                                                 value={data[`${key}_max`]} onChange={e => { onChange({ [`${key}_max`]: e.target.value }); setErrors({}); }} onBlur={autoRange} />
                                         </div>
@@ -732,12 +776,12 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                 value={data.reward_range} onChange={e => onChange({ reward_range: e.target.value })} />
                             {!data.reward_range && (Number(data.critical_max) > 0) && (
                                 <button type="button" onClick={autoRange}
-                                    className="px-4 py-2 bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all">
+                                    className="px-4 py-2 bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all">
                                     Auto
                                 </button>
                             )}
                         </div>
-                        <p className="mt-1.5 text-[10px] font-black text-gray-400 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
+                        <p className="mt-1.5 text-xs font-semibold text-gray-400 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
                     </div>
                 </div>
 
@@ -754,13 +798,13 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                             <TrendingUp size={20} />
                         </div>
                         <div>
-                            <h4 className="text-sm font-black text-white uppercase tracking-widest leading-none">Reward Preview</h4>
-                            <p className="text-[9px] font-black text-amber-400/60 uppercase tracking-widest mt-1">Summary of your financial commitment</p>
+                            <h4 className="text-sm font-semibold text-white uppercase tracking-widest leading-none">Reward Preview</h4>
+                            <p className="text-xs font-semibold text-amber-400/60 uppercase tracking-widest mt-1">Summary of your financial commitment</p>
                         </div>
                     </div>
 
                     <div className="p-5 bg-[#0f1011] border border-white/5 rounded-[24px] space-y-6 shadow-2xl">
-                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Reward Distribution</div>
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Reward Distribution</div>
                         <div className="space-y-4">
                             {TIERS.map(({ key, label, color }) => {
                                 const max = Number(data[`${key}_max`]) || 0;
@@ -769,8 +813,8 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                 return (
                                     <div key={key} className="space-y-1.5">
                                         <div className="flex justify-between items-center px-1">
-                                            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
-                                            <span className="text-[10px] font-mono font-black text-white tracking-tighter">
+                                            <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
+                                            <span className="text-xs font-mono font-semibold text-white tracking-tighter">
                                                 {max > 0 ? `$${max.toLocaleString()}` : '—'}
                                             </span>
                                         </div>
@@ -786,10 +830,10 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                         
                         <div className="pt-4 border-t border-white/5 flex justify-between items-end">
                             <div>
-                                <div className="text-[8px] font-black text-gray-600 uppercase tracking-widest mb-1">Total Exposure</div>
-                                <div className="text-xl font-black text-white tracking-tight">
+                                <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1">Total Exposure</div>
+                                <div className="text-xl font-semibold text-white tracking-tight">
                                     ${Number(data.critical_max || 0).toLocaleString()}
-                                    <span className="text-[10px] text-gray-500 font-medium ml-1">Max/Bug</span>
+                                    <span className="text-xs text-gray-500 font-medium ml-1">Max/Bug</span>
                                 </div>
                             </div>
                         </div>
@@ -798,11 +842,11 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                     <div className="mt-8 space-y-4">
                         <div className="flex items-start gap-3">
                             <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
-                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">Competitive bounties attract higher-quality researchers and more critical findings.</p>
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">Competitive bounties attract higher-quality researchers and more critical findings.</p>
                         </div>
                         <div className="flex items-start gap-3">
                             <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
-                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed">You only pay for valid, non-duplicate reports that meet your scope requirements.</p>
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">You only pay for valid, non-duplicate reports that meet your scope requirements.</p>
                         </div>
                     </div>
                 </div>
@@ -829,6 +873,8 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                     allow_public_disclosure: data.allow_public_disclosure,
                     max_submissions_per_researcher: data.max_submissions ? Number(data.max_submissions) : undefined,
                     safe_harbor: data.safe_harbor,
+                    sla_initial_response_days: data.sla_initial_response_days || null,
+                    sla_resolution_days: data.sla_resolution_days || null,
                 },
             });
             onNext();
@@ -840,10 +886,10 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
     return (
         <div className={CARD}>
             <div className="absolute top-0 right-0 w-72 h-72 bg-violet-500/5 blur-[80px] pointer-events-none group-hover/card:bg-violet-500/10 transition-all duration-700" />
-            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-1 flex items-center gap-2">
                 <span className="text-violet-400">04</span> Program Settings
             </h3>
-            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-6"
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-6"
             >Dates were set in Step 1 — configure policies and rules here.</p>
 
             <div className="space-y-6 relative z-10">
@@ -858,8 +904,8 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                         ].map(({ key, label, sub }) => (
                             <div key={key} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4 hover:border-white/15 transition-colors">
                                 <div>
-                                    <div className="text-sm font-black text-white uppercase tracking-widest">{label}</div>
-                                    <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
+                                    <div className="text-sm font-semibold text-white uppercase tracking-widest">{label}</div>
+                                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
                                 </div>
                                 <Toggle checked={!!data[key]} onChange={v => onChange({ [key]: v })} labelOn="On" labelOff="Off" />
                             </div>
@@ -869,7 +915,7 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
 
                 {/* Max submissions per researcher */}
                 <div>
-                    <label className={LBL}>Max Submissions per Researcher <span className="text-gray-500 normal-case tracking-normal font-medium text-[10px]">— optional</span></label>
+                    <label className={LBL}>Max Submissions per Researcher <span className="text-gray-500 normal-case tracking-normal font-medium text-xs">— optional</span></label>
                     <input type="number" min="1" max="1000" className={F} placeholder="e.g. 50 (leave blank for unlimited)"
                         value={data.max_submissions || ''} onChange={e => onChange({ max_submissions: e.target.value })} />
                 </div>
@@ -889,6 +935,28 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                         placeholder={"Outline what is prohibited during testing.\n\nExample:\n- No automated scanning or stress testing\n- No accessing, modifying, or exfiltrating real user data\n- No denial-of-service attacks\n- Testing must be limited to your own test accounts\n- Coordinated disclosure only — do not sell or share findings before remediation"}
                         value={data.testing_limitation} onChange={e => onChange({ testing_limitation: e.target.value })} />
                 </div>
+
+                {/* SLA commitments */}
+                <div>
+                    <label className={LBL}>SLA Commitments (optional)</label>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs text-gray-500 mb-1.5">Initial Response (days)</label>
+                            <input type="number" min="1" max="90" className={F}
+                                placeholder="e.g. 3"
+                                value={data.sla_initial_response_days || ''}
+                                onChange={e => onChange({ sla_initial_response_days: e.target.value ? Number(e.target.value) : null })} />
+                        </div>
+                        <div>
+                            <label className="block text-xs text-gray-500 mb-1.5">Resolution Target (days)</label>
+                            <input type="number" min="1" max="365" className={F}
+                                placeholder="e.g. 30"
+                                value={data.sla_resolution_days || ''}
+                                onChange={e => onChange({ sla_resolution_days: e.target.value ? Number(e.target.value) : null })} />
+                        </div>
+                    </div>
+                    <p className="text-xs text-zinc-600 mt-2">Publicly visible commitment to researchers on response times.</p>
+                </div>
             </div>
 
             <NavButtons onBack={onBack} onNext={handleNext} loading={loading} nextLabel="Review" />
@@ -903,7 +971,7 @@ function ReviewRow({ label, value, mono }) {
     if (!value) return null;
     return (
         <div className="flex justify-between py-3 border-b border-white/5 last:border-0 gap-6 items-start">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest shrink-0 mt-0.5">{label}</span>
+            <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest shrink-0 mt-0.5">{label}</span>
             <span className={`text-sm text-gray-200 text-right max-w-xs ${mono ? 'font-mono' : 'font-medium'}`}>{value}</span>
         </div>
     );
@@ -932,14 +1000,14 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
         <div className="space-y-4 pb-10">
             <div className={CARD}>
                 <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/4 blur-[80px] pointer-events-none" />
-                <h3 className="text-sm font-black text-white uppercase tracking-widest mb-6 flex items-center gap-2 pb-5 border-b border-white/5">
+                <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-6 flex items-center gap-2 pb-5 border-b border-white/5">
                     <span className="text-emerald-400">05</span> Review & Publish
                 </h3>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Left: Program info */}
                     <div>
-                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Program</div>
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Program</div>
                         <div className="space-y-0">
                             <ReviewRow label="Title"       value={basics.title} />
                             <ReviewRow label="Type"        value={basics.program_type} />
@@ -953,7 +1021,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                         {(basics.tags || []).length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-1.5">
                                 {basics.tags.map((t, i) => (
-                                    <span key={i} className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded">
+                                    <span key={i} className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded">
                                         <Tag size={8} />{t}
                                     </span>
                                 ))}
@@ -963,7 +1031,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
 
                     {/* Right: Bounty */}
                     <div>
-                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">Bounty Ranges</div>
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Bounty Ranges</div>
                         <div className="space-y-2">
                             {TIERS.map(({ key, label, color, bg, border }) => {
                                 const min = Number(bounty[`${key}_min`]) || 0;
@@ -971,15 +1039,15 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                                 if (!max) return null;
                                 return (
                                     <div key={key} className={`flex items-center justify-between px-4 py-3 ${bg} border ${border} rounded-xl`}>
-                                        <span className={`text-xs font-black uppercase tracking-widest ${color}`}>{label}</span>
-                                        <span className="text-sm font-mono font-black text-white">
+                                        <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
+                                        <span className="text-sm font-mono font-semibold text-white">
                                             ${min.toLocaleString()} — ${max.toLocaleString()}
                                         </span>
                                     </div>
                                 );
                             })}
                             {bounty.reward_range && (
-                                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 pt-1">
+                                <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 pt-1">
                                     Listing: "{bounty.reward_range}"
                                 </div>
                             )}
@@ -990,14 +1058,14 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 {/* Scope summary */}
                 {scopes.length > 0 && (
                     <div className="mt-6 pt-5 border-t border-white/5">
-                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-3">
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
                             Scope — {inScope.length} in / {outScope.length} out
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {scopes.map((s, i) => {
                                 const TypeIcon = ASSET_TYPES.find(a => a.v === s.asset_type)?.icon ?? Globe;
                                 return (
-                                    <div key={i} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-mono font-black truncate ${
+                                    <div key={i} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-mono font-semibold truncate ${
                                         s.is_in_scope
                                             ? 'border-emerald-500/15 bg-emerald-500/5 text-emerald-300'
                                             : 'border-red-500/15 bg-red-500/5 text-red-400'
@@ -1014,7 +1082,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                 {/* Disclosure snippet */}
                 {settings.disclosure_policy && (
                     <div className="mt-5 p-4 bg-white/[0.02] border border-white/5 rounded-2xl">
-                        <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-2">Disclosure Policy</div>
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Disclosure Policy</div>
                         <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.disclosure_policy}</p>
                     </div>
                 )}
@@ -1023,16 +1091,16 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
             {/* Action buttons */}
             <div className="flex flex-col sm:flex-row justify-between gap-4 pt-2">
                 <button type="button" onClick={onBack}
-                    className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                    className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl text-sm font-semibold uppercase tracking-widest transition-all">
                     <ChevronLeft size={14} /> Back
                 </button>
                 <div className="flex gap-3">
                     <button type="button" onClick={() => { toast.success('Program saved as draft.'); navigate('/org/programs'); }}
-                        className="px-8 py-3 bg-white/[0.03] border border-white/8 text-gray-400 hover:text-white rounded-xl text-sm font-black uppercase tracking-widest transition-all">
+                        className="px-8 py-3 bg-white/[0.03] border border-white/8 text-gray-400 hover:text-white rounded-xl text-sm font-semibold uppercase tracking-widest transition-all">
                         Save Draft
                     </button>
                     <button type="button" onClick={handlePublish} disabled={publishing}
-                        className="flex items-center gap-2 px-10 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-sm font-black uppercase tracking-widest shadow-lg shadow-emerald-600/20 transition-all group">
+                        className="flex items-center gap-2 px-10 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-sm font-semibold uppercase tracking-widest shadow-lg shadow-emerald-600/20 transition-all group">
                         {publishing
                             ? <><Loader2 className="animate-spin h-4 w-4" />Publishing…</>
                             : <><ShieldCheck size={16} className="group-hover:scale-110 transition-transform" />Publish Program</>}
@@ -1113,7 +1181,7 @@ export default function CreateProgram() {
                 {programId && (
                     <button 
                         onClick={handleClearDraft}
-                        className="mt-6 flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                        className="mt-6 flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all"
                         title="Discard draft and start over"
                     >
                         <RotateCcw size={12} /> Reset

@@ -86,8 +86,8 @@ function ActionBox({ icon: Icon, label, count, color, bgColor, borderColor, onCl
             <div className={`h-10 w-10 rounded-2xl flex items-center justify-center mb-3 ${bgColor} border ${borderColor}`}>
                 <Icon size={18} className={color} />
             </div>
-            <div className={`text-2xl font-black ${color} mb-1`}>{count}</div>
-            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{label}</div>
+            <div className={`text-2xl font-semibold ${color} mb-1`}>{count}</div>
+            <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</div>
             <ArrowRight size={12} className={`absolute bottom-4 right-4 ${color} opacity-0 group-hover:opacity-60 transition-opacity`} />
         </motion.button>
     );
@@ -100,8 +100,8 @@ function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
     return (
         <div className="flex items-center gap-1.5 px-3 py-1 bg-white/[0.03] border border-white/5 rounded-full">
             <Icon size={12} className={color} />
-            <span className="text-[9px] font-black text-gray-400/80 uppercase tracking-widest">{label}:</span>
-            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{value ?? '—'}</span>
+            <span className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest">{label}:</span>
+            <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{value ?? '—'}</span>
         </div>
     );
 }
@@ -134,7 +134,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                             <div className="h-12 w-12 rounded-[14px] bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] border border-white/10 flex items-center justify-center relative overflow-hidden">
                                 <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                                 {revealed
-                                    ? <span className="text-base font-black text-white">{r.real_name?.[0] ?? '?'}</span>
+                                    ? <span className="text-base font-semibold text-white">{r.real_name?.[0] ?? '?'}</span>
                                     : <Fingerprint className="text-gray-500 group-hover:text-indigo-400/60 transition-colors" size={20} />
                                 }
                             </div>
@@ -149,15 +149,15 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                     <div className="min-w-0 space-y-2">
                         {revealed ? (
                             <div>
-                                <div className="text-sm font-black text-white uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.real_name}</div>
-                                <div className="text-[9px] font-black text-indigo-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
+                                <div className="text-sm font-semibold text-white uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.real_name}</div>
+                                <div className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
                                     <Mail size={9} className="shrink-0" /> {r.real_email}
                                 </div>
                             </div>
                         ) : (
                             <div>
-                                <div className="text-sm font-black text-white font-mono uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.hacker_alias}</div>
-                                <div className="text-[9px] font-black text-gray-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
+                                <div className="text-sm font-semibold text-white font-mono uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.hacker_alias}</div>
+                                <div className="text-xs font-semibold text-gray-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
                                     <Lock size={9} className="text-gray-500 shrink-0" /> Identity Hidden
                                 </div>
                             </div>
@@ -173,19 +173,19 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                 {/* Program + date */}
                 <div className="flex items-center gap-6 lg:gap-10 shrink-0">
                     <div>
-                        <div className="text-[8px] font-black text-gray-400/80 uppercase tracking-widest mb-1">Program</div>
-                        <div className="text-[10px] font-black text-white uppercase tracking-tight max-w-[140px] truncate">{app.program_title || '—'}</div>
+                        <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Program</div>
+                        <div className="text-xs font-semibold text-white uppercase tracking-tight max-w-[140px] truncate">{app.program_title || '—'}</div>
                     </div>
                     <div>
-                        <div className="text-[8px] font-black text-gray-400/80 uppercase tracking-widest mb-1">Applied</div>
-                        <div className="text-[10px] font-black text-white uppercase">{new Date(app.created_at).toLocaleDateString()}</div>
+                        <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Applied</div>
+                        <div className="text-xs font-semibold text-white uppercase">{new Date(app.created_at).toLocaleDateString()}</div>
                     </div>
 
                     {/* Next action badge */}
                     <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${next.bg} min-w-[140px]`}>
                         {next.urgent && <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />}
                         <NextIcon size={11} className={`${next.color} shrink-0`} />
-                        <span className={`text-[8px] font-black uppercase tracking-widest ${next.color}`}>{next.label}</span>
+                        <span className={`text-xs font-semibold uppercase tracking-widest ${next.color}`}>{next.label}</span>
                     </div>
 
                     {/* Action buttons */}
@@ -193,51 +193,51 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                         {status === 'PENDING' && (
                             <>
                                 <button onClick={() => onSelect(app.application_id)}
-                                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[8px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20">
+                                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20">
                                     ACCEPT
                                 </button>
                                 <button onClick={() => onReject(app.application_id)}
-                                    className="px-4 py-2.5 bg-white/5 hover:bg-red-500/10 text-gray-300 hover:text-red-400 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all border border-white/10">
+                                    className="px-4 py-2.5 bg-white/5 hover:bg-red-500/10 text-gray-300 hover:text-red-400 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all border border-white/10">
                                     REJECT
                                 </button>
                             </>
                         )}
                         {status === 'SELECTED' && (
                             <div className="flex flex-col items-end gap-1">
-                                <span className="text-amber-400 text-[8px] font-black uppercase tracking-widest flex items-center gap-1.5">
+                                <span className="text-amber-400 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
                                     <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" /> Pending
                                 </span>
                                 <button onClick={() => onCancelSelection(app.application_id)}
-                                    className="text-[8px] text-gray-400 hover:text-red-400 font-black uppercase tracking-widest transition-colors border-b border-white/10">
+                                    className="text-xs text-gray-400 hover:text-red-400 font-semibold uppercase tracking-widest transition-colors border-b border-white/10">
                                     CANCEL
                                 </button>
                             </div>
                         )}
                         {status === 'ACCEPTED' && (
-                            <div className="px-4 py-2.5 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400 text-[8px] font-black uppercase tracking-widest">
+                            <div className="px-4 py-2.5 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400 text-xs font-semibold uppercase tracking-widest">
                                 NDA Pending
                             </div>
                         )}
                         {status === 'PENDING_ESCROW' && (
                             <div className="flex flex-col items-end gap-1.5">
                                 <Link to="/org/payments"
-                                    className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-[8px] font-black uppercase tracking-widest transition-all shadow-lg shadow-red-600/20 animate-pulse">
+                                    className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-red-600/20 animate-pulse">
                                     <CreditCard size={11} /> PAY NOW
                                 </Link>
                                 <button onClick={() => onCancelEscrow(app.application_id)}
-                                    className="text-[8px] text-gray-400 hover:text-red-400 font-black uppercase tracking-widest transition-colors border-b border-white/10">
+                                    className="text-xs text-gray-400 hover:text-red-400 font-semibold uppercase tracking-widest transition-colors border-b border-white/10">
                                     CANCEL ESCROW
                                 </button>
                             </div>
                         )}
                         {status === 'ACTIVE' && (
                             <Link to={`/org/programs`}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-[8px] font-black uppercase tracking-widest hover:bg-emerald-500/20 transition-all">
+                                className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs font-semibold uppercase tracking-widest hover:bg-emerald-500/20 transition-all">
                                 <CheckCircle size={11} /> VIEW PROGRAM
                             </Link>
                         )}
                         {(status === 'REJECTED' || status === 'WITHDRAWN') && (
-                            <span className="text-gray-600 text-[8px] font-black uppercase tracking-widest flex items-center gap-1.5">
+                            <span className="text-gray-600 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
                                 <XCircle size={11} /> Closed
                             </span>
                         )}
@@ -303,14 +303,14 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                             <UserPlus size={24} />
                         </div>
                         <div>
-                            <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Direct Recruitment</h2>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Invite elite researchers to your private programs</p>
+                            <h2 className="text-xl font-semibold text-white uppercase tracking-tighter italic">Direct Recruitment</h2>
+                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Invite elite researchers to your private programs</p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-4 flex-1 max-w-sm">
                         <div className="w-full">
-                            <label className="block text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Select Program</label>
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Select Program</label>
                             <PremiumDropdown
                                 placeholder="Select Program"
                                 options={programs.map(p => ({ label: p.title, value: p.program_id }))}
@@ -339,7 +339,7 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                                         <Fingerprint size={24} className="text-gray-400 group-hover:text-indigo-400/60 transition-colors" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-base font-black text-white font-mono uppercase tracking-tight truncate mb-2">{r.hacker_alias}</div>
+                                        <div className="text-base font-semibold text-white font-mono uppercase tracking-tight truncate mb-2">{r.hacker_alias}</div>
                                         <div className="flex flex-wrap gap-2">
                                             <StatPill icon={Star} label="REP" value={r.reputation_score} color="text-amber-400" />
                                             <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
@@ -347,7 +347,7 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                                     </div>
                                     <button onClick={() => handleInvite(r.researcher_id)}
                                         disabled={inviting === r.researcher_id}
-                                        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50">
+                                        className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50">
                                         {inviting === r.researcher_id ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                                         Recruit to Program
                                     </button>
@@ -359,12 +359,12 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                 {totalPages > 1 && (
                     <div className="p-6 border-t border-white/5 flex items-center justify-between bg-black/20">
                         <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                            className="flex items-center gap-2 text-[10px] font-black text-gray-400 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all">
+                            className="flex items-center gap-2 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all">
                             <ChevronLeft size={16} /> Previous
                         </button>
-                        <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Page {page} of {totalPages}</span>
+                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Page {page} of {totalPages}</span>
                         <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                            className="flex items-center gap-2 text-[10px] font-black text-gray-400 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all">
+                            className="flex items-center gap-2 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest disabled:opacity-20 transition-all">
                             Next <ChevronRight size={16} />
                         </button>
                     </div>
@@ -534,14 +534,14 @@ export default function OrgApplicationList() {
 
                 {privatePrograms.length > 0 && (
                     <button onClick={() => setShowBrowser(true)}
-                        className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all">
+                        className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition-all">
                         <UserPlus size={14} /> Direct Recruit
                     </button>
                 )}
 
                 {(filterProgram || filterStatus || filterSearch || activeBox) && (
                     <button onClick={() => { clearFilters(); setFilterStatus(''); }}
-                        className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-colors text-[10px] font-black uppercase tracking-widest">
+                        className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-colors text-xs font-semibold uppercase tracking-widest">
                         <X size={12} /> Clear
                     </button>
                 )}

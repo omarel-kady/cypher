@@ -86,7 +86,7 @@ export default function AILogs() {
                     </select>
                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-500 pointer-events-none" />
                 </div>
-                <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest ml-auto">
+                <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest ml-auto">
                     {data?.total ?? 0} total records
                 </span>
             </div>
@@ -111,19 +111,19 @@ export default function AILogs() {
                                     className="p-5 bg-white/[0.02] border border-white/5 rounded-[20px] hover:bg-white/[0.04] transition-all">
                                     <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                                         <div className="flex-1 min-w-0 space-y-1.5">
-                                            <div className="text-sm font-black text-white uppercase tracking-tight truncate">
+                                            <div className="text-sm font-semibold text-white uppercase tracking-tight truncate">
                                                 {v.bug_title}
                                             </div>
-                                            <div className="text-[9px] font-black text-gray-500 uppercase tracking-widest">
+                                            <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest">
                                                 {v.program_title || '—'} · Requested by {v.staff_name} · {new Date(v.created_at).toLocaleDateString()}
                                             </div>
                                             {v.result_response_snippet && (
-                                                <div className="text-[10px] text-gray-400 bg-black/30 rounded-lg px-3 py-2 font-mono mt-2 line-clamp-2">
+                                                <div className="text-xs text-gray-400 bg-black/30 rounded-lg px-3 py-2 font-mono mt-2 line-clamp-2">
                                                     {v.result_response_snippet}
                                                 </div>
                                             )}
                                             {v.error_message && (
-                                                <div className="text-[10px] text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">
+                                                <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mt-2">
                                                     {v.error_message}
                                                 </div>
                                             )}
@@ -133,11 +133,11 @@ export default function AILogs() {
                                             {res && (
                                                 <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-white/[0.02] border-white/5`}>
                                                     <ResIcon size={11} className={res.color} />
-                                                    <span className={`text-[8px] font-black uppercase tracking-widest ${res.color}`}>{res.label}</span>
+                                                    <span className={`text-xs font-semibold uppercase tracking-widest ${res.color}`}>{res.label}</span>
                                                 </div>
                                             )}
 
-                                            <div className={`px-3 py-1.5 rounded-xl border text-[8px] font-black uppercase tracking-widest ${st.bg} ${st.color}`}>
+                                            <div className={`px-3 py-1.5 rounded-xl border text-xs font-semibold uppercase tracking-widest ${st.bg} ${st.color}`}>
                                                 {st.label}
                                             </div>
 
@@ -146,14 +146,14 @@ export default function AILogs() {
                                                     <button
                                                         onClick={() => approveMutation.mutate({ id: v.verification_id, approved: true })}
                                                         disabled={approveMutation.isPending}
-                                                        className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[8px] font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50">
+                                                        className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50">
                                                         {approveMutation.isPending ? <Loader2 size={10} className="animate-spin" /> : <CheckCircle size={10} />}
                                                         APPROVE
                                                     </button>
                                                     <button
                                                         onClick={() => approveMutation.mutate({ id: v.verification_id, approved: false })}
                                                         disabled={approveMutation.isPending}
-                                                        className="px-4 py-2 bg-white/5 hover:bg-red-500/10 text-gray-300 hover:text-red-400 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all border border-white/10 disabled:opacity-50">
+                                                        className="px-4 py-2 bg-white/5 hover:bg-red-500/10 text-gray-300 hover:text-red-400 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all border border-white/10 disabled:opacity-50">
                                                         REJECT
                                                     </button>
                                                 </div>
@@ -171,12 +171,12 @@ export default function AILogs() {
             {data?.pages > 1 && (
                 <div className="flex items-center justify-center gap-4">
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                        className="px-5 py-2 rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white disabled:opacity-20 transition-all">
+                        className="px-5 py-2 rounded-xl bg-white/5 border border-white/5 text-xs font-semibold uppercase tracking-widest text-gray-400 hover:text-white disabled:opacity-20 transition-all">
                         Previous
                     </button>
-                    <span className="text-[10px] font-black text-gray-600 uppercase">{page} / {data.pages}</span>
+                    <span className="text-xs font-semibold text-gray-600 uppercase">{page} / {data.pages}</span>
                     <button onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page === data.pages}
-                        className="px-5 py-2 rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white disabled:opacity-20 transition-all">
+                        className="px-5 py-2 rounded-xl bg-white/5 border border-white/5 text-xs font-semibold uppercase tracking-widest text-gray-400 hover:text-white disabled:opacity-20 transition-all">
                         Next
                     </button>
                 </div>

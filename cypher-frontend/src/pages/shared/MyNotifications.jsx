@@ -97,7 +97,7 @@ export default function MyNotifications() {
                     icon={ShieldAlert} 
                     title="Handshake Failed" 
                     description="The server returned an error while retrieving your alerts. Please verify your connection."
-                    action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
+                    action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">Retry Connection</button>}
                 />
             </div>
         );
@@ -126,10 +126,10 @@ export default function MyNotifications() {
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-4">
-                    <h4 className={`text-sm tracking-tight truncate ${!n.is_read ? 'text-white font-black' : 'text-gray-400 font-black'}`}>
+                    <h4 className={`text-sm tracking-tight truncate ${!n.is_read ? 'text-white font-semibold' : 'text-gray-400 font-semibold'}`}>
                         {n.title}
                     </h4>
-                    <span className="text-[8px] font-black text-gray-600 uppercase tracking-widest shrink-0 mt-1">
+                    <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest shrink-0 mt-1">
                         {new Date(n.created_at).toLocaleDateString()}
                     </span>
                 </div>
@@ -149,7 +149,7 @@ export default function MyNotifications() {
                     unreadCount > 0 && (
                         <button
                             onClick={() => readAllMutation.mutate()}
-                            className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-500 transition-all flex items-center gap-2 group"
+                            className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-indigo-600 hover:border-indigo-500 transition-all flex items-center gap-2 group"
                             disabled={readAllMutation.isPending}
                         >
                             <CheckCircle2 className="h-4 w-4 group-hover:scale-110 transition-transform" />
@@ -173,10 +173,10 @@ export default function MyNotifications() {
                     {/* Column 1: Need Action */}
                     <div className="space-y-6">
                         <div className="flex items-center justify-between px-4">
-                            <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                            <h3 className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
                                 <Zap size={12} fill="currentColor" /> Need Immediate Action
                             </h3>
-                            <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-[8px] font-black border border-indigo-500/20">
+                            <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
                                 {unreadNotifs.length} PENDING
                             </span>
                         </div>
@@ -184,7 +184,7 @@ export default function MyNotifications() {
                         <div className="space-y-4">
                             {unreadNotifs.length === 0 ? (
                                 <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
-                                    <div className="font-black text-[10px] uppercase tracking-widest text-gray-500">No pending directives</div>
+                                    <div className="font-semibold text-xs uppercase tracking-widest text-gray-500">No pending directives</div>
                                 </div>
                             ) : (
                                 <AnimatePresence mode="popLayout">
@@ -199,10 +199,10 @@ export default function MyNotifications() {
                     {/* Column 2: History */}
                     <div className="space-y-6">
                         <div className="flex items-center justify-between px-4">
-                            <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] flex items-center gap-2">
+                            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-2">
                                 <Clock size={12} /> Intelligence History
                             </h3>
-                            <span className="px-2 py-0.5 rounded bg-white/5 text-gray-500 text-[8px] font-black border border-white/10">
+                            <span className="px-2 py-0.5 rounded bg-white/5 text-gray-500 text-xs font-semibold border border-white/10">
                                 {readNotifs.length} ARCHIVED
                             </span>
                         </div>
@@ -210,7 +210,7 @@ export default function MyNotifications() {
                         <div className="space-y-4">
                             {readNotifs.length === 0 ? (
                                 <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
-                                    <div className="font-black text-[10px] uppercase tracking-widest text-gray-500">History empty</div>
+                                    <div className="font-semibold text-xs uppercase tracking-widest text-gray-500">History empty</div>
                                 </div>
                             ) : (
                                 <AnimatePresence mode="popLayout">

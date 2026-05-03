@@ -172,7 +172,7 @@ function ScopeValidator({ inScope, outScope }) {
                     onKeyDown={(e) => e.key === 'Enter' && checkScope()}
                     className="input flex-1 text-sm bg-white/5 border-white/10"
                 />
-                <button onClick={checkScope} className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
+                <button onClick={checkScope} className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
                     Check
                 </button>
             </div>
@@ -234,6 +234,13 @@ export default function ProgramDetail() {
             try { return (await programsApi.getScope(id)).data || []; }
             catch { return []; }
         },
+        retry: false,
+    });
+
+    const { data: hallOfFame = [] } = useQuery({
+        queryKey: ['programHallOfFame', id],
+        queryFn: () => programsApi.getHallOfFame(id).then(r => r.data || []),
+        staleTime: 60_000,
         retry: false,
     });
 
@@ -725,6 +732,32 @@ export default function ProgramDetail() {
                     </motion.div>
                 </div>
             </div>
+
+            {/* B7: Hall of Fame */}
+            {hallOfFame.length > 0 && (
+                <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.2 }}
+                    className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
+                    <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+                        🏆 Hall of Fame
+                    </h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        {hallOfFame.map((r, idx) => (
+                            <div key={r.researcher_id || idx} className="flex flex-col items-center gap-2 p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                                <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/20 flex items-center justify-center text-indigo-300 font-semibold text-sm">
+                                    {r.username?.[0]?.toUpperCase() || '?'}
+                                </div>
+                                <div className="text-xs font-medium text-white truncate w-full">@{r.username}</div>
+                                {r.badge_tier && (
+                                    <span className="text-xs font-medium text-yellow-400 bg-yellow-500/10 px-2 py-0.5 rounded-lg border border-yellow-500/20">
+                                        {r.badge_tier}
+                                    </span>
+                                )}
+                                <div className="text-xs text-zinc-500">{r.bugs_found_count || 0} bugs</div>
+                            </div>
+                        ))}
+                    </div>
+                </motion.div>
+            )}
         </div>
     );
 }

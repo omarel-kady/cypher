@@ -37,7 +37,7 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
             
             <div className="flex justify-between items-start mb-6 relative z-10">
                 <div className="relative">
-                    <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-xl font-black text-white shadow-inner shadow-indigo-500/10 group-hover:rotate-6 transition-transform">
+                    <div className="w-12 h-12 rounded-[20px] bg-indigo-600 flex items-center justify-center text-xl font-semibold text-white shadow-inner shadow-indigo-500/10 group-hover:rotate-6 transition-transform">
                         {(m.full_name || m.username || '?')[0].toUpperCase()}
                     </div>
                     <div className="absolute -bottom-1 -right-1 p-1 bg-[#0a0a0b] rounded-full">
@@ -46,33 +46,33 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
                     {m.is_owner ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[8px] font-black uppercase tracking-widest">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-semibold uppercase tracking-widest">
                             <Crown size={12} /> OWNER
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[8px] font-black uppercase tracking-widest">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold uppercase tracking-widest">
                             <Users size={12} /> MEMBER
                         </span>
                     )}
-                    <div className="text-[9px] text-indigo-400/60 font-black uppercase tracking-widest font-mono">ID_{m.user_id.substring(0, 6)}</div>
+                    <div className="text-xs text-indigo-400/60 font-semibold uppercase tracking-widest font-mono">ID_{m.user_id.substring(0, 6)}</div>
                 </div>
             </div>
 
             <div className="relative z-10 mb-6">
-                <h3 className="text-lg font-black text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{m.full_name || m.username}</h3>
-                <div className="flex items-center gap-2 text-[9px] text-zinc-400 font-black uppercase tracking-widest truncate">
+                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{m.full_name || m.username}</h3>
+                <div className="flex items-center gap-2 text-xs text-zinc-400 font-semibold uppercase tracking-widest truncate">
                     <Mail size={10} className="text-indigo-400/50" /> {m.email}
                 </div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Joined</span>
-                    <span className="text-[9px] font-black text-white uppercase font-mono">{m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}</span>
+                    <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Joined</span>
+                    <span className="text-xs font-semibold text-white uppercase font-mono">{m.joined_at ? formatDistanceToNow(new Date(m.joined_at), { addSuffix: true }) : '—'}</span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-[9px] font-black text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Activity size={12} /> Connectivity</span>
-                    <span className="text-[9px] font-black text-zinc-300 uppercase font-mono">{m.last_login ? 'STABLE' : 'OFFLINE'}</span>
+                    <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Activity size={12} /> Connectivity</span>
+                    <span className="text-xs font-semibold text-zinc-300 uppercase font-mono">{m.last_login ? 'STABLE' : 'OFFLINE'}</span>
                 </div>
             </div>
 
@@ -81,13 +81,13 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
                     <button
                         onClick={(e) => { e.stopPropagation(); onRemove(m.user_id); }}
                         disabled={isRemoving}
-                        className="w-full py-3.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 rounded-2xl transition-all flex items-center justify-center gap-3 text-[9px] font-black uppercase tracking-widest"
+                        className="w-full py-3.5 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 rounded-2xl transition-all flex items-center justify-center gap-3 text-xs font-semibold uppercase tracking-widest"
                     >
                         {isRemoving ? <Loader2 className="animate-spin" size={14} /> : <UserX size={14} />}
                         REMOVE_AGENT
                     </button>
                 ) : (
-                    <div className="w-full py-3 px-4 bg-white/5 border border-white/5 rounded-2xl text-[8px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center justify-between">
+                    <div className="w-full py-3 px-4 bg-white/5 border border-white/5 rounded-2xl text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center justify-between">
                         <span>CLEARANCE_ENABLED</span>
                         <ShieldCheck size={12} className="text-emerald-500" />
                     </div>
@@ -205,14 +205,14 @@ export default function TeamManagement() {
                         <button
                             onClick={() => hexCodeMutation.mutate()}
                             disabled={hexCodeMutation.isPending}
-                            className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3"
+                            className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3"
                         >
                             {hexCodeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
                             GENERATE_HEX_NODE
                         </button>
                         <button
                             onClick={() => setShowEmailModal(true)}
-                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
+                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
                         >
                             <Plus size={18} /> INITIALIZE_DIRECT_VECT
                         </button>
@@ -256,7 +256,7 @@ export default function TeamManagement() {
             </div>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="text-[12px] font-black text-indigo-400/60 uppercase tracking-[0.3em]">Identity Segment</div>
+                <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">Identity Segment</div>
                 <div className="relative group w-full lg:w-96">
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input 
@@ -264,7 +264,7 @@ export default function TeamManagement() {
                         placeholder="SEARCH AGENTS..." 
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-[10px] font-black uppercase tracking-[0.2em] outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
                     />
                 </div>
             </div>
@@ -277,7 +277,7 @@ export default function TeamManagement() {
                             title={searchQuery ? "NO MATCHING AGENTS" : "Zero agents found"} 
                             description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No structural entities detected within the personnel registry."}
                             action={searchQuery && (
-                                <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
+                                <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-xs font-semibold uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
                             )}
                         />
                     </div>
@@ -316,7 +316,7 @@ export default function TeamManagement() {
                                 </div>
                                 <div className="space-y-4 relative z-10">
                                     <div>
-                                        <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-2 block ml-1">HEX_ACCESS_CODE</label>
+                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2 block ml-1">HEX_ACCESS_CODE</label>
                                         <div className="flex items-center gap-2 bg-white/5 p-3 rounded-xl border border-white/10 shadow-inner group-hover:border-indigo-500/30 transition-all">
                                             <code className="text-base font-mono text-white tracking-widest flex-1">{inv.hex_code}</code>
                                             <button onClick={() => copyToClipboard(inv.hex_code)} className="p-1.5 text-gray-400 hover:text-white transition-all bg-white/5 rounded-lg border border-white/10 hover:bg-indigo-600 hover:border-indigo-600">
@@ -326,12 +326,12 @@ export default function TeamManagement() {
                                     </div>
                                     <div className="flex items-center justify-between px-1">
                                         <div>
-                                            <div className="text-[8px] font-black text-indigo-400/40 uppercase tracking-widest mb-0.5">Role</div>
-                                            <div className="text-[9px] font-black text-indigo-300 uppercase tracking-widest">{inv.role_assigned}</div>
+                                            <div className="text-xs font-semibold text-indigo-400/40 uppercase tracking-widest mb-0.5">Role</div>
+                                            <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">{inv.role_assigned}</div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-[8px] font-black text-indigo-400/40 uppercase tracking-widest mb-0.5">Expiry</div>
-                                            <div className="text-[9px] font-black text-amber-500 uppercase tracking-widest font-mono">
+                                            <div className="text-xs font-semibold text-indigo-400/40 uppercase tracking-widest mb-0.5">Expiry</div>
+                                            <div className="text-xs font-semibold text-amber-500 uppercase tracking-widest font-mono">
                                                 {inv.expires_at ? formatDistanceToNow(new Date(inv.expires_at), { addSuffix: true }) : '—'}
                                             </div>
                                         </div>
@@ -357,8 +357,8 @@ export default function TeamManagement() {
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-8">
                                     <div>
-                                        <h3 className="text-xl font-black text-white tracking-tighter uppercase mb-1">Invite Vector</h3>
-                                        <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">Structural handshake</p>
+                                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-1">Invite Vector</h3>
+                                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Structural handshake</p>
                                     </div>
                                     <button onClick={() => setShowEmailModal(false)} className="p-2.5 hover:bg-white/5 rounded-xl text-gray-500 hover:text-white transition-all">
                                         <X size={18} />
@@ -367,22 +367,22 @@ export default function TeamManagement() {
 
                                 <div className="space-y-6">
                                     <div className="space-y-2.5">
-                                        <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Recipient Email</label>
+                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Recipient Email</label>
                                         <input
                                             type="email"
                                             value={inviteEmail}
                                             onChange={e => setInviteEmail(e.target.value)}
-                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-600"
+                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-600"
                                             placeholder="security@node.agency"
                                             autoFocus
                                         />
                                     </div>
                                     <div className="space-y-2.5">
-                                        <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Structural Role</label>
+                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Structural Role</label>
                                         <select
                                             value={inviteRole}
                                             onChange={e => setInviteRole(e.target.value)}
-                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+                                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
                                         >
                                             <option value="MEMBER">MEMBER</option>
                                             <option value="ADMIN">ADMIN</option>
@@ -395,11 +395,11 @@ export default function TeamManagement() {
                                     <button
                                         onClick={() => emailInviteMutation.mutate()}
                                         disabled={!inviteEmail || emailInviteMutation.isPending}
-                                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50 group"
+                                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50 group"
                                     >
                                         {emailInviteMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><Mail size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> TRANSMIT_INVITE</>}
                                     </button>
-                                    <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-zinc-500 hover:text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
+                                    <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-zinc-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
                                 </div>
                             </div>
                         </motion.div>

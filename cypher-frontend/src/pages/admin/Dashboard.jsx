@@ -68,7 +68,7 @@ export default function AdminDashboard() {
                     icon={ShieldAlert} 
                     title="Access Error" 
                     description="We couldn't load the platform stats. Please check your connection or try again later."
-                    action={<button onClick={() => qc.invalidateQueries(['adminStats'])} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
+                    action={<button onClick={() => qc.invalidateQueries(['adminStats'])} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">Retry Connection</button>}
                 />
             </div>
         );
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
                 ].map(({ key, label }) => (
                     <button
                         key={key}
-                        className={`px-4 sm:px-6 py-2.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === key ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}
+                        className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === key ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}
                         onClick={() => setActiveTab(key)}
                     >
                         {label}
@@ -114,8 +114,8 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform"><Users size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">User Management</div>
-                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">Access Controls</div>
+                                    <div className="text-white text-xs sm:text-sm font-semibold uppercase tracking-tighter truncate">User Management</div>
+                                    <div className="text-xs sm:text-xs text-indigo-400 font-semibold mt-1 uppercase tracking-widest">Access Controls</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all shrink-0" />
@@ -125,8 +125,8 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform"><ShieldCheck size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Organization Verification</div>
-                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Pending</div>
+                                    <div className="text-white text-xs sm:text-sm font-semibold uppercase tracking-tighter truncate">Organization Verification</div>
+                                    <div className="text-xs sm:text-xs text-indigo-400 font-semibold mt-1 uppercase tracking-widest">{stats.pending_verifications || 0} Pending</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-sky-400 group-hover:translate-x-1 transition-all shrink-0" />
@@ -136,8 +136,8 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4 sm:gap-5">
                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform"><ShieldAlert size={18} /></div>
                                 <div className="min-w-0">
-                                    <div className="text-white text-xs sm:text-sm font-black uppercase tracking-tighter truncate">Disputes</div>
-                                    <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Active</div>
+                                    <div className="text-white text-xs sm:text-sm font-semibold uppercase tracking-tighter truncate">Disputes</div>
+                                    <div className="text-xs sm:text-xs text-indigo-400 font-semibold mt-1 uppercase tracking-widest">{stats.open_disputes || 0} Active</div>
                                 </div>
                             </div>
                             <ArrowRight size={18} className="text-gray-800 group-hover:text-red-400 group-hover:translate-x-1 transition-all shrink-0" />
@@ -159,12 +159,12 @@ export default function AdminDashboard() {
                          <PremiumCard title="Platform Activity" icon={Activity} className="lg:col-span-2">
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">
                                  <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
-                                     <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.reports_in_triage || 0}</div>
-                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Reports in Triage</div>
+                                     <div className="text-3xl sm:text-4xl font-semibold text-white mb-1 sm:mb-2">{stats.reports_in_triage || 0}</div>
+                                     <div className="text-xs sm:text-xs text-indigo-400 font-semibold uppercase tracking-widest">Reports in Triage</div>
                                  </div>
                                  <div className="p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-2xl sm:rounded-3xl">
-                                     <div className="text-3xl sm:text-4xl font-black text-white mb-1 sm:mb-2">{stats.open_disputes || 0}</div>
-                                     <div className="text-[9px] sm:text-[10px] text-indigo-400 font-black uppercase tracking-widest">Open Disputes</div>
+                                     <div className="text-3xl sm:text-4xl font-semibold text-white mb-1 sm:mb-2">{stats.open_disputes || 0}</div>
+                                     <div className="text-xs sm:text-xs text-indigo-400 font-semibold uppercase tracking-widest">Open Disputes</div>
                                  </div>
                              </div>
                          </PremiumCard>
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
                 <PremiumCard title={activeTab === 'edit-requests' ? "Edit Requests" : "AI Verifications"}>
                     <div className="py-20 text-center opacity-10">
                         <FileText size={60} className="mx-auto mb-4" />
-                        <div className="font-black text-xs uppercase tracking-widest">No Items Pending</div>
+                        <div className="font-semibold text-xs uppercase tracking-widest">No Items Pending</div>
                     </div>
                 </PremiumCard>
             )}
@@ -189,8 +189,8 @@ function LoadMetric({ label, value, percent, color }) {
     return (
         <div>
             <div className="flex justify-between items-end mb-3">
-                <span className="text-[10px] font-black text-indigo-400 tracking-widest uppercase">{label}</span>
-                <span className="text-sm font-black text-white">{value}</span>
+                <span className="text-xs font-semibold text-indigo-400 tracking-widest uppercase">{label}</span>
+                <span className="text-sm font-semibold text-white">{value}</span>
             </div>
             <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5 shadow-inner">
                 <motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1, delay: 0.2 }} className={`h-full ${color}`} />

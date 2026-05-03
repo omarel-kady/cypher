@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
-import { LoadingSpinner } from '../../../components/common';
+import { PremiumShimmer } from '../../../components/PremiumUI';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    AreaChart, Area, PieChart, Pie, Cell, LineChart, Line, Legend
+    AreaChart, Area, PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { motion } from 'framer-motion';
+import { fadeUp } from '../../../utils/motionVariants';
 import { TrendingUp, ShieldAlert, Clock, DollarSign, Users, BarChart2 } from 'lucide-react';
 
 const SEVERITY_COLORS = {
@@ -33,8 +34,8 @@ function StatCard({ icon: Icon, label, value, color = 'indigo' }) {
                 <Icon size={16} />
             </div>
             <div>
-                <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{label}</div>
-                <div className="text-xl font-black text-white">{value ?? '—'}</div>
+                <div className="text-xs font-medium text-gray-500 uppercase tracking-wider">{label}</div>
+                <div className="text-xl font-bold text-white">{value ?? '—'}</div>
             </div>
         </div>
     );
@@ -44,9 +45,9 @@ const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
     return (
         <div className="bg-[#0d0d10] border border-white/10 rounded-xl px-4 py-3 shadow-2xl">
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{label}</p>
+            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">{label}</p>
             {payload.map((p, i) => (
-                <p key={i} style={{ color: p.color }} className="text-xs font-bold">
+                <p key={i} style={{ color: p.color }} className="text-xs font-semibold">
                     {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString() : p.value}
                 </p>
             ))}
@@ -69,7 +70,23 @@ export default function ProgramAnalytics() {
         staleTime: 1000 * 60 * 5,
     });
 
-    if (isLoading) return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
+    if (isLoading) return (
+        <div className="max-w-7xl mx-auto pb-20 space-y-8">
+            <PremiumShimmer className="h-12 w-72 rounded-2xl" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-2xl" />)}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <PremiumShimmer className="h-64 rounded-[24px]" />
+                <PremiumShimmer className="h-64 rounded-[24px]" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <PremiumShimmer className="h-64 rounded-[24px]" />
+                <PremiumShimmer className="h-64 rounded-[24px]" />
+            </div>
+        </div>
+    );
+
     if (isError) return (
         <div className="text-center py-20">
             <ShieldAlert className="h-12 w-12 text-red-400 mx-auto mb-4" />
@@ -94,27 +111,27 @@ export default function ProgramAnalytics() {
     return (
         <div className="max-w-7xl mx-auto pb-20 space-y-8">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <motion.div variants={fadeUp} initial="hidden" animate="visible" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-white uppercase tracking-widest">Program Analytics</h1>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Program Analytics</h1>
                     <p className="text-sm text-gray-500 mt-1">Bug bounty performance metrics and insights</p>
                 </div>
                 {/* Date range filter */}
                 <div className="flex gap-2 items-center">
                     <input
                         type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-                        className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none focus:border-indigo-500/60"
+                        className="input text-xs font-mono"
                     />
                     <span className="text-gray-600 text-xs">→</span>
                     <input
                         type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-                        className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none focus:border-indigo-500/60"
+                        className="input text-xs font-mono"
                     />
                 </div>
-            </div>
+            </motion.div>
 
             {/* Stat cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <motion.div variants={fadeUp} initial="hidden" animate="visible" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard icon={ShieldAlert} label="Total Reports" value={data?.researcher_funnel?.submitted || 0} color="indigo" />
                 <StatCard icon={Users} label="Active Researchers" value={data?.researcher_funnel?.accepted || 0} color="violet" />
                 <StatCard icon={Clock} label="Avg MTTR (days)" value={
@@ -123,16 +140,16 @@ export default function ProgramAnalytics() {
                 <StatCard icon={DollarSign} label="Avg Cost/Bug" value={
                     data?.cost_per_bug ? `$${Object.values(data.cost_per_bug).reduce((s, v) => s + v, 0) / Object.values(data.cost_per_bug).length | 0}` : '—'
                 } color="emerald" />
-            </div>
+            </motion.div>
 
             {/* Charts row 1 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Bug type distribution */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
                     className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
                     <div className="flex items-center gap-2 mb-6">
                         <BarChart2 size={14} className="text-violet-400" />
-                        <span className="text-[10px] font-black text-white uppercase tracking-widest">Bug Type Distribution</span>
+                        <span className="text-xs font-medium text-white uppercase tracking-wider">Bug Type Distribution</span>
                     </div>
                     {bugTypeData.length === 0 ? (
                         <div className="h-48 flex items-center justify-center text-gray-600 text-sm">No data yet</div>
@@ -149,11 +166,11 @@ export default function ProgramAnalytics() {
                 </motion.div>
 
                 {/* MTTR by severity */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
                     className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
                     <div className="flex items-center gap-2 mb-6">
                         <Clock size={14} className="text-amber-400" />
-                        <span className="text-[10px] font-black text-white uppercase tracking-widest">MTTR by Severity (days)</span>
+                        <span className="text-xs font-medium text-white uppercase tracking-wider">MTTR by Severity (days)</span>
                     </div>
                     {mttrData.length === 0 ? (
                         <div className="h-48 flex items-center justify-center text-gray-600 text-sm">No data yet</div>
@@ -176,11 +193,11 @@ export default function ProgramAnalytics() {
             {/* Charts row 2 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Severity over time */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
                     className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
                     <div className="flex items-center gap-2 mb-6">
                         <TrendingUp size={14} className="text-indigo-400" />
-                        <span className="text-[10px] font-black text-white uppercase tracking-widest">Severity Over Time</span>
+                        <span className="text-xs font-medium text-white uppercase tracking-wider">Severity Over Time</span>
                     </div>
                     {severityData.length === 0 ? (
                         <div className="h-48 flex items-center justify-center text-gray-600 text-sm">No data yet</div>
@@ -202,11 +219,11 @@ export default function ProgramAnalytics() {
                 </motion.div>
 
                 {/* Researcher funnel */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
                     className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
                     <div className="flex items-center gap-2 mb-6">
                         <Users size={14} className="text-emerald-400" />
-                        <span className="text-[10px] font-black text-white uppercase tracking-widest">Researcher Funnel</span>
+                        <span className="text-xs font-medium text-white uppercase tracking-wider">Researcher Funnel</span>
                     </div>
                     <ResponsiveContainer width="100%" height={220}>
                         <BarChart data={funnelData} layout="vertical" margin={{ top: 5, right: 10, left: 20, bottom: 5 }}>

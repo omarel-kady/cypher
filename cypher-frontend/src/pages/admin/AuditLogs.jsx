@@ -118,7 +118,7 @@ export default function AuditLogs() {
                     {log.full_name ? (
                       <div>
                         <span className="text-sm font-bold text-white">{log.full_name}</span>
-                        <span className="text-xs ml-2 text-zinc-400 font-black uppercase tracking-tight">{log.email}</span>
+                        <span className="text-xs ml-2 text-zinc-400 font-semibold uppercase tracking-tight">{log.email}</span>
                       </div>
                     ) : (
                       <span className="text-sm font-bold text-gray-500">System</span>
@@ -137,7 +137,7 @@ export default function AuditLogs() {
                   <span className="audit-ip hidden lg:block text-gray-400 font-medium">{log.ip_address ?? '—'}</span>
 
                   {/* Timestamp */}
-                  <span className="audit-ts shrink-0 text-zinc-300 font-black uppercase tracking-tighter">{new Date(log.timestamp).toLocaleString()}</span>
+                  <span className="audit-ts shrink-0 text-zinc-300 font-semibold uppercase tracking-tighter">{new Date(log.timestamp).toLocaleString()}</span>
                 </button>
 
                 {/* ── Expanded payload ── */}

@@ -22,3 +22,11 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def get_redis_client():
+    import redis
+    from app.config import get_settings
+    s = get_settings()
+    return redis.from_url(s.REDIS_URL, decode_responses=True, socket_connect_timeout=2)
+

@@ -324,3 +324,7 @@ export const notificationsApi = {
     markAllRead: () => api.post(`/notifications/read-all`),
 };
 
+export const demoApi = {
+    analyze: (data) => api.post('/demo/analyze', data),
+};
+

@@ -1,10 +1,11 @@
 from typing import Optional
+from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, status, Cookie, Header
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from jose import JWTError
 
-from app.database import get_db
+from app.database import get_db, get_redis_client
 from app.utils.security import decode_token
 from app.models.user import User, UserType
 from app.utils.uuid_helpers import uuid_to_bin
@@ -27,8 +28,18 @@ def get_current_user(
         payload = decode_token(token)
         user_id: str = payload.get("sub")
         token_type: str = payload.get("type")
+        session_id: str = payload.get("session_id")
         if not user_id or token_type != "access":
             raise credentials_exception
+            
+        if session_id:
+            try:
+                redis_client = get_redis_client()
+                stored_session = redis_client.get(f"user:session:{user_id}")
+                if stored_session and stored_session != session_id:
+                    raise HTTPException(status_code=401, detail="Session expired")
+            except Exception:
+                pass  # Fail open if Redis is down
     except JWTError:
         raise credentials_exception
 
@@ -39,6 +50,8 @@ def get_current_user(
         raise HTTPException(status_code=403, detail="Account is not active. Check your email for verification.")
     if user.deleted_at is not None:
         raise HTTPException(status_code=403, detail="Account has been deactivated.")
+    if user.suspended_until and user.suspended_until > datetime.now(timezone.utc):
+        raise HTTPException(status_code=403, detail=f"Account suspended until {user.suspended_until.isoformat()}")
     return user
 
 
@@ -52,8 +65,19 @@ def get_optional_user(
     try:
         payload = decode_token(token)
         user_id: str = payload.get("sub")
+        session_id: str = payload.get("session_id")
         if not user_id:
             return None
+            
+        if session_id:
+            try:
+                redis_client = get_redis_client()
+                stored_session = redis_client.get(f"user:session:{user_id}")
+                if stored_session and stored_session != session_id:
+                    return None
+            except Exception:
+                pass
+                
         user = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
         return user if user and user.is_active and user.deleted_at is None else None
     except JWTError:

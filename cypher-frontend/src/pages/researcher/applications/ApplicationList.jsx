@@ -458,7 +458,7 @@ export default function ResearcherApplicationList() {
                         )}
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#111214] text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                <thead className="bg-[#111214] text-xs font-semibold text-gray-400 uppercase tracking-widest">
                                     <tr>
                                         <th className="px-6 py-4">Program</th>
                                         <th className="px-6 py-4">Status</th>
@@ -469,11 +469,11 @@ export default function ResearcherApplicationList() {
                                 <tbody className="divide-y divide-white/5">
                                     {filtered.map((app) => (
                                         <tr key={app.application_id} className="hover:bg-white/[0.02] transition-colors border-l-2 border-transparent hover:border-indigo-500">
-                                            <td className="px-6 py-5 font-black text-white font-mono uppercase tracking-tight">
+                                            <td className="px-6 py-5 font-semibold text-white font-mono uppercase tracking-tight">
                                                 {app.program_title || `PROGRAM_${app.program_id?.substring(0, 8).toUpperCase()}`}
                                             </td>
                                             <td className="px-6 py-5"><StatusBadge status={app.status} /></td>
-                                            <td className="px-6 py-5 text-[11px] text-gray-300 font-bold">
+                                            <td className="px-6 py-5 text-xs text-gray-300 font-bold">
                                                 {new Date(app.created_at).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-5 text-right">

@@ -24,8 +24,10 @@ from app.services.auth_service import (
     generate_totp_secret, get_totp_uri, verify_totp,
 )
 from app.utils.audit import write_audit
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_optional_user
 from app.utils.phone import normalize_phone, compare_phones
+from app.database import get_redis_client
+import uuid
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -158,8 +160,9 @@ class PhoneVerifyCheckRequest(BaseModel):
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
 def _set_tokens(response: Response, user_id: str) -> dict:
-    access_token = create_access_token({"sub": user_id})
-    refresh_token = create_refresh_token({"sub": user_id})
+    session_id = str(uuid.uuid4())
+    access_token = create_access_token({"sub": user_id, "session_id": session_id})
+    refresh_token = create_refresh_token({"sub": user_id, "session_id": session_id})
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
@@ -167,7 +170,14 @@ def _set_tokens(response: Response, user_id: str) -> dict:
         samesite="lax",
         max_age=60 * 60 * 24 * 7,
     )
-    return {"access_token": access_token, "token_type": "bearer"}
+    try:
+        redis_client = get_redis_client()
+        redis_client.set(f"user:session:{user_id}", session_id)
+        redis_client.set(f"user:online:{user_id}", session_id, ex=60)
+    except Exception as e:
+        logger.error(f"Redis session error: {e}")
+        
+    return {"access_token": access_token, "token_type": "bearer", "session_id": session_id}
 
 
 def _create_wallet(db: Session, user_id=None, org_id=None) -> None:
@@ -552,6 +562,17 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
         if payload.get("type") != "refresh":
             raise HTTPException(401, "Invalid token type")
         user_id = payload.get("sub")
+        session_id = payload.get("session_id")
+        
+        if session_id:
+            try:
+                redis_client = get_redis_client()
+                stored_session = redis_client.get(f"user:session:{user_id}")
+                if stored_session and stored_session != session_id:
+                    raise HTTPException(401, "Session expired")
+            except Exception:
+                pass
+                
     except Exception:
         raise HTTPException(401, "Invalid or expired refresh token")
 
@@ -559,14 +580,35 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
     if not user or not user.is_active:
         raise HTTPException(401, "User not found or inactive")
 
-    access_token = create_access_token({"sub": user_id})
-    return {"access_token": access_token, "token_type": "bearer"}
+    access_token = create_access_token({"sub": user_id, "session_id": session_id})
+    return {"access_token": access_token, "token_type": "bearer", "session_id": session_id}
 
 
 @router.post("/logout")
-def logout(response: Response):
+def logout(response: Response, current_user: Optional[User] = Depends(get_optional_user)):
     response.delete_cookie("refresh_token")
+    if current_user:
+        try:
+            redis_client = get_redis_client()
+            user_id = bin_to_uuid(current_user.user_id)
+            redis_client.delete(f"user:online:{user_id}")
+            redis_client.delete(f"user:session:{user_id}")
+        except Exception as e:
+            logger.error(f"Redis logout error: {e}")
     return {"message": "Logged out successfully"}
+
+
+@router.post("/heartbeat")
+def heartbeat(current_user: User = Depends(get_current_user)):
+    try:
+        redis_client = get_redis_client()
+        user_id = bin_to_uuid(current_user.user_id)
+        session_id = redis_client.get(f"user:session:{user_id}")
+        if session_id:
+            redis_client.set(f"user:online:{user_id}", session_id, ex=60)
+    except Exception as e:
+        logger.error(f"Redis heartbeat error: {e}")
+    return {"status": "ok"}
 
 
 @router.post("/forgot-password")

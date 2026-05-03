@@ -20,6 +20,7 @@ import Terms from './pages/public/Terms';
 import ExploreHome from './pages/public/ExploreHome';
 import ResearcherInfo from './pages/public/ResearcherInfo';
 import OrganizationInfo from './pages/public/OrganizationInfo';
+import CypherAIDemo from './pages/public/CypherAIDemo';
 
 // Global Nav
 import GlobalNavDock from './components/GlobalNavDock';
@@ -268,6 +269,7 @@ function InitialRouter() {
       <Route path="/explore/organization" element={<OrganizationInfo />} />
       <Route path="/intelligence" element={<ThreatIntelligence />} />
       <Route path="/researchers/:id" element={<ResearcherProfile />} />
+      <Route path="/demo" element={<CypherAIDemo />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />
@@ -303,12 +305,63 @@ function ThemeApplier() {
   return null;
 }
 
+function SessionManager() {
+  const { token, clearAuth } = useAuthStore();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token) return;
+
+    const heartbeat = async () => {
+      try {
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+        const res = await fetch(`${baseUrl}/auth/heartbeat`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.status === 401) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.detail === "Session expired") {
+            clearAuth();
+            navigate('/login');
+          }
+        }
+      } catch (err) {
+        // network error, ignore
+      }
+    };
+
+    // Run heartbeat every 25 seconds
+    const intervalId = setInterval(heartbeat, 25000);
+    return () => clearInterval(intervalId);
+  }, [token, clearAuth, navigate]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const handleBeforeUnload = () => {
+      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      fetch(`${baseUrl}/auth/logout`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        keepalive: true
+      }).catch(() => {});
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [token]);
+
+  return null;
+}
+
 function App() {
   return (
     <ErrorBoundary>
       <AnimationProvider>
         <ThemeApplier />
         <PageLoader />
+        <SessionManager />
         <InitialRouter />
         <GlobalNavDock />
         <ToastContainer

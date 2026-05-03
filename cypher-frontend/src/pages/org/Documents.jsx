@@ -22,23 +22,23 @@ const DOCUMENT_TYPES = [
 function StatusBadge({ status }) {
   switch (status) {
     case 'APPROVED':
-      return <span className="flex items-center gap-1.5 text-[9px] font-black text-emerald-400 bg-emerald-900/20 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-widest"><CheckCircle size={10} /> APPROVED</span>;
+      return <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-900/20 px-3 py-1 rounded-full border border-emerald-500/20 uppercase tracking-widest"><CheckCircle size={10} /> APPROVED</span>;
     case 'REJECTED':
-      return <span className="flex items-center gap-1.5 text-[9px] font-black text-red-400 bg-red-900/20 px-3 py-1 rounded-full border border-red-500/20 uppercase tracking-widest"><XCircle size={10} /> REJECTED</span>;
+      return <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400 bg-red-900/20 px-3 py-1 rounded-full border border-red-500/20 uppercase tracking-widest"><XCircle size={10} /> REJECTED</span>;
     default:
-      return <span className="flex items-center gap-1.5 text-[9px] font-black text-amber-400 bg-amber-900/20 px-3 py-1 rounded-full border border-amber-500/20 uppercase tracking-widest"><Clock size={10} /> PENDING</span>;
+      return <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-900/20 px-3 py-1 rounded-full border border-amber-500/20 uppercase tracking-widest"><Clock size={10} /> PENDING</span>;
   }
 }
 
 function AiScoreBadge({ score }) {
-  if (!score) return <span className="text-[9px] text-gray-500 font-black uppercase tracking-widest italic flex items-center gap-1"><Bot size={10} /> AI ANALYZING…</span>;
+  if (!score) return <span className="text-xs text-gray-500 font-semibold uppercase tracking-widest italic flex items-center gap-1"><Bot size={10} /> AI ANALYZING…</span>;
   const map = {
     GOOD:     { cls: 'text-emerald-400 bg-emerald-900/20 border-emerald-500/20', icon: '✅' },
     MODERATE: { cls: 'text-amber-400   bg-amber-900/20   border-amber-500/20',   icon: '⚠️' },
     BAD:      { cls: 'text-red-400     bg-red-900/20     border-red-500/20',     icon: '❌' },
   };
   const s = map[score] ?? map.MODERATE;
-  return <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${s.cls}`}>{s.icon} {score}</span>;
+  return <span className={`text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full border ${s.cls}`}>{s.icon} {score}</span>;
 }
 
 function DocHistoryCard({ doc }) {
@@ -56,14 +56,14 @@ function DocHistoryCard({ doc }) {
             <FileText className="h-5 w-5 text-indigo-400" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-black text-white uppercase tracking-tight truncate">{label}</p>
+            <p className="text-sm font-semibold text-white uppercase tracking-tight truncate">{label}</p>
             <div className="flex items-center gap-3 mt-1.5">
-               <p className="text-[9px] text-zinc-500 font-black uppercase tracking-widest">{new Date(doc.submitted_at).toLocaleString()}</p>
+               <p className="text-xs text-zinc-500 font-semibold uppercase tracking-widest">{new Date(doc.submitted_at).toLocaleString()}</p>
                {doc.user_description && (
                   <span className="h-1 w-1 rounded-full bg-zinc-700" />
                )}
                {doc.user_description && (
-                 <p className="text-[9px] text-indigo-400/50 font-black uppercase tracking-widest truncate max-w-[200px]">{doc.user_description}</p>
+                 <p className="text-xs text-indigo-400/50 font-semibold uppercase tracking-widest truncate max-w-[200px]">{doc.user_description}</p>
                )}
             </div>
           </div>
@@ -89,7 +89,7 @@ function DocHistoryCard({ doc }) {
               <div className="flex items-start gap-4 bg-red-500/5 rounded-2xl p-5 border border-red-500/10">
                 <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-red-400 text-[10px] font-black uppercase tracking-[0.2em] mb-1.5">Admin Rejection Feedback</p>
+                  <p className="text-red-400 text-xs font-semibold uppercase tracking-widest mb-1.5">Admin Rejection Feedback</p>
                   <p className="text-sm text-red-300 font-medium leading-relaxed">{doc.admin_feedback}</p>
                 </div>
               </div>
@@ -97,13 +97,13 @@ function DocHistoryCard({ doc }) {
             {doc.verification_status === 'APPROVED' && (
               <div className="flex items-center gap-3 text-emerald-400 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl p-4">
                 <CheckCircle className="h-4 w-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">Document verified and approved by system protocol.</span>
+                <span className="text-xs font-semibold uppercase tracking-widest">Document verified and approved by system protocol.</span>
               </div>
             )}
             {doc.verification_status === 'PENDING' && (
               <div className="flex items-center gap-3 text-gray-400 bg-white/5 border border-white/5 rounded-2xl p-4">
                 <Clock className="h-4 w-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest italic">Review in progress. Telemetry will sync upon verification.</span>
+                <span className="text-xs font-semibold uppercase tracking-widest italic">Review in progress. Telemetry will sync upon verification.</span>
               </div>
             )}
           </motion.div>
@@ -217,11 +217,11 @@ export default function OrgDocuments() {
             <PremiumCard title="Initialize Upload" icon={Plus}>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2.5">
-                        <label className="block text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Document Type</label>
+                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Document Type</label>
                         <select
                             value={docType}
                             onChange={e => setDocType(e.target.value)}
-                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
+                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer"
                         >
                             {DOCUMENT_TYPES.map(t => (
                             <option key={t.value} value={t.value} className="bg-[#0f1113]">{t.label}</option>
@@ -230,13 +230,13 @@ export default function OrgDocuments() {
                     </div>
 
                     <div className="space-y-2.5">
-                        <label className="block text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-3">Description</label>
+                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Description</label>
                         <input
                             type="text"
                             value={description}
                             onChange={e => setDesc(e.target.value)}
                             placeholder="REASON FOR SUBMISSION…"
-                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-[11px] text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                            className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
                         />
                     </div>
 
@@ -256,16 +256,16 @@ export default function OrgDocuments() {
                              <div className="w-16 h-16 rounded-[24px] bg-emerald-500/20 flex items-center justify-center mx-auto mb-4 border border-emerald-500/20 shadow-lg shadow-emerald-500/10">
                                 <FileText className="h-8 w-8 text-emerald-400" />
                              </div>
-                             <p className="text-xs font-black text-white uppercase tracking-tight max-w-[200px] truncate">{file.name}</p>
-                             <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mt-1.5 italic">{(file.size / (1024 * 1024)).toFixed(2)} MB • READY</p>
+                             <p className="text-xs font-semibold text-white uppercase tracking-tight max-w-[200px] truncate">{file.name}</p>
+                             <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest mt-1.5 italic">{(file.size / (1024 * 1024)).toFixed(2)} MB • READY</p>
                           </div>
                         ) : (
                           <div className="text-center">
                              <div className="w-16 h-16 rounded-[24px] bg-indigo-500/10 flex items-center justify-center mx-auto mb-4 border border-white/5">
                                 <UploadCloud className="h-8 w-8 text-indigo-400 opacity-50" />
                              </div>
-                             <p className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-1">Secure Dropzone</p>
-                             <p className="text-[8px] text-gray-600 font-bold uppercase tracking-widest">DRAG OR TAP TO INITIALIZE</p>
+                             <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Secure Dropzone</p>
+                             <p className="text-xs text-gray-600 font-bold uppercase tracking-widest">DRAG OR TAP TO INITIALIZE</p>
                           </div>
                         )}
                     </div>
@@ -273,7 +273,7 @@ export default function OrgDocuments() {
                     <button
                         type="submit"
                         disabled={isPending || !file}
-                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
+                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
                     >
                         {isPending ? <> <Loader2 className="h-5 w-5 animate-spin" /> ANALYZING_SOURCE…</> : <> <Shield size={18} /> TRANSMIT_NODE</>}
                     </button>
@@ -283,7 +283,7 @@ export default function OrgDocuments() {
 
         <div className="lg:col-span-3 space-y-6">
             <PremiumCard title="Submitted Repositories" icon={RefreshCw} actions={
-                <button onClick={() => setStatusFilter('ALL')} className="text-[9px] font-black text-indigo-400 uppercase tracking-widest hover:text-white transition-colors">RESET_LAYER</button>
+                <button onClick={() => setStatusFilter('ALL')} className="text-xs font-semibold text-indigo-400 uppercase tracking-widest hover:text-white transition-colors">RESET_LAYER</button>
             }>
                 <div className="space-y-4">
                     {filteredDocs.length === 0 ? (
@@ -292,7 +292,7 @@ export default function OrgDocuments() {
                                 icon={FileText} 
                                 title={statusFilter !== 'ALL' ? "NO MATCHING NODES" : "No documents detected"} 
                                 description="Initialization required. Upload structural verification data to populate the registry."
-                                action={statusFilter !== 'ALL' && <button onClick={() => setStatusFilter('ALL')} className="mt-6 px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em]">CLEAR_FILTERS</button>}
+                                action={statusFilter !== 'ALL' && <button onClick={() => setStatusFilter('ALL')} className="mt-6 px-10 py-4 bg-indigo-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest">CLEAR_FILTERS</button>}
                             />
                         </div>
                     ) : (

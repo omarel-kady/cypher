@@ -123,9 +123,9 @@ export default function OrgOnboarding() {
                 <div className="text-center mb-16 space-y-4">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/5 border border-white/10 rounded-full">
                         <ShieldCheck size={14} className="text-indigo-400" />
-                        <span className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.3em] italic">Structural Onboarding</span>
+                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-[0.3em] italic">Structural Onboarding</span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase italic leading-none">
+                    <h1 className="text-4xl md:text-5xl font-semibold text-white tracking-tighter uppercase italic leading-none">
                         Initialize <span className="text-indigo-500">Node Presence</span>
                     </h1>
                 </div>
@@ -142,9 +142,9 @@ export default function OrgOnboarding() {
                                     'bg-black border-white/10'
                                 }`}
                             >
-                                {step > i + 1 ? <CheckCircle2 size={16} className="text-emerald-400" /> : <span className={`text-[10px] font-black ${step === i + 1 ? 'text-white' : 'text-gray-600'}`}>{i + 1}</span>}
+                                {step > i + 1 ? <CheckCircle2 size={16} className="text-emerald-400" /> : <span className={`text-xs font-semibold ${step === i + 1 ? 'text-white' : 'text-gray-600'}`}>{i + 1}</span>}
                             </div>
-                            <span className={`text-[9px] font-black uppercase tracking-widest absolute -bottom-8 whitespace-nowrap ${step === i + 1 ? 'text-indigo-400' : 'text-gray-700'}`}>
+                            <span className={`text-xs font-semibold uppercase tracking-widest absolute -bottom-8 whitespace-nowrap ${step === i + 1 ? 'text-indigo-400' : 'text-gray-700'}`}>
                                 {['Clearance', 'Profile', 'Legal', 'Verify'][i]}
                             </span>
                         </div>
@@ -172,7 +172,7 @@ export default function OrgOnboarding() {
                                                 <ShieldCheck className="h-6 w-6 text-emerald-400 transition-all" />
                                             </div>
                                             <div>
-                                                <div className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-1 italic">Status: Authenticated</div>
+                                                <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-1 italic">Status: Authenticated</div>
                                                 <p className="text-xs text-gray-400 font-medium">Identity verified. You are cleared to proceed with structural setup.</p>
                                             </div>
                                         </div>
@@ -188,7 +188,7 @@ export default function OrgOnboarding() {
                                             <p className="text-xs text-gray-400 font-medium italic">Pending hardware handshake...</p>
                                             <button 
                                                 onClick={() => setShowKYCWizard(true)} 
-                                                className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 mx-auto"
+                                                className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 mx-auto"
                                             >
                                                 <ScanFace size={18} />
                                                 Initialize Verification
@@ -199,11 +199,11 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-[10px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={handleSkipToDashboard}>Bypass for now</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={handleSkipToDashboard}>Bypass for now</button>
                                 <button
                                     onClick={() => setStep(2)}
                                     disabled={!isKycVerified}
-                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-4"
+                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-4"
                                 >
                                     Proceed <ArrowRight size={18} />
                                 </button>
@@ -218,34 +218,34 @@ export default function OrgOnboarding() {
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Logo Vector (URL)</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Logo Vector (URL)</label>
                                             <input
                                                 value={profile.logo_url}
                                                 onChange={e => pf('logo_url', e.target.value)}
-                                                className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
                                                 placeholder="https://assets.node.io/logo.png"
                                             />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Digital Hub (URL) *</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Digital Hub (URL) *</label>
                                             <input
                                                 value={profile.website}
                                                 onChange={e => pf('website', e.target.value)}
-                                                className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                                className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
                                                 placeholder="https://node.io"
                                             />
                                         </div>
                                     </div>
 
                                     <div className="space-y-4">
-                                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Operational Sector (Industry) *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Operational Sector (Industry) *</label>
                                         <div className="flex flex-wrap gap-2 px-2">
                                             {INDUSTRIES.map(ind => (
                                                 <button
                                                     key={ind}
                                                     type="button"
                                                     onClick={() => pf('industry', ind)}
-                                                    className={`px-5 py-2.5 rounded-full border text-[9px] font-black uppercase tracking-wider transition-all ${
+                                                    className={`px-5 py-2.5 rounded-full border text-xs font-semibold uppercase tracking-wider transition-all ${
                                                         profile.industry === ind
                                                             ? 'border-indigo-500 bg-indigo-500/20 text-white shadow-[0_0_15px_rgba(79,70,229,0.2)]'
                                                             : 'border-white/5 bg-white/5 text-gray-500 hover:border-white/20 hover:text-white'
@@ -256,17 +256,17 @@ export default function OrgOnboarding() {
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Primary Jurisdiction (Country)</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Primary Jurisdiction (Country)</label>
                                         <input
                                             value={profile.country}
                                             onChange={e => pf('country', e.target.value)}
-                                            className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
+                                            className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
                                             placeholder="UNITED STATES"
                                         />
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Structural Abstract (Description) *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Structural Abstract (Description) *</label>
                                         <textarea
                                             value={profile.description}
                                             onChange={e => pf('description', e.target.value)}
@@ -279,11 +279,11 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-[10px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(1)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(1)}>Abort Step</button>
                                 <button
                                     onClick={() => setStep(3)}
                                     disabled={!profile.website || !profile.industry || !profile.description}
-                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-4"
+                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-4"
                                 >
                                     Proceed <ArrowRight size={18} />
                                 </button>
@@ -298,44 +298,44 @@ export default function OrgOnboarding() {
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Legal Entity Name *</label>
-                                            <input value={legal.legal_company_name} onChange={e => lf('legal_company_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="ACME CORPORATION INC." />
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Legal Entity Name *</label>
+                                            <input value={legal.legal_company_name} onChange={e => lf('legal_company_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="ACME CORPORATION INC." />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Registration Identifier</label>
-                                            <input value={legal.registration_number} onChange={e => lf('registration_number', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="CRN_48291..." />
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Registration Identifier</label>
+                                            <input value={legal.registration_number} onChange={e => lf('registration_number', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="CRN_48291..." />
                                         </div>
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Registered HQ Address *</label>
-                                        <input value={legal.registered_address} onChange={e => lf('registered_address', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="123 SECTOR-7, TECH HUB..." />
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Registered HQ Address *</label>
+                                        <input value={legal.registered_address} onChange={e => lf('registered_address', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="123 SECTOR-7, TECH HUB..." />
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Authorized Representative *</label>
-                                        <input value={legal.legal_representative_name} onChange={e => lf('legal_representative_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="FULL LEGAL NAME" />
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Authorized Representative *</label>
+                                        <input value={legal.legal_representative_name} onChange={e => lf('legal_representative_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="FULL LEGAL NAME" />
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Billing Vector (Email)</label>
-                                            <input value={legal.billing_contact_email} onChange={e => lf('billing_contact_email', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" type="email" placeholder="BILLING@NODE.IO" />
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Billing Vector (Email)</label>
+                                            <input value={legal.billing_contact_email} onChange={e => lf('billing_contact_email', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" type="email" placeholder="BILLING@NODE.IO" />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">Fiscal Identification (Tax ID)</label>
-                                            <input value={legal.tax_id} onChange={e => lf('tax_id', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="VAT / TAX_ID" />
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Fiscal Identification (Tax ID)</label>
+                                            <input value={legal.tax_id} onChange={e => lf('tax_id', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="VAT / TAX_ID" />
                                         </div>
                                     </div>
                                 </div>
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-[10px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(2)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(2)}>Abort Step</button>
                                 <button
                                     onClick={handleSaveProfile}
                                     disabled={!legal.legal_company_name || !legal.registered_address || !legal.legal_representative_name || onboardingMutation.isPending}
-                                    className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
+                                    className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                 >
                                     {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ArrowRight size={18} /> Sync Legal Ledger</>}
                                 </button>
@@ -362,8 +362,8 @@ export default function OrgOnboarding() {
                                                     <div className="w-16 h-16 rounded-[24px] bg-emerald-500/20 flex items-center justify-center">
                                                         <FileText className="h-8 w-8 text-emerald-400" />
                                                     </div>
-                                                    <div className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em]">{docFile.name}</div>
-                                                    <button onClick={(e) => { e.stopPropagation(); setDocFile(null); }} className="px-4 py-2 bg-white/5 hover:bg-red-500/20 text-gray-500 hover:text-red-400 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all mt-4 border border-white/10">Discard File</button>
+                                                    <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">{docFile.name}</div>
+                                                    <button onClick={(e) => { e.stopPropagation(); setDocFile(null); }} className="px-4 py-2 bg-white/5 hover:bg-red-500/20 text-gray-500 hover:text-red-400 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all mt-4 border border-white/10">Discard File</button>
                                                 </div>
                                             ) : (
                                                 <>
@@ -371,8 +371,8 @@ export default function OrgOnboarding() {
                                                         <Upload className="h-8 w-8 text-indigo-400" />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <div className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Transmit Documentation</div>
-                                                        <p className="text-[10px] text-gray-600 font-black uppercase tracking-[0.2em]">PDF / IMAGE (MAX 10MB)</p>
+                                                        <div className="text-xs font-semibold text-white uppercase tracking-widest">Transmit Documentation</div>
+                                                        <p className="text-xs text-gray-600 font-semibold uppercase tracking-widest">PDF / IMAGE (MAX 10MB)</p>
                                                     </div>
                                                 </>
                                             )}
@@ -388,7 +388,7 @@ export default function OrgOnboarding() {
 
                                     <div className="p-6 rounded-[32px] bg-amber-500/5 border border-amber-500/20 flex items-start gap-4 text-left">
                                         <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                                        <p className="text-[11px] text-amber-400 font-medium italic leading-relaxed">
+                                        <p className="text-xs text-amber-400 font-medium italic leading-relaxed">
                                             Structural verification usually completes within <span className="text-white font-extrabold underline decoration-white/20 underline-offset-4">24-48 hours</span>. You will have full dashboard access in restricted mode during review.
                                         </p>
                                     </div>
@@ -396,13 +396,13 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-[10px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(3)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(3)}>Abort Step</button>
                                 <div className="flex items-center gap-6">
-                                    <button className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-[0.2em] transition-all italic" onClick={() => navigate('/org/dashboard')}>Bypass for now</button>
+                                    <button className="text-xs font-semibold text-gray-500 hover:text-white uppercase tracking-widest transition-all italic" onClick={() => navigate('/org/dashboard')}>Bypass for now</button>
                                     <button
                                         onClick={handleDocUpload}
                                         disabled={!docFile || docMutation.isPending}
-                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
+                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                     >
                                         {docMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Transmit & Finalize</>}
                                     </button>
