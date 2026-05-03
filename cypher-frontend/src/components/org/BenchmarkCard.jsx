@@ -43,7 +43,7 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
             title="Security Maturity Index" 
             icon={ShieldCheck}
             actions={
-                <div className="px-3 py-1 bg-white/5 rounded-full text-[9px] font-black text-zinc-500 uppercase tracking-widest italic">
+                <div className="px-3 py-1 bg-white/5 rounded-full text-xs font-semibold text-zinc-500 uppercase tracking-widest italic">
                     Monthly Analysis Active
                 </div>
             }
@@ -54,8 +54,8 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                     <div className={`absolute inset-0 bg-gradient-to-br ${getGradeColor(grade)} to-transparent blur-[40px] opacity-30 rounded-full`} />
                     <div className="relative w-32 h-32 rounded-full border-2 border-white/5 bg-[#0d0e10] flex items-center justify-center">
                         <div className="text-center">
-                            <div className={`text-6xl font-black italic tracking-tighter ${getGradeColor(grade).split(' ')[0]}`}>{grade}</div>
-                            <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mt-1">Grade</div>
+                            <div className={`text-6xl font-semibold italic tracking-tighter ${getGradeColor(grade).split(' ')[0]}`}>{grade}</div>
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mt-1">Grade</div>
                         </div>
                     </div>
                     {/* Overall Score ring could be here, but let's keep it clean */}
@@ -64,11 +64,11 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                 <div className="flex-1 w-full space-y-6">
                     <div className="flex justify-between items-end">
                         <div className="space-y-1">
-                            <div className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Aggregate Maturity Score</div>
-                            <div className="text-3xl font-black text-white italic tracking-tight">{overall_score.toFixed(1)}<span className="text-sm text-zinc-600 ml-1">/ 100</span></div>
+                            <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">Aggregate Maturity Score</div>
+                            <div className="text-3xl font-semibold text-white italic tracking-tight">{overall_score.toFixed(1)}<span className="text-sm text-zinc-600 ml-1">/ 100</span></div>
                         </div>
                         <div className="text-right">
-                            <div className={`text-[10px] font-black uppercase tracking-widest ${overall_score > 70 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                            <div className={`text-xs font-semibold uppercase tracking-widest ${overall_score > 70 ? 'text-emerald-400' : 'text-amber-400'}`}>
                                 {overall_score > 80 ? 'ELITE POSTURE' : overall_score > 60 ? 'OPTIMIZED' : 'EVOLVING'}
                             </div>
                         </div>
@@ -88,9 +88,9 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                             <div key={i} className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all">
                                 <div className="flex items-center justify-between mb-2">
                                     <f.icon size={14} className={f.color} />
-                                    <div className="text-[11px] font-black text-white italic">{f.score.toFixed(1)}</div>
+                                    <div className="text-xs font-semibold text-white italic">{f.score.toFixed(1)}</div>
                                 </div>
-                                <div className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.15em]">{f.label}</div>
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-[0.15em]">{f.label}</div>
                             </div>
                         ))}
                     </div>
@@ -99,8 +99,8 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
 
             <div className="mt-8 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl flex items-start gap-4">
                 <AlertCircle size={16} className="text-indigo-400 shrink-0 mt-0.5" />
-                <div className="text-[10px] font-medium text-indigo-300/70 leading-relaxed italic">
-                    Your <span className="text-indigo-400 font-black">Maturity Index</span> is calculated based on historical triage speed, researcher feedback loops, and bounty pool consistency. High grades unlock advanced recruitment tools and platform-wide credibility badges.
+                <div className="text-xs font-medium text-indigo-300/70 leading-relaxed italic">
+                    Your <span className="text-indigo-400 font-semibold">Maturity Index</span> is calculated based on historical triage speed, researcher feedback loops, and bounty pool consistency. High grades unlock advanced recruitment tools and platform-wide credibility badges.
                 </div>
             </div>
         </PremiumCard>

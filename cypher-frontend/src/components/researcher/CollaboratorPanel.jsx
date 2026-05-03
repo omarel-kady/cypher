@@ -77,8 +77,8 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                         <Users className="h-5 w-5" />
                     </div>
                     <div>
-                        <h3 className="font-black text-white uppercase tracking-tighter text-lg">Collaborators</h3>
-                        <p className="text-[10px] text-indigo-400/60 uppercase tracking-widest font-bold">Split & Team Management</p>
+                        <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">Collaborators</h3>
+                        <p className="text-xs text-indigo-400/60 uppercase tracking-widest font-bold">Split & Team Management</p>
                     </div>
                 </div>
             </div>
@@ -89,12 +89,12 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                     collaborators.map((collab) => (
                         <div key={collab.researcher_id} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl group/item hover:bg-white/[0.04] transition-all">
                             <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400 font-black text-lg">
+                                <div className="h-12 w-12 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400 font-semibold text-lg">
                                     {collab.username?.[0]?.toUpperCase()}
                                 </div>
                                 <div>
-                                    <div className="text-sm font-black text-white uppercase tracking-tight">{collab.username}</div>
-                                    <div className={`text-[9px] font-black uppercase tracking-widest mt-1 ${collab.status === 'ACCEPTED' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                    <div className="text-sm font-semibold text-white uppercase tracking-tight">{collab.username}</div>
+                                    <div className={`text-xs font-semibold uppercase tracking-widest mt-1 ${collab.status === 'ACCEPTED' ? 'text-emerald-400' : 'text-amber-400'}`}>
                                         {collab.status}
                                     </div>
                                 </div>
@@ -114,12 +114,12 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                                                     bountySplitPercent: val,
                                                 });
                                             }}
-                                            className="w-16 bg-black/40 border border-white/5 rounded-xl px-2 py-1 text-xs font-black text-indigo-300 font-mono text-center outline-none focus:border-indigo-500/50"
+                                            className="w-16 bg-black/40 border border-white/5 rounded-xl px-2 py-1 text-xs font-semibold text-indigo-300 font-mono text-center outline-none focus:border-indigo-500/50"
                                         />
-                                        <span className="text-[10px] text-gray-600 font-black">%</span>
+                                        <span className="text-xs text-gray-600 font-semibold">%</span>
                                     </div>
                                 ) : (
-                                    <div className="px-4 py-2 bg-black/40 border border-white/5 rounded-xl text-xs font-black text-indigo-300 font-mono">
+                                    <div className="px-4 py-2 bg-black/40 border border-white/5 rounded-xl text-xs font-semibold text-indigo-300 font-mono">
                                         {collab.bounty_split_percent}%
                                     </div>
                                 )}
@@ -128,7 +128,7 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                     ))
                 ) : (
                     <div className="text-center py-10 bg-white/[0.01] border border-dashed border-white/5 rounded-3xl">
-                        <p className="text-zinc-600 text-[10px] font-black uppercase tracking-widest">No collaborators yet</p>
+                        <p className="text-zinc-600 text-xs font-semibold uppercase tracking-widest">No collaborators yet</p>
                     </div>
                 )}
             </div>
@@ -166,12 +166,12 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                                             className="w-full flex items-center justify-between p-4 hover:bg-indigo-500/10 rounded-2xl transition-all text-left group/res"
                                         >
                                             <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 text-sm font-black">
+                                                <div className="h-10 w-10 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 text-sm font-semibold">
                                                     {r.username[0].toUpperCase()}
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-black text-white group-hover/res:text-indigo-300 transition-colors">{r.username}</div>
-                                                    <div className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">{r.full_name}</div>
+                                                    <div className="text-sm font-semibold text-white group-hover/res:text-indigo-300 transition-colors">{r.username}</div>
+                                                    <div className="text-xs font-bold text-zinc-600 uppercase tracking-widest">{r.full_name}</div>
                                                 </div>
                                             </div>
                                             <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center text-zinc-500 group-hover/res:bg-indigo-500 group-hover/res:text-white transition-all">

@@ -82,7 +82,7 @@ export default function HowItWorksSection() {
 
                 {/* Number on the left */}
                 <div 
-                  className="text-4xl sm:text-5xl font-black italic select-none opacity-20 mt-[-4px]"
+                  className="text-4xl sm:text-5xl font-semibold italic select-none opacity-20 mt-[-4px]"
                   style={{ color, fontFamily: "'Space Grotesk', sans-serif" }}
                 >
                   {step.replace(/^0/, '')}

@@ -141,7 +141,7 @@ export function NotificationBell() {
                                                 <p className="text-xs text-gray-400 line-clamp-2">
                                                     {n.message}
                                                 </p>
-                                                <p className="text-[10px] text-gray-500 mt-2">
+                                                <p className="text-xs text-gray-500 mt-2">
                                                     {new Date(n.created_at).toLocaleString()}
                                                 </p>
                                             </div>

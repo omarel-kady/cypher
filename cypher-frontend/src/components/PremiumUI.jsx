@@ -31,14 +31,14 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                     <Icon className={`w-5 h-5 text-${color}-400`} />
                 </div>
                 {trend && (
-                    <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
+                    <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
                         {trend}
                     </span>
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-[9px] sm:text-[11px] uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
-                <div className="text-2xl sm:text-4xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
+                <h3 className="text-indigo-400 font-extrabold text-xs sm:text-xs uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
+                <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
@@ -67,7 +67,7 @@ export function PremiumCard({ children, className = "", title, icon: Icon, actio
         <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-10">
-                <h3 className="text-white font-black text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
+                <h3 className="text-white font-semibold text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
                     {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8" />}
                     {title}
                 </h3>
@@ -101,7 +101,7 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full flex items-center justify-between px-5 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-[10px] font-black text-white hover:border-indigo-500/50 hover:bg-white/[0.02] transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 uppercase tracking-[0.2em] ${buttonClassName}`}
+                className={`w-full flex items-center justify-between px-5 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-xs font-semibold text-white hover:border-indigo-500/50 hover:bg-white/[0.02] transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 uppercase tracking-widest ${buttonClassName}`}
             >
                 <div className="flex items-center gap-4 min-w-0">
                     {Icon && <Icon size={14} className="text-indigo-500 shrink-0" />}
@@ -128,7 +128,7 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
                                         onChange(option.value);
                                         setIsOpen(false);
                                     }}
-                                    className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-left transition-all mb-1 last:mb-0 ${
+                                    className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-xs font-semibold uppercase tracking-widest text-left transition-all mb-1 last:mb-0 ${
                                         value === option.value
                                             ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'
                                             : 'text-gray-500 hover:bg-white/5 hover:text-white'
