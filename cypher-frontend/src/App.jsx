@@ -339,17 +339,34 @@ function SessionManager() {
   useEffect(() => {
     if (!token) return;
 
+    // Increment tab count on mount
+    const currentCount = parseInt(localStorage.getItem('cypher_tab_count') || '0', 10);
+    localStorage.setItem('cypher_tab_count', (currentCount + 1).toString());
+
     const handleBeforeUnload = () => {
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-      fetch(`${baseUrl}/auth/logout`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
-        keepalive: true
-      }).catch(() => {});
+      // Decrement count on tab close/refresh
+      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
+      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
+
+      // Only logout if this was the last tab
+      if (count <= 0) {
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+        fetch(`${baseUrl}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          keepalive: true
+        }).catch(() => {});
+      }
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // Also decrement on component unmount (rare in App.jsx but good practice)
+      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
+      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
+    };
   }, [token]);
 
   return null;

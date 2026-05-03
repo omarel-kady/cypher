@@ -119,6 +119,13 @@ export default function AdminUsers() {
         staleTime: 60_000,
     })
 
+    const { data: onlineData } = useQuery({
+        queryKey: ['adminOnlineUsers'],
+        queryFn: () => adminApi.getOnlineUsers().then(r => r.data),
+        refetchInterval: 30000,
+    })
+    const onlineUsers = onlineData?.online_users || [];
+
     const users = data?.data?.items ?? []
     const total = data?.data?.total ?? 0
     const pages = data?.data?.pages ?? 1
@@ -168,6 +175,30 @@ export default function AdminUsers() {
                 <PremiumStatBox title="At Risk" value={atRisk} icon={ShieldAlert} color="amber" trend={atRisk > 0 ? 'WARNING' : 'OK'} />
                 <PremiumStatBox title="Banned" value={bannedCount > 999 ? `${(bannedCount / 1000).toFixed(1)}k` : bannedCount} icon={XCircle} color="red" trend={bannedCount > 0 ? `-${bannedCount}` : '0'} />
             </div>
+            </ScrollReveal>
+
+            <ScrollReveal once={false} delay={0.15} distance={20}>
+                <PremiumCard title="Online Now" icon={Activity}>
+                    {onlineUsers.length === 0 ? (
+                        <p className="text-sm text-zinc-500">No users currently online</p>
+                    ) : (
+                        <div className="space-y-3">
+                            {onlineUsers.map(u => (
+                                <div key={u.user_id} className="flex items-center gap-3 p-3 bg-black/30 rounded-2xl border border-white/5">
+                                    <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-sm font-semibold text-white truncate">{u.full_name || u.username}</div>
+                                        <div className="text-xs text-zinc-500 truncate">{u.email}</div>
+                                    </div>
+                                    <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex-shrink-0">{u.user_type}</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </PremiumCard>
             </ScrollReveal>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">

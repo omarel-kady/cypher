@@ -36,10 +36,21 @@ def get_current_user(
             try:
                 redis_client = get_redis_client()
                 stored_session = redis_client.get(f"user:session:{user_id}")
-                if stored_session and stored_session != session_id:
-                    raise HTTPException(status_code=401, detail="Session expired")
-            except Exception:
-                pass  # Fail open if Redis is down
+                
+                # Strict check: session must exist and match
+                if not stored_session or stored_session != session_id:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Session expired",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
+            except HTTPException:
+                raise
+            except Exception as e:
+                # Log the error but fail open only if it's a Redis connection issue, 
+                # though usually we'd want to fail closed for security.
+                # For now, we'll keep the fail-open fallback to avoid site-wide downtime on Redis blips.
+                pass 
     except JWTError:
         raise credentials_exception
 
