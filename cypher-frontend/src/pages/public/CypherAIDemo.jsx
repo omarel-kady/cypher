@@ -4,6 +4,7 @@ import { Terminal, Shield, Zap, AlertCircle, Loader2, ChevronRight, Fingerprint,
 import { demoApi } from '../../api';
 import GridScan from '../../components/animation/GridScan';
 import DecryptedText from '../../components/DecryptedText';
+import PublicLayout from '../../layouts/PublicLayout';
 
 const CypherAIDemo = () => {
     const [logs, setLogs] = useState([]);
@@ -93,7 +94,8 @@ const CypherAIDemo = () => {
     };
 
     return (
-        <div className="relative min-h-screen bg-[#050505] text-indigo-100 font-mono overflow-hidden">
+        <PublicLayout>
+            <div className="relative text-indigo-100 font-mono overflow-hidden">
             <GridScan />
 
             <div className="relative z-10 max-w-5xl mx-auto px-6 py-20">
@@ -248,7 +250,8 @@ const CypherAIDemo = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+            </div>
+        </PublicLayout>
     );
 };
 

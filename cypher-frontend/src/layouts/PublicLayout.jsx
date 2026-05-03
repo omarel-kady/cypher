@@ -22,6 +22,7 @@ export default function PublicLayout({ children }) {
 
   const navLinks = [
     { to: '/',        label: 'Home' },
+    { to: '/demo',    label: 'AI Demo' },
     { to: '/explore', label: 'Programs' },
     { to: '/about',   label: 'About' },
     { to: '/faq',     label: 'FAQ' },
@@ -78,7 +79,9 @@ export default function PublicLayout({ children }) {
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                     active
                       ? ''
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      : to === '/demo'
+                        ? 'text-indigo-400 border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 shadow-[0_0_15px_rgba(99,102,241,0.1)]'
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
                   style={active ? {
                     color: '#a5b4fc',
@@ -222,7 +225,7 @@ export default function PublicLayout({ children }) {
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-widest text-gray-500 mb-4">Platform</h4>
               <ul className="space-y-2.5">
-                {[['/', 'Home'], ['/explore', 'Programs'], ['/about', 'About Us'], ['/faq', 'FAQ']].map(([to, label]) => (
+                {[['/', 'Home'], ['/demo', 'AI Demo'], ['/explore', 'Programs'], ['/about', 'About Us'], ['/faq', 'FAQ']].map(([to, label]) => (
                   <li key={to}>
                     <Link to={to} className="text-gray-500 hover:text-gray-200 text-sm transition-colors">{label}</Link>
                   </li>
