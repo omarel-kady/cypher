@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import KYCWizard from '../../components/kyc/KYCWizard';
 import { kycApi } from '../../api';
+import CountryDropdown from '../../components/CountryDropdown';
 
 const INDUSTRIES = [
     'FinTech', 'Healthcare', 'E-Commerce', 'SaaS / Software',
@@ -123,10 +124,10 @@ export default function OrgOnboarding() {
                 <div className="text-center mb-16 space-y-4">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/5 border border-white/10 rounded-full">
                         <ShieldCheck size={14} className="text-indigo-400" />
-                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-[0.3em] italic">Structural Onboarding</span>
+                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-[0.3em] italic">Organization Setup</span>
                     </div>
                     <h1 className="text-4xl md:text-5xl font-semibold text-white tracking-tighter uppercase italic leading-none">
-                        Initialize <span className="text-indigo-500">Node Presence</span>
+                        Set Up Your <span className="text-indigo-500">Organization</span>
                     </h1>
                 </div>
 
@@ -145,7 +146,7 @@ export default function OrgOnboarding() {
                                 {step > i + 1 ? <CheckCircle2 size={16} className="text-emerald-400" /> : <span className={`text-xs font-semibold ${step === i + 1 ? 'text-white' : 'text-gray-600'}`}>{i + 1}</span>}
                             </div>
                             <span className={`text-xs font-semibold uppercase tracking-widest absolute -bottom-8 whitespace-nowrap ${step === i + 1 ? 'text-indigo-400' : 'text-gray-700'}`}>
-                                {['Clearance', 'Profile', 'Legal', 'Verify'][i]}
+                                {['Verification', 'Profile', 'Legal', 'Verify'][i]}
                             </span>
                         </div>
                     ))}
@@ -162,7 +163,7 @@ export default function OrgOnboarding() {
                                             <ScanFace className="h-10 w-10 text-indigo-400 group-hover:scale-110 transition-transform" />
                                         </div>
                                         <p className="text-sm text-gray-400 max-w-md mx-auto font-medium italic leading-relaxed">
-                                            Before structural deployment, we must authenticate the biological node responsible for this organization. This is a one-time protocol.
+                                            Before structural deployment, we must verify the responsible person responsible for this organization. This is a one-time protocol.
                                         </p>
                                     </div>
 
@@ -185,13 +186,13 @@ export default function OrgOnboarding() {
                                         </div>
                                     ) : (
                                         <div className="text-center p-12 bg-indigo-500/5 border border-indigo-500/10 rounded-[40px] space-y-6">
-                                            <p className="text-xs text-gray-400 font-medium italic">Pending hardware handshake...</p>
+                                            <p className="text-xs text-gray-400 font-medium italic">Waiting for verification...</p>
                                             <button 
                                                 onClick={() => setShowKYCWizard(true)} 
                                                 className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 mx-auto"
                                             >
                                                 <ScanFace size={18} />
-                                                Initialize Verification
+                                                Start Verification
                                             </button>
                                         </div>
                                     )}
@@ -214,11 +215,11 @@ export default function OrgOnboarding() {
                     {/* STEP 2: Company Profile */}
                     {step === 2 && (
                         <motion.div key="step2" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-3xl mx-auto pb-24">
-                            <PremiumCard title="Public Identity Parameters" icon={Building2}>
+                            <PremiumCard title="Basic Information" icon={Building2}>
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Logo Vector (URL)</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Logo URL</label>
                                             <input
                                                 value={profile.logo_url}
                                                 onChange={e => pf('logo_url', e.target.value)}
@@ -227,7 +228,7 @@ export default function OrgOnboarding() {
                                             />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Digital Hub (URL) *</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Website *</label>
                                             <input
                                                 value={profile.website}
                                                 onChange={e => pf('website', e.target.value)}
@@ -238,7 +239,7 @@ export default function OrgOnboarding() {
                                     </div>
 
                                     <div className="space-y-4">
-                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Operational Sector (Industry) *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Industry *</label>
                                         <div className="flex flex-wrap gap-2 px-2">
                                             {INDUSTRIES.map(ind => (
                                                 <button
@@ -256,17 +257,15 @@ export default function OrgOnboarding() {
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Primary Jurisdiction (Country)</label>
-                                        <input
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Country</label>
+                                        <CountryDropdown
                                             value={profile.country}
-                                            onChange={e => pf('country', e.target.value)}
-                                            className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
-                                            placeholder="UNITED STATES"
+                                            onChange={v => pf('country', v)}
                                         />
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Structural Abstract (Description) *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Description *</label>
                                         <textarea
                                             value={profile.description}
                                             onChange={e => pf('description', e.target.value)}
@@ -294,7 +293,7 @@ export default function OrgOnboarding() {
                     {/* STEP 3: Legal & Financial */}
                     {step === 3 && (
                         <motion.div key="step3" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-3xl mx-auto pb-24">
-                            <PremiumCard title="Legal Ledger Entries" icon={CreditCard}>
+                            <PremiumCard title="Legal Information" icon={CreditCard}>
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
@@ -302,28 +301,28 @@ export default function OrgOnboarding() {
                                             <input value={legal.legal_company_name} onChange={e => lf('legal_company_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="ACME CORPORATION INC." />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Registration Identifier</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Registration Number</label>
                                             <input value={legal.registration_number} onChange={e => lf('registration_number', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="CRN_48291..." />
                                         </div>
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Registered HQ Address *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Headquarters Address *</label>
                                         <input value={legal.registered_address} onChange={e => lf('registered_address', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="123 SECTOR-7, TECH HUB..." />
                                     </div>
 
                                     <div className="space-y-3">
-                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Authorized Representative *</label>
+                                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Legal Representative *</label>
                                         <input value={legal.legal_representative_name} onChange={e => lf('legal_representative_name', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="FULL LEGAL NAME" />
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Billing Vector (Email)</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Billing Email</label>
                                             <input value={legal.billing_contact_email} onChange={e => lf('billing_contact_email', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" type="email" placeholder="BILLING@NODE.IO" />
                                         </div>
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Fiscal Identification (Tax ID)</label>
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Tax ID</label>
                                             <input value={legal.tax_id} onChange={e => lf('tax_id', e.target.value)} className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="VAT / TAX_ID" />
                                         </div>
                                     </div>
@@ -337,7 +336,7 @@ export default function OrgOnboarding() {
                                     disabled={!legal.legal_company_name || !legal.registered_address || !legal.legal_representative_name || onboardingMutation.isPending}
                                     className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                 >
-                                    {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ArrowRight size={18} /> Sync Legal Ledger</>}
+                                    {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ArrowRight size={18} /> Save Legal Info</>}
                                 </button>
                             </div>
                         </motion.div>
@@ -346,7 +345,7 @@ export default function OrgOnboarding() {
                     {/* STEP 4: Document Upload */}
                     {step === 4 && (
                         <motion.div key="step4" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-2xl mx-auto pb-24">
-                            <PremiumCard title="Structural Verification Proof" icon={FileText}>
+                            <PremiumCard title="Verification Documents" icon={FileText}>
                                 <div className="space-y-8 py-6 text-center">
                                     <p className="text-sm text-gray-400 font-medium italic mb-8">
                                         Upload official documentation (Certificate of Incorporation, Business License) to complete verification.
@@ -371,7 +370,7 @@ export default function OrgOnboarding() {
                                                         <Upload className="h-8 w-8 text-indigo-400" />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <div className="text-xs font-semibold text-white uppercase tracking-widest">Transmit Documentation</div>
+                                                        <div className="text-xs font-semibold text-white uppercase tracking-widest">Upload Document</div>
                                                         <p className="text-xs text-gray-600 font-semibold uppercase tracking-widest">PDF / IMAGE (MAX 10MB)</p>
                                                     </div>
                                                 </>
@@ -389,7 +388,7 @@ export default function OrgOnboarding() {
                                     <div className="p-6 rounded-[32px] bg-amber-500/5 border border-amber-500/20 flex items-start gap-4 text-left">
                                         <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                                         <p className="text-xs text-amber-400 font-medium italic leading-relaxed">
-                                            Structural verification usually completes within <span className="text-white font-extrabold underline decoration-white/20 underline-offset-4">24-48 hours</span>. You will have full dashboard access in restricted mode during review.
+                                            Verification usually completes within <span className="text-white font-extrabold underline decoration-white/20 underline-offset-4">24-48 hours</span>. You will have full dashboard access in restricted mode during review.
                                         </p>
                                     </div>
                                 </div>
@@ -404,7 +403,7 @@ export default function OrgOnboarding() {
                                         disabled={!docFile || docMutation.isPending}
                                         className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                     >
-                                        {docMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Transmit & Finalize</>}
+                                        {docMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Submit & Complete</>}
                                     </button>
                                 </div>
                             </div>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { authApi, usersApi } from '../../api';
+import { authApi, usersApi, orgsApi } from '../../api';
+import CountryDropdown from '../../components/CountryDropdown';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock, Building2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
@@ -1939,6 +1940,124 @@ function AppearanceSection() {
     );
 }
 
+const COUNTRY_NAMES = [
+    'Afghanistan','Albania','Algeria','Angola','Argentina','Armenia','Australia','Austria','Azerbaijan',
+    'Bahrain','Bangladesh','Belarus','Belgium','Bolivia','Bosnia and Herzegovina','Brazil','Bulgaria',
+    'Cambodia','Cameroon','Canada','Chile','China','Colombia','Congo','Costa Rica','Croatia','Cuba','Czech Republic',
+    'Denmark','Dominican Republic','Ecuador','Egypt','El Salvador','Estonia','Ethiopia',
+    'Finland','France','Georgia','Germany','Ghana','Greece','Guatemala','Honduras','Hungary',
+    'India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Ivory Coast',
+    'Jamaica','Japan','Jordan','Kazakhstan','Kenya','Kuwait','Kyrgyzstan',
+    'Latvia','Lebanon','Libya','Lithuania','Luxembourg',
+    'Malaysia','Mexico','Moldova','Morocco','Mozambique','Myanmar',
+    'Nepal','Netherlands','New Zealand','Nicaragua','Nigeria','North Korea','Norway',
+    'Oman','Pakistan','Panama','Paraguay','Peru','Philippines','Poland','Portugal',
+    'Qatar','Romania','Russia','Rwanda','Saudi Arabia','Senegal','Serbia','Singapore',
+    'Slovakia','Slovenia','Somalia','South Africa','South Korea','Spain','Sri Lanka','Sudan','Sweden','Switzerland','Syria',
+    'Taiwan','Tajikistan','Tanzania','Thailand','Tunisia','Turkey','Turkmenistan',
+    'Uganda','Ukraine','United Arab Emirates','United Kingdom','United States','Uruguay','Uzbekistan',
+    'Venezuela','Vietnam','Yemen','Zambia','Zimbabwe',
+];
+
+// ── Section: Organization Settings (ORG_MEMBER only) ─────────────────────────
+function OrgSettingsSection() {
+    const queryClient = useQueryClient();
+    const [form, setForm] = useState(null);
+
+    const { data: org, isLoading, isError } = useQuery({
+        queryKey: ['myOrgSettings'],
+        queryFn: () => orgsApi.getMy().then(r => r.data),
+        staleTime: 30_000,
+    });
+
+    // Sync form when org data loads
+    useEffect(() => {
+        if (org && !form) {
+            setForm({
+                name: org.name || '',
+                website: org.website || '',
+                industry: org.industry || '',
+                country: org.country || '',
+                description: org.description || '',
+            });
+        }
+    }, [org]);
+
+    const saveMutation = useMutation({
+        mutationFn: (data) => orgsApi.update(org.organization_id, data),
+        onSuccess: () => {
+            toast.success('Organization settings saved');
+            queryClient.invalidateQueries({ queryKey: ['myOrgSettings'] });
+            queryClient.invalidateQueries({ queryKey: ['my-org'] });
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to save settings'),
+    });
+
+    if (isLoading) return (
+        <div className="space-y-4 max-w-2xl">
+            {Array(5).fill(0).map((_, i) => <div key={i} className="h-14 bg-white/5 rounded-2xl animate-pulse" />)}
+        </div>
+    );
+
+    if (isError || !org) return (
+        <div className="max-w-2xl p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-sm">
+            Could not load organization data. Make sure you are a member of an organization.
+        </div>
+    );
+
+    if (!form) return null;
+
+    const textFields = [
+        { key: 'name', label: 'Organization Name', placeholder: 'Your company name' },
+        { key: 'website', label: 'Website', placeholder: 'https://yourcompany.com' },
+        { key: 'industry', label: 'Industry', placeholder: 'e.g. Fintech, Healthcare, E-commerce' },
+    ];
+
+    return (
+        <div className="space-y-8 max-w-2xl">
+            <div className="space-y-4">
+                {textFields.map(({ key, label, placeholder }) => (
+                    <div key={key}>
+                        <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">{label}</label>
+                        <input
+                            type="text"
+                            value={form[key]}
+                            onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                            placeholder={placeholder}
+                            className="input w-full"
+                        />
+                    </div>
+                ))}
+                <div>
+                    <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Country</label>
+                    <CountryDropdown
+                        value={form.country}
+                        onChange={v => setForm(f => ({ ...f, country: v }))}
+                    />
+                </div>
+                <div>
+                    <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Description</label>
+                    <textarea
+                        rows={4}
+                        value={form.description}
+                        onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                        placeholder="Brief description of your organization and what you do..."
+                        className="input w-full resize-none"
+                    />
+                </div>
+            </div>
+            <button
+                onClick={() => saveMutation.mutate(form)}
+                disabled={saveMutation.isPending}
+                className="btn btn-primary flex items-center gap-2 px-8"
+            >
+                {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </button>
+        </div>
+    );
+}
+
 const ALL_TABS = ['Profile', 'Security', 'Verification', 'Skills & Interests', 'Appearance'];
 
 export default function Settings() {
@@ -1947,7 +2066,7 @@ export default function Settings() {
 
     const TABS = user?.user_type === 'RESEARCHER'
         ? ALL_TABS
-        : ALL_TABS.filter((item) => item !== 'Skills & Interests');
+        : ALL_TABS.filter(t => t !== 'Skills & Interests');
 
     useEffect(() => {
         if (user?.user_type !== 'RESEARCHER' && tab === 'Skills & Interests') {
@@ -1960,14 +2079,25 @@ export default function Settings() {
         'Security': ShieldCheck,
         'Verification': FileText,
         'Skills & Interests': Zap,
-        'Appearance': Moon
+        'Appearance': Moon,
     };
 
     return (
         <div className="pb-20 space-y-10 leading-none relative z-10">
             <PageHeader
-                title={tab === 'Profile' ? 'Agent Profile' : tab === 'Security' ? 'Security Protocol' : tab === 'Verification' ? 'Identity Verification' : tab === 'Skills & Interests' ? 'Skill Matrix' : 'UI Customization'}
-                subtitle={`Manage your individual ${tab.toLowerCase()} parameters and platform preferences with high-fidelity tactical oversight.`}
+                title={
+                    tab === 'Profile' ? 'Profile Settings' :
+                    tab === 'Security' ? 'Security' :
+                    tab === 'Verification' ? 'Verification' :
+                    tab === 'Skills & Interests' ? 'Skills & Interests' :
+                    tab === 'Organization' ? 'Organization Settings' :
+                    'Appearance'
+                }
+                subtitle={
+                    tab === 'Organization'
+                        ? 'Update your organization name, website, industry, and description.'
+                        : `Manage your ${tab.toLowerCase()} settings and preferences.`
+                }
             />
 
             <div className="flex gap-4 p-2 bg-black/40 border border-white/10 rounded-[32px] w-fit overflow-x-auto max-w-full no-scrollbar backdrop-blur-md">

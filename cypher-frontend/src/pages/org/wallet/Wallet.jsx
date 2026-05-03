@@ -59,46 +59,46 @@ export default function OrgWallet() {
     return (
         <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title={`${ownerLabel} Treasury Nexus`}
-                subtitle="High-fidelity tracking of capital assets currently secured within the Cypher escrow protocol."
+                title={`${ownerLabel} Organization Wallet`}
+                subtitle="Track your escrow funds and payment holds."
                 actions={
                     <Link to="/org/payments" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
-                        <ArrowLeftRight size={16} /> MANAGE ESCROW ASSETS
+                        <ArrowLeftRight size={16} /> Manage Payments
                     </Link>
                 }
             />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <PremiumStatBox 
-                    title="Total Escrow Held" 
+                    title="Total Held" 
                     value={`$${formatMoney(heldBalance)}`} 
                     icon={Lock} 
                     color="indigo" 
                     trend="SECURED" 
-                    description="Assets currently locked in protocol arbitration."
+                    description="Funds held in escrow."
                     onClick={() => setLedgerFilter('ALL')}
                 />
                 <PremiumStatBox 
-                    title="Active Protocol Holds" 
+                    title="Active Holds" 
                     value={activeHolds} 
                     icon={ShieldCheck} 
                     color="emerald" 
                     trend="VERIFIED" 
-                    description="Successfully authorized escrow instances."
+                    description="Confirmed payment holds."
                     onClick={() => setLedgerFilter('DEBIT')}
                 />
                 <PremiumStatBox 
-                    title="Withdrawable Liquidity" 
+                    title="Available Balance" 
                     value="$0.00" 
                     icon={Zap} 
                     color="red" 
                     trend="LOCKED" 
-                    description="Withdrawal pipelines currently offline."
+                    description="Withdrawals currently unavailable."
                     onClick={() => setLedgerFilter('CREDIT')}
                 />
             </div>
 
-            <PremiumCard title="Escrow Hold Ledger" icon={FileBox}>
+            <PremiumCard title="Transaction History" icon={FileBox}>
                 <div className="space-y-6">
                     <div className="p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[32px] flex items-center justify-between">
                         <div className="flex items-center gap-4">
@@ -110,7 +110,7 @@ export default function OrgWallet() {
                                 <div className="text-xl font-semibold text-white tracking-tighter">${formatMoney(balance)}</div>
                             </div>
                         </div>
-                        <div className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 uppercase tracking-widest">SYNCHRONIZED_ACTIVE</div>
+                        <div className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 uppercase tracking-widest">Active</div>
                     </div>
 
                     <AnimatePresence mode="wait">
@@ -121,7 +121,7 @@ export default function OrgWallet() {
                         ) : ledgerEntries.length === 0 ? (
                             <div className="p-20 flex flex-col items-center justify-center text-gray-700">
                                 <Wallet size={48} className="mb-6 opacity-20" />
-                                <span className="text-xs font-semibold uppercase tracking-widest opacity-50">No hold signatures detected in matrix</span>
+                                <span className="text-xs font-semibold uppercase tracking-widest opacity-50">No transactions yet</span>
                             </div>
                         ) : (
                             <StaggerChildren className="space-y-4">

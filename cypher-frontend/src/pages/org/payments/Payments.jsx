@@ -218,8 +218,8 @@ export default function OrgPayments() {
                         <div className="p-10 bg-red-500/5 border border-red-500/10 rounded-[32px] flex items-center gap-6">
                             <AlertCircle className="text-red-400" size={32} />
                             <div>
-                                <h4 className="text-sm font-semibold text-white uppercase tracking-tight">Telemetry Interruption</h4>
-                                <p className="text-xs text-red-400/70 font-medium mt-1 uppercase tracking-widest">{pendingEscrowsError?.response?.data?.detail || 'Structural sync failure'}</p>
+                                <h4 className="text-sm font-semibold text-white uppercase tracking-tight">Connection Error</h4>
+                                <p className="text-xs text-red-400/70 font-medium mt-1 uppercase tracking-widest">{pendingEscrowsError?.response?.data?.detail || 'Failed to load payments'}</p>
                             </div>
                         </div>
                     ) : (!pendingEscrows || pendingEscrows.length === 0) ? (

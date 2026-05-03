@@ -147,7 +147,7 @@ export default function OrgReportReview() {
                     value={reports.filter(r => r.bugs?.some(b => (b.final_severity || b.reported_severity) === 'CRITICAL')).length} 
                     icon={Shield} 
                     color="emerald" 
-                    trend="HIGH RISK" 
+                    trend="Critical" 
                     onClick={() => setFilterSeverity('CRITICAL')}
                 />
                 <PremiumStatBox 
@@ -277,8 +277,8 @@ export default function OrgReportReview() {
                                                 <Lock size={20} />
                                             </div>
                                             <div className="flex-1">
-                                                <div className="text-xs font-semibold text-white uppercase tracking-widest mb-1">Critical Data Encrypted</div>
-                                                <div className="text-xs font-semibold text-amber-500/60 uppercase tracking-widest italic">Authorization Required: Approve to Access Full Report Payload</div>
+                                                <div className="text-xs font-semibold text-white uppercase tracking-widest mb-1">Report Locked</div>
+                                                <div className="text-xs font-semibold text-amber-500/60 uppercase tracking-widest italic">Approve this report to unlock the full details</div>
                                             </div>
                                             <Zap className="text-amber-500/20 hidden sm:block" size={24} />
                                         </div>
