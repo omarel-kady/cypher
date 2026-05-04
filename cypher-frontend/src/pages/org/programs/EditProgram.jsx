@@ -7,7 +7,7 @@ import {
     Globe, Lock, Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Shield, Calendar
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { motion } from 'framer-motion';
+
 
 /* ─── Style tokens (match CreateProgram) ─────────────────────────────────────── */
 const F  = 'w-full bg-black/50 border border-white/15 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500 font-medium';
@@ -109,7 +109,7 @@ function Section({ title, onSave, saving, children, viewContent }) {
     };
 
     return (
-        <div className="bg-[#0b0d14] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
+        <div className="bg-[#0b0d14] border border-white/10 rounded-3xl overflow-hidden shadow-xl reveal-up">
             <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/8 bg-white/[0.02]">
                 <div className="flex items-center gap-3">
                     <div className="h-2 w-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.6)]" />
@@ -514,7 +514,7 @@ export default function EditProgram() {
             </Section>
 
             {/* ── Scope ─────────────────────────────────────────────────── */}
-            <div className="bg-[#0b0d14] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
+            <div className="bg-[#0b0d14] border border-white/10 rounded-3xl overflow-hidden shadow-xl reveal-up">
                 <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/8 bg-white/[0.02]">
                     <div className="flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />

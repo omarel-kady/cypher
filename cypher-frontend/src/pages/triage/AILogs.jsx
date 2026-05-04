@@ -41,6 +41,7 @@ export default function AILogs() {
         queryKey: ['aiVerifications', page],
         queryFn: () => adminApi.getAiVerifications({ page, page_size: 20 }).then(r => r.data),
         retry: false,
+        refetchInterval: 30000,
     });
 
     const approveMutation = useMutation({

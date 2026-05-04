@@ -8,7 +8,7 @@ import { PremiumCard } from '../../components/PremiumUI';
 import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp } from 'lucide-react';
 import CountryDropdown from '../../components/CountryDropdown';
 import { toast } from 'react-toastify';
-import { StaggerChildren, ScrollReveal } from '../../components/animation';
+import { ScrollReveal } from '../../components/animation';
 
 
 const orgSchema = z.object({
@@ -64,13 +64,15 @@ export default function OrgProfile() {
 
     return (
         <div className="pb-20 space-y-10">
-            <PageHeader 
-                title="Organization Profile" 
-                subtitle="Manage your organization's public identity and metadata."
-            />
+            <div className="reveal-up">
+                <PageHeader 
+                    title="Organization Profile" 
+                    subtitle="Manage your organization's public identity and metadata."
+                />
+            </div>
 
-            <ScrollReveal delay={0.1}>
-            <StaggerChildren className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10">
+            <div className="reveal-up">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10">
                 <div className="lg:col-span-2 space-y-10">
                     <PremiumCard title="Basic Information" icon={Building2}>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
@@ -226,8 +228,8 @@ export default function OrgProfile() {
                         </div>
                     </div>
                 </div>
-            </StaggerChildren>
-            </ScrollReveal>
+            </div>
+            </div>
         </div>
     );
 }

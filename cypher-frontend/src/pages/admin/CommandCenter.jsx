@@ -254,16 +254,19 @@ export default function CommandCenter() {
     const { data: stats, isLoading: statsLoading } = useQuery({
         queryKey: ['adminStats'],
         queryFn: () => adminApi.getStats().then(r => r.data),
+        refetchInterval: 60000,
     });
 
     const { data: analytics, isLoading: analyticsLoading } = useQuery({
         queryKey: ['adminAnalytics', period],
         queryFn: () => adminApi.getAnalytics(period).then(r => r.data),
+        refetchInterval: 60000,
     });
 
     const { data: auditLogs } = useQuery({
         queryKey: ['adminAuditLogs'],
         queryFn: () => adminApi.getAuditLogs({ page: 1, page_size: 15 }).then(r => r.data),
+        refetchInterval: 30000,
     });
 
     return (

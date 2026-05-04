@@ -5,8 +5,7 @@ import { ArrowLeftRight, Lock, ShieldCheck, Wallet, Zap, FileBox, ArrowUpRight, 
 import { walletApi } from '../../../api';
 import { EmptyState, PageHeader } from '../../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../../components/animation';
 
 function formatMoney(value) {
     return Number(value || 0).toLocaleString(undefined, {
@@ -58,7 +57,7 @@ export default function OrgWallet() {
 
     return (
         <div className="pb-20 space-y-8 sm:space-y-10 leading-none">
-            <ScrollReveal>
+            <div className="reveal-up">
                 <PageHeader
                     title={`${ownerLabel} Organization Wallet`}
                     subtitle="Track your escrow funds and payment holds."
@@ -68,9 +67,9 @@ export default function OrgWallet() {
                         </Link>
                     }
                 />
-            </ScrollReveal>
+            </div>
 
-            <ScrollReveal delay={0.1}>
+            <div className="reveal-up">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                     <PremiumStatBox
                         title="Total Held"
@@ -100,9 +99,9 @@ export default function OrgWallet() {
                         onClick={() => setLedgerFilter('CREDIT')}
                     />
                 </div>
-            </ScrollReveal>
+            </div>
 
-            <ScrollReveal delay={0.2}>
+            <div className="reveal-up">
                 <PremiumCard title="Transaction History" icon={FileBox}>
                     <div className="space-y-6">
                         <div className="p-4 sm:p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[24px] sm:rounded-[32px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -118,24 +117,7 @@ export default function OrgWallet() {
                             <div className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 uppercase tracking-widest self-start sm:self-auto">Active</div>
                         </div>
 
-                        {/* Filter tabs */}
-                        <div className="flex flex-wrap gap-2">
-                            {['ALL', 'CREDIT', 'DEBIT'].map(f => (
-                                <button
-                                    key={f}
-                                    onClick={() => setLedgerFilter(f)}
-                                    className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-widest border transition-all ${
-                                        ledgerFilter === f
-                                        ? 'bg-indigo-600 text-white border-indigo-500'
-                                        : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10'
-                                    }`}
-                                >
-                                    {f}
-                                </button>
-                            ))}
-                        </div>
-
-                        <AnimatePresence mode="wait">
+                        <div className="space-y-4">
                             {isHistoryLoading ? (
                                 <div className="space-y-4">
                                     {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-3xl" />)}
@@ -146,14 +128,14 @@ export default function OrgWallet() {
                                     <span className="text-xs font-semibold uppercase tracking-widest opacity-50">No transactions yet</span>
                                 </div>
                             ) : (
-                                <StaggerChildren className="space-y-4">
+                                <div className="reveal-up space-y-4">
                                     {ledgerEntries.map((entry) => (
                                         <div
                                             key={entry.entry_id}
-                                            className="p-4 sm:p-6 bg-black/40 border border-white/5 rounded-[24px] sm:rounded-[32px] hover:border-white/10 transition-all group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                                            className="p-6 sm:p-8 bg-black/40 border border-white/5 rounded-[32px] sm:rounded-[40px] hover:border-white/10 transition-all group flex flex-col lg:flex-row lg:items-center justify-between gap-6"
                                         >
-                                            <div className="flex items-center gap-4 min-w-0">
-                                                <div className={`w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-2xl flex items-center justify-center border transition-all ${
+                                            <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+                                                <div className={`w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl flex items-center justify-center border transition-all ${
                                                     entry.entry_type === 'CREDIT'
                                                     ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 group-hover:rotate-12'
                                                     : 'bg-red-500/10 border-red-500/20 text-red-500 group-hover:-rotate-12'
@@ -161,12 +143,12 @@ export default function OrgWallet() {
                                                     {entry.entry_type === 'CREDIT' ? <ArrowUpRight size={18} /> : <ArrowLeftRight size={18} />}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <div className="text-sm font-semibold text-white tracking-tight uppercase leading-none mb-2 truncate">{entry.description}</div>
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-400/80 uppercase tracking-widest">
-                                                            <Clock size={11} className="text-indigo-400/60 shrink-0" /> {new Date(entry.created_at).toLocaleString()}
+                                                    <div className="text-base font-semibold text-white tracking-tight uppercase leading-none mb-3 truncate">{entry.description}</div>
+                                                    <div className="flex flex-wrap items-center gap-3">
+                                                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-400/80 uppercase tracking-widest">
+                                                            <Clock size={12} className="text-indigo-400/60 shrink-0" /> {new Date(entry.created_at).toLocaleString()}
                                                         </div>
-                                                        <div className={`text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded border ${
+                                                        <div className={`text-[10px] font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-lg border ${
                                                             entry.entry_type === 'CREDIT' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'
                                                         }`}>
                                                             {entry.entry_type}_TRANSMISSION
@@ -175,7 +157,7 @@ export default function OrgWallet() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-4 sm:gap-8 bg-white/[0.02] border border-white/5 p-3 sm:p-4 rounded-2xl group-hover:bg-white/[0.05] transition-all shrink-0">
+                                            <div className="flex items-center gap-8 sm:gap-12 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl group-hover:bg-white/[0.05] transition-all shrink-0 w-full lg:w-auto justify-between lg:justify-start">
                                                 <div>
                                                     <div className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest mb-1">Delta</div>
                                                     <div className={`text-base sm:text-lg font-semibold tracking-tighter ${entry.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -192,12 +174,12 @@ export default function OrgWallet() {
                                             </div>
                                         </div>
                                     ))}
-                                </StaggerChildren>
+                                </div>
                             )}
-                        </AnimatePresence>
+                        </div>
                     </div>
                 </PremiumCard>
-            </ScrollReveal>
+            </div>
         </div>
     );
 }

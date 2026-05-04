@@ -7,8 +7,7 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     AreaChart, Area, PieChart, Pie, Cell, Legend
 } from 'recharts';
-import { motion } from 'framer-motion';
-import { fadeUp } from '../../../utils/motionVariants';
+
 import { TrendingUp, ShieldAlert, Clock, DollarSign, Users, BarChart2 } from 'lucide-react';
 
 const SEVERITY_COLORS = {
@@ -111,7 +110,7 @@ export default function ProgramAnalytics() {
     return (
         <div className="max-w-7xl mx-auto pb-20 space-y-8">
             {/* Header */}
-            <motion.div variants={fadeUp} initial="hidden" animate="visible" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 reveal-up">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-white">Program Analytics</h1>
                     <p className="text-sm text-gray-500 mt-1">Bug bounty performance metrics and insights</p>
@@ -128,10 +127,11 @@ export default function ProgramAnalytics() {
                         className="input text-xs font-mono"
                     />
                 </div>
-            </motion.div>
+            </div>
 
-            {/* Stat cards */}
-            <motion.div variants={fadeUp} initial="hidden" animate="visible" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 reveal-up"
+            >
                 <StatCard icon={ShieldAlert} label="Total Reports" value={data?.researcher_funnel?.submitted || 0} color="indigo" />
                 <StatCard icon={Users} label="Active Researchers" value={data?.researcher_funnel?.accepted || 0} color="violet" />
                 <StatCard icon={Clock} label="Avg MTTR (days)" value={
@@ -140,13 +140,12 @@ export default function ProgramAnalytics() {
                 <StatCard icon={DollarSign} label="Avg Cost/Bug" value={
                     data?.cost_per_bug ? `$${Object.values(data.cost_per_bug).reduce((s, v) => s + v, 0) / Object.values(data.cost_per_bug).length | 0}` : '—'
                 } color="emerald" />
-            </motion.div>
+            </div>
 
             {/* Charts row 1 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Bug type distribution */}
-                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
-                    className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
+                <div className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6 reveal-up">
                     <div className="flex items-center gap-2 mb-6">
                         <BarChart2 size={14} className="text-violet-400" />
                         <span className="text-xs font-medium text-white uppercase tracking-wider">Bug Type Distribution</span>
@@ -163,11 +162,10 @@ export default function ProgramAnalytics() {
                             </PieChart>
                         </ResponsiveContainer>
                     )}
-                </motion.div>
+                </div>
 
                 {/* MTTR by severity */}
-                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
-                    className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
+                <div className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6 reveal-up">
                     <div className="flex items-center gap-2 mb-6">
                         <Clock size={14} className="text-amber-400" />
                         <span className="text-xs font-medium text-white uppercase tracking-wider">MTTR by Severity (days)</span>
@@ -187,14 +185,13 @@ export default function ProgramAnalytics() {
                             </BarChart>
                         </ResponsiveContainer>
                     )}
-                </motion.div>
+                </div>
             </div>
 
             {/* Charts row 2 */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Severity over time */}
-                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
-                    className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
+                <div className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6 reveal-up">
                     <div className="flex items-center gap-2 mb-6">
                         <TrendingUp size={14} className="text-indigo-400" />
                         <span className="text-xs font-medium text-white uppercase tracking-wider">Severity Over Time</span>
@@ -216,11 +213,10 @@ export default function ProgramAnalytics() {
                             </AreaChart>
                         </ResponsiveContainer>
                     )}
-                </motion.div>
+                </div>
 
                 {/* Researcher funnel */}
-                <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}
-                    className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6">
+                <div className="border border-white/5 rounded-[24px] bg-white/[0.02] p-6 reveal-up">
                     <div className="flex items-center gap-2 mb-6">
                         <Users size={14} className="text-emerald-400" />
                         <span className="text-xs font-medium text-white uppercase tracking-wider">Researcher Funnel</span>
@@ -234,7 +230,7 @@ export default function ProgramAnalytics() {
                             <Bar dataKey="value" name="Count" fill="#10b981" radius={[0, 4, 4, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
-                </motion.div>
+                </div>
             </div>
         </div>
     );

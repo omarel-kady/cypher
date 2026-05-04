@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { programsApi, applicationsApi, usersApi } from '../../../api';
+import { programsApi, applicationsApi, usersApi, orgsApi } from '../../../api';
 import { PageHeader, EmptyState } from '../../../components/common';
 import {
     Users, CheckCircle, XCircle, Star, Bug, Target, Mail, UserPlus,
@@ -10,9 +10,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { ScrollReveal } from '../../../components/animation';
+import { Link, useSearchParams } from 'react-router-dom';
 
 // ---------------------------------------------------------------------------
 // Next-action config per application status
@@ -74,11 +73,9 @@ const NEXT_ACTION = {
 // ---------------------------------------------------------------------------
 function ActionBox({ icon: Icon, label, count, color, bgColor, borderColor, onClick, urgent }) {
     return (
-        <motion.button
+        <button
             onClick={onClick}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className={`relative w-full text-left p-5 rounded-[24px] border ${borderColor} ${bgColor} transition-all group overflow-hidden`}
+            className={`relative w-full text-left p-5 rounded-[24px] border ${borderColor} ${bgColor} transition-all group overflow-hidden hover:scale-[1.02] active:scale-[0.98]`}
         >
             {urgent && count > 0 && (
                 <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500 animate-ping" />
@@ -89,7 +86,7 @@ function ActionBox({ icon: Icon, label, count, color, bgColor, borderColor, onCl
             <div className={`text-2xl font-semibold ${color} mb-1`}>{count}</div>
             <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</div>
             <ArrowRight size={12} className={`absolute bottom-4 right-4 ${color} opacity-0 group-hover:opacity-60 transition-opacity`} />
-        </motion.button>
+        </button>
     );
 }
 
@@ -118,10 +115,8 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
     const NextIcon = next.icon;
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="group px-5 sm:px-7 py-5 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all"
+        <div
+            className="reveal-up group px-5 sm:px-7 py-5 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all"
         >
             <div className="flex flex-col lg:flex-row lg:items-center gap-5">
                 {/* Researcher identity */}
@@ -174,7 +169,12 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                 <div className="flex flex-wrap items-center gap-4 lg:gap-10 shrink-0">
                     <div>
                         <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Program</div>
-                        <div className="text-xs font-semibold text-white uppercase tracking-tight max-w-[140px] truncate">{app.program_title || '—'}</div>
+                        <Link 
+                            to={`/org/applications?program=${app.program_id}`}
+                            className="text-xs font-semibold text-white hover:text-indigo-400 transition-colors uppercase tracking-tight max-w-[140px] truncate block"
+                        >
+                            {app.program_title || '—'}
+                        </Link>
                     </div>
                     <div>
                         <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Applied</div>
@@ -244,7 +244,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                     </div>
                 </div>
             </div>
-        </motion.div>
+        </div>
     );
 }
 
@@ -295,8 +295,9 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-                className="bg-[#0f1113] border border-white/10 rounded-[40px] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div
+                className="bg-[#0f1113] border border-white/10 rounded-[40px] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+            >
                 <div className="p-8 border-b border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
                         <div className="h-12 w-12 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
@@ -369,7 +370,7 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                         </button>
                     </div>
                 )}
-            </motion.div>
+            </div>
         </div>
     );
 }
@@ -378,12 +379,33 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
 // Main page
 // ---------------------------------------------------------------------------
 export default function OrgApplicationList() {
-    const [filterProgram, setFilterProgram] = useState('');
+    const [searchParams] = useSearchParams();
+    const [filterProgram, setFilterProgram] = useState(searchParams.get('program') || '');
     const [filterStatus, setFilterStatus] = useState('');
     const [filterSearch, setFilterSearch] = useState('');
     const [showBrowser, setShowBrowser] = useState(false);
     const [activeBox, setActiveBox] = useState(null); 
     const queryClient = useQueryClient();
+
+    const { data: orgData } = useQuery({
+        queryKey: ['myOrg'],
+        queryFn: async () => (await orgsApi.getMy()).data,
+    });
+
+    const orgId = orgData?.organization_id;
+
+    const { data: statsData, isFetching: isFetchingStats } = useQuery({
+        queryKey: ['orgDashboardStats', orgId],
+        queryFn: async () => (await orgsApi.getDashboardStats(orgId)).data,
+        enabled: !!orgId,
+        refetchInterval: 60000,
+    });
+
+    // Update filter when URL param changes
+    useEffect(() => {
+        const progId = searchParams.get('program');
+        if (progId) setFilterProgram(progId);
+    }, [searchParams]);
 
     const { data: applications, isLoading } = useQuery({
         queryKey: ['orgApplicationsAll'],
@@ -473,13 +495,15 @@ export default function OrgApplicationList() {
 
     return (
         <div className="pb-20 space-y-6 leading-none">
-            <PageHeader
-                title="Program Applications"
-                subtitle="Review and approve researchers for your active programs."
-            />
+            <div className="reveal-up">
+                <PageHeader
+                    title="Program Applications"
+                    subtitle="Review and approve researchers for your active programs."
+                />
+            </div>
 
             {/* Summary action boxes */}
-            <ScrollReveal delay={0.05}>
+            <div className="reveal-up">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <ActionBox
                     icon={Eye} label="Pending Reviews"
@@ -501,16 +525,16 @@ export default function OrgApplicationList() {
                     onClick={() => setActiveBox(activeBox === 'ACTIVE' ? null : 'ACTIVE')}
                 />
                 <ActionBox
-                    icon={Users} label="Total Applied"
-                    count={applications?.length || 0}
+                    icon={Users} label="Unique Researchers"
+                    count={isFetchingStats ? "..." : (statsData?.total_researchers ?? 0)}
                     color="text-gray-300" bgColor="bg-white/[0.03]" borderColor="border-white/10"
                     onClick={() => setActiveBox(null)}
                 />
             </div>
-            </ScrollReveal>
+            </div>
 
             {/* Filters */}
-            <div className="flex flex-wrap items-center gap-3 p-4 bg-white/[0.02] border border-white/10 rounded-[24px]">
+            <div className="reveal-up flex flex-wrap items-center gap-3 p-4 bg-white/[0.02] border border-white/10 rounded-[24px]">
                 <div className="relative flex-1 min-w-[200px]">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <input
@@ -559,7 +583,7 @@ export default function OrgApplicationList() {
                     <EmptyState icon={Search} title="No Matches" description="Adjust your filters to find specific applications." />
                 </PremiumCard>
             ) : (
-                <StaggerChildren className="space-y-3">
+                <div className="reveal-up space-y-3">
                     {filtered.map(app => (
                         <ApplicationCard
                             key={app.application_id}
@@ -570,11 +594,10 @@ export default function OrgApplicationList() {
                             onCancelEscrow={id => handleAction(id, 'cancelEscrow')}
                         />
                     ))}
-                </StaggerChildren>
+                </div>
             )}
 
-            <AnimatePresence>
-                {showBrowser && (
+            {showBrowser && (
                     <ResearcherBrowserModal
                         programs={privatePrograms}
                         existingApplications={applications || []}
@@ -582,7 +605,6 @@ export default function OrgApplicationList() {
                         onInvited={() => queryClient.invalidateQueries({ queryKey: ['orgApplicationsAll'] })}
                     />
                 )}
-            </AnimatePresence>
         </div>
     );
 }

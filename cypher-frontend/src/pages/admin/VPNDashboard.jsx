@@ -38,6 +38,7 @@ export default function AdminVPN() {
     const { data: reviewData, isLoading: reviewLoading, refetch: refetchReview } = useQuery({
         queryKey: ['adminVpnReview'],
         queryFn: () => adminVpnApi.getAccessReview().then(r => r.data),
+        refetchInterval: 30000,
     });
 
     const totalSessions = sessionsData?.length ?? 0;
@@ -125,7 +126,7 @@ export default function AdminVPN() {
                                         </div>
                                         ANOMALIES ONLY
                                     </label>
-                                    <button onClick={refetchSess} className="p-2 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"><RefreshCcw size={14} className="text-zinc-200" /></button>
+                                    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest px-4 py-2 bg-white/5 rounded-xl border border-white/5">Signal Scan Active</div>
                                 </div>
                             }
                         >
@@ -243,7 +244,7 @@ export default function AdminVPN() {
                                         </div>
                                     </div>
                                 </div>
-                            ) : <EmptyState icon={Shield} title="Matrix Offline" description="Authority matrix protocol could not be initialized." />}
+                            ) : <EmptyState icon={Shield} title="Matrix Offline" description="Authority matrix protocol is idle. No active VPN sessions found in the secure nexus." />}
                         </PremiumCard>
                     </motion.div>
                 )}
@@ -258,7 +259,7 @@ export default function AdminVPN() {
                                     <div className="text-base font-semibold text-white tracking-tight uppercase">Monthly Account Integrity Review</div>
                                 </div>
                             </div>
-                            <button onClick={refetchReview} className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-xs font-semibold text-zinc-200 uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-3"><RefreshCcw size={14} /> Rescan Infrastructure</button>
+                            <div className="px-6 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-bold text-gray-500 uppercase tracking-widest">Audit Cycle Active</div>
                         </div>
 
                         {reviewData?.accounts?.length === 0 ? (

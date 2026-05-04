@@ -18,7 +18,8 @@ export default function TriageQueue() {
             if (statusFilter) params.status_filter = statusFilter;
             const res = await triageApi.getQueue(params);
             return res.data;
-        }
+        },
+        refetchInterval: 30000,
     });
 
     if (isLoading) {

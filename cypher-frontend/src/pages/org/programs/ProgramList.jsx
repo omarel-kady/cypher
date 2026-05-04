@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { programsApi } from '../../../api';
+import { programsApi, orgsApi } from '../../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../../components/common';
 import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck, Zap, ArrowRight, Loader2, Search, X, Clock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../../components/animation';
 
 function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-            <motion.div 
-                initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
+            <div 
                 className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden text-center"
             >
                 <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/5 blur-[80px] pointer-events-none" />
@@ -40,7 +37,7 @@ function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
                         <button onClick={onCancel} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">CANCEL</button>
                     </div>
                 </div>
-            </motion.div>
+            </div>
         </div>
     );
 }
@@ -49,10 +46,9 @@ function PremiumProgramCard({ prog, onDelete }) {
     const navigate = useNavigate();
     
     return (
-        <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
+        <div
             onClick={() => navigate(`/org/programs/${prog.program_id}/activity`)}
-            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
+            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
         >
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
@@ -90,7 +86,7 @@ function PremiumProgramCard({ prog, onDelete }) {
                 <Link onClick={(e) => e.stopPropagation()} to={`/org/programs/${prog.program_id}/edit`} className="flex-1 py-3 bg-white/5 hover:bg-indigo-500/10 text-indigo-400/60 hover:text-indigo-400 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="Edit"><Pencil size={14} /></Link>
                 <button onClick={(e) => { e.stopPropagation(); onDelete(prog); }} className="flex-1 py-3 bg-white/5 hover:bg-red-500/10 text-red-500/40 hover:text-red-500 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="Delete"><Trash2 size={14} /></button>
             </div>
-        </motion.div>
+        </div>
     );
 }
 
@@ -101,6 +97,20 @@ export default function OrgProgramList() {
     const [searchQuery, setSearchQuery] = useState('');
     const [categoryFilter, setCategoryFilter] = useState('all'); // all, active, private
     const queryClient = useQueryClient();
+
+    const { data: orgData } = useQuery({
+        queryKey: ['myOrg'],
+        queryFn: async () => (await orgsApi.getMy()).data,
+    });
+
+    const orgId = orgData?.organization_id;
+
+    const { data: statsData, isFetching: isFetchingStats } = useQuery({
+        queryKey: ['orgDashboardStats', orgId],
+        queryFn: async () => (await orgsApi.getDashboardStats(orgId)).data,
+        enabled: !!orgId,
+        refetchInterval: 60000, // Refresh every minute automatically
+    });
 
     const { data, isLoading } = useQuery({
         queryKey: ['orgPrograms', page],
@@ -156,8 +166,7 @@ export default function OrgProgramList() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <AnimatePresence>
-                {deleteTarget && (
+            {deleteTarget && (
                     <DeleteConfirmModal
                         program={deleteTarget}
                         onConfirm={handleDelete}
@@ -165,20 +174,21 @@ export default function OrgProgramList() {
                         loading={deleting}
                     />
                 )}
-            </AnimatePresence>
 
-            <PageHeader
-                title="Program Management"
-                subtitle="Oversee your bug bounty programs and track their performance."
-                actions={
-                    <Link to="/org/programs/create" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group">
-                        <Plus size={20} className="group-hover:rotate-90 transition-transform" /> 
-                        CREATE PROGRAM
-                    </Link>
-                }
-            />
+            <div className="reveal-up">
+                <PageHeader
+                    title="Program Management"
+                    subtitle="Oversee your bug bounty programs and track their performance."
+                    actions={
+                        <Link to="/org/programs/create" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group">
+                            <Plus size={20} className="group-hover:rotate-90 transition-transform" /> 
+                            CREATE PROGRAM
+                        </Link>
+                    }
+                />
+            </div>
 
-            <ScrollReveal delay={0.05}>
+            <div className="reveal-up">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
                     <PremiumStatBox
                         title="Total Programs"
@@ -205,17 +215,16 @@ export default function OrgProgramList() {
                         onClick={() => setCategoryFilter('private')}
                     />
                     <PremiumStatBox
-                        title="Researchers"
-                        value="SYNC"
-                        icon={Users}
+                        title="Total Reports"
+                        value={isFetchingStats ? "..." : ((statsData?.open_reports ?? 0) + (statsData?.resolved_reports ?? 0))}
+                        icon={Activity}
                         color="blue"
-                        trend="LIVE"
-                        onClick={() => toast.info('Syncing researcher data...')}
+                        trend="REPORTS"
                     />
                 </div>
-            </ScrollReveal>
+            </div>
 
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
+            <div className="reveal-up flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div className="flex items-center gap-4">
                     <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">
                         {categoryFilter === 'all' ? 'All Programs' : `${categoryFilter} Programs`}
@@ -255,11 +264,11 @@ export default function OrgProgramList() {
                     }
                 />
             ) : (
-                <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
+                <div className="reveal-up grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
                     {filteredPrograms.map((prog) => (
                         <PremiumProgramCard key={prog.program_id} prog={prog} onDelete={(p) => setDeleteTarget(p)} />
                     ))}
-                </StaggerChildren>
+                </div>
             )}
         </div>
     );

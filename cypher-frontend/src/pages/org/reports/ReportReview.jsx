@@ -6,8 +6,7 @@ import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Za
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../../components/animation';
 
 export default function OrgReportReview() {
     const [rejectingId, setRejectingId] = useState(null);
@@ -128,12 +127,14 @@ export default function OrgReportReview() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader
-                title="Report Review"
-                subtitle="Review and approve reports that have been triaged by the team."
-            />
+            <div className="reveal-up">
+                <PageHeader
+                    title="Report Review"
+                    subtitle="Review and approve reports that have been triaged by the team."
+                />
+            </div>
 
-            <ScrollReveal delay={0.05}>
+            <div className="reveal-up">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
                     <PremiumStatBox
                         title="All Triaged"
@@ -168,10 +169,10 @@ export default function OrgReportReview() {
                         onClick={() => window.location.href = '/org/wallet'}
                     />
                 </div>
-            </ScrollReveal>
+            </div>
 
-            <ScrollReveal delay={0.1}>
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-[24px] sm:rounded-[32px]">
+            <div className="reveal-up">
+            <div className="reveal-up flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-[24px] sm:rounded-[32px]">
                 <div className="flex flex-wrap items-center gap-4 w-full">
                     <div className="relative group flex-1 min-w-[200px]">
                         <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
@@ -216,7 +217,6 @@ export default function OrgReportReview() {
                     )}
                 </div>
             </div>
-            </ScrollReveal>
 
             {filteredReports.length === 0 ? (
                 <PremiumCard>
@@ -230,11 +230,11 @@ export default function OrgReportReview() {
                     />
                 </PremiumCard>
             ) : (
-                <StaggerChildren className="space-y-6">
+                <div className="reveal-up space-y-6">
                     {filteredReports.map((report) => (
-                        <motion.div 
+                        <div 
                             key={report.report_id}
-                            className="group bg-[#0f1113] border border-white/5 rounded-[32px] sm:rounded-[48px] overflow-hidden transition-all hover:bg-white/[0.02]"
+                            className="reveal-up group bg-[#0f1113] border border-white/5 rounded-[32px] sm:rounded-[48px] overflow-hidden transition-all hover:bg-white/[0.02]"
                         >
                             <div className="p-6 sm:p-10 border-b border-white/5 flex flex-col sm:flex-row items-start justify-between gap-6 sm:gap-12 bg-white/[0.01]">
                                 <div className="space-y-4">
@@ -329,9 +329,7 @@ export default function OrgReportReview() {
 
                                 <div className="pt-6 border-t border-white/5">
                                     {rejectingId === report.report_id ? (
-                                        <motion.div 
-                                            initial={{ opacity: 0, scale: 0.98 }}
-                                            animate={{ opacity: 1, scale: 1 }}
+                                        <div 
                                             className="space-y-6 bg-red-500/5 border border-red-500/10 rounded-[32px] p-8"
                                         >
                                             <div className="flex items-center gap-4 mb-2 leading-none">
@@ -360,7 +358,7 @@ export default function OrgReportReview() {
                                                     CANCEL
                                                 </button>
                                             </div>
-                                        </motion.div>
+                                        </div>
                                     ) : (
                                         <div className="flex flex-col gap-3">
                                             <div className="flex flex-col sm:flex-row gap-4">
@@ -404,10 +402,11 @@ export default function OrgReportReview() {
                                     )}
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     ))}
-                </StaggerChildren>
+                </div>
             )}
+            </div>
         </div>
     );
 }

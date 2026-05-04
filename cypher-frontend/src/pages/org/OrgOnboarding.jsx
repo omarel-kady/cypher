@@ -4,14 +4,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orgsApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-toastify';
-import { motion, AnimatePresence } from 'framer-motion';
+
 import {
     Building2, Globe, FileText, CreditCard, ShieldCheck,
-    Upload, Loader2, ArrowRight, CheckCircle2, X, ScanFace, AlertCircle
+    Upload, Loader2, ArrowRight, CheckCircle2, ScanFace, AlertCircle
 } from 'lucide-react';
 import KYCWizard from '../../components/kyc/KYCWizard';
 import { kycApi } from '../../api';
 import CountryDropdown from '../../components/CountryDropdown';
+import { PremiumCard } from '../../components/PremiumUI';
 
 const INDUSTRIES = [
     'FinTech', 'Healthcare', 'E-Commerce', 'SaaS / Software',
@@ -21,12 +22,6 @@ const INDUSTRIES = [
 ];
 
 const TOTAL_STEPS = 4; // KYC check, profile, legal/finance, documents
-
-const stepVariants = {
-    hidden: { opacity: 0, x: 30 },
-    visible: { opacity: 1, x: 0, transition: { duration: 0.35 } },
-    exit: { opacity: 0, x: -30, transition: { duration: 0.25 } },
-};
 
 export default function OrgOnboarding() {
     const navigate = useNavigate();
@@ -152,10 +147,17 @@ export default function OrgOnboarding() {
                     ))}
                 </div>
 
-                <AnimatePresence mode="wait">
+                {step === 'SUCCESS' && (
+                    <div className="reveal-up text-center py-24">
+                        <CheckCircle2 size={64} className="mx-auto text-emerald-500 mb-6" />
+                        <h2 className="text-2xl font-bold mb-4">Setup Complete</h2>
+                    </div>
+                )}
+
+                <div className="relative">
                     {/* STEP 1: KYC Gate */}
                     {step === 1 && (
-                        <motion.div key="step1" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-2xl mx-auto">
+                        <div className="reveal-up max-w-2xl mx-auto">
                             <PremiumCard title="Identity Calibration" icon={ScanFace}>
                                 <div className="space-y-8 py-6">
                                     <div className="text-center space-y-4">
@@ -163,7 +165,7 @@ export default function OrgOnboarding() {
                                             <ScanFace className="h-10 w-10 text-indigo-400 group-hover:scale-110 transition-transform" />
                                         </div>
                                         <p className="text-sm text-gray-400 max-w-md mx-auto font-medium italic leading-relaxed">
-                                            Before structural deployment, we must verify the responsible person responsible for this organization. This is a one-time protocol.
+                                            Before structural deployment, we must verify the person responsible for this organization. This is a one-time protocol.
                                         </p>
                                     </div>
 
@@ -209,12 +211,12 @@ export default function OrgOnboarding() {
                                     Proceed <ArrowRight size={18} />
                                 </button>
                             </div>
-                        </motion.div>
+                        </div>
                     )}
 
                     {/* STEP 2: Company Profile */}
                     {step === 2 && (
-                        <motion.div key="step2" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-3xl mx-auto pb-24">
+                        <div className="reveal-up max-w-3xl mx-auto pb-24">
                             <PremiumCard title="Basic Information" icon={Building2}>
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -287,12 +289,12 @@ export default function OrgOnboarding() {
                                     Proceed <ArrowRight size={18} />
                                 </button>
                             </div>
-                        </motion.div>
+                        </div>
                     )}
 
                     {/* STEP 3: Legal & Financial */}
                     {step === 3 && (
-                        <motion.div key="step3" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-3xl mx-auto pb-24">
+                        <div className="reveal-up max-w-3xl mx-auto pb-24">
                             <PremiumCard title="Legal Information" icon={CreditCard}>
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -339,12 +341,12 @@ export default function OrgOnboarding() {
                                     {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ArrowRight size={18} /> Save Legal Info</>}
                                 </button>
                             </div>
-                        </motion.div>
+                        </div>
                     )}
 
                     {/* STEP 4: Document Upload */}
                     {step === 4 && (
-                        <motion.div key="step4" variants={stepVariants} initial="hidden" animate="visible" exit="exit" className="max-w-2xl mx-auto pb-24">
+                        <div className="reveal-up max-w-2xl mx-auto pb-24">
                             <PremiumCard title="Verification Documents" icon={FileText}>
                                 <div className="space-y-8 py-6 text-center">
                                     <p className="text-sm text-gray-400 font-medium italic mb-8">
@@ -407,9 +409,9 @@ export default function OrgOnboarding() {
                                     </button>
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     )}
-                </AnimatePresence>
+                </div>
             </div>
         </div>
     );

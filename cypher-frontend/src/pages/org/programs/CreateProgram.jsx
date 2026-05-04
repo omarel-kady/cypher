@@ -259,7 +259,7 @@ function StepBasics({ data, onChange, onNext }) {
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in-up">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal-up">
             <div className={`${CARD} lg:col-span-7 backdrop-blur-md`}>
                 <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none group-hover/card:bg-indigo-500/10 transition-all duration-700" />
                 <TemplateSelector onSelect={tpl => {
@@ -489,7 +489,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
     const outScope = scopes.filter(s => !s.is_in_scope);
 
     return (
-        <div className={CARD + ' min-h-[480px] flex flex-col'}>
+        <div className={CARD + ' min-h-[480px] flex flex-col reveal-up'}>
             <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/5 blur-[80px] pointer-events-none" />
             <div className="mb-6">
                 <h3 className="text-sm font-semibold text-white uppercase tracking-widest flex items-center gap-2">
@@ -592,7 +592,7 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                                     form.asset_type === 'MOBILE'   ? 'com.example.app (iOS & Android)' :
                                     'https://app.example.com'
                                 }
-                                onKeyDown={e => e.key === 'Enter' && addLocal()}
+                                onKeyDown={e => e.key === 'Enter' && saveScope()}
                             />
                         </div>
 
@@ -713,7 +713,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in-up">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal-up">
             {/* Left: Configuration */}
             <div className={`${CARD} lg:col-span-7`}>
                 <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />

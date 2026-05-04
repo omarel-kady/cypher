@@ -8,8 +8,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../components/animation';
 
 // ── Document type options that match the backend enum ──────────────────────
 const DOCUMENT_TYPES = [
@@ -74,12 +73,8 @@ function DocHistoryCard({ doc }) {
         </div>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+      {open && (
+          <div 
             className="px-6 pb-6 pt-2 space-y-4 border-t border-white/5"
           >
             {doc.verification_status === 'REJECTED' && doc.admin_feedback && (
@@ -103,9 +98,8 @@ function DocHistoryCard({ doc }) {
                 <span className="text-xs font-semibold uppercase tracking-widest italic">Review in progress. Telemetry will sync upon verification.</span>
               </div>
             )}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -177,12 +171,14 @@ export default function OrgDocuments() {
 
   return (
     <div className="pb-20 space-y-10 leading-none">
-      <PageHeader
-        title="Documents"
-        subtitle="Secure document repository for organizational verification and legal compliance."
-      />
+      <div className="reveal-up">
+        <PageHeader
+          title="Documents"
+          subtitle="Secure document repository for organizational verification and legal compliance."
+        />
+      </div>
 
-      <ScrollReveal delay={0.05}>
+      <div className="reveal-up">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
           <PremiumStatBox
             title="Awaiting Review"
@@ -209,11 +205,10 @@ export default function OrgDocuments() {
             onClick={() => setStatusFilter('REJECTED')}
           />
         </div>
-      </ScrollReveal>
-
-      <ScrollReveal delay={0.15}>
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 sm:gap-10">
-        <div className="lg:col-span-2 space-y-6">
+      </div>
+      <div className="reveal-up">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 sm:gap-10">
+          <div className="lg:col-span-2 space-y-6">
             <PremiumCard title="Upload Document" icon={Plus}>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2.5">
@@ -296,15 +291,15 @@ export default function OrgDocuments() {
                             />
                         </div>
                     ) : (
-                        <StaggerChildren className="space-y-3">
+                        <div className="reveal-up space-y-3">
                             {filteredDocs.map(doc => <DocHistoryCard key={doc.document_id} doc={doc} />)}
-                        </StaggerChildren>
+                        </div>
                     )}
                 </div>
             </PremiumCard>
         </div>
       </div>
-      </ScrollReveal>
     </div>
-  );
+  </div>
+);
 }

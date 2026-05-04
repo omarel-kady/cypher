@@ -5,8 +5,7 @@ import { PageHeader } from '../../../components/common';
 import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft, Shield, Loader2, Zap } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../../components/animation';
-import { motion } from 'framer-motion';
+import { ScrollReveal } from '../../../components/animation';
 
 export default function ProgramActivity() {
     const { id: programId } = useParams();
@@ -37,7 +36,7 @@ export default function ProgramActivity() {
         return (
             <div className="space-y-10">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10 reveal-up">
                     {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} h="140px" className="rounded-3xl" />)}
                 </div>
                 <PremiumShimmer h="600px" className="rounded-[40px]" />
@@ -89,7 +88,7 @@ export default function ProgramActivity() {
                 }
             />
 
-            <ScrollReveal delay={0.05}>
+            <div className="reveal-up">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                     <PremiumStatBox
                         title="Active Research"
@@ -116,9 +115,9 @@ export default function ProgramActivity() {
                         description="Average operational hours per active day."
                     />
                 </div>
-            </ScrollReveal>
+            </div>
 
-            <ScrollReveal delay={0.15}>
+            <div className="reveal-up">
             <PremiumCard title="Daily Operational Intensity — Last 14 Days" icon={BarChart3}>
                 <div className="px-4 py-6">
                     {days.length === 0 ? (
@@ -127,7 +126,7 @@ export default function ProgramActivity() {
                             <div className="font-semibold text-[12px] uppercase tracking-[0.3em] text-zinc-400 font-mono">Zero telemetry detected in the specified cycle</div>
                         </div>
                     ) : (
-                        <StaggerChildren className="space-y-6">
+                        <div className="space-y-4">
                             {days.map((day, idx) => {
                                 const barPct = (day.total_active_hours / maxHours) * 100;
                                 const date = new Date(day.date + 'T00:00:00Z');
@@ -140,19 +139,17 @@ export default function ProgramActivity() {
                                 
                                 return (
                                     <div 
-                                        key={day.date}
-                                        className="flex items-center gap-6 group"
+                                        key={idx}
+                                        className="reveal-up flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all group"
                                     >
                                         <div className="w-24 text-xs font-semibold text-zinc-500 text-right shrink-0 uppercase tracking-widest">{label}</div>
-                                        <div className="flex-1 bg-white/[0.03] rounded-full h-8 relative overflow-hidden border border-white/5 group-hover:border-white/10 transition-all shadow-inner">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${barPct}%` }}
-                                                transition={{ duration: 1, ease: 'easeOut' }}
-                                                className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-400 relative"
+                                        <div className="flex-1 mx-6 bg-white/[0.03] rounded-full h-8 relative overflow-hidden border border-white/5 group-hover:border-white/10 transition-all shadow-inner">
+                                            <div
+                                                style={{ width: `${barPct}%` }}
+                                                className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-400 relative transition-all duration-1000"
                                             >
                                                 <div className="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.1)_25%,transparent_25%,transparent_50%,rgba(255,255,255,0.1)_50%,rgba(255,255,255,0.1)_75%,transparent_75%,transparent)] bg-[length:20px_20px] animate-shimmer opacity-20" />
-                                            </motion.div>
+                                            </div>
                                         </div>
                                         <div className="w-20 text-right shrink-0">
                                             <div className="text-sm font-semibold text-white tracking-tighter">{day.total_active_hours}h</div>
@@ -161,7 +158,7 @@ export default function ProgramActivity() {
                                     </div>
                                 );
                             })}
-                        </StaggerChildren>
+                        </div>
                     )}
 
                     <div className="mt-12 flex items-start gap-4 p-6 bg-white/[0.02] border border-white/5 rounded-3xl">
@@ -174,7 +171,7 @@ export default function ProgramActivity() {
                     </div>
                 </div>
             </PremiumCard>
-            </ScrollReveal>
+            </div>
         </div>
     );
 }

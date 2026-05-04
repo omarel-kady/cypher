@@ -11,8 +11,7 @@ import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
-import { StaggerChildren, ScrollReveal } from '../../components/animation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../components/animation';
 
 function StatusDot({ lastLogin }) {
     const now = Date.now();
@@ -29,10 +28,7 @@ function StatusDot({ lastLogin }) {
 
 function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
     return (
-        <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
-        >
+        <div className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer">
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
             <div className="flex justify-between items-start mb-6 relative z-10">
@@ -93,7 +89,7 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
                     </div>
                 )}
             </div>
-        </motion.div>
+        </div>
     );
 }
 
@@ -197,30 +193,32 @@ export default function TeamManagement() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader
-                title="Team Management"
-                subtitle="Manage manage your team members and invite new staff."
-                actions={isOwner && (
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => hexCodeMutation.mutate()}
-                            disabled={hexCodeMutation.isPending}
-                            className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3"
-                        >
-                            {hexCodeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
-                            Generate Invite Code
-                        </button>
-                        <button
-                            onClick={() => setShowEmailModal(true)}
-                            className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
-                        >
-                            <Plus size={18} /> Send Direct Invite
-                        </button>
-                    </div>
-                )}
-            />
+            <div className="reveal-up">
+                <PageHeader
+                    title="Team Management"
+                    subtitle="Manage manage your team members and invite new staff."
+                    actions={isOwner && (
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={() => hexCodeMutation.mutate()}
+                                disabled={hexCodeMutation.isPending}
+                                className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3"
+                            >
+                                {hexCodeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
+                                Generate Invite Code
+                            </button>
+                            <button
+                                onClick={() => setShowEmailModal(true)}
+                                className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
+                            >
+                                <Plus size={18} /> Send Direct Invite
+                            </button>
+                        </div>
+                    )}
+                />
+            </div>
 
-            <ScrollReveal delay={0.05}>
+            <div className="reveal-up">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
                     <PremiumStatBox
                         title="Team Members"
@@ -255,9 +253,9 @@ export default function TeamManagement() {
                         onClick={() => toast.info('System integrity verification complete: 100% Secure.')}
                     />
                 </div>
-            </ScrollReveal>
+            </div>
 
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6">
+            <div className="reveal-up flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6">
                 <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">Members</div>
                 <div className="relative group w-full lg:w-96">
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
@@ -271,7 +269,7 @@ export default function TeamManagement() {
                 </div>
             </div>
 
-            <StaggerChildren staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="reveal-up grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                 {filteredMembers.length === 0 ? (
                     <div className="col-span-full">
                         <EmptyState 
@@ -285,26 +283,25 @@ export default function TeamManagement() {
                     </div>
                 ) : (
                     filteredMembers.map((m) => (
-                        <StaggerChildren.Item key={m.user_id}>
+                        <div key={m.user_id}>
                             <PremiumAgentCard 
                                 m={m} 
                                 isOwner={isOwner} 
                                 onRemove={removeMemberMutation.mutate}
                                 isRemoving={removeMemberMutation.isPending}
                             />
-                        </StaggerChildren.Item>
+                        </div>
                     ))
                 )}
-            </StaggerChildren>
+            </div>
 
             {isOwner && hexCodes.length > 0 && (
+                <div className="reveal-up">
                 <PremiumCard title="Invite Codes" icon={Key}>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {hexCodes.map(inv => (
-                            <motion.div 
+                            <div 
                                 key={inv.invitation_id}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
                                 className="p-6 bg-black/40 border border-white/5 rounded-[24px] hover:border-indigo-500/30 transition-all group relative overflow-hidden"
                             >
                                 <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] pointer-events-none" />
@@ -339,19 +336,16 @@ export default function TeamManagement() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                         ))}
                     </div>
                 </PremiumCard>
+                </div>
             )}
 
-            <AnimatePresence>
-                {showEmailModal && (
+            {showEmailModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        <div 
                             className="bg-[#111214] border border-white/10 rounded-[48px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
@@ -404,10 +398,9 @@ export default function TeamManagement() {
                                     <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-zinc-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     </div>
                 )}
-            </AnimatePresence>
         </div>
     );
 }

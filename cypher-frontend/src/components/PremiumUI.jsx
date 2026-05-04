@@ -1,4 +1,3 @@
-import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { ArrowRight, ChevronDown, Check } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -8,10 +7,9 @@ const genSpark = () => Array(10).fill(0).map((_, i) => ({ v: Math.random() * 20 
 export function PremiumShimmer({ className = "" }) {
     return (
         <div className={`relative overflow-hidden bg-gray-900/40 border border-white/5 ${className}`}>
-            <motion.div
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
-                animate={{ x: ['-100%', '100%'] }}
-                transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
+            <div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer"
+                style={{ width: '200%' }}
             />
         </div>
     );
@@ -20,10 +18,9 @@ export function PremiumShimmer({ className = "" }) {
 export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick }) {
     const spark = genSpark();
     return (
-        <motion.div
-            whileHover={{ y: -5, scale: 1.01 }}
+        <div
             onClick={onClick}
-            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col h-40 sm:h-48 cursor-pointer`}
+            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
         >
             <div className={`absolute -top-10 -right-10 w-32 h-32 bg-${color}-500/5 blur-[60px] rounded-full group-hover:bg-${color}-500/10 transition-all duration-700`} />
             <div className="relative flex justify-between items-start mb-4">
@@ -55,10 +52,10 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
-            <div className="absolute bottom-4 right-6 opacity-0 group-hover:opacity-100 transition-all scale-50 group-hover:scale-100">
+            <div className="absolute bottom-4 right-6 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
                 <ArrowRight size={14} className="text-gray-400" />
             </div>
-        </motion.div>
+        </div>
     );
 }
 
@@ -110,38 +107,32 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
                 <ChevronDown size={14} className={`text-zinc-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="absolute z-[100] left-0 right-0 mt-3 bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden"
-                    >
-                        <div className="max-h-[300px] overflow-y-auto p-2 custom-scrollbar">
-                            {options.map((option) => (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    onClick={() => {
-                                        onChange(option.value);
-                                        setIsOpen(false);
-                                    }}
-                                    className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-xs font-semibold uppercase tracking-widest text-left transition-all mb-1 last:mb-0 ${
-                                        value === option.value
-                                            ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'
-                                            : 'text-gray-500 hover:bg-white/5 hover:text-white'
-                                    }`}
-                                >
-                                    <span>{option.label}</span>
-                                    {value === option.value && <Check size={14} className="text-indigo-400" />}
-                                </button>
-                            ))}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {isOpen && (
+                <div
+                    className="absolute z-[100] left-0 right-0 mt-3 bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden animate-fade-in-up"
+                >
+                    <div className="max-h-[300px] overflow-y-auto p-2 custom-scrollbar">
+                        {options.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                onClick={() => {
+                                    onChange(option.value);
+                                    setIsOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-xs font-semibold uppercase tracking-widest text-left transition-all mb-1 last:mb-0 ${
+                                    value === option.value
+                                        ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'
+                                        : 'text-gray-500 hover:bg-white/5 hover:text-white'
+                                }`}
+                            >
+                                <span>{option.label}</span>
+                                {value === option.value && <Check size={14} className="text-indigo-400" />}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

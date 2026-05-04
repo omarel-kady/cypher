@@ -16,7 +16,8 @@ export default function AdminDashboard() {
     const { data: stats, isLoading: isStatsLoading, isError: isStatsError } = useQuery({
         queryKey: ['adminStats'],
         queryFn: () => adminApi.getStats().then(r => r.data),
-        retry: false
+        retry: false,
+        refetchInterval: 60000,
     });
 
     const { data: analytics } = useQuery({

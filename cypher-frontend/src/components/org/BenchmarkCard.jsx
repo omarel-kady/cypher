@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { ShieldCheck, TrendingUp, Zap, Clock, Star, AlertCircle } from 'lucide-react';
 import { PremiumCard } from '../PremiumUI';
 
@@ -48,7 +47,7 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                 </div>
             }
         >
-            <div className="flex flex-col md:flex-row items-center gap-10">
+            <div className="flex flex-col md:flex-row items-center gap-10 reveal-up">
                 {/* Grade Display */}
                 <div className="relative shrink-0">
                     <div className={`absolute inset-0 bg-gradient-to-br ${getGradeColor(grade)} to-transparent blur-[40px] opacity-30 rounded-full`} />
@@ -58,7 +57,6 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                             <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mt-1">Grade</div>
                         </div>
                     </div>
-                    {/* Overall Score ring could be here, but let's keep it clean */}
                 </div>
 
                 <div className="flex-1 w-full space-y-6">
@@ -75,11 +73,9 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                     </div>
 
                     <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${overall_score}%` }}
-                            transition={{ duration: 1.5, ease: "easeOut" }}
-                            className="h-full bg-gradient-to-r from-indigo-600 to-purple-600 shadow-[0_0_15px_rgba(94,106,210,0.4)]"
+                        <div 
+                            style={{ width: `${overall_score}%` }}
+                            className="h-full bg-gradient-to-r from-indigo-600 to-purple-600 shadow-[0_0_15px_rgba(94,106,210,0.4)] transition-all duration-1000"
                         />
                     </div>
 
@@ -97,7 +93,7 @@ export default function BenchmarkCard({ benchmark, isLoading }) {
                 </div>
             </div>
 
-            <div className="mt-8 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl flex items-start gap-4">
+            <div className="mt-8 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl flex items-start gap-4 reveal-up">
                 <AlertCircle size={16} className="text-indigo-400 shrink-0 mt-0.5" />
                 <div className="text-xs font-medium text-indigo-300/70 leading-relaxed italic">
                     Your <span className="text-indigo-400 font-semibold">Maturity Index</span> is calculated based on historical triage speed, researcher feedback loops, and bounty pool consistency. High grades unlock advanced recruitment tools and platform-wide credibility badges.
