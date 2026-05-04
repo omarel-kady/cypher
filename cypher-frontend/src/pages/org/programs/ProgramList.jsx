@@ -200,7 +200,7 @@ export default function OrgProgramList() {
                     value={privateCount} 
                     icon={Lock} 
                     color="amber" 
-                    trend="RESTRICTED" 
+                    trend="Private" 
                     onClick={() => setCategoryFilter('private')}
                 />
                 <PremiumStatBox 

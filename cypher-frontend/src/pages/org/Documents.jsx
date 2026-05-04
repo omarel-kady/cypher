@@ -181,7 +181,7 @@ export default function OrgDocuments() {
   return (
     <div className="pb-20 space-y-10 leading-none">
       <PageHeader
-        title="Compliance Registry"
+        title="Documents"
         subtitle="Secure document repository for organizational verification and legal compliance."
       />
 
@@ -203,7 +203,7 @@ export default function OrgDocuments() {
             onClick={() => setStatusFilter('APPROVED')}
           />
           <PremiumStatBox 
-            title="Rejected Vectors" 
+            title="Rejected Documents" 
             value={rejectedCount} 
             icon={XCircle} 
             color="red" 
@@ -214,7 +214,7 @@ export default function OrgDocuments() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
         <div className="lg:col-span-2 space-y-6">
-            <PremiumCard title="Initialize Upload" icon={Plus}>
+            <PremiumCard title="Upload Document" icon={Plus}>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2.5">
                         <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Document Type</label>
@@ -264,8 +264,8 @@ export default function OrgDocuments() {
                              <div className="w-16 h-16 rounded-[24px] bg-indigo-500/10 flex items-center justify-center mx-auto mb-4 border border-white/5">
                                 <UploadCloud className="h-8 w-8 text-indigo-400 opacity-50" />
                              </div>
-                             <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Secure Dropzone</p>
-                             <p className="text-xs text-gray-600 font-bold uppercase tracking-widest">DRAG OR TAP TO INITIALIZE</p>
+                             <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Upload Area</p>
+                             <p className="text-xs text-gray-600 font-bold uppercase tracking-widest">Drag or tap to upload</p>
                           </div>
                         )}
                     </div>
@@ -275,23 +275,23 @@ export default function OrgDocuments() {
                         disabled={isPending || !file}
                         className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50"
                     >
-                        {isPending ? <> <Loader2 className="h-5 w-5 animate-spin" /> ANALYZING_SOURCE…</> : <> <Shield size={18} /> TRANSMIT_NODE</>}
+                        {isPending ? <> <Loader2 className="h-5 w-5 animate-spin" /> Analyzing…</> : <> <Shield size={18} /> Upload</>}
                     </button>
                 </form>
             </PremiumCard>
         </div>
 
         <div className="lg:col-span-3 space-y-6">
-            <PremiumCard title="Submitted Repositories" icon={RefreshCw} actions={
-                <button onClick={() => setStatusFilter('ALL')} className="text-xs font-semibold text-indigo-400 uppercase tracking-widest hover:text-white transition-colors">RESET_LAYER</button>
+            <PremiumCard title="Submitted Documents" icon={RefreshCw} actions={
+                <button onClick={() => setStatusFilter('ALL')} className="text-xs font-semibold text-indigo-400 uppercase tracking-widest hover:text-white transition-colors">Show All</button>
             }>
                 <div className="space-y-4">
                     {filteredDocs.length === 0 ? (
                         <div className="py-20">
                             <EmptyState 
                                 icon={FileText} 
-                                title={statusFilter !== 'ALL' ? "NO MATCHING NODES" : "No documents detected"} 
-                                description="Initialization required. Upload structural verification data to populate the registry."
+                                title={statusFilter !== 'ALL' ? "No matching documents" : "No documents detected"} 
+                                description="Upload documents to get started."
                                 action={statusFilter !== 'ALL' && <button onClick={() => setStatusFilter('ALL')} className="mt-6 px-10 py-4 bg-indigo-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest">CLEAR_FILTERS</button>}
                             />
                         </div>

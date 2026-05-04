@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_role
 from app.models.user import User, UserType, Researcher
 from app.models.verification import Verification_Document, DocumentType, VerificationStatus
 from app.models.report import Vulnerability_Report
@@ -407,14 +407,27 @@ def get_my_profile(current_user: User = Depends(get_current_user), db: Session =
 
 
 @router.get("/online")
-def get_online_users(current_user: User = Depends(get_current_user)):
+def get_online_users(
+    db: Session = Depends(get_db),
+    current_user: User = require_role(UserType.ADMIN),
+):
     try:
         redis_client = get_redis_client()
         keys = redis_client.keys("user:online:*")
-        # Extract user_ids from keys "user:online:uuid"
-        online_users = [key.split(":")[-1] for key in keys]
-        return {"online_users": online_users}
-    except Exception as e:
+        user_ids = [key.split(":")[-1] for key in keys]
+        users = []
+        for uid in user_ids:
+            u = db.query(User).filter(User.user_id == uuid_to_bin(uid)).first()
+            if u:
+                users.append({
+                    "user_id": uid,
+                    "username": u.username,
+                    "full_name": u.full_name,
+                    "email": u.email,
+                    "user_type": u.user_type.value if u.user_type else None,
+                })
+        return {"online_users": users}
+    except Exception:
         return {"online_users": []}
 
 

@@ -231,6 +231,7 @@ export const disputesApi = {
 };
 
 export const adminApi = {
+    getOnlineUsers: () => api.get('/users/online'),
     getStats: () => api.get('/admin/stats'),
     getDocuments: (params) => api.get('/admin/documents', { params }),
     listDocuments: (params) => api.get('/admin/documents', { params }),

@@ -166,7 +166,7 @@ export default function ProgramActivity() {
                         <p className="text-xs text-zinc-500 font-semibold uppercase leading-relaxed tracking-widest italic">
                             Activity is measured by secure VPN session duration. Researcher identities,
                             source IPs, and specific payloads are never disclosed to preserve program integrity.
-                            Structural session counts provided in parentheses for intensity scaling.
+                            Session counts provided in parentheses for intensity scaling.
                         </p>
                     </div>
                 </div>

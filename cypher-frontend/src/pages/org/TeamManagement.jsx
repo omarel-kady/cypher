@@ -198,8 +198,8 @@ export default function TeamManagement() {
     return (
         <div className="pb-20 space-y-10 leading-none">
             <PageHeader
-                title="Personnel Registry & Ops"
-                subtitle="Manage organizational access vectors and strategic recruitment protocols."
+                title="Team Management"
+                subtitle="Manage manage your team members and invite new staff."
                 actions={isOwner && (
                     <div className="flex items-center gap-4">
                         <button
@@ -208,13 +208,13 @@ export default function TeamManagement() {
                             className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3"
                         >
                             {hexCodeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
-                            GENERATE_HEX_NODE
+                            Generate Invite Code
                         </button>
                         <button
                             onClick={() => setShowEmailModal(true)}
                             className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
                         >
-                            <Plus size={18} /> INITIALIZE_DIRECT_VECT
+                            <Plus size={18} /> Send Direct Invite
                         </button>
                     </div>
                 )}
@@ -222,7 +222,7 @@ export default function TeamManagement() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <PremiumStatBox 
-                    title="Active Agents" 
+                    title="Team Members" 
                     value={members.length} 
                     icon={Users} 
                     color="indigo" 
@@ -230,7 +230,7 @@ export default function TeamManagement() {
                     onClick={() => setSearchQuery('')}
                 />
                 <PremiumStatBox 
-                    title="Pending Signals" 
+                    title="Pending Invitations" 
                     value={pendingInvitesCount} 
                     icon={Mail} 
                     color="amber" 
@@ -238,7 +238,7 @@ export default function TeamManagement() {
                     onClick={() => toast.info(`${pendingInvitesCount} invitations are awaiting a response.`)}
                 />
                 <PremiumStatBox 
-                    title="Clearance Hub" 
+                    title="Your Role" 
                     value={isOwner ? 'OWNER' : 'MEMBER'} 
                     icon={Crown} 
                     color="emerald" 
@@ -246,7 +246,7 @@ export default function TeamManagement() {
                     onClick={() => toast.success(`You are authenticated with ${isOwner ? 'OWNER' : 'MEMBER'} clearance.`)}
                 />
                 <PremiumStatBox 
-                    title="Registry Health" 
+                    title="Team Status" 
                     value="OPTIMAL" 
                     icon={ShieldCheck} 
                     color="blue" 
@@ -256,12 +256,12 @@ export default function TeamManagement() {
             </div>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">Identity Segment</div>
+                <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">Members</div>
                 <div className="relative group w-full lg:w-96">
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input 
                         type="text" 
-                        placeholder="SEARCH AGENTS..." 
+                        placeholder="Search members..." 
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
@@ -274,8 +274,8 @@ export default function TeamManagement() {
                     <div className="col-span-full">
                         <EmptyState 
                             icon={Users} 
-                            title={searchQuery ? "NO MATCHING AGENTS" : "Zero agents found"} 
-                            description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No structural entities detected within the personnel registry."}
+                            title={searchQuery ? "No matching members" : "No team members found"} 
+                            description={searchQuery ? "Adjust your search parameters to locate specific registry entries." : "No team members in your organization yet."}
                             action={searchQuery && (
                                 <button onClick={() => setSearchQuery('')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-xs font-semibold uppercase tracking-widest mt-6 transition-all">CLEAR SEARCH</button>
                             )}
@@ -296,7 +296,7 @@ export default function TeamManagement() {
             </StaggerChildren>
 
             {isOwner && hexCodes.length > 0 && (
-                <PremiumCard title="Strategic Invite Vectors" icon={Key}>
+                <PremiumCard title="Invite Codes" icon={Key}>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {hexCodes.map(inv => (
                             <motion.div 
@@ -316,7 +316,7 @@ export default function TeamManagement() {
                                 </div>
                                 <div className="space-y-4 relative z-10">
                                     <div>
-                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2 block ml-1">HEX_ACCESS_CODE</label>
+                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2 block ml-1">Invite Code</label>
                                         <div className="flex items-center gap-2 bg-white/5 p-3 rounded-xl border border-white/10 shadow-inner group-hover:border-indigo-500/30 transition-all">
                                             <code className="text-base font-mono text-white tracking-widest flex-1">{inv.hex_code}</code>
                                             <button onClick={() => copyToClipboard(inv.hex_code)} className="p-1.5 text-gray-400 hover:text-white transition-all bg-white/5 rounded-lg border border-white/10 hover:bg-indigo-600 hover:border-indigo-600">
@@ -357,8 +357,8 @@ export default function TeamManagement() {
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-8">
                                     <div>
-                                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-1">Invite Vector</h3>
-                                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Structural handshake</p>
+                                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-1">Send Invitation</h3>
+                                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Invite member</p>
                                     </div>
                                     <button onClick={() => setShowEmailModal(false)} className="p-2.5 hover:bg-white/5 rounded-xl text-gray-500 hover:text-white transition-all">
                                         <X size={18} />
@@ -378,7 +378,7 @@ export default function TeamManagement() {
                                         />
                                     </div>
                                     <div className="space-y-2.5">
-                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Structural Role</label>
+                                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-3">Role</label>
                                         <select
                                             value={inviteRole}
                                             onChange={e => setInviteRole(e.target.value)}
@@ -397,7 +397,7 @@ export default function TeamManagement() {
                                         disabled={!inviteEmail || emailInviteMutation.isPending}
                                         className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4 disabled:opacity-50 group"
                                     >
-                                        {emailInviteMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><Mail size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> TRANSMIT_INVITE</>}
+                                        {emailInviteMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><Mail size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> Send Invite</>}
                                     </button>
                                     <button onClick={() => setShowEmailModal(false)} className="w-full py-4 bg-white/5 hover:bg-white/10 text-zinc-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">ABORT</button>
                                 </div>

@@ -113,18 +113,18 @@ export default function OrgDashboard() {
                                         </h1>
 
                                         <p className="text-sm text-gray-500 font-medium italic leading-relaxed max-w-lg">
-                                            {org?.description || 'No organizational description parameters detected. Update profile to synchronize identity data across the platform nodes.'}
+                                            {org?.description || 'No organization description missing. Update profile to complete your organization profile.'}
                                         </p>
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-8 pt-4">
                                         <div className="space-y-1">
-                                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Active Infrastructure</div>
+                                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Active Programs</div>
                                             <div className="text-sm font-semibold text-white italic">{stats?.active_programs || 0} Programs / {stats?.open_reports || 0} Reports</div>
                                         </div>
                                         <div className="w-px h-8 bg-white/5" />
                                         <div className="space-y-1">
-                                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Sector Profile</div>
+                                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Industry</div>
                                             <div className="text-sm font-semibold text-white italic uppercase tracking-tight">{org?.industry || 'UNCLASSIFIED'}</div>
                                         </div>
                                         <div className="w-px h-8 bg-white/5" />
@@ -140,7 +140,7 @@ export default function OrgDashboard() {
                                     <div className="text-right space-y-6 w-full lg:w-72">
                                         <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-md">
                                             <div className="flex items-center justify-between mb-4">
-                                                <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest italic">Reputation Signature</div>
+                                                <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest italic">Reputation Score</div>
                                                 <TrendingUp size={14} className="text-indigo-400" />
                                             </div>
                                             <div className="text-5xl font-semibold text-white tracking-tighter mb-4 italic">
@@ -152,15 +152,15 @@ export default function OrgDashboard() {
                                                     style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }}
                                                 />
                                             </div>
-                                            <div className="mt-3 text-xs font-semibold text-zinc-500 uppercase tracking-widest">Tier 4 Clearance Enabled</div>
+                                            <div className="mt-3 text-xs font-semibold text-zinc-500 uppercase tracking-widest">Full Access Enabled</div>
                                         </div>
 
                                         <div className="flex flex-col gap-3">
                                             <Link to="/org/programs/create" className="w-full px-8 py-4 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-white/5 transition-all flex items-center justify-center gap-3 group">
-                                                <Plus size={16} className="group-hover:rotate-180 transition-transform duration-500" /> Initialize Program
+                                                <Plus size={16} className="group-hover:rotate-180 transition-transform duration-500" /> Create Program
                                             </Link>
                                             <Link to="/org/profile" className="w-full px-8 py-4 bg-white/5 text-gray-400 hover:text-white border border-white/5 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center justify-center gap-3">
-                                                <Settings size={14} /> System Profile
+                                                <Settings size={14} /> Organization Profile
                                             </Link>
                                         </div>
                                     </div>

@@ -303,7 +303,7 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                             <UserPlus size={24} />
                         </div>
                         <div>
-                            <h2 className="text-xl font-semibold text-white uppercase tracking-tighter italic">Direct Recruitment</h2>
+                            <h2 className="text-xl font-semibold text-white uppercase tracking-tighter italic">Invite Researchers</h2>
                             <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Invite elite researchers to your private programs</p>
                         </div>
                     </div>
