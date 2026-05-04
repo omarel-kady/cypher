@@ -17,7 +17,7 @@ BASE_URL = "http://localhost:8000"
 WG_EASY_URL = "http://35.202.69.61:51821"
 WG_EASY_PASSWORD = "CypherVPN2024!"
 EXPECTED_PUBKEY = "LyTo4JpH+oGuCAMJYF8jjc2EZxyaxddZjHIXed4w2EU="
-EXPECTED_ENDPOINT = "35.202.69.61:51820"
+EXPECTED_ENDPOINT = "35.202.69.61:443"
 
 PASS = "[PASS]"
 FAIL = "[FAIL]"
@@ -89,17 +89,17 @@ if wg_session:
 # ─────────────────────────────────────────────────────────────────
 # 3. WireGuard UDP Port
 # ─────────────────────────────────────────────────────────────────
-section("3. WireGuard UDP Port (35.202.69.61:51820)")
+section("3. WireGuard UDP Port (35.202.69.61:443)")
 try:
     import socket
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(3)
     # Send a minimal WireGuard handshake initiation (type=1)
-    sock.sendto(b'\x01' + b'\x00' * 147, ("35.202.69.61", 51820))
-    test("UDP port 51820 reachable (packet sent)", True, "WireGuard is listening")
+    sock.sendto(b'\x01' + b'\x00' * 147, ("35.202.69.61", 443))
+    test("UDP port 443 reachable (packet sent)", True, "WireGuard is listening")
     sock.close()
 except Exception as e:
-    test("UDP port 51820 reachable", False, str(e))
+    test("UDP port 443 reachable", False, str(e))
 
 # ─────────────────────────────────────────────────────────────────
 # 4. Config Values
