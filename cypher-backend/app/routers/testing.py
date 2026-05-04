@@ -15,11 +15,14 @@ Implements the VPN Secure Access Plan (5 phases + Gap resolutions):
   GET    /programs/{id}/activity-summary         G6       Org: anonymized daily activity heatmap
 """
 
+import logging
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+logger = logging.getLogger(__name__)
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -46,6 +49,7 @@ from app.services.vpn_service import (
     ROLE_ALLOWED_IPS,
     _wg_easy_session,
     _wg_easy_get_peer_config,
+    _postprocess_wg_conf,
 )
 
 router = APIRouter(tags=["Testing"])
@@ -219,21 +223,31 @@ def get_testing_credentials(
     program_allowed_ips = get_program_allowed_ips(program_id, db)
 
     # Phase 1 Task 1.8 -- full WireGuard config
-    # PRIMARY: fetch the complete .conf from wg-easy (has correct PrivateKey embedded)
-    # FALLBACK: generate template-based .conf with <YOUR_PRIVATE_KEY> placeholder
+    # Fetch the complete .conf from wg-easy (has correct auto-generated PrivateKey).
+    # If wg-easy is temporarily unreachable, return vpn_config: null with an error
+    # flag so the UI can show other credentials while prompting a retry — rather
+    # than raising 503 which the frontend treats as "no credentials provisioned".
+    allowed_ips = program_allowed_ips or ROLE_ALLOWED_IPS.get(
+        current_user.user_type.value, ROLE_ALLOWED_IPS["DEFAULT"]
+    )
     vpn_config = None
+    vpn_config_error = None
     if pr.assigned_ip_address:
         wg_session = _wg_easy_session()
         if wg_session and pr.vpn_username:
-            vpn_config = _wg_easy_get_peer_config(wg_session, pr.vpn_username)
+            vpn_config = _wg_easy_get_peer_config(
+                wg_session,
+                pr.vpn_username,
+                peer_ip=pr.assigned_ip_address,
+                allowed_ips=allowed_ips,
+            )
 
         if not vpn_config:
-            # Fallback: template with placeholder (user must insert their own key)
-            vpn_config = generate_wireguard_config(
-                assigned_ip=pr.assigned_ip_address,
-                user_type=current_user.user_type.value,
-                program_allowed_ips=program_allowed_ips,
+            logger.warning(
+                "[VPN] Conf unavailable for %s (ip=%s) — returning partial credentials",
+                pr.vpn_username, pr.assigned_ip_address,
             )
+            vpn_config_error = "VPN_CONFIG_UNAVAILABLE"
 
     # Phase 2 — TOTP provisioning URI for authenticator app enrolment
     program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
@@ -253,8 +267,9 @@ def get_testing_credentials(
         "vpn_password": pr.vpn_password,
         "assigned_ip_address": pr.assigned_ip_address,
         "vpn_host": settings.VPN_SERVER_ENDPOINT.split(":")[0],
-        "vpn_port": int(settings.VPN_SERVER_ENDPOINT.split(":")[1]) if ":" in settings.VPN_SERVER_ENDPOINT else 51820,
-        "vpn_config": vpn_config,
+        "vpn_port": int(settings.VPN_SERVER_ENDPOINT.split(":")[1]) if ":" in settings.VPN_SERVER_ENDPOINT else 443,
+        "vpn_config": vpn_config,           # None if wg-easy temporarily unreachable
+        "vpn_config_error": vpn_config_error,  # "VPN_CONFIG_UNAVAILABLE" or None
         "totp_uri": totp_uri,
         "testing_totp_secret": pr.testing_totp_secret,
         "mfa_confirmed": pr.mfa_confirmed,
@@ -269,8 +284,83 @@ def get_testing_credentials(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Phase 2 · MFA Confirmation — researcher verifies TOTP after enrolment
+# Phase 1 · Download .conf as file (correct tunnel name for Windows WireGuard)
 # ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/programs/{program_id}/testing/config/download")
+def download_vpn_config(
+    program_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Return the researcher's WireGuard .conf as a file download named 'cypher.conf'.
+
+    The filename determines the tunnel name in the Windows WireGuard app, so we
+    always use 'cypher.conf' (15 chars, valid on Linux/Windows) regardless of the
+    internal peer name stored in the DB.
+    """
+    if current_user.user_type != UserType.RESEARCHER:
+        raise HTTPException(403, "Only researchers can download VPN config")
+
+    if not current_user.is_verified:
+        raise HTTPException(
+            403,
+            detail={
+                "code": "KYC_REQUIRED",
+                "userMessage": "Identity verification required before downloading VPN config.",
+            },
+        )
+
+    researcher = db.query(ResearcherModel).filter(
+        ResearcherModel.user_id == current_user.user_id
+    ).first()
+    if not researcher:
+        raise HTTPException(404, "Researcher profile not found")
+
+    pr = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == uuid_to_bin(program_id),
+        Program_Researcher.researcher_id == researcher.researcher_id,
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).first()
+    if not pr:
+        raise HTTPException(403, "You are not an active researcher in this program")
+
+    if not pr.vpn_username or not pr.assigned_ip_address:
+        raise HTTPException(503, "VPN not yet provisioned. Contact the program organizer.")
+
+    program_allowed_ips = get_program_allowed_ips(program_id, db)
+    allowed_ips = program_allowed_ips or ROLE_ALLOWED_IPS.get(
+        current_user.user_type.value, ROLE_ALLOWED_IPS["DEFAULT"]
+    )
+
+    wg_session = _wg_easy_session()
+    vpn_config = None
+    if wg_session:
+        vpn_config = _wg_easy_get_peer_config(
+            wg_session,
+            pr.vpn_username,
+            peer_ip=pr.assigned_ip_address,
+            allowed_ips=allowed_ips,
+        )
+
+    if not vpn_config:
+        logger.error("[VPN] Download failed: could not fetch conf for %s", pr.vpn_username)
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "VPN_CONFIG_UNAVAILABLE",
+                "userMessage": "VPN configuration temporarily unavailable. Please try again.",
+            },
+        )
+
+    return Response(
+        content=vpn_config,
+        media_type="text/plain",
+        headers={"Content-Disposition": 'attachment; filename="cypher.conf"'},
+    )
+
+
 
 @router.post("/programs/{program_id}/testing/confirm-mfa")
 def confirm_vpn_mfa(

@@ -161,39 +161,114 @@ def _wg_easy_remove_peer(session: Any, peer_name: str) -> bool:
         return False
 
 
-def _wg_easy_get_peer_config(session: Any, peer_name: str) -> Optional[str]:
+def _postprocess_wg_conf(
+    raw_conf: str,
+    allowed_ips: str = "10.100.0.0/16",
+    keepalive: int = 25,
+) -> str:
     """
-    Download the complete WireGuard .conf file for a named peer from wg-easy.
+    Fix the three values wg-easy always generates incorrectly for our use-case:
 
-    wg-easy generates the full key pair when a peer is created. This endpoint
-    returns a ready-to-use .conf with the correct PrivateKey already embedded.
-    The researcher just imports this file -- no manual key generation needed.
+    1. Address mask   — wg-easy uses /24 (subnet); clients need /32 (host-only).
+    2. AllowedIPs     — wg-easy defaults to 0.0.0.0/0 (full tunnel);
+                        we use split-tunnel (10.100.0.0/16 or program CIDR).
+    3. PersistentKeepalive — wg-easy defaults to 0 (off);
+                        mobile / NAT clients need 25 s to keep the mapping alive.
+    """
+    import re
+
+    # 1. Fix Address mask: 10.100.0.x/24 -> 10.100.0.x/32
+    raw_conf = re.sub(r'(Address\s*=\s*[\d\.]+)/\d+', r'\1/32', raw_conf)
+
+    # 2. Replace AllowedIPs (handles both IPv4-only and dual-stack values)
+    raw_conf = re.sub(
+        r'AllowedIPs\s*=.*',
+        f'AllowedIPs = {allowed_ips}',
+        raw_conf,
+    )
+
+    # 3. Set PersistentKeepalive
+    if re.search(r'PersistentKeepalive\s*=', raw_conf):
+        raw_conf = re.sub(
+            r'PersistentKeepalive\s*=.*',
+            f'PersistentKeepalive = {keepalive}',
+            raw_conf,
+        )
+    else:
+        # wg-easy may omit the key entirely when value is 0
+        raw_conf = raw_conf.rstrip() + f'\nPersistentKeepalive = {keepalive}\n'
+
+    return raw_conf
+
+
+def _wg_easy_get_peer_config(
+    session: Any,
+    peer_name: str,
+    peer_ip: Optional[str] = None,
+    allowed_ips: str = "10.100.0.0/16",
+) -> Optional[str]:
+    """
+    Download the complete WireGuard .conf file for a peer from wg-easy,
+    then post-process it so AllowedIPs, PersistentKeepalive, and the Address
+    mask are correct for the Cypher platform.
+
+    Lookup strategy (in order):
+      1. Exact name match  (pr.vpn_username)
+      2. IP address match  (pr.assigned_ip_address) — handles legacy peers
+         whose name in wg-easy differs from what is stored in the DB.
 
     wg-easy v11 endpoint: GET /api/wireguard/client/{id}/configuration
-    Returns the raw .conf text on success, None on failure.
+    Returns the corrected .conf text on success, None on failure.
     """
     try:
         url = settings.WG_EASY_URL
-        # Find the peer by name to get its UUID
         resp = session.get(f"{url}/api/wireguard/client", timeout=8)
         resp.raise_for_status()
         clients = resp.json()
+
+        matched_client = None
+
+        # 1 — exact name match
         for client in clients:
             if client.get("name") == peer_name:
-                client_id = client["id"]
-                conf_resp = session.get(
-                    f"{url}/api/wireguard/client/{client_id}/configuration",
-                    timeout=8,
-                )
-                if conf_resp.status_code == 200:
-                    logger.info("[VPN] Downloaded complete .conf for peer '%s'", peer_name)
-                    return conf_resp.text
-                logger.warning(
-                    "[VPN] Could not fetch conf for peer '%s' (HTTP %s)",
-                    peer_name, conf_resp.status_code,
-                )
-                return None
-        logger.warning("[VPN] Peer '%s' not found in wg-easy for conf download", peer_name)
+                matched_client = client
+                break
+
+        # 2 — fallback: IP address match (handles renamed / legacy peers)
+        if matched_client is None and peer_ip:
+            for client in clients:
+                addr = client.get("address") or client.get("allowedIPs") or ""
+                if peer_ip in addr or addr.startswith(peer_ip):
+                    matched_client = client
+                    logger.info(
+                        "[VPN] Found peer by IP %s (name in wg-easy: '%s')",
+                        peer_ip, client.get("name"),
+                    )
+                    break
+
+        if matched_client is None:
+            logger.warning(
+                "[VPN] Peer '%s' (IP: %s) not found in wg-easy for conf download",
+                peer_name, peer_ip,
+            )
+            return None
+
+        client_id = matched_client["id"]
+        conf_resp = session.get(
+            f"{url}/api/wireguard/client/{client_id}/configuration",
+            timeout=8,
+        )
+        if conf_resp.status_code == 200:
+            logger.info(
+                "[VPN] Downloaded complete .conf for peer '%s' (id=%s)",
+                matched_client.get("name"), client_id,
+            )
+            return _postprocess_wg_conf(conf_resp.text, allowed_ips=allowed_ips)
+
+        logger.warning(
+            "[VPN] Could not fetch conf for peer '%s' (HTTP %s)",
+            peer_name, conf_resp.status_code,
+        )
         return None
     except Exception as exc:
         logger.warning("[VPN] wg-easy get peer config failed: %s", exc)
@@ -209,8 +284,12 @@ def generate_vpn_credentials(researcher_id: str, program_id: str,
     If WG_EASY_URL + WG_EASY_PASSWORD are configured, the peer is also
     registered in the live WireGuard server via the wg-easy management API.
     Otherwise falls back to config-file-only mode (manual peer add required).
+
+    Peer name is limited to 15 chars (Linux IFNAMSIZ) so it is always a
+    valid WireGuard interface / tunnel name on both Linux and Windows.
     """
-    vpn_username = f"cypher_{researcher_id[:8]}_{program_id[:8]}"
+    # 15-char max: "cph_" (4) + 5 chars researcher + 6 chars program = 15 total
+    vpn_username = f"cph_{researcher_id[:5]}{program_id[:5]}"
     assigned_ip = _next_available_ip(used_ips or [])
     logger.info("[VPN] Allocated %s → %s (pool: %s)", vpn_username, assigned_ip, VPN_CLIENT_IP_POOL)
 
