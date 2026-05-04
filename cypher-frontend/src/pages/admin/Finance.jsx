@@ -44,7 +44,7 @@ export default function Finance() {
           icon={Wallet} 
           title="Handshake failure" 
           description="The decentralized ledger is currently unreachable. Please verify administrative clearance."
-          action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest">Retry Connection</button>}
+          action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">Retry Connection</button>}
         />
       </div>
     );
@@ -59,7 +59,7 @@ export default function Finance() {
         actions={
           <div className="flex items-center gap-4 bg-black/40 border border-white/5 rounded-2xl p-2">
             <Calendar size={16} className="text-gray-600 ml-2" />
-            <select className="bg-transparent border-none outline-none text-[10px] font-black text-white uppercase tracking-widest cursor-pointer pr-4" value={period} onChange={e => setPeriod(Number(e.target.value))}>
+            <select className="bg-transparent border-none outline-none text-xs font-semibold text-white uppercase tracking-widest cursor-pointer pr-4" value={period} onChange={e => setPeriod(Number(e.target.value))}>
                 <option value={7} className="bg-black">Last 7 Cycles</option>
                 <option value={30} className="bg-black">Last 30 Cycles</option>
                 <option value={90} className="bg-black">Quarterly Log</option>
@@ -99,7 +99,7 @@ export default function Finance() {
                   <button
                     key={t}
                     onClick={() => { setTab(t); setPage(1) }}
-                    className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                    className={`flex items-center gap-3 px-8 py-4 rounded-full text-xs font-semibold uppercase tracking-widest transition-all ${
                         tab === t ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'
                     }`}
                   >
@@ -119,16 +119,16 @@ export default function Finance() {
                         {invoices.map(inv => (
                           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={inv.invoice_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-emerald-500/20 transition-all flex items-center justify-between group">
                             <div className="flex items-center gap-6">
-                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-black text-xs group-hover:rotate-12 transition-all">INV</div>
+                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-semibold text-xs group-hover:rotate-12 transition-all">INV</div>
                                 <div>
-                                    <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{inv.org_name}</div>
-                                    <div className="text-[10px] text-indigo-400/80 font-black uppercase tracking-widest">{inv.program_title}</div>
+                                    <div className="text-sm font-semibold text-white tracking-tight uppercase leading-none mb-1">{inv.org_name}</div>
+                                    <div className="text-xs text-indigo-400/80 font-semibold uppercase tracking-widest">{inv.program_title}</div>
                                 </div>
                             </div>
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
-                                    <div className="text-base font-black text-emerald-400 tracking-tighter">${inv.amount.toLocaleString()}</div>
-                                    <div className="text-[9px] text-zinc-500 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
+                                    <div className="text-base font-semibold text-emerald-400 tracking-tighter">${inv.amount.toLocaleString()}</div>
+                                    <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
                                 </div>
                                 <StatusBadge status={inv.status} />
                             </div>
@@ -144,16 +144,16 @@ export default function Finance() {
                         {withdrawals.map(w => (
                           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={w.withdrawal_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-amber-500/20 transition-all flex items-center justify-between group">
                             <div className="flex items-center gap-6">
-                                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-black text-xs group-hover:rotate-12 transition-transform">WDR</div>
+                                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-semibold text-xs group-hover:rotate-12 transition-transform">WDR</div>
                                 <div>
-                                    <div className="text-sm font-black text-white tracking-tight uppercase leading-none mb-1">{w.researcher_name ?? 'NODE AGENT'}</div>
-                                    <div className="text-[10px] text-indigo-400/80 font-black uppercase tracking-widest">{w.method} Handshake</div>
+                                    <div className="text-sm font-semibold text-white tracking-tight uppercase leading-none mb-1">{w.researcher_name ?? 'NODE AGENT'}</div>
+                                    <div className="text-xs text-indigo-400/80 font-semibold uppercase tracking-widest">{w.method} Handshake</div>
                                 </div>
                             </div>
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
-                                    <div className="text-base font-black text-amber-500 tracking-tighter">${w.amount.toLocaleString()} {w.currency}</div>
-                                    <div className="text-[9px] text-zinc-500 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
+                                    <div className="text-base font-semibold text-amber-500 tracking-tighter">${w.amount.toLocaleString()} {w.currency}</div>
+                                    <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
                                 </div>
                                 {w.status === 'PENDING' ? (
                                     <div className="flex gap-2">
@@ -179,8 +179,8 @@ export default function Finance() {
                     <div className="opacity-10 py-10 text-center"><DollarSign size={40} className="mx-auto" /></div>
                   ) : topOrgs.map((o, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all">
-                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
-                      <span className="text-xs font-black text-emerald-400 tracking-tighter">${o.total_paid.toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
+                      <span className="text-xs font-semibold text-emerald-400 tracking-tighter">${o.total_paid.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
@@ -192,8 +192,8 @@ export default function Finance() {
                     <div className="opacity-10 py-10 text-center"><Users size={40} className="mx-auto" /></div>
                   ) : topResearchers.map((r, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
-                      <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.username || r.alias}</span>
-                      <span className="text-xs font-black text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.username || r.alias}</span>
+                      <span className="text-xs font-semibold text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>

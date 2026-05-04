@@ -71,7 +71,7 @@ export function PageHeader({ title, subtitle, actions }) {
     return (
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 sm:mb-8">
             <div className="max-w-2xl">
-                <h1 className="text-lg sm:text-xl md:text-2xl tracking-[-0.24px] uppercase font-black" style={{ color: 'var(--text)' }}>{title}</h1>
+                <h1 className="text-lg sm:text-xl md:text-2xl tracking-[-0.24px] uppercase font-semibold" style={{ color: 'var(--text)' }}>{title}</h1>
                 {subtitle && <p className="text-xs sm:text-sm text-[var(--text-3)] mt-1 sm:mt-2 leading-relaxed">{subtitle}</p>}
             </div>
             {actions && <div className="flex items-center gap-2 self-start sm:self-auto">{actions}</div>}
@@ -108,7 +108,7 @@ export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) 
                     </span>
                 )}
             </div>
-            <div className="text-2xl font-black" style={{ color: 'var(--text)', fontWeight: 590 }}>{value}</div>
+            <div className="text-2xl font-semibold" style={{ color: 'var(--text)', fontWeight: 590 }}>{value}</div>
             {trend !== undefined && (
                 <div className={`text-xs mt-1 ${trend >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
                     {trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%
@@ -121,7 +121,7 @@ export function StatCard({ title, value, icon: Icon, trend, color = 'indigo' }) 
 export function ErrorMsg({ message }) {
     if (!message) return null;
     return (
-        <p className="mt-1 text-[10px] font-black text-red-500 uppercase tracking-widest ml-4">
+        <p className="mt-1 text-xs font-semibold text-red-500 uppercase tracking-widest ml-4">
             {message}
         </p>
     );

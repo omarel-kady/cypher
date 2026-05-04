@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { authApi, usersApi } from '../../api';
+import { authApi, usersApi, orgsApi } from '../../api';
+import CountryDropdown from '../../components/CountryDropdown';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock, Building2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
@@ -219,6 +220,49 @@ function formatMonthYear(value) {
     return monthName && year ? `${monthName} ${year}` : value;
 }
 
+// ── Privacy Toggles (Researcher only) ────────────────────────────────────────
+function PrivacyToggles({ user }) {
+    const { setUser } = useAuthStore();
+    const [profilePublic, setProfilePublic] = useState(user?.researcher?.profile_is_public ?? false);
+    const [hofOptIn, setHofOptIn] = useState(user?.researcher?.hall_of_fame_opt_in ?? true);
+
+    const handleToggle = async (field, value) => {
+        try {
+            const payload = {};
+            if (field === 'profile_is_public') { setProfilePublic(value); payload.profile_is_public = value; }
+            if (field === 'hall_of_fame_opt_in') { setHofOptIn(value); payload.hall_of_fame_opt_in = value; }
+            await usersApi.updateSettings(payload);
+            toast.success('Privacy settings updated');
+        } catch { toast.error('Failed to update settings'); }
+    };
+
+    return (
+        <div className="space-y-3">
+            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Privacy Settings</label>
+            <div className="space-y-3">
+                {[
+                    { field: 'profile_is_public', label: 'Public Profile', desc: 'Allow anyone to view your researcher profile page', value: profilePublic },
+                    { field: 'hall_of_fame_opt_in', label: 'Hall of Fame', desc: 'Appear in program Hall of Fame when you find bugs', value: hofOptIn },
+                ].map(({ field, label, desc, value }) => (
+                    <div key={field} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl">
+                        <div>
+                            <div className="text-sm font-semibold text-white">{label}</div>
+                            <div className="text-xs text-zinc-500 mt-0.5">{desc}</div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => handleToggle(field, !value)}
+                            className={`relative w-12 h-6 rounded-full border transition-all ${value ? 'bg-indigo-600 border-indigo-500' : 'bg-white/10 border-white/10'}`}
+                        >
+                            <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${value ? 'left-6' : 'left-0.5'}`} />
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 // ── Section: Profile ──────────────────────────────────────────────────────────
 function ProfileSection({ user }) {
     const { setUser } = useAuthStore();
@@ -269,7 +313,7 @@ function ProfileSection({ user }) {
                     <button
                         type="button"
                         onClick={() => avatarRef.current?.click()}
-                        className="relative h-24 w-24 rounded-3xl overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-black text-2xl hover:scale-105 transition-all focus:outline-none shadow-xl shadow-indigo-600/20"
+                        className="relative h-24 w-24 rounded-3xl overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-semibold text-2xl hover:scale-105 transition-all focus:outline-none shadow-xl shadow-indigo-600/20"
                     >
                         {avatarUrl
                             ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
@@ -296,47 +340,51 @@ function ProfileSection({ user }) {
                         }}
                     />
                     <div>
-                        <p className="text-xs font-black text-indigo-400 uppercase tracking-[0.2em] mb-1">Visual Identity Node</p>
-                        <p className="text-xl font-black text-white tracking-tighter uppercase">{user?.username || 'ANONYMOUS_AGENT'}</p>
-                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-2 italic">JPEG, PNG or WebP · MAX 5.0 MB ALLOWED</p>
+                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Visual Identity Node</p>
+                        <p className="text-xl font-semibold text-white tracking-tighter uppercase">{user?.username || 'ANONYMOUS_AGENT'}</p>
+                        <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-2 italic">JPEG, PNG or WebP · MAX 5.0 MB ALLOWED</p>
                     </div>
                 </div>
 
                 <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Full Identity Name</label>
-                            <input {...register('full_name')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="AGENT NAME" />
+                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Full Identity Name</label>
+                            <input {...register('full_name')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="AGENT NAME" />
                             <ErrorMsg message={errors.full_name?.message} />
                         </div>
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Codename / Username</label>
-                            <input {...register('username')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.username ? 'border-red-500/50' : ''}`} placeholder="CODENAME" />
+                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Codename / Username</label>
+                            <input {...register('username')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.username ? 'border-red-500/50' : ''}`} placeholder="CODENAME" />
                             <ErrorMsg message={errors.username?.message} />
                         </div>
                     </div>
 
                     <div className="space-y-3">
-                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Contact Transmission Hub (Email)</label>
+                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Contact Transmission Hub (Email)</label>
                         <input value={user?.email || ''} disabled className="w-full bg-white/[0.04] border border-white/10 rounded-3xl p-5 text-sm text-gray-300 font-mono tracking-tighter cursor-not-allowed" />
                     </div>
 
                     {user?.user_type === 'RESEARCHER' && (
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Agent Dossier (Bio)</label>
+                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Agent Dossier (Bio)</label>
                             <textarea {...register('bio')} rows={4} className="w-full bg-black/60 border border-white/10 rounded-[32px] p-6 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="Describe your operational background..." />
                         </div>
                     )}
 
+                    {user?.user_type === 'RESEARCHER' && (
+                        <PrivacyToggles user={user} />
+                    )}
+
                     <div className="space-y-3">
-                        <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Intelligence Alert Protocol</label>
+                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Intelligence Alert Protocol</label>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {['EMAIL', 'SMS', 'BOTH', 'NONE'].map((opt) => (
                                 <button
                                     key={opt}
                                     type="button"
                                     onClick={() => mutation.mutate({ ...mutation.variables, notification_preference: opt })}
-                                    className={`p-4 rounded-2xl border transition-all text-[10px] font-black uppercase tracking-widest ${register('notification_preference').value === opt ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}
+                                    className={`p-4 rounded-2xl border transition-all text-xs font-semibold uppercase tracking-widest ${register('notification_preference').value === opt ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}
                                 >
                                     {opt}
                                 </button>
@@ -346,7 +394,7 @@ function ProfileSection({ user }) {
                     </div>
 
                     <div className="pt-6">
-                        <button type="submit" disabled={mutation.isPending} className="w-full md:w-auto px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4">
+                        <button type="submit" disabled={mutation.isPending} className="w-full md:w-auto px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4">
                             {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Synchronize Profile Parameters</>}
                         </button>
                     </div>
@@ -824,12 +872,12 @@ function SecuritySection({ user }) {
                                 <ShieldCheck size={28} />
                             </div>
                             <div>
-                                <div className="text-xl font-black text-white tracking-tighter uppercase">Two-Factor Authentication</div>
-                                <div className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-1">Status: {mfaEnabled ? 'ENFORCED' : 'VULNERABLE'}</div>
+                                <div className="text-xl font-semibold text-white tracking-tighter uppercase">Two-Factor Authentication</div>
+                                <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest mt-1">Status: {mfaEnabled ? 'ENFORCED' : 'VULNERABLE'}</div>
                             </div>
                         </div>
                         {mfaEnabled && (
-                            <button onClick={() => disableMfaMutation.mutate()} disabled={disableMfaMutation.isPending} className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                            <button onClick={() => disableMfaMutation.mutate()} disabled={disableMfaMutation.isPending} className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all">
                                 {disableMfaMutation.isPending ? 'Processing...' : 'Deactivate Protection'}
                             </button>
                         )}
@@ -837,7 +885,7 @@ function SecuritySection({ user }) {
 
                     {!mfaEnabled && (
                         <div className="space-y-8">
-                            <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest pl-4 border-l-2 border-indigo-500">SELECT PROTECTION LAYER</h4>
+                            <h4 className="text-xs font-semibold text-indigo-400 uppercase tracking-widest pl-4 border-l-2 border-indigo-500">SELECT PROTECTION LAYER</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                                 {MFA_METHODS.map((method) => {
                                     const Icon = method.value === 'TOTP' ? QrCode : method.value === 'EMAIL' ? MessageCircle : method.value === 'SMS' ? Phone : ScanFace;
@@ -860,11 +908,11 @@ function SecuritySection({ user }) {
                                                 <Icon size={18} />
                                             </div>
                                             <div>
-                                                <div className={`text-xs font-black uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
-                                                <div className={`text-[9px] font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
+                                                <div className={`text-xs font-semibold uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
+                                                <div className={`text-xs font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
                                             </div>
                                             {faceIdLocked && (
-                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
                                                     <Lock size={8} />
                                                     KYC required
                                                 </div>
@@ -876,7 +924,7 @@ function SecuritySection({ user }) {
 
                             <div className="pt-4">
                                 {!mfaSetup ? (
-                                    <button onClick={handleEnableMfa} disabled={isEnabling} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                                    <button onClick={handleEnableMfa} disabled={isEnabling} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
                                         {isEnabling ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Initialize Protocol</>}
                                     </button>
                                 ) : (
@@ -885,13 +933,13 @@ function SecuritySection({ user }) {
                                             <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR" className="w-48 h-48" />
                                         </div>
                                         <div className="text-center space-y-4 max-w-sm">
-                                            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
+                                            <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
                                             <p className="text-xs text-gray-500 font-medium leading-relaxed">Scan the QR code with your authenticator node and enter the generated 6-digit transmission hash.</p>
                                             <div className="flex justify-center pt-4">
                                                 <OtpBoxInput value={mfaForm.watch('otp_code')} onChange={(val) => mfaForm.setValue('otp_code', val)} />
                                             </div>
                                         </div>
-                                        <button onClick={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} disabled={confirmTotpMutation.isPending} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all">
+                                        <button onClick={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} disabled={confirmTotpMutation.isPending} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all">
                                             {confirmTotpMutation.isPending ? 'Verifying...' : 'Authenticate Transmission'}
                                         </button>
                                     </motion.div>
@@ -906,22 +954,22 @@ function SecuritySection({ user }) {
                 <form onSubmit={pwForm.handleSubmit((d) => pwMutation.mutate(d))} className="space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest ml-4">Current Protocol Hash</label>
-                            <input type="password" {...pwForm.register('current_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.current_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <label className="block text-xs font-semibold text-gray-600 uppercase tracking-widest ml-4">Current Protocol Hash</label>
+                            <input type="password" {...pwForm.register('current_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.current_password ? 'border-red-500/50' : ''}`} placeholder="********" />
                             <ErrorMsg message={pwForm.formState.errors.current_password?.message} />
                         </div>
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">New Encryption Key</label>
-                            <input type="password" {...pwForm.register('new_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.new_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <label className="block text-xs font-semibold text-indigo-400/80 uppercase tracking-widest ml-4">New Encryption Key</label>
+                            <input type="password" {...pwForm.register('new_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.new_password ? 'border-red-500/50' : ''}`} placeholder="********" />
                             <ErrorMsg message={pwForm.formState.errors.new_password?.message} />
                         </div>
                         <div className="space-y-3">
-                            <label className="block text-[10px] font-black text-indigo-400/80 uppercase tracking-widest ml-4">Confirm Encryption Key</label>
-                            <input type="password" {...pwForm.register('confirm_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.confirm_password ? 'border-red-500/50' : ''}`} placeholder="********" />
+                            <label className="block text-xs font-semibold text-indigo-400/80 uppercase tracking-widest ml-4">Confirm Encryption Key</label>
+                            <input type="password" {...pwForm.register('confirm_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.confirm_password ? 'border-red-500/50' : ''}`} placeholder="********" />
                             <ErrorMsg message={pwForm.formState.errors.confirm_password?.message} />
                         </div>
                     </div>
-                    <button type="submit" disabled={pwMutation.isPending} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                    <button type="submit" disabled={pwMutation.isPending} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
                         {pwMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><RefreshCcw size={18} /> Rotate Access Keys</>}
                     </button>
                 </form>
@@ -933,21 +981,21 @@ function SecuritySection({ user }) {
                         <div className="flex items-center gap-6">
                             <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
                             <div>
-                                <div className="text-xs font-black text-white uppercase tracking-tight">Active Session node-8x22</div>
-                                <div className="text-[9px] text-gray-600 font-bold uppercase tracking-widest mt-1">Cairo, Egypt · 192.168.1.1</div>
+                                <div className="text-xs font-semibold text-white uppercase tracking-tight">Active Session node-8x22</div>
+                                <div className="text-xs text-gray-600 font-bold uppercase tracking-widest mt-1">Cairo, Egypt · 192.168.1.1</div>
                             </div>
                         </div>
-                        <div className="text-[9px] font-black text-emerald-400 uppercase tracking-widest px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">Current Node</div>
+                        <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">Current Node</div>
                     </div>
                     <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
                         <div className="flex items-center gap-6">
                             <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
                             <div>
-                                <div className="text-xs font-black text-white uppercase tracking-tight">Legacy Session node-4f32</div>
-                                <div className="text-[9px] text-gray-600 font-bold uppercase tracking-widest mt-1">London, UK · 82.11.44.11</div>
+                                <div className="text-xs font-semibold text-white uppercase tracking-tight">Legacy Session node-4f32</div>
+                                <div className="text-xs text-gray-600 font-bold uppercase tracking-widest mt-1">London, UK · 82.11.44.11</div>
                             </div>
                         </div>
-                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest">3 hours ago</div>
+                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">3 hours ago</div>
                     </div>
                 </div>
             </PremiumCard>
@@ -986,7 +1034,7 @@ function KYCSection({ user }) {
                         <ShieldCheck size={40} />
                     </div>
                     <div>
-                        <h3 className="text-xl font-black text-white tracking-tighter uppercase mb-2">Protocol: IDENTITY_VERIFIED</h3>
+                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-2">Protocol: IDENTITY_VERIFIED</h3>
                         <p className="text-sm font-medium text-emerald-400/80 leading-relaxed max-w-xl">Your structural identity has been fully validated across the secure nexus. Operational constraints have been lifted.</p>
                     </div>
                 </div>
@@ -1026,7 +1074,7 @@ function KYCSection({ user }) {
                             <cfg.icon size={32} className={status === 'PROCESSING' ? 'animate-spin' : ''} />
                         </div>
                         <div className="flex-1 text-center md:text-left">
-                            <h4 className="text-lg font-black tracking-tighter uppercase mb-2">HUB_STATUS: {cfg.label}</h4>
+                            <h4 className="text-lg font-semibold tracking-tighter uppercase mb-2">HUB_STATUS: {cfg.label}</h4>
                             <p className="text-sm font-medium opacity-70 leading-relaxed">{cfg.text}</p>
                             {kycStatus.admin_feedback && (
                                 <div className="mt-6 p-4 bg-black/20 rounded-2xl border border-white/5 text-xs font-mono tracking-tighter">
@@ -1043,19 +1091,19 @@ function KYCSection({ user }) {
                         <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[120px] pointer-events-none" />
                             <div className="relative z-10">
-                                <h3 className="text-lg font-black text-white tracking-widest uppercase mb-6">Initialize Validation Flow</h3>
+                                <h3 className="text-lg font-semibold text-white tracking-widest uppercase mb-6">Initialize Validation Flow</h3>
                                 <p className="text-sm text-gray-500 max-w-2xl leading-relaxed mb-10">Unlock high-tier operational opportunities by validating your presence. The protocol requires structural metadata and biometric verification.</p>
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                                     {['Structural ID Scan', 'Metadata Extraction', 'Biometric Sync'].map((step, i) => (
                                         <div key={i} className="flex items-center gap-4 bg-black/20 border border-white/5 p-5 rounded-3xl">
-                                            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-black">{i + 1}</div>
-                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{step}</span>
+                                            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-semibold">{i + 1}</div>
+                                            <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{step}</span>
                                         </div>
                                     ))}
                                 </div>
 
-                                <button onClick={() => setShowWizard(true)} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
+                                <button onClick={() => setShowWizard(true)} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
                                     <ScanFace size={18} /> INITIATE IDENTITY HANDSHAKE
                                 </button>
                             </div>
@@ -1079,10 +1127,10 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
         <div className="space-y-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Frequency of Operation</label>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Frequency of Operation</label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {HACKING_ACTIVITY_OPTIONS.map((option) => (
-                            <button key={option} onClick={() => onActivityChange(option)} className={`px-6 py-4 rounded-3xl border text-[10px] font-black uppercase tracking-widest transition-all ${data.hackingActivityFrequency === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                            <button key={option} onClick={() => onActivityChange(option)} className={`px-6 py-4 rounded-3xl border text-xs font-semibold uppercase tracking-widest transition-all ${data.hackingActivityFrequency === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
                                 {option}
                             </button>
                         ))}
@@ -1090,10 +1138,10 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                 </div>
 
                 <div className="space-y-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Threat Level / Experience</label>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Threat Level / Experience</label>
                     <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
                         {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
-                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`px-4 py-4 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`px-4 py-4 rounded-2xl border text-xs font-semibold uppercase tracking-widest transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
                                 {option}
                             </button>
                         ))}
@@ -1103,8 +1151,8 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
 
             <div className="space-y-6">
                 <div className="flex items-center justify-between ml-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em]">Opportunity Nodes</label>
-                    <span className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{data.opportunityTypes.length}/3 SELECTED</span>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Opportunity Nodes</label>
+                    <span className="text-xs font-bold text-gray-600 uppercase tracking-widest">{data.opportunityTypes.length}/3 SELECTED</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {OPPORTUNITY_TYPE_OPTIONS.map((option) => {
@@ -1112,7 +1160,7 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                         const disabled = !checked && data.opportunityTypes.length >= 3;
                         return (
                             <button key={option} disabled={disabled} onClick={() => onToggleOpportunityType(option)} className={`p-6 rounded-[32px] border text-left flex items-center justify-between group transition-all ${checked ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20' : disabled ? 'opacity-30 cursor-not-allowed border-white/5' : 'bg-white/5 border-white/5 hover:border-white/10 select-none'}`}>
-                                <span className={`text-[10px] font-black uppercase tracking-widest ${checked ? 'text-white' : 'text-gray-500 group-hover:text-white'}`}>{option}</span>
+                                <span className={`text-xs font-semibold uppercase tracking-widest ${checked ? 'text-white' : 'text-gray-500 group-hover:text-white'}`}>{option}</span>
                                 {checked && <Check size={14} className="text-white" />}
                             </button>
                         );
@@ -1121,12 +1169,12 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
             </div>
 
             <div className="space-y-6">
-                <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Primary Specializations</label>
+                <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Primary Specializations</label>
                 <div className="flex flex-wrap gap-3">
                     {GENERAL_SKILL_OPTIONS.map((skill) => {
                         const selected = data.skills.includes(skill);
                         return (
-                            <button key={skill} onClick={() => onToggleSkill(skill)} className={`px-5 py-3 rounded-full border text-[9px] font-black uppercase tracking-widest transition-all ${selected ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white hover:border-white/10'}`}>
+                            <button key={skill} onClick={() => onToggleSkill(skill)} className={`px-5 py-3 rounded-full border text-xs font-semibold uppercase tracking-widest transition-all ${selected ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white hover:border-white/10'}`}>
                                 {skill}
                             </button>
                         );
@@ -1136,14 +1184,14 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                 <div className="lg:col-span-1 space-y-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Collaboration Protocol</label>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Collaboration Protocol</label>
                     <div className="flex flex-col gap-3">
                         {[
                             { value: true, label: 'ENCRYPTED_JOINT_OPS' },
                             { value: false, label: 'SOLO_PROTOCOL' },
                             { value: null, label: 'PENDING_DECISION' }
                         ].map((opt) => (
-                            <button key={String(opt.value)} onClick={() => onCollaborationChange(opt.value)} className={`px-6 py-5 rounded-3xl border text-left text-[9px] font-black uppercase tracking-widest transition-all ${data.openToCollaboration === opt.value ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white'}`}>
+                            <button key={String(opt.value)} onClick={() => onCollaborationChange(opt.value)} className={`px-6 py-5 rounded-3xl border text-left text-xs font-semibold uppercase tracking-widest transition-all ${data.openToCollaboration === opt.value ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-white/5 border-white/5 text-gray-600 hover:text-white'}`}>
                                 {opt.label}
                             </button>
                         ))}
@@ -1151,10 +1199,10 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                 </div>
 
                 <div className="lg:col-span-2 space-y-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] ml-4">Researcher DOSSIER / BIO</label>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Researcher DOSSIER / BIO</label>
                     <div className="relative">
                         <textarea value={bioDraft} onChange={(e) => onBioChange(e.target.value)} onBlur={onBioBlur} rows={6} className="w-full bg-black/40 border border-white/5 rounded-[40px] p-8 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 resize-none leading-relaxed" placeholder="Initialize intro sequence..." />
-                        <div className="absolute bottom-6 right-8 text-[9px] font-black text-gray-700 uppercase tracking-widest">Structural metadata stream active</div>
+                        <div className="absolute bottom-6 right-8 text-xs font-semibold text-gray-700 uppercase tracking-widest">Structural metadata stream active</div>
                     </div>
                 </div>
             </div>
@@ -1238,17 +1286,17 @@ function SkillsInterestsExperienceTab({ data, selectedTechnologySkill, onSelecte
         <div className="space-y-12">
             <div className="space-y-6">
                 <div className="flex items-center justify-between ml-4">
-                    <label className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em]">Technology Stack</label>
-                    <span className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{data.technologySkills.length} NODES ACTIVE</span>
+                    <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Technology Stack</label>
+                    <span className="text-xs font-bold text-gray-600 uppercase tracking-widest">{data.technologySkills.length} NODES ACTIVE</span>
                 </div>
                 <div className="flex flex-col md:flex-row gap-4">
-                    <select value={selectedTechnologySkill} onChange={(e) => onSelectedTechnologySkillChange(e.target.value)} className="flex-1 bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 appearance-none cursor-pointer">
+                    <select value={selectedTechnologySkill} onChange={(e) => onSelectedTechnologySkillChange(e.target.value)} className="flex-1 bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 appearance-none cursor-pointer">
                         <option value="">SELECT TECHNOLOGY...</option>
                         {TECHNOLOGY_SKILL_OPTIONS.map((skill) => (
                             <option key={skill} value={skill} className="bg-gray-900">{skill}</option>
                         ))}
                     </select>
-                    <button onClick={onAddTechnologySkill} disabled={!selectedTechnologySkill} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                    <button onClick={onAddTechnologySkill} disabled={!selectedTechnologySkill} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
                         <Plus size={16} /> INTEGRATE NODE
                     </button>
                 </div>
@@ -1256,11 +1304,11 @@ function SkillsInterestsExperienceTab({ data, selectedTechnologySkill, onSelecte
                     {data.technologySkills.map((skill) => (
                         <div key={skill.name} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] flex items-center justify-between group hover:border-white/10 transition-all">
                             <div className="flex-1">
-                                <div className="text-xs font-black text-white uppercase tracking-tight mb-1">{skill.name}</div>
-                                <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">LAYER_{skill.proficiency.toUpperCase()}</div>
+                                <div className="text-xs font-semibold text-white uppercase tracking-tight mb-1">{skill.name}</div>
+                                <div className="text-xs font-bold text-indigo-400 uppercase tracking-widest">LAYER_{skill.proficiency.toUpperCase()}</div>
                             </div>
                             <div className="flex items-center gap-4">
-                                <select value={skill.proficiency} onChange={(e) => onUpdateTechnologySkillProficiency(skill.name, e.target.value)} className="bg-transparent text-[9px] font-black text-gray-400 uppercase tracking-widest outline-none cursor-pointer hover:text-white transition-all">
+                                <select value={skill.proficiency} onChange={(e) => onUpdateTechnologySkillProficiency(skill.name, e.target.value)} className="bg-transparent text-xs font-semibold text-gray-400 uppercase tracking-widest outline-none cursor-pointer hover:text-white transition-all">
                                     {PROFICIENCY_OPTIONS.map((opt) => (
                                         <option key={opt} value={opt} className="bg-gray-900">{opt}</option>
                                     ))}
@@ -1274,7 +1322,7 @@ function SkillsInterestsExperienceTab({ data, selectedTechnologySkill, onSelecte
                     {data.technologySkills.length === 0 && (
                         <div className="md:col-span-2 p-12 border-2 border-dashed border-white/5 rounded-[40px] flex flex-col items-center justify-center text-gray-600">
                             <Cpu size={32} className="mb-4 opacity-20" />
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-50">Stack Matrix Empty</span>
+                            <span className="text-xs font-semibold uppercase tracking-widest opacity-50">Stack Matrix Empty</span>
                         </div>
                     )}
                 </div>
@@ -1314,10 +1362,10 @@ function CertificationsTab({ certifications, onOpenModal, onEditCertification, o
         <div className="space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 ml-4">
                 <div>
-                    <h3 className="text-lg font-black text-white tracking-tighter uppercase">Structural Credentials</h3>
-                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-1">Verified capability certificates and licenses.</p>
+                    <h3 className="text-lg font-semibold text-white tracking-tighter uppercase">Structural Credentials</h3>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mt-1">Verified capability certificates and licenses.</p>
                 </div>
-                <button onClick={onOpenModal} className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                <button onClick={onOpenModal} className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
                     <Plus size={16} /> ADD CREDENTIAL
                 </button>
             </div>
@@ -1326,7 +1374,7 @@ function CertificationsTab({ certifications, onOpenModal, onEditCertification, o
                 {certifications.length === 0 ? (
                     <div className="lg:col-span-3 p-16 border-2 border-dashed border-white/5 rounded-[48px] flex flex-col items-center justify-center text-gray-600">
                         <Award size={48} className="mb-6 opacity-20" />
-                        <span className="text-xs font-black uppercase tracking-widest opacity-50">No structural credentials found</span>
+                        <span className="text-xs font-semibold uppercase tracking-widest opacity-50">No structural credentials found</span>
                     </div>
                 ) : (
                     certifications.map((certification) => (
@@ -1342,12 +1390,12 @@ function CertificationsTab({ certifications, onOpenModal, onEditCertification, o
                                 </div>
                             </div>
                             <div>
-                                <h4 className="text-sm font-black text-white uppercase tracking-tight mb-2 leading-tight">{certification.name}</h4>
-                                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-6">{certification.organization}</div>
+                                <h4 className="text-sm font-semibold text-white uppercase tracking-tight mb-2 leading-tight">{certification.name}</h4>
+                                <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-6">{certification.organization}</div>
                                 <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                                    <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">{formatMonthYear(certification.issueDate)}</div>
+                                    <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">{formatMonthYear(certification.issueDate)}</div>
                                     {certification.fileUrl && (
-                                        <a href={certification.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[9px] font-black text-emerald-400 uppercase tracking-widest hover:text-emerald-300 transition-all">
+                                        <a href={certification.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-widest hover:text-emerald-300 transition-all">
                                             VIEW_METADATA <ExternalLink size={10} />
                                         </a>
                                     )}
@@ -1370,8 +1418,8 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                 <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
                 <div className="flex items-start justify-between mb-12">
                     <div>
-                        <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-2">Sync Structural Credential</h3>
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Metadata integration for capability verification.</p>
+                        <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-2">Sync Structural Credential</h3>
+                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Metadata integration for capability verification.</p>
                     </div>
                     <button onClick={onClose} className="p-3 bg-white/5 hover:bg-white/10 rounded-2xl text-gray-500 hover:text-white transition-all">
                         <X size={24} />
@@ -1381,28 +1429,28 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                 <form onSubmit={onSubmit} className="space-y-10">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Credential Designation</label>
-                            <input value={form.name} onChange={(e) => onFieldChange('name', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" placeholder="OSCP, CEH, etc..." />
+                            <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Credential Designation</label>
+                            <input value={form.name} onChange={(e) => onFieldChange('name', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" placeholder="OSCP, CEH, etc..." />
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Issuing Authority</label>
-                            <input value={form.organization} onChange={(e) => onFieldChange('organization', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" placeholder="OffSec, ECC, etc..." />
+                            <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Issuing Authority</label>
+                            <input value={form.organization} onChange={(e) => onFieldChange('organization', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" placeholder="OffSec, ECC, etc..." />
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Issue Timestamp</label>
-                            <input type="month" value={form.issueDate} onChange={(e) => onFieldChange('issueDate', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" />
+                            <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Issue Timestamp</label>
+                            <input type="month" value={form.issueDate} onChange={(e) => onFieldChange('issueDate', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" />
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Expiration (Optional)</label>
-                            <input type="month" value={form.expirationDate} onChange={(e) => onFieldChange('expirationDate', e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50" />
+                            <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Expiration (Optional)</label>
+                            <input type="month" value={form.expirationDate} onChange={(e) => onFieldChange('expirationDate', e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" />
                         </div>
                     </div>
 
                     <div className="space-y-3">
-                        <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4">Verification Metadata</label>
+                        <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Verification Metadata</label>
                         <div className="p-8 bg-black/40 border border-white/5 rounded-[40px] flex flex-col items-center gap-6">
                             {(selectedFile || form.fileUrl) ? (
                                 <div className="flex items-center gap-6 w-full">
@@ -1410,15 +1458,15 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                                         <FileText size={28} />
                                     </div>
                                     <div className="flex-1 overflow-hidden">
-                                        <div className="text-[10px] font-black text-white uppercase tracking-tight truncate">{selectedFile ? selectedFile.name : 'LEGACY_METADATA_STREAM'}</div>
-                                        <div className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mt-1">Status: STAGED_FOR_SYNC</div>
+                                        <div className="text-xs font-semibold text-white uppercase tracking-tight truncate">{selectedFile ? selectedFile.name : 'LEGACY_METADATA_STREAM'}</div>
+                                        <div className="text-xs font-bold text-gray-600 uppercase tracking-widest mt-1">Status: STAGED_FOR_SYNC</div>
                                     </div>
                                     <button type="button" onClick={() => selectedFile ? onFileChange(null) : onFieldChange('fileUrl', '')} className="p-2 text-red-500 hover:bg-red-500/10 rounded-xl transition-all"><X size={16} /></button>
                                 </div>
                             ) : (
                                 <div className="text-center">
-                                    <p className="text-[10px] font-bold text-gray-600 uppercase tracking-widest mb-6 px-10">Upload structural evidence (PDF, PNG, JPG)</p>
-                                    <button type="button" onClick={() => fileInputRef.current?.click()} className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 transition-all">Select Payload</button>
+                                    <p className="text-xs font-bold text-gray-600 uppercase tracking-widest mb-6 px-10">Upload structural evidence (PDF, PNG, JPG)</p>
+                                    <button type="button" onClick={() => fileInputRef.current?.click()} className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/10 transition-all">Select Payload</button>
                                 </div>
                             )}
                             <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => onFileChange(e.target.files[0] || null)} accept="image/*,.pdf" />
@@ -1426,8 +1474,8 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                     </div>
 
                     <div className="flex gap-4 pt-6 border-t border-white/5">
-                        <button type="button" onClick={onClose} className="flex-1 py-5 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-3xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all">Abort Session</button>
-                        <button type="submit" disabled={isUploading} className="flex-[2] py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-3">
+                        <button type="button" onClick={onClose} className="flex-1 py-5 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">Abort Session</button>
+                        <button type="submit" disabled={isUploading} className="flex-[2] py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-3">
                             {isUploading ? <Loader2 size={18} className="animate-spin" /> : <><RefreshCcw size={18} /> INITIALIZE SYNC</>}
                         </button>
                     </div>
@@ -1757,7 +1805,7 @@ function SkillsInterestsSection({ user }) {
                             <button
                                 key={tab}
                                 onClick={() => setSubTab(tab)}
-                                className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                                className={`px-6 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all ${
                                     subTab === tab ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-400 hover:text-white'
                                 }`}
                             >
@@ -1859,8 +1907,8 @@ function AppearanceSection() {
                 <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
                     <div className="relative z-10">
-                        <h3 className="text-lg font-black text-white tracking-tighter uppercase mb-2">Visual Theme Hub</h3>
-                        <p className="text-xs font-black text-gray-500 uppercase tracking-widest mb-10">Select your preferred encryption layer for the interface.</p>
+                        <h3 className="text-lg font-semibold text-white tracking-tighter uppercase mb-2">Visual Theme Hub</h3>
+                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-10">Select your preferred encryption layer for the interface.</p>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                             {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
@@ -1877,8 +1925,8 @@ function AppearanceSection() {
                                             <Icon size={24} />
                                         </div>
                                         <div>
-                                            <div className={`text-sm font-black uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{label}</div>
-                                            <div className={`text-[10px] font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{desc}</div>
+                                            <div className={`text-sm font-semibold uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{label}</div>
+                                            <div className={`text-xs font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{desc}</div>
                                         </div>
                                         {active && <div className="absolute top-6 right-6 w-2 h-2 rounded-full bg-white shadow-[0_0_10px_white] animate-pulse" />}
                                     </button>
@@ -1892,6 +1940,124 @@ function AppearanceSection() {
     );
 }
 
+const COUNTRY_NAMES = [
+    'Afghanistan','Albania','Algeria','Angola','Argentina','Armenia','Australia','Austria','Azerbaijan',
+    'Bahrain','Bangladesh','Belarus','Belgium','Bolivia','Bosnia and Herzegovina','Brazil','Bulgaria',
+    'Cambodia','Cameroon','Canada','Chile','China','Colombia','Congo','Costa Rica','Croatia','Cuba','Czech Republic',
+    'Denmark','Dominican Republic','Ecuador','Egypt','El Salvador','Estonia','Ethiopia',
+    'Finland','France','Georgia','Germany','Ghana','Greece','Guatemala','Honduras','Hungary',
+    'India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Ivory Coast',
+    'Jamaica','Japan','Jordan','Kazakhstan','Kenya','Kuwait','Kyrgyzstan',
+    'Latvia','Lebanon','Libya','Lithuania','Luxembourg',
+    'Malaysia','Mexico','Moldova','Morocco','Mozambique','Myanmar',
+    'Nepal','Netherlands','New Zealand','Nicaragua','Nigeria','North Korea','Norway',
+    'Oman','Pakistan','Panama','Paraguay','Peru','Philippines','Poland','Portugal',
+    'Qatar','Romania','Russia','Rwanda','Saudi Arabia','Senegal','Serbia','Singapore',
+    'Slovakia','Slovenia','Somalia','South Africa','South Korea','Spain','Sri Lanka','Sudan','Sweden','Switzerland','Syria',
+    'Taiwan','Tajikistan','Tanzania','Thailand','Tunisia','Turkey','Turkmenistan',
+    'Uganda','Ukraine','United Arab Emirates','United Kingdom','United States','Uruguay','Uzbekistan',
+    'Venezuela','Vietnam','Yemen','Zambia','Zimbabwe',
+];
+
+// ── Section: Organization Settings (ORG_MEMBER only) ─────────────────────────
+function OrgSettingsSection() {
+    const queryClient = useQueryClient();
+    const [form, setForm] = useState(null);
+
+    const { data: org, isLoading, isError } = useQuery({
+        queryKey: ['myOrgSettings'],
+        queryFn: () => orgsApi.getMy().then(r => r.data),
+        staleTime: 30_000,
+    });
+
+    // Sync form when org data loads
+    useEffect(() => {
+        if (org && !form) {
+            setForm({
+                name: org.name || '',
+                website: org.website || '',
+                industry: org.industry || '',
+                country: org.country || '',
+                description: org.description || '',
+            });
+        }
+    }, [org]);
+
+    const saveMutation = useMutation({
+        mutationFn: (data) => orgsApi.update(org.organization_id, data),
+        onSuccess: () => {
+            toast.success('Organization settings saved');
+            queryClient.invalidateQueries({ queryKey: ['myOrgSettings'] });
+            queryClient.invalidateQueries({ queryKey: ['my-org'] });
+        },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Failed to save settings'),
+    });
+
+    if (isLoading) return (
+        <div className="space-y-4 max-w-2xl">
+            {Array(5).fill(0).map((_, i) => <div key={i} className="h-14 bg-white/5 rounded-2xl animate-pulse" />)}
+        </div>
+    );
+
+    if (isError || !org) return (
+        <div className="max-w-2xl p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-sm">
+            Could not load organization data. Make sure you are a member of an organization.
+        </div>
+    );
+
+    if (!form) return null;
+
+    const textFields = [
+        { key: 'name', label: 'Organization Name', placeholder: 'Your company name' },
+        { key: 'website', label: 'Website', placeholder: 'https://yourcompany.com' },
+        { key: 'industry', label: 'Industry', placeholder: 'e.g. Fintech, Healthcare, E-commerce' },
+    ];
+
+    return (
+        <div className="space-y-8 max-w-2xl">
+            <div className="space-y-4">
+                {textFields.map(({ key, label, placeholder }) => (
+                    <div key={key}>
+                        <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">{label}</label>
+                        <input
+                            type="text"
+                            value={form[key]}
+                            onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                            placeholder={placeholder}
+                            className="input w-full"
+                        />
+                    </div>
+                ))}
+                <div>
+                    <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Country</label>
+                    <CountryDropdown
+                        value={form.country}
+                        onChange={v => setForm(f => ({ ...f, country: v }))}
+                    />
+                </div>
+                <div>
+                    <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Description</label>
+                    <textarea
+                        rows={4}
+                        value={form.description}
+                        onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                        placeholder="Brief description of your organization and what you do..."
+                        className="input w-full resize-none"
+                    />
+                </div>
+            </div>
+            <button
+                onClick={() => saveMutation.mutate(form)}
+                disabled={saveMutation.isPending}
+                className="btn btn-primary flex items-center gap-2 px-8"
+            >
+                {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </button>
+        </div>
+    );
+}
+
 const ALL_TABS = ['Profile', 'Security', 'Verification', 'Skills & Interests', 'Appearance'];
 
 export default function Settings() {
@@ -1900,7 +2066,7 @@ export default function Settings() {
 
     const TABS = user?.user_type === 'RESEARCHER'
         ? ALL_TABS
-        : ALL_TABS.filter((item) => item !== 'Skills & Interests');
+        : ALL_TABS.filter(t => t !== 'Skills & Interests');
 
     useEffect(() => {
         if (user?.user_type !== 'RESEARCHER' && tab === 'Skills & Interests') {
@@ -1913,14 +2079,25 @@ export default function Settings() {
         'Security': ShieldCheck,
         'Verification': FileText,
         'Skills & Interests': Zap,
-        'Appearance': Moon
+        'Appearance': Moon,
     };
 
     return (
         <div className="pb-20 space-y-10 leading-none relative z-10">
             <PageHeader
-                title={tab === 'Profile' ? 'Agent Profile' : tab === 'Security' ? 'Security Protocol' : tab === 'Verification' ? 'Identity Verification' : tab === 'Skills & Interests' ? 'Skill Matrix' : 'UI Customization'}
-                subtitle={`Manage your individual ${tab.toLowerCase()} parameters and platform preferences with high-fidelity tactical oversight.`}
+                title={
+                    tab === 'Profile' ? 'Profile Settings' :
+                    tab === 'Security' ? 'Security' :
+                    tab === 'Verification' ? 'Verification' :
+                    tab === 'Skills & Interests' ? 'Skills & Interests' :
+                    tab === 'Organization' ? 'Organization Settings' :
+                    'Appearance'
+                }
+                subtitle={
+                    tab === 'Organization'
+                        ? 'Update your organization name, website, industry, and description.'
+                        : `Manage your ${tab.toLowerCase()} settings and preferences.`
+                }
             />
 
             <div className="flex gap-4 p-2 bg-black/40 border border-white/10 rounded-[32px] w-fit overflow-x-auto max-w-full no-scrollbar backdrop-blur-md">
@@ -1930,7 +2107,7 @@ export default function Settings() {
                         <button
                             key={t}
                             onClick={() => setTab(t)}
-                            className={`flex items-center gap-3 px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all whitespace-nowrap ${
+                            className={`flex items-center gap-3 px-8 py-4 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${
                                 tab === t
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/30'
                                     : 'text-gray-300 hover:text-white hover:bg-white/5 border border-white/5'

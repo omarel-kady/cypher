@@ -56,6 +56,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        space: ['Space Grotesk', 'sans-serif'],
         mono: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
       },
     },

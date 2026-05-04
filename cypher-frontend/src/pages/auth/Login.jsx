@@ -188,6 +188,15 @@ export default function Login() {
     resolver: zodResolver(loginSchema),
   });
 
+  // Redirect if already logged in
+  useEffect(() => {
+    const user = useAuthStore.getState().user;
+    const token = useAuthStore.getState().token;
+    if (token && user) {
+      navigate(dashboardMap[user.user_type] || '/');
+    }
+  }, [navigate]);
+
   const dashboardMap = {
     RESEARCHER: '/researcher/dashboard',
     ORG_MEMBER: '/org/dashboard',

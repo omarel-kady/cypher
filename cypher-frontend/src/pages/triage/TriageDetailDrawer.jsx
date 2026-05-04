@@ -132,7 +132,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center h-full gap-4">
                             <LoadingSpinner size="lg" />
-                            <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Hydrating Triage Core...</span>
+                            <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Hydrating Triage Core...</span>
                         </div>
                     ) : (
                         <div className="flex flex-col h-full uppercase leading-none">
@@ -143,13 +143,13 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                         <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                                             <Shield size={16} />
                                         </div>
-                                        <h2 className="text-sm font-black text-white tracking-tight truncate max-w-md">
+                                        <h2 className="text-sm font-semibold text-white tracking-tight truncate max-w-md">
                                             {report.title}
                                         </h2>
                                     </div>
                                     <div className="flex items-center gap-4">
                                         <StatusBadge status={report.status} />
-                                        <span className="text-[9px] font-black text-gray-500 tracking-widest">ID_SEC_{report.report_id.substring(0, 12)}</span>
+                                        <span className="text-xs font-semibold text-gray-500 tracking-widest">ID_SEC_{report.report_id.substring(0, 12)}</span>
                                     </div>
                                 </div>
                                 <button 
@@ -168,7 +168,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                             <button
                                                 key={bug.bug_id}
                                                 onClick={() => setActiveBugId(bug.bug_id)}
-                                                className={`px-6 py-3 rounded-2xl text-[9px] font-black transition-all border whitespace-nowrap ${
+                                                className={`px-6 py-3 rounded-2xl text-xs font-semibold transition-all border whitespace-nowrap ${
                                                     activeBugId === bug.bug_id
                                                         ? 'bg-indigo-600 border-indigo-500 text-white'
                                                         : 'bg-white/5 border-white/5 text-gray-500 hover:text-white'
@@ -185,14 +185,14 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                         {/* AI Threat Header */}
                                         <div className="relative overflow-hidden p-6 rounded-[32px] bg-gradient-to-br from-indigo-500/10 to-transparent border border-indigo-500/20">
                                             <div className="relative z-10 flex flex-wrap items-center gap-4">
-                                                <div className="flex items-center gap-2 text-[10px] font-black text-indigo-400 tracking-widest">
+                                                <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400 tracking-widest">
                                                     <BrainCircuit size={14} className="animate-pulse" />
                                                     DUAL ENGINE AI INTELLIGENCE
                                                 </div>
                                                 {triageInfo?.ai_severity && <SeverityBadge severity={triageInfo.ai_severity} />}
-                                                {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded-md text-[8px] font-black text-zinc-400">{currentBug.cwe_type}</span>}
+                                                {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded-md text-xs font-semibold text-zinc-400">{currentBug.cwe_type}</span>}
                                                 {triageInfo?.ai_similarity != null && (
-                                                    <span className="ml-auto text-[9px] font-black text-indigo-300">
+                                                    <span className="ml-auto text-xs font-semibold text-indigo-300">
                                                         Sim: {(triageInfo.ai_similarity * 100).toFixed(1)}%
                                                     </span>
                                                 )}
@@ -202,15 +202,15 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
 
                                         {/* Severity Override */}
                                         <div className="space-y-6">
-                                            <h3 className="text-[10px] font-black text-gray-500 tracking-widest flex items-center gap-3">
+                                            <h3 className="text-xs font-semibold text-gray-500 tracking-widest flex items-center gap-3">
                                                 <div className="h-4 w-[2px] bg-indigo-500" />
                                                 MANUAL_OVERRIDE_CONTROL
                                             </h3>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                 <div className="space-y-3">
-                                                    <label className="text-[9px] font-black text-indigo-400 tracking-widest">FINAL_SEVERITY</label>
+                                                    <label className="text-xs font-semibold text-indigo-400 tracking-widest">FINAL_SEVERITY</label>
                                                     <select 
-                                                        className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-xs font-black text-white outline-none focus:border-indigo-500 transition-all appearance-none"
+                                                        className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-xs font-semibold text-white outline-none focus:border-indigo-500 transition-all appearance-none"
                                                         value={currentBug.final_severity || currentBug.claimed_severity || 'MEDIUM'}
                                                         onChange={(e) => severityMutation.mutate({ 
                                                             bug_id: activeBugId, 
@@ -225,7 +225,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                     </select>
                                                 </div>
                                                 <div className="space-y-3">
-                                                    <label className="text-[9px] font-black text-indigo-400 tracking-widest">CVSS_V3_SCORE</label>
+                                                    <label className="text-xs font-semibold text-indigo-400 tracking-widest">CVSS_V3_SCORE</label>
                                                     <div className="flex items-center gap-4 px-5 py-4 bg-white/5 border border-white/10 rounded-2xl">
                                                         <input 
                                                             type="range" 
@@ -238,7 +238,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                             })}
                                                             className="flex-1 accent-indigo-500"
                                                         />
-                                                        <span className="text-sm font-black text-white tabular-nums w-8">
+                                                        <span className="text-sm font-semibold text-white tabular-nums w-8">
                                                             {parseFloat(currentBug.final_cvss_score || 5.0).toFixed(1)}
                                                         </span>
                                                     </div>
@@ -260,18 +260,18 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                     {conflict && (
                                                         <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-xl">
                                                             <AlertTriangle size={12} className="text-amber-400 shrink-0" />
-                                                            <span className="text-[9px] font-black text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
+                                                            <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
                                                         </div>
                                                     )}
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         <div className={`p-5 rounded-[24px] border space-y-3 ${borderCls}`}>
-                                                            <div className="flex items-center gap-2 text-[9px] font-black text-indigo-400 uppercase tracking-widest">
+                                                            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400 uppercase tracking-widest">
                                                                 <Cpu size={12} /> ML Engine
                                                             </div>
-                                                            {mlSev ? <SeverityBadge severity={mlSev} /> : <span className="text-[9px] text-zinc-600 uppercase">Evaluating...</span>}
+                                                            {mlSev ? <SeverityBadge severity={mlSev} /> : <span className="text-xs text-zinc-600 uppercase">Evaluating...</span>}
                                                             {triageInfo?.ai_similarity != null && (
                                                                 <div className="space-y-1">
-                                                                    <div className="flex justify-between text-[8px] font-black text-zinc-600 uppercase tracking-widest">
+                                                                    <div className="flex justify-between text-xs font-semibold text-zinc-600 uppercase tracking-widest">
                                                                         <span>Dup Sim</span><span>{(triageInfo.ai_similarity * 100).toFixed(1)}%</span>
                                                                     </div>
                                                                     <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
@@ -279,15 +279,15 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                                     </div>
                                                                 </div>
                                                             )}
-                                                            {mlSection && <p className="text-[10px] text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{mlSection}</p>}
+                                                            {mlSection && <p className="text-xs text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{mlSection}</p>}
                                                         </div>
                                                         <div className={`p-5 rounded-[24px] border space-y-3 ${borderCls}`}>
-                                                            <div className="flex items-center gap-2 text-[9px] font-black text-violet-400 uppercase tracking-widest">
+                                                            <div className="flex items-center gap-2 text-xs font-semibold text-violet-400 uppercase tracking-widest">
                                                                 <BrainCircuit size={12} /> NVIDIA NIM
                                                             </div>
-                                                            {nimSev ? <SeverityBadge severity={nimSev} /> : <span className="text-[9px] text-zinc-600 uppercase">{nimSection ? 'Parsing...' : 'Not analyzed'}</span>}
-                                                            <div className="text-[9px] font-black text-zinc-600 uppercase">deepseek-r1</div>
-                                                            {nimSection && <p className="text-[10px] text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection.replace('[NIM deepseek-r1]', '').trim()}</p>}
+                                                            {nimSev ? <SeverityBadge severity={nimSev} /> : <span className="text-xs text-zinc-600 uppercase">{nimSection ? 'Parsing...' : 'Not analyzed'}</span>}
+                                                            <div className="text-xs font-semibold text-zinc-600 uppercase">deepseek-r1</div>
+                                                            {nimSection && <p className="text-xs text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection.replace('[NIM deepseek-r1]', '').trim()}</p>}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -296,7 +296,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
 
                                         {/* VPN Activity Timeline Sidebar */}
                                         <div className="space-y-6">
-                                            <h3 className="text-[10px] font-black text-gray-500 tracking-widest flex items-center gap-3">
+                                            <h3 className="text-xs font-semibold text-gray-500 tracking-widest flex items-center gap-3">
                                                 <div className="h-4 w-[2px] bg-cyan-500" />
                                                 VPN_CONNECTIVITY_SIGNATURES
                                             </h3>
@@ -313,12 +313,12 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                                 </div>
                                                                 <div className="flex-1 space-y-1">
                                                                     <div className="flex items-center justify-between">
-                                                                        <span className="text-[10px] font-black text-white">{session.disconnected_at ? 'CLOSED_SESSION' : 'ACTIVE_TUNNEL'}</span>
-                                                                        <span className="text-[9px] font-black text-gray-500">
+                                                                        <span className="text-xs font-semibold text-white">{session.disconnected_at ? 'CLOSED_SESSION' : 'ACTIVE_TUNNEL'}</span>
+                                                                        <span className="text-xs font-semibold text-gray-500">
                                                                             {new Date(session.connected_at).toLocaleTimeString()}
                                                                         </span>
                                                                     </div>
-                                                                    <div className="text-[9px] font-black text-gray-500 tracking-widest">
+                                                                    <div className="text-xs font-semibold text-gray-500 tracking-widest">
                                                                         IP: {session.assigned_vpn_ip} | BYTES: {(session.bytes_transferred / 1024).toFixed(1)} KB
                                                                     </div>
                                                                 </div>
@@ -327,10 +327,10 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                     </div>
                                                 ) : (
                                                     <div className="text-center py-6">
-                                                        <div className="text-[9px] font-black text-red-400 tracking-widest uppercase mb-1 flex items-center justify-center gap-2">
+                                                        <div className="text-xs font-semibold text-red-400 tracking-widest uppercase mb-1 flex items-center justify-center gap-2">
                                                             <AlertCircle size={12} /> NO_ADJACENT_ACTIVITY
                                                         </div>
-                                                        <p className="text-[9px] text-gray-600 font-bold">RESEARCHER WAS NOT CONNECTED DURING SUBMISSION WINDOW</p>
+                                                        <p className="text-xs text-gray-600 font-bold">RESEARCHER WAS NOT CONNECTED DURING SUBMISSION WINDOW</p>
                                                     </div>
                                                 )}
                                             </div>
@@ -352,28 +352,28 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                         <button 
                                             onClick={() => reviewMutation.mutate({ action: 'NEEDS_INFO', comment: reviewComment })}
-                                            className="btn bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 py-3 text-[9px] font-black uppercase tracking-widest whitespace-nowrap disabled:opacity-30 disabled:grayscale"
+                                            className="btn bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 py-3 text-xs font-semibold uppercase tracking-widest whitespace-nowrap disabled:opacity-30 disabled:grayscale"
                                             disabled={reviewMutation.isPending || !canDecision}
                                         >
                                             <HelpCircle size={14} /> REQUEST_UPDATE
                                         </button>
                                         <button 
                                             onClick={() => reviewMutation.mutate({ action: 'REJECTED', comment: reviewComment })}
-                                            className="btn bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 py-3 text-[9px] font-black uppercase tracking-widest disabled:opacity-30 disabled:grayscale"
+                                            className="btn bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 py-3 text-xs font-semibold uppercase tracking-widest disabled:opacity-30 disabled:grayscale"
                                             disabled={reviewMutation.isPending || !canDecision}
                                         >
                                             <XCircle size={14} /> REJECT
                                         </button>
                                         <button 
                                             onClick={() => reviewMutation.mutate({ action: 'ACCEPTED', comment: reviewComment })}
-                                            className="btn bg-emerald-500 border border-emerald-400 text-white shadow-lg shadow-emerald-500/20 py-3 text-[9px] font-black uppercase tracking-widest disabled:opacity-50 disabled:grayscale"
+                                            className="btn bg-emerald-500 border border-emerald-400 text-white shadow-lg shadow-emerald-500/20 py-3 text-xs font-semibold uppercase tracking-widest disabled:opacity-50 disabled:grayscale"
                                             disabled={reviewMutation.isPending || !canDecision}
                                         >
                                             <CheckCircle size={14} /> ACCEPT_ESC
                                         </button>
                                         <button 
                                             onClick={() => deployVerifyMutation.mutate(activeBugId)}
-                                            className="btn bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 py-3 text-[9px] font-black uppercase tracking-widest relative overflow-hidden group disabled:opacity-30 disabled:grayscale"
+                                            className="btn bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 py-3 text-xs font-semibold uppercase tracking-widest relative overflow-hidden group disabled:opacity-30 disabled:grayscale"
                                             disabled={deployVerifyMutation.isPending || isAiRunning || !currentBug?.endpoint_url || !canEditMetadata}
                                         >
                                             {deployVerifyMutation.isPending || isAiRunning ? (

@@ -1,14 +1,42 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import json
+import logging
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from typing import List, Dict, Any
 from app.database import get_db
 from app.models.user import User
 from app.models.notification import Notification
 from app.dependencies import get_current_user
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 
+_log = logging.getLogger(__name__)
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
+
+
+def publish_notification(user_id_str: str, notification: Notification) -> None:
+    """Publish a newly-created Notification to the user's Redis SSE channel.
+
+    This is best-effort — any Redis error is logged and swallowed so it never
+    blocks the calling request.
+    """
+    try:
+        from app.config import settings
+        import redis as _redis
+
+        r = _redis.from_url(settings.REDIS_URL, decode_responses=True)
+        payload = json.dumps({
+            "notification_id": bin_to_uuid(notification.notification_id),
+            "title": notification.title,
+            "message": notification.message,
+            "type": notification.notification_type.value if notification.notification_type else "SYSTEM",
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat() if notification.created_at else None,
+        })
+        channel = f"notifications:{user_id_str}"
+        r.publish(channel, payload)
+        r.close()
+    except Exception as exc:
+        _log.warning("SSE publish failed for user %s: %s", user_id_str, exc)
 
 @router.get("/")
 def get_notifications(

@@ -87,7 +87,7 @@ export default function Notifications() {
             <div className="space-y-10">
               {/* Audience Grid */}
               <div>
-                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 border-l-2 border-indigo-500 pl-4">Audience Classification</label>
+                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6 border-l-2 border-indigo-500 pl-4">Audience Classification</label>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {TARGETS.map(t => (
                     <button
@@ -101,8 +101,8 @@ export default function Notifications() {
                     >
                       <t.icon size={18} className={target === t.value ? 'text-white' : 'text-gray-400 group-hover:text-indigo-400 transition-colors'} />
                       <div>
-                        <div className={`text-[10px] font-black uppercase tracking-tight ${target === t.value ? 'text-white' : 'text-gray-200'}`}>{t.label}</div>
-                        <div className={`text-[8px] font-bold mt-1 ${target === t.value ? 'text-indigo-200' : 'text-gray-500'}`}>{t.desc}</div>
+                        <div className={`text-xs font-semibold uppercase tracking-tight ${target === t.value ? 'text-white' : 'text-gray-200'}`}>{t.label}</div>
+                        <div className={`text-xs font-bold mt-1 ${target === t.value ? 'text-indigo-200' : 'text-gray-500'}`}>{t.desc}</div>
                       </div>
                     </button>
                   ))}
@@ -110,7 +110,7 @@ export default function Notifications() {
 
                 <div className="mt-8 flex items-center gap-3 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl">
                     <History size={16} className="text-indigo-400" />
-                    <span className="text-xs font-black text-indigo-300 uppercase tracking-tighter">
+                    <span className="text-xs font-semibold text-indigo-300 uppercase tracking-tighter">
                         {target === 'SPECIFIC_USER' ? 'Point-to-Point Protocol Engaged' : `APPROXIMATELY ${recipientCount} NODES TARGETED`}
                     </span>
                 </div>
@@ -119,7 +119,7 @@ export default function Notifications() {
               {/* Specific User Search */}
               {target === 'SPECIFIC_USER' && (
                 <div className="animate-fadeIn">
-                  <label className="block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-4">Identify Destination Agent</label>
+                  <label className="block text-xs font-semibold text-gray-600 uppercase tracking-widest mb-4">Identify Destination Agent</label>
                   {!selectedUser ? (
                     <div className="relative flex items-center bg-black/40 border border-white/5 rounded-2xl p-4 focus-within:border-indigo-500/50 transition-colors">
                       <Search size={16} className="text-gray-600 mr-4" />
@@ -134,7 +134,7 @@ export default function Notifications() {
                           {usersLoading ? (
                              <div className="p-4"><PremiumShimmer className="h-4 rounded" /></div>
                           ) : searchedUsers.length === 0 ? (
-                            <div className="p-4 text-center text-xs text-gray-600 font-black uppercase tracking-widest">No Matches Found</div>
+                            <div className="p-4 text-center text-xs text-gray-600 font-semibold uppercase tracking-widest">No Matches Found</div>
                           ) : (
                             searchedUsers.map(u => (
                               <button
@@ -142,10 +142,10 @@ export default function Notifications() {
                                 className="w-full text-left p-4 hover:bg-white/5 border-b border-white/5 last:border-0 transition-colors flex items-center gap-4"
                                 onClick={() => { setSelectedUser(u); setUserSearch(''); }}
                               >
-                                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-black text-[10px]">{u.full_name[0]}</div>
+                                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-semibold text-xs">{u.full_name[0]}</div>
                                 <div>
-                                  <div className="text-xs text-white font-black tracking-tight">{u.full_name}</div>
-                                  <div className="text-[10px] text-gray-600 font-bold uppercase">{u.email}</div>
+                                  <div className="text-xs text-white font-semibold tracking-tight">{u.full_name}</div>
+                                  <div className="text-xs text-gray-600 font-bold uppercase">{u.email}</div>
                                 </div>
                               </button>
                             ))
@@ -156,13 +156,13 @@ export default function Notifications() {
                   ) : (
                     <div className="flex items-center justify-between p-4 bg-indigo-600/10 border border-indigo-500/30 rounded-2xl">
                         <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs">{selectedUser.full_name[0]}</div>
+                            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-semibold text-xs">{selectedUser.full_name[0]}</div>
                             <div>
-                                <div className="text-xs text-white font-black tracking-tight uppercase">{selectedUser.full_name}</div>
-                                <div className="text-[10px] text-gray-500 font-bold">{selectedUser.email}</div>
+                                <div className="text-xs text-white font-semibold tracking-tight uppercase">{selectedUser.full_name}</div>
+                                <div className="text-xs text-gray-500 font-bold">{selectedUser.email}</div>
                             </div>
                         </div>
-                        <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-[9px] font-black text-indigo-400 uppercase tracking-widest" onClick={() => setSelectedUser(null)}>Reset</button>
+                        <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-semibold text-indigo-400 uppercase tracking-widest" onClick={() => setSelectedUser(null)}>Reset</button>
                     </div>
                   )}
                 </div>
@@ -171,7 +171,7 @@ export default function Notifications() {
               {/* Channel & Input */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Channel</label>
+                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Channel</label>
                    <div className="flex gap-4">
                      {CHANNELS.map(c => (
                        <button
@@ -182,13 +182,13 @@ export default function Notifications() {
                          }`}
                        >
                          <c.icon size={16} />
-                         <span className="text-[10px] font-black uppercase tracking-tight">{c.label}</span>
+                         <span className="text-xs font-semibold uppercase tracking-tight">{c.label}</span>
                        </button>
                      ))}
                    </div>
                 </div>
                 <div>
-                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Subject</label>
+                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Subject</label>
                    <input
                     className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-600"
                     placeholder="ENTER PROTOCOL SUBJECT..."
@@ -199,7 +199,7 @@ export default function Notifications() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Content</label>
+                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Content</label>
                 <textarea
                   className="w-full bg-black/40 border border-white/5 rounded-2xl p-6 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors h-48 resize-none leading-relaxed placeholder-gray-600"
                   placeholder="COMPOSE BROADCAST MESSAGE..."
@@ -210,7 +210,7 @@ export default function Notifications() {
 
               <div className="flex justify-end border-t border-white/5 pt-10">
                 <button
-                  className="px-10 py-4 bg-indigo-600 text-white rounded-[24px] font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-20 flex items-center gap-3 group"
+                  className="px-10 py-4 bg-indigo-600 text-white rounded-[24px] font-semibold text-xs uppercase tracking-widest shadow-xl shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-20 flex items-center gap-3 group"
                   disabled={!canSend}
                   onClick={() => setConfirmOpen(true)}
                 >
@@ -235,11 +235,11 @@ export default function Notifications() {
                 {recentNotifications.map(log => (
                   <div key={log.log_id} className="p-5 bg-black/40 border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
                     <div className="flex justify-between items-start mb-3">
-                       <div className="text-[9px] font-black text-indigo-300 uppercase tracking-widest bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/20">{log.new_payload?.target}</div>
-                       <div className="text-[8px] font-black text-gray-500 uppercase tracking-widest leading-none">{new Date(log.timestamp).toLocaleDateString()}</div>
+                       <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/20">{log.new_payload?.target}</div>
+                       <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest leading-none">{new Date(log.timestamp).toLocaleDateString()}</div>
                     </div>
-                    <div className="text-xs font-black text-gray-100 tracking-tight mb-2 truncate group-hover:text-indigo-400 transition-colors uppercase">{log.new_payload?.subject}</div>
-                    <div className="text-[9px] text-gray-400 font-black uppercase tracking-widest flex items-center gap-2">
+                    <div className="text-xs font-semibold text-gray-100 tracking-tight mb-2 truncate group-hover:text-indigo-400 transition-colors uppercase">{log.new_payload?.subject}</div>
+                    <div className="text-xs text-gray-400 font-semibold uppercase tracking-widest flex items-center gap-2">
                         <span className="w-1 h-1 rounded-full bg-indigo-500" />
                         {log.new_payload?.recipient_count} NODES · {log.new_payload?.channel}
                     </div>
@@ -257,14 +257,14 @@ export default function Notifications() {
           <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-6 leading-none">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-[#0f1012] border border-white/10 p-12 rounded-[48px] max-w-lg w-full shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] pointer-events-none" />
-              <h3 className="text-white font-black text-3xl mb-4 tracking-tighter uppercase">Confirm Broadcast</h3>
+              <h3 className="text-white font-semibold text-3xl mb-4 tracking-tighter uppercase">Confirm Broadcast</h3>
               <p className="text-gray-400 text-sm leading-relaxed mb-10 font-bold">
-                You are about to synchronize <span className="text-white font-black">"{subject}"</span> to <span className="text-indigo-400 font-black">~{recipientCount} nodes</span> across the <span className="text-white">{channel}</span> channel. This operation cannot be reversed.
+                You are about to synchronize <span className="text-white font-semibold">"{subject}"</span> to <span className="text-indigo-400 font-semibold">~{recipientCount} nodes</span> across the <span className="text-white">{channel}</span> channel. This operation cannot be reversed.
               </p>
               <div className="flex gap-4">
-                <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest transition-all" onClick={() => setConfirmOpen(false)}>Abort Command</button>
+                <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-xs font-semibold text-gray-400 uppercase tracking-widest transition-all" onClick={() => setConfirmOpen(false)}>Abort Command</button>
                 <button
-                  className="flex-1 py-4 bg-red-600 hover:bg-red-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 py-4 bg-red-600 hover:bg-red-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2"
                   disabled={sendMutation.isPending}
                   onClick={() => sendMutation.mutate()}
                 >

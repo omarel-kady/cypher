@@ -18,7 +18,7 @@ function LoadBar({ value, max = 20 }) {
                     style={{ width: `${pct}%`, backgroundColor: color }}
                 />
             </div>
-            <span className="text-[10px] font-black tabular-nums" style={{ color }}>{value}</span>
+            <span className="text-xs font-semibold tabular-nums" style={{ color }}>{value}</span>
         </div>
     );
 }
@@ -36,11 +36,11 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
             <div className="w-full max-w-md rounded-[32px] p-8 space-y-6" style={{ background: 'rgba(12,13,15,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h3 className="text-white font-black text-lg uppercase tracking-tight">Reassign Report</h3>
+                <h3 className="text-white font-semibold text-lg uppercase tracking-tight">Reassign Report</h3>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">Report ID</label>
+                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2 block">Report ID</label>
                         <input
                             value={selectedReport}
                             onChange={e => setSelectedReport(e.target.value)}
@@ -49,7 +49,7 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
                         />
                     </div>
                     <div>
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">Assign To</label>
+                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2 block">Assign To</label>
                         <div className="relative">
                             <select
                                 value={selectedStaff}
@@ -72,14 +72,14 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
                     <button
                         onClick={handleSubmit}
                         disabled={!selectedReport || !selectedStaff}
-                        className="flex-1 py-3 rounded-2xl font-black text-xs uppercase tracking-widest text-white disabled:opacity-40 transition-all"
+                        className="flex-1 py-3 rounded-2xl font-semibold text-xs uppercase tracking-widest text-white disabled:opacity-40 transition-all"
                         style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
                     >
                         Reassign
                     </button>
                     <button
                         onClick={onClose}
-                        className="px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 transition-all"
+                        className="px-6 py-3 rounded-2xl font-semibold text-xs uppercase tracking-widest text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 transition-all"
                     >
                         Cancel
                     </button>
@@ -135,7 +135,7 @@ export default function TeamLoad() {
                     isAdmin && (
                         <button
                             onClick={() => setShowModal(true)}
-                            className="flex items-center gap-2 px-6 py-3 rounded-[24px] font-black text-xs uppercase tracking-widest text-white transition-all hover:scale-105"
+                            className="flex items-center gap-2 px-6 py-3 rounded-[24px] font-semibold text-xs uppercase tracking-widest text-white transition-all hover:scale-105"
                             style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 20px rgba(99,102,241,0.25)' }}
                         >
                             <RotateCcw size={14} /> Reassign Report
@@ -156,8 +156,8 @@ export default function TeamLoad() {
                             <Icon size={20} className={`text-${color}-400`} />
                         </div>
                         <div>
-                            <div className="text-2xl font-black text-white">{value}</div>
-                            <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest">{label}</div>
+                            <div className="text-2xl font-semibold text-white">{value}</div>
+                            <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">{label}</div>
                         </div>
                     </div>
                 ))}
@@ -177,15 +177,15 @@ export default function TeamLoad() {
                             >
                                 {/* Header */}
                                 <div className="flex items-center gap-4 mb-5">
-                                    <div className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg"
+                                    <div className="w-11 h-11 rounded-2xl flex items-center justify-center font-semibold text-lg"
                                         style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.25)', color: '#818cf8' }}>
                                         {member.full_name?.charAt(0) ?? '?'}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-black text-white tracking-tight truncate">{member.full_name}</div>
-                                        <div className="text-[10px] text-gray-600 font-extrabold uppercase tracking-widest">@{member.username}</div>
+                                        <div className="text-sm font-semibold text-white tracking-tight truncate">{member.full_name}</div>
+                                        <div className="text-xs text-gray-600 font-extrabold uppercase tracking-widest">@{member.username}</div>
                                     </div>
-                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-widest ${
                                         member.is_active
                                             ? 'bg-emerald-900/30 border border-emerald-800/30 text-emerald-400'
                                             : 'bg-gray-800/30 border border-gray-700/30 text-gray-500'
@@ -198,8 +198,8 @@ export default function TeamLoad() {
                                 {/* Load bar */}
                                 <div className="mb-4">
                                     <div className="flex justify-between mb-2">
-                                        <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Current Load</span>
-                                        <span className="text-[10px] font-black text-gray-500">{member.current_load} active</span>
+                                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Current Load</span>
+                                        <span className="text-xs font-semibold text-gray-500">{member.current_load} active</span>
                                     </div>
                                     <LoadBar value={member.current_load} />
                                 </div>
@@ -207,22 +207,22 @@ export default function TeamLoad() {
                                 {/* Stats */}
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
-                                        <div className="text-lg font-black text-white">{member.total_reviewed}</div>
-                                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Total Reviewed</div>
+                                        <div className="text-lg font-semibold text-white">{member.total_reviewed}</div>
+                                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Total Reviewed</div>
                                     </div>
                                     <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
-                                        <div className="text-lg font-black text-white">
+                                        <div className="text-lg font-semibold text-white">
                                             {member.total_reviewed > 0
                                                 ? `${Math.round((member.total_reviewed / (member.total_reviewed + member.current_load)) * 100)}%`
                                                 : '—'}
                                         </div>
-                                        <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Completion</div>
+                                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Completion</div>
                                     </div>
                                 </div>
 
                                 {/* Hire date */}
                                 {member.hire_date && (
-                                    <div className="mt-3 text-[9px] font-black text-gray-700 uppercase tracking-widest text-center">
+                                    <div className="mt-3 text-xs font-semibold text-gray-700 uppercase tracking-widest text-center">
                                         Joined {new Date(member.hire_date).toLocaleDateString()}
                                     </div>
                                 )}

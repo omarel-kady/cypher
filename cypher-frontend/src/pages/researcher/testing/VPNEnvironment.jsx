@@ -205,7 +205,7 @@ export default function ResearcherVPN() {
                     <div className="card p-8 border-l-4 border-l-indigo-500 bg-gradient-to-r from-white/[0.03] to-transparent">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="space-y-1">
-                                <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-2">Operational Scope</label>
+                                <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Operational Scope</label>
                                 <h3 className="text-xl font-bold text-white tracking-tight">Select Target Program</h3>
                                 <p className="text-xs text-gray-500 italic">Select an authorized infrastructure node to begin secure testing protocols.</p>
                             </div>
@@ -260,7 +260,7 @@ export default function ResearcherVPN() {
                                             </div>
                                             <div>
                                                 <h2 className="text-xl font-bold text-white uppercase tracking-tight">{programDisplayName}</h2>
-                                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+                                                <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">
                                                     WireGuard Protocol Node
                                                 </p>
                                             </div>
@@ -304,25 +304,51 @@ export default function ResearcherVPN() {
                                                 </div>
 
                                                 {/* Download / Copy WireGuard config */}
-                                                {vpnData.vpn_config && (
-                                                    <div className="flex gap-2 mt-2">
-                                                        <a
-                                                            href={`data:text/plain;charset=utf-8,${encodeURIComponent(vpnData.vpn_config)}`}
-                                                            download={`cypher_${programDisplayName.replace(/\s+/g, '_').toLowerCase()}.conf`}
-                                                            className="flex-1 btn-secondary justify-center py-2.5 flex items-center"
-                                                        >
-                                                            <Download className="h-4 w-4 mr-2" /> Download .conf
-                                                        </a>
-                                                        <button
-                                                            onClick={() => copyToClipboard(vpnData.vpn_config, '.conf')}
-                                                            className="btn-secondary px-4 py-2.5 flex items-center gap-2"
-                                                            title="Copy .conf contents to clipboard"
-                                                        >
-                                                            {copied ? <CheckCircle className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                                                            Copy
-                                                        </button>
-                                                    </div>
-                                                )}
+                                                <div className="flex gap-2 mt-2">
+                                                    {vpnData.vpn_config ? (
+                                                        /* Config available — create a Blob download named after the researcher's unique peer name */
+                                                        <>
+                                                            <button
+                                                                onClick={() => {
+                                                                    const blob = new Blob([vpnData.vpn_config], { type: 'text/plain' });
+                                                                    const url = URL.createObjectURL(blob);
+                                                                    const a = document.createElement('a');
+                                                                    a.href = url;
+                                                                    // Use vpn_username as filename — unique per researcher,
+                                                                    // valid WireGuard tunnel name, won't get Windows "(1)" suffix on re-download
+                                                                    a.download = `${vpnData.vpn_username}.conf`;
+                                                                    a.click();
+                                                                    URL.revokeObjectURL(url);
+                                                                }}
+                                                                className="flex-1 btn-secondary justify-center py-2.5 flex items-center"
+                                                            >
+                                                                <Download className="h-4 w-4 mr-2" /> Download cypher.conf
+                                                            </button>
+                                                            <button
+                                                                onClick={() => copyToClipboard(vpnData.vpn_config, '.conf')}
+                                                                className="btn-secondary px-4 py-2.5 flex items-center gap-2"
+                                                                title="Copy .conf contents to clipboard"
+                                                            >
+                                                                {copied ? <CheckCircle className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                                                                Copy
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        /* Config temporarily unavailable */
+                                                        <div className="flex-1 flex items-center gap-3 rounded-lg border border-yellow-700/40 bg-yellow-900/20 px-4 py-3">
+                                                            <AlertCircle className="h-4 w-4 text-yellow-400 shrink-0" />
+                                                            <span className="text-xs text-yellow-300 flex-1">
+                                                                .conf temporarily unavailable — VPN server may be restarting.
+                                                            </span>
+                                                            <button
+                                                                onClick={() => refetchVpn()}
+                                                                className="text-xs text-indigo-400 hover:text-indigo-300 underline shrink-0"
+                                                            >
+                                                                Retry
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Right: TOTP setup */}
@@ -485,6 +511,23 @@ export default function ResearcherVPN() {
                                         )}
                                     </div>
                                 )}
+
+                                {/* ── Regenerate Credentials ─────────────────────────────────── */}
+                                <div className="flex items-center justify-between p-4 bg-gray-900/30 rounded-xl border border-gray-800/50">
+                                    <div>
+                                        <p className="text-sm font-medium text-gray-300">Regenerate Credentials</p>
+                                        <p className="text-xs text-gray-500 mt-0.5">Re-provision your VPN access node. This will reset your IP assignment and TOTP secret.</p>
+                                    </div>
+                                    <button
+                                        onClick={() => generateMutation.mutate()}
+                                        disabled={generateMutation.isPending || !isVerified}
+                                        className="btn-secondary flex items-center gap-2 text-sm shrink-0 ml-4"
+                                        title="Re-provision your VPN credentials"
+                                    >
+                                        <RotateCcw className="h-4 w-4" />
+                                        {generateMutation.isPending ? 'Regenerating…' : 'Regenerate'}
+                                    </button>
+                                </div>
                             </div>
                         )
                     )}
@@ -563,10 +606,7 @@ function ConnectionGuide() {
             content: (
                 <div className="space-y-2">
                     <p className="text-sm text-gray-400">Open <strong className="text-white">PowerShell</strong> or <strong className="text-white">Command Prompt</strong> and run:</p>
-                    <CodeBlock>{`# Install wireguard tools if not present
-# (already included with WireGuard Windows app)
-
-# Open WireGuard app → click "Add Tunnel" → "Add empty tunnel"
+                    <CodeBlock>{`# Open WireGuard app → click "Add Tunnel" → "Add empty tunnel"
 # WireGuard will auto-generate a key pair for you
 # Copy the public key shown — you won't need it manually`}</CodeBlock>
                     <p className="text-xs text-gray-500">WireGuard on Windows generates keys automatically when you create a tunnel.</p>
@@ -582,11 +622,11 @@ function ConnectionGuide() {
                     <ol className="text-sm text-gray-400 space-y-1 list-decimal list-inside">
                         <li>Open the <strong className="text-white">WireGuard</strong> app</li>
                         <li>Click <strong className="text-white">"Import tunnel(s) from file"</strong></li>
-                        <li>Select your downloaded <code className="text-indigo-300">cypher_xxxxxxxx.conf</code> file</li>
+                        <li>Select your downloaded <code className="text-indigo-300">&lt;your-vpn-username&gt;.conf</code> file</li>
                         <li>The tunnel will appear in the list</li>
                     </ol>
-                    <div className="bg-yellow-900/20 border border-yellow-700/30 rounded-lg p-3 mt-2">
-                        <p className="text-xs text-yellow-300">⚠ The .conf file contains a placeholder for your private key. WireGuard on Windows handles this automatically when you import.</p>
+                    <div className="bg-blue-900/20 border border-blue-700/30 rounded-lg p-3 mt-2">
+                        <p className="text-xs text-blue-300">✓ The .conf file includes your complete configuration with a pre-generated private key — just import and activate.</p>
                     </div>
                 </div>
             ),
@@ -612,11 +652,15 @@ function ConnectionGuide() {
             content: (
                 <div className="space-y-2">
                     <p className="text-sm text-gray-400">Open PowerShell and test:</p>
-                    <CodeBlock>{`# Should reach the VPN server
+                    <CodeBlock>{`# Ping the VPN gateway (GCP VM internal address)
 ping 10.100.0.1
 
-# Your traffic to org assets goes through VPN
-# Regular internet still uses your normal connection`}</CodeBlock>
+# Check your VPN-assigned IP
+ipconfig | findstr 10.100
+
+# Regular internet bypasses the VPN (split-tunnel)
+ping 8.8.8.8`}</CodeBlock>
+                    <p className="text-xs text-gray-500 mt-1">A reply from 10.100.0.1 confirms you are connected to the Cypher VPN node.</p>
                 </div>
             ),
         },

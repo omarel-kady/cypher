@@ -1,7 +1,9 @@
 import os
 from datetime import datetime, timezone
 from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query, Response
+import re
+import jinja2
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 
@@ -101,6 +103,10 @@ def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True
         "created_at": report.created_at,
         "submitted_at": report.submitted_at,
         "updated_at": report.updated_at,
+        "quality_score_overall": getattr(report, "quality_score_overall", None),
+        "quality_score_reproducibility": getattr(report, "quality_score_reproducibility", None),
+        "quality_score_evidence": getattr(report, "quality_score_evidence", None),
+        "quality_score_clarity": getattr(report, "quality_score_clarity", None),
     }
     if not include_technical:
         # Org cannot see full details until invoice paid
@@ -208,7 +214,19 @@ def list_reports(
 
     if current_user.user_type == UserType.RESEARCHER:
         researcher = _get_researcher(db, current_user)
-        query = query.filter(Vulnerability_Report.researcher_id == researcher.researcher_id)
+        from sqlalchemy import or_
+        from app.models.collaborator import ReportCollaborator
+        query = query.filter(
+            or_(
+                Vulnerability_Report.researcher_id == researcher.researcher_id,
+                Vulnerability_Report.report_id.in_(
+                    db.query(ReportCollaborator.report_id).filter(
+                        ReportCollaborator.researcher_id == researcher.researcher_id,
+                        ReportCollaborator.status == "ACCEPTED"
+                    )
+                )
+            )
+        )
     elif current_user.user_type == UserType.ORG_MEMBER:
         from app.models.org import Organization_Member
         member = db.query(Organization_Member).filter(
@@ -731,6 +749,7 @@ def get_researcher_messages(
 def send_researcher_message(
     report_id: str,
     body: ResearcherMessageRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -754,6 +773,9 @@ def send_researcher_message(
     from app.models.user import Staff
     from app.models.notification import Notification, NotificationType
     import logging
+    import re
+    import json
+    import redis
     _log = logging.getLogger(__name__)
 
     msg = TriageMessage(
@@ -782,12 +804,289 @@ def send_researcher_message(
     except Exception as e:
         _log.warning("Failed to create staff notification: %s", e)
 
+    # @mention parsing
+    try:
+        mentions = set(re.findall(r"@([a-zA-Z0-9_.-]+)", body.content))
+        for m_username in mentions:
+            m_user = db.query(User).filter(User.username == m_username).first()
+            if m_user and m_user.user_id != current_user.user_id:
+                db.add(Notification(
+                    user_id=m_user.user_id,
+                    title="You were mentioned",
+                    message=f"{current_user.username} mentioned you in report '{report.title[:30]}'.",
+                    notification_type=NotificationType.MESSAGE,
+                ))
+    except Exception as e:
+        _log.warning("Failed to parse mentions: %s", e)
+
     db.commit()
+
+    # Publish to Redis SSE stream via background task
+    def publish_sse():
+        try:
+            r = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
+            payload = {
+                "message_id": bin_to_uuid(msg.message_id),
+                "sender_id": bin_to_uuid(msg.sender_id),
+                "sender_name": current_user.full_name,
+                "content": msg.content,
+                "is_from_triage": msg.is_from_triage,
+                "is_read": msg.is_read,
+                "created_at": msg.created_at.isoformat() if msg.created_at else None,
+            }
+            r.publish(f"comments:{report_id}", json.dumps(payload))
+            r.close()
+        except Exception as e:
+            _log.warning("Redis SSE publish failed: %s", e)
+
+    background_tasks.add_task(publish_sse)
     return {
         "message_id": bin_to_uuid(msg.message_id),
         "created_at": msg.created_at.isoformat(),
         "message": "Reply sent",
     }
+
+# ── B2: Disclosure Policy Workflow ───────────────────────────────────────────
+
+@router.post("/{report_id}/request-disclosure")
+def request_disclosure(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Researcher requests public disclosure of a RESOLVED report."""
+    from datetime import timedelta
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if report.status != ReportStatus.RESOLVED:
+        raise HTTPException(400, "Disclosure can only be requested for RESOLVED reports")
+
+    researcher = db.query(ResearcherModel).filter(ResearcherModel.user_id == current_user.user_id).first()
+    if not researcher or researcher.researcher_id != report.researcher_id:
+        raise HTTPException(403, "Only the report author can request disclosure")
+    if report.disclosure_requested_at:
+        raise HTTPException(400, "Disclosure already requested")
+
+    report.disclosure_requested_at = datetime.now(timezone.utc)
+    report.disclosure_deadline = datetime.now(timezone.utc) + timedelta(days=90)
+    db.commit()
+    return {"message": "Disclosure requested", "deadline": report.disclosure_deadline.isoformat()}
+
+
+@router.post("/{report_id}/approve-disclosure")
+def approve_disclosure(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Org approves early disclosure."""
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Organization members only")
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    if not report.disclosure_requested_at:
+        raise HTTPException(400, "No disclosure request pending")
+    report.disclosure_approved_at = datetime.now(timezone.utc)
+    report.is_publicly_disclosed = True
+    db.commit()
+    return {"message": "Disclosure approved", "disclosed": True}
+
+
+@router.post("/{report_id}/deny-disclosure")
+def deny_disclosure(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Org denies disclosure request."""
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Organization members only")
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+    report.disclosure_requested_at = None
+    report.disclosure_deadline = None
+    db.commit()
+    return {"message": "Disclosure denied"}
+
+
+# ── B5: Duplicate Detection ───────────────────────────────────────────────────
+
+@router.get("/{report_id}/similar")
+def get_similar_reports(
+    report_id: str,
+    _auth: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return similar bugs for a given report (top 3), via triage similarity data."""
+    from app.models.triage import Triage, Similar_Bug
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    # Collect all bugs in this report, then look up their triage similarity entries
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    similar_entries = []
+    for bug in bugs:
+        triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+        if triage:
+            entries = (
+                db.query(Similar_Bug)
+                .filter(Similar_Bug.triage_id == triage.triage_id)
+                .order_by(Similar_Bug.similarity_score.desc())
+                .limit(3)
+                .all()
+            )
+            similar_entries.extend(entries)
+
+    # De-duplicate by similar_bug_id, keep highest score
+    seen = {}
+    for s in similar_entries:
+        key = s.similar_bug_id
+        if key not in seen or s.similarity_score > seen[key].similarity_score:
+            seen[key] = s
+
+    # Sort and take top 3
+    top = sorted(seen.values(), key=lambda x: x.similarity_score, reverse=True)[:3]
+
+    result = []
+    for s in top:
+        try:
+            sim_bug = db.query(Bug).filter(Bug.bug_id == s.similar_bug_id).first()
+            if sim_bug:
+                sim_report = db.query(Vulnerability_Report).filter(
+                    Vulnerability_Report.report_id == sim_bug.report_id
+                ).first()
+                if sim_report:
+                    result.append({
+                        "report_id": bin_to_uuid(sim_report.report_id),
+                        "title": sim_report.title,
+                        "status": sim_report.status.value if sim_report.status else None,
+                        "bug_title": sim_bug.bug_title,
+                        "similarity_score": round(float(s.similarity_score or 0), 2),
+                    })
+        except Exception:
+            pass
+
+    return {"similar_reports": result, "count": len(result)}
+
+
+@router.get("/{report_id}/export/pdf")
+def export_report_pdf(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export a vulnerability report as PDF.
+
+    Accessible to: the submitting researcher, any active org member whose
+    program the report belongs to, and staff/admin.
+    """
+    import jinja2
+    from fastapi.responses import Response
+    from app.models.triage import Triage
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    # --- authorisation ---
+    is_reporter = False
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.user_id == current_user.user_id
+        ).first()
+        if researcher and researcher.researcher_id == report.researcher_id:
+            is_reporter = True
+
+    is_org = False
+    if current_user.user_type == UserType.ORG_MEMBER:
+        from app.models.org import Organization_Member
+        prog = db.query(Program).filter(Program.program_id == report.program_id).first()
+        if prog:
+            member = db.query(Organization_Member).filter(
+                Organization_Member.organization_id == prog.organization_id,
+                Organization_Member.user_id == current_user.user_id,
+                Organization_Member.is_active == True,
+            ).first()
+            is_org = bool(member)
+
+    is_staff_or_admin = current_user.user_type in [UserType.STAFF, UserType.ADMIN]
+
+    if not (is_reporter or is_org or is_staff_or_admin):
+        raise HTTPException(403, "Access denied")
+
+    # --- gather data ---
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+
+    researcher_user = None
+    researcher_rec = db.query(ResearcherModel).filter(
+        ResearcherModel.researcher_id == report.researcher_id
+    ).first()
+    if researcher_rec:
+        researcher_user = db.query(User).filter(
+            User.user_id == researcher_rec.user_id
+        ).first()
+
+    program = db.query(Program).filter(Program.program_id == report.program_id).first()
+
+    # Build per-bug triage decisions (Triage is keyed by bug_id)
+    triage_decisions = []
+    for bug in bugs:
+        t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+        if t and t.triage_decision:
+            triage_decisions.append({
+                "bug_title": bug.bug_title or bin_to_uuid(bug.bug_id),
+                "decision": t.triage_decision.value,
+                "reviewed_at": t.reviewed_at.strftime("%Y-%m-%d") if t.reviewed_at else "—",
+                "comment": t.triage_comment,
+            })
+
+    # --- render template ---
+    template_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
+    env = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(template_dir),
+        autoescape=True,
+    )
+    template = env.get_template("report_pdf.html")
+
+    html = template.render(
+        report=report,
+        report_id_str=report_id,
+        bugs=bugs,
+        researcher_username=(researcher_user.username if researcher_user else "Anonymous"),
+        program_name=program.name if program else "N/A",
+        triage_decisions=triage_decisions,
+        export_date=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    )
+
+    try:
+        import weasyprint
+        pdf = weasyprint.HTML(string=html).write_pdf()
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="report-{report_id[:8]}.pdf"'
+            },
+        )
+    except ImportError:
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(content=html)
+
 
 @router.delete("/{report_id}")
 def delete_report(
@@ -815,3 +1114,133 @@ def delete_report(
     db.delete(report)
     db.commit()
     return {"message": "Draft deleted successfully"}
+
+
+@router.post("/check-duplicate")
+def check_duplicate(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Search for similar bugs before submission to prevent duplicates.
+    Expects: { "title": "...", "program_id": "..." }
+    """
+    program_id_str = body.get("program_id")
+    title = body.get("title", "")
+    
+    if not program_id_str or len(title) < 5:
+        return []
+
+    program_id = uuid_to_bin(program_id_str)
+    
+    # Heuristic: split title into words, take longest 3, and search
+    words = sorted([w for w in re.split(r'\W+', title) if len(w) > 3], key=len, reverse=True)[:3]
+    if not words:
+        return []
+
+    from sqlalchemy import or_
+    filters = [Bug.bug_title.ilike(f"%{w}%") for w in words]
+    
+    results = (
+        db.query(Bug)
+        .join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+        .filter(
+            Vulnerability_Report.program_id == program_id,
+            Vulnerability_Report.status != ReportStatus.DRAFT,
+            or_(*filters)
+        )
+        .limit(3)
+        .all()
+    )
+    
+    return [
+        {
+            "bug_id": str(bin_to_uuid(b.bug_id)),
+            "bug_title": b.bug_title,
+            "status": b.status.value if hasattr(b.status, 'value') else b.status,
+            "submitted_at": b.report.submitted_at.isoformat() if b.report and b.report.submitted_at else None
+        }
+        for b in results
+    ]
+
+
+@router.post("/{report_id}/calculate-quality")
+def calculate_report_quality(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Evaluate report quality based on structure, depth, and clarity.
+    Returns a score from 0-100.
+    """
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    from app.models.report import Bug, Attachment
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    attachments = db.query(Attachment).filter(Attachment.report_id == report.report_id).all()
+
+    # Reproducibility (0-100): steps + PoC + clear target fields
+    reproducibility = 0
+    if bugs:
+        has_steps = any((b.reproduction_steps or "").strip() for b in bugs)
+        has_poc = any((b.poc_details or "").strip() for b in bugs)
+        has_target = any((b.endpoint_url or "").strip() or (b.asset_identifier or "").strip() for b in bugs)
+        if has_steps:
+            reproducibility += 40
+        if has_poc:
+            reproducibility += 40
+        if has_target:
+            reproducibility += 20
+
+    # Evidence (0-100): attachments + technical depth signals
+    evidence = 0
+    if attachments:
+        evidence += min(len(attachments) * 25, 75)
+    if bugs:
+        avg_desc_len = sum(len(b.bug_description or "") for b in bugs) / len(bugs)
+        if avg_desc_len > 300:
+            evidence += 25
+        elif avg_desc_len > 120:
+            evidence += 15
+        elif avg_desc_len > 60:
+            evidence += 10
+    evidence = min(evidence, 100)
+
+    # Clarity (0-100): title/overview/bug titles completeness
+    clarity = 0
+    if report.title and len(report.title.strip()) >= 10:
+        clarity += 35
+    if report.overview:
+        ov_len = len(report.overview.strip())
+        if ov_len > 180:
+            clarity += 45
+        elif ov_len > 80:
+            clarity += 35
+        elif ov_len > 20:
+            clarity += 20
+    if bugs and all((b.bug_title or "").strip() for b in bugs):
+        clarity += 20
+    clarity = min(clarity, 100)
+
+    score = int(round((reproducibility + evidence + clarity) / 3))
+
+    report.quality_score_reproducibility = reproducibility
+    report.quality_score_evidence = evidence
+    report.quality_score_clarity = clarity
+    report.quality_score_overall = score
+    db.commit()
+
+    return {
+        "report_id": report_id,
+        "quality_score": score,
+        "quality_score_overall": score,
+        "quality_score_reproducibility": reproducibility,
+        "quality_score_evidence": evidence,
+        "quality_score_clarity": clarity,
+    }

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -191,6 +191,7 @@ def get_triage_queue(
             "review_complete": review_progress["complete"],
             "claimed_severity": claimed_severity,
             "ai_flags": ai_flags,
+            "quality_score_overall": getattr(r, "quality_score_overall", None),
             "assigned_to": _staff_display(db, r.assigned_staff_id),
         })
 
@@ -613,6 +614,96 @@ def assign_report(
     }
 
 
+@router.get("/dashboard-stats")
+def get_triage_dashboard_stats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return platform-wide triage stats. Requires STAFF or ADMIN."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import Triage, TriageReviewStatus
+    from datetime import timedelta
+
+    now = datetime.now(timezone.utc)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_start = now - timedelta(days=7)
+
+    # Queue depth: reports pending triage
+    queue_depth = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW])
+    ).count()
+
+    # Average resolution hours: from submitted_at to triage decision (reviewed_at on triage record)
+    completed_triages = (
+        db.query(Triage)
+        .filter(Triage.review_status == TriageReviewStatus.COMPLETED, Triage.reviewed_at != None)
+        .all()
+    )
+    avg_resolution_hours = 0.0
+    if completed_triages:
+        valid_durations = []
+        for t in completed_triages:
+            if t.created_at and t.reviewed_at:
+                diff_s = (t.reviewed_at - t.created_at).total_seconds()
+                if diff_s >= 0:
+                    valid_durations.append(diff_s)
+        if valid_durations:
+            avg_resolution_hours = round(sum(valid_durations) / len(valid_durations) / 3600, 2)
+
+    # Resolved today / this week
+    resolved_today = (
+        db.query(Triage)
+        .filter(
+            Triage.review_status == TriageReviewStatus.COMPLETED,
+            Triage.reviewed_at >= today_start,
+        )
+        .count()
+    )
+    resolved_this_week = (
+        db.query(Triage)
+        .filter(
+            Triage.review_status == TriageReviewStatus.COMPLETED,
+            Triage.reviewed_at >= week_start,
+        )
+        .count()
+    )
+
+    # Open reports by severity (from the highest-severity bug in each open report)
+    from app.models.report import Severity
+    open_report_ids = (
+        db.query(Vulnerability_Report.report_id)
+        .filter(
+            Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW])
+        )
+        .all()
+    )
+    open_report_ids_list = [r[0] for r in open_report_ids]
+
+    by_severity: dict = {s.value: 0 for s in Severity}
+    if open_report_ids_list:
+        from app.models.report import Bug
+        for sev in Severity:
+            count = (
+                db.query(Vulnerability_Report)
+                .join(Bug, Bug.report_id == Vulnerability_Report.report_id)
+                .filter(
+                    Vulnerability_Report.report_id.in_(open_report_ids_list),
+                    Bug.reported_severity == sev,
+                )
+                .distinct(Vulnerability_Report.report_id)
+                .count()
+            )
+            by_severity[sev.value] = count
+
+    return {
+        "queue_depth": queue_depth,
+        "avg_resolution_hours": avg_resolution_hours,
+        "resolved_today": resolved_today,
+        "resolved_this_week": resolved_this_week,
+        "by_severity": by_severity,
+    }
+
+
 @router.get("/my-stats")
 def get_my_stats(
     current_user: User = Depends(get_current_user),
@@ -683,6 +774,7 @@ def get_triage_messages(
 def send_triage_message(
     report_id: str,
     body: SendMessageRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -690,6 +782,10 @@ def send_triage_message(
     _require_triage_or_admin(current_user)
     from app.models.triage import TriageMessage
     from app.models.notification import Notification, NotificationType
+    import re
+    import json
+    import redis
+    from app.config import settings
 
     if not body.content.strip():
         raise HTTPException(400, "Message content cannot be empty")
@@ -727,7 +823,42 @@ def send_triage_message(
     except Exception as e:
         _log.warning("Failed to create researcher notification: %s", e)
 
+    # @mention parsing
+    try:
+        mentions = set(re.findall(r"@([a-zA-Z0-9_.-]+)", body.content))
+        for m_username in mentions:
+            m_user = db.query(User).filter(User.username == m_username).first()
+            if m_user and m_user.user_id != current_user.user_id:
+                db.add(Notification(
+                    user_id=m_user.user_id,
+                    title="You were mentioned",
+                    message=f"{current_user.username} mentioned you in report '{report.title[:30]}'.",
+                    notification_type=NotificationType.MESSAGE,
+                ))
+    except Exception as e:
+        _log.warning("Failed to parse mentions: %s", e)
+
     db.commit()
+
+    # Publish to Redis SSE stream via background task
+    def publish_sse():
+        try:
+            r = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
+            payload = {
+                "message_id": bin_to_uuid(msg.message_id),
+                "sender_id": bin_to_uuid(msg.sender_id),
+                "sender_name": current_user.full_name,
+                "content": msg.content,
+                "is_from_triage": msg.is_from_triage,
+                "is_read": msg.is_read,
+                "created_at": msg.created_at.isoformat() if msg.created_at else None,
+            }
+            r.publish(f"comments:{report_id}", json.dumps(payload))
+            r.close()
+        except Exception as e:
+            _log.warning("Redis SSE publish failed: %s", e)
+
+    background_tasks.add_task(publish_sse)
 
     return {
         "message_id": bin_to_uuid(msg.message_id),
@@ -831,3 +962,109 @@ def get_remediation(
     )
     cache_set("llama-405b-remediation", bug_id, value=remediation, version=version)
     return {"remediation": remediation, "cached": False}
+
+
+# ── B4: Internal Notes & Escalation ──────────────────────────────────────────
+
+class InternalNoteRequest(BaseModel):
+    note_text: str
+
+
+class EscalateRequest(BaseModel):
+    reason: str
+
+
+@router.post("/{report_id}/notes", status_code=201)
+def add_internal_note(
+    report_id: str,
+    body: InternalNoteRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Add a staff-only internal note to a report."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import TriageNote
+    from app.utils.uuid_helpers import generate_uuid_bin
+    from datetime import datetime, timezone
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    note = TriageNote(
+        note_id=generate_uuid_bin(),
+        report_id=report.report_id,
+        staff_user_id=current_user.user_id,
+        note_text=body.note_text,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(note)
+    db.commit()
+
+    return {
+        "note_id": bin_to_uuid(note.note_id),
+        "note_text": note.note_text,
+        "author": current_user.username,
+        "created_at": note.created_at.isoformat(),
+    }
+
+
+@router.get("/{report_id}/notes")
+def list_internal_notes(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List staff-only internal notes for a report."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import TriageNote
+
+    notes = (
+        db.query(TriageNote)
+        .filter(TriageNote.report_id == uuid_to_bin(report_id))
+        .order_by(TriageNote.created_at.asc())
+        .all()
+    )
+    result = []
+    for n in notes:
+        author_user = db.query(User).filter(User.user_id == n.staff_user_id).first()
+        result.append({
+            "note_id": bin_to_uuid(n.note_id),
+            "note_text": n.note_text,
+            "author": author_user.username if author_user else "Unknown",
+            "created_at": n.created_at.isoformat() if n.created_at else None,
+        })
+    return result
+
+
+@router.post("/{report_id}/escalate")
+def escalate_report(
+    report_id: str,
+    body: EscalateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Mark a report for senior review by adding an escalation note."""
+    _require_triage_or_admin(current_user)
+    from app.models.triage import TriageNote
+    from app.utils.uuid_helpers import generate_uuid_bin
+    from datetime import datetime, timezone
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    note = TriageNote(
+        note_id=generate_uuid_bin(),
+        report_id=report.report_id,
+        staff_user_id=current_user.user_id,
+        note_text=f"[ESCALATED] {body.reason}",
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(note)
+    db.commit()
+    return {"message": "Report escalated for senior review"}

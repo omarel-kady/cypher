@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, triageApi } from '../../api';
 import { StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
@@ -9,8 +10,9 @@ import {
     AlertCircle, Wifi, WifiOff, Activity, TriangleAlert, Bot, Loader2,
     ArrowLeft, MessageSquare, Send, User, Clock, Copy, Terminal,
     ChevronDown, ChevronUp, ExternalLink, Cpu, BrainCircuit, Wrench,
-    GitCompare, AlertTriangle
+    GitCompare, AlertTriangle, Zap, FileDown
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
@@ -52,19 +54,19 @@ function ResearcherProfilePanel({ profile }) {
 
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
-            <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
                 <User className="h-4 w-4 text-indigo-400" /> Researcher Profile
             </h3>
             <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-[18px] bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-xl font-black shrink-0">
+                <div className="w-14 h-14 rounded-[18px] bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-xl font-semibold shrink-0">
                     {profile.full_name?.[0]?.toUpperCase() || '?'}
                 </div>
                 <div>
-                    <div className="text-white font-black text-sm uppercase tracking-tight">{profile.full_name}</div>
-                    <div className="text-indigo-400/60 text-[10px] font-black uppercase tracking-widest font-mono">@{profile.username}</div>
+                    <div className="text-white font-semibold text-sm uppercase tracking-tight">{profile.full_name}</div>
+                    <div className="text-indigo-400/60 text-xs font-semibold uppercase tracking-widest font-mono">@{profile.username}</div>
                     <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded-md border border-white/5">{profile.experience_level}</span>
-                        <span className={`flex items-center gap-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-md border ${profile.mfa_enabled ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20'}`}>
+                        <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded-md border border-white/5">{profile.experience_level}</span>
+                        <span className={`flex items-center gap-1 text-xs font-semibold uppercase px-2 py-0.5 rounded-md border ${profile.mfa_enabled ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20'}`}>
                             <ShieldCheck className="h-2.5 w-2.5" /> MFA {profile.mfa_enabled ? 'ON' : 'OFF'}
                         </span>
                     </div>
@@ -72,16 +74,16 @@ function ResearcherProfilePanel({ profile }) {
             </div>
             <div className="grid grid-cols-3 gap-3">
                 <div className={`p-3 rounded-2xl border text-center ${repBg}`}>
-                    <div className={`text-xl font-black tabular-nums ${repColor}`}>{profile.reputation_score}</div>
-                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mt-1">Reputation</div>
+                    <div className={`text-xl font-semibold tabular-nums ${repColor}`}>{profile.reputation_score}</div>
+                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Reputation</div>
                 </div>
                 <div className="p-3 rounded-2xl border border-white/5 bg-white/[0.02] text-center">
-                    <div className="text-xl font-black text-white tabular-nums">{profile.past_submissions || 0}</div>
-                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mt-1">Submissions</div>
+                    <div className="text-xl font-semibold text-white tabular-nums">{profile.past_submissions || 0}</div>
+                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Submissions</div>
                 </div>
                 <div className="p-3 rounded-2xl border border-white/5 bg-white/[0.02] text-center">
-                    <div className="text-xl font-black text-white tabular-nums">{profile.acceptance_rate || 0}%</div>
-                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mt-1">Accept Rate</div>
+                    <div className="text-xl font-semibold text-white tabular-nums">{profile.acceptance_rate || 0}%</div>
+                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Accept Rate</div>
                 </div>
             </div>
         </div>
@@ -95,13 +97,13 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-6">
             <div className="flex items-center justify-between">
-                <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
                     <ShieldAlert className="h-4 w-4 text-indigo-400" /> Bug Details
                 </h3>
                 {bugs.length > 1 && (
                     <div className="flex gap-1.5 overflow-x-auto">
                         {bugs.map((b, idx) => (
-                            <button key={b.bug_id || idx} onClick={() => setActiveBug(idx)} className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border flex items-center gap-2 ${activeBug === idx ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-white/5 border-white/5 text-zinc-500'}`}>
+                            <button key={b.bug_id || idx} onClick={() => setActiveBug(idx)} className={`px-4 py-1.5 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all border flex items-center gap-2 ${activeBug === idx ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-white/5 border-white/5 text-zinc-500'}`}>
                                 <span>Bug #{idx + 1}</span>
                                 <StatusBadge status={b.status} />
                             </button>
@@ -116,12 +118,12 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
                         <ShieldAlert className="h-5 w-5 text-red-400" />
                     </div>
                     <div>
-                        <div className="text-white font-black text-base uppercase tracking-tight">{currentBug.bug_title || currentBug.bug_type}</div>
-                        <div className="text-[10px] font-black font-mono text-indigo-400/50 uppercase tracking-widest">{currentBug.bug_type}</div>
+                        <div className="text-white font-semibold text-base uppercase tracking-tight">{currentBug.bug_title || currentBug.bug_type}</div>
+                        <div className="text-xs font-semibold font-mono text-indigo-400/50 uppercase tracking-widest">{currentBug.bug_type}</div>
                     </div>
                 </div>
                 <div className="text-right">
-                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Researcher Claim</div>
+                    <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Researcher Claim</div>
                     <SeverityBadge severity={currentBug.reported_severity || 'NONE'} />
                 </div>
             </div>
@@ -130,31 +132,31 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
             <div className="space-y-4">
                 <div className="flex items-center gap-2">
                     <span className="h-4 w-1 bg-indigo-500 rounded-full"></span>
-                    <h4 className="text-[9px] font-black text-white uppercase tracking-widest">Section 1: Overview</h4>
+                    <h4 className="text-xs font-semibold text-white uppercase tracking-widest">Section 1: Overview</h4>
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Domain / IP</div>
-                        <div className="text-[10px] font-black text-indigo-400 mt-1 font-mono truncate">{currentBug.asset_domain || 'N/A'}</div>
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Domain / IP</div>
+                        <div className="text-xs font-semibold text-indigo-400 mt-1 font-mono truncate">{currentBug.asset_domain || 'N/A'}</div>
                     </div>
                     <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Endpoint</div>
-                        <div className="text-[10px] font-black text-zinc-300 mt-1 font-mono truncate">{currentBug.endpoint_url || 'N/A'}</div>
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Endpoint</div>
+                        <div className="text-xs font-semibold text-zinc-300 mt-1 font-mono truncate">{currentBug.endpoint_url || 'N/A'}</div>
                     </div>
                     <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Parameter</div>
-                        <div className="text-[10px] font-black text-zinc-300 mt-1 font-mono truncate">{currentBug.vulnerable_parameter || 'N/A'}</div>
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Parameter</div>
+                        <div className="text-xs font-semibold text-zinc-300 mt-1 font-mono truncate">{currentBug.vulnerable_parameter || 'N/A'}</div>
                     </div>
                     <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Asset ID</div>
-                        <div className="text-[10px] font-black text-zinc-300 mt-1 truncate">{currentBug.asset_identifier || 'N/A'}</div>
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Asset ID</div>
+                        <div className="text-xs font-semibold text-zinc-300 mt-1 truncate">{currentBug.asset_identifier || 'N/A'}</div>
                     </div>
                 </div>
 
                 {currentBug.bug_summary && (
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest">Executive Summary</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest">Executive Summary</div>
                         <div className="bg-indigo-500/5 p-4 rounded-2xl border border-indigo-500/10 text-xs text-gray-300 leading-relaxed italic">
                             "{currentBug.bug_summary}"
                         </div>
@@ -166,18 +168,18 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
             <div className="space-y-6 pt-6 border-t border-white/5">
                 <div className="flex items-center gap-2">
                     <span className="h-4 w-1 bg-violet-500 rounded-full"></span>
-                    <h4 className="text-[9px] font-black text-white uppercase tracking-widest">Section 2: Technical Findings</h4>
+                    <h4 className="text-xs font-semibold text-white uppercase tracking-widest">Section 2: Technical Findings</h4>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Technical Description</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Technical Description</div>
                         <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed">
                             {currentBug.bug_description}
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Copy className="h-3 w-3" /> Steps to Reproduce</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Copy className="h-3 w-3" /> Steps to Reproduce</div>
                         <div className="bg-black/40 p-4 rounded-2xl border border-white/5 font-mono text-xs text-gray-400 whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed">
                             {currentBug.reproduction_steps}
                         </div>
@@ -186,13 +188,13 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Activity className="h-3 w-3" /> Business Impact</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Activity className="h-3 w-3" /> Business Impact</div>
                         <div className="bg-black/40 p-4 rounded-2xl border border-white/5 text-xs text-gray-400 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
                             {currentBug.impact || 'No impact described.'}
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><ShieldCheck className="h-3 w-3" /> Fix Recommendation</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><ShieldCheck className="h-3 w-3" /> Fix Recommendation</div>
                         <div className="bg-emerald-500/[0.03] p-4 rounded-2xl border border-emerald-500/10 text-xs text-emerald-100/80 whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
                             {currentBug.recommendation || 'No recommendation provided.'}
                         </div>
@@ -201,7 +203,7 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
 
                 {currentBug.poc_details && (
                     <div className="space-y-2">
-                        <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Proof of Concept (Payloads/Requests)</div>
+                        <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest flex items-center gap-2"><Terminal className="h-3 w-3" /> Proof of Concept (Payloads/Requests)</div>
                         <div className="bg-black/60 p-5 rounded-2xl border border-white/10 font-mono text-xs text-indigo-300 whitespace-pre-wrap leading-relaxed">
                             {currentBug.poc_details}
                         </div>
@@ -211,10 +213,10 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
 
             {report.attachments?.length > 0 && (
                 <div className="space-y-2">
-                    <div className="text-[9px] font-black text-indigo-400/50 uppercase tracking-widest">Evidence Cache</div>
+                    <div className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest">Evidence Cache</div>
                     <div className="flex gap-2 flex-wrap">
                         {report.attachments.map((att) => (
-                            <a key={att.attachment_id} href={`/static/${att.file_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-indigo-600/10 rounded-xl border border-white/5 text-[10px] text-zinc-400 hover:text-indigo-400 font-black uppercase tracking-widest transition-all">
+                            <a key={att.attachment_id} href={`/static/${att.file_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-indigo-600/10 rounded-xl border border-white/5 text-xs text-zinc-400 hover:text-indigo-400 font-semibold uppercase tracking-widest transition-all">
                                 <FileText className="h-3 w-3" /> <span className="truncate max-w-[120px]">{att.file_url.split('/').pop()}</span>
                             </a>
                         ))}
@@ -275,7 +277,7 @@ function RemediationPanel({ bugId }) {
                 onClick={() => setOpen(o => !o)}
                 className="w-full flex items-center justify-between px-5 py-3.5 bg-white/[0.02] hover:bg-indigo-500/5 transition-colors"
             >
-                <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
                     <Wrench className="h-3.5 w-3.5" /> AI Remediation Guide
                 </span>
                 {open ? <ChevronUp className="h-3.5 w-3.5 text-zinc-500" /> : <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />}
@@ -290,13 +292,13 @@ function RemediationPanel({ bugId }) {
                         </div>
                     ) : isError ? (
                         <div className="flex items-center justify-between py-2">
-                            <span className="text-xs text-red-400 font-black">AI unavailable — rate limit or service error</span>
-                            <button onClick={() => refetch()} className="text-[9px] font-black text-indigo-400 hover:text-indigo-300 underline">Retry</button>
+                            <span className="text-xs text-red-400 font-semibold">AI unavailable — rate limit or service error</span>
+                            <button onClick={() => refetch()} className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 underline">Retry</button>
                         </div>
                     ) : data ? (
                         <pre className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed font-mono">{data}</pre>
                     ) : (
-                        <div className="text-xs text-zinc-600 font-black uppercase text-center py-2">No remediation data available</div>
+                        <div className="text-xs text-zinc-600 font-semibold uppercase text-center py-2">No remediation data available</div>
                     )}
                 </div>
             )}
@@ -304,7 +306,7 @@ function RemediationPanel({ bugId }) {
     );
 }
 
-function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification }) {
+function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification, report }) {
     const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
     const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
     const { mlSection, nimSection } = parseAiSummary(triageInfo?.ai_summary);
@@ -341,21 +343,56 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
         <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
-                <h3 className="text-[10px] font-black text-indigo-400/70 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest flex items-center gap-2">
                     <BrainCircuit className="h-4 w-4 text-indigo-400" /> Multi-Engine AI Consensus
                 </h3>
                 {sevConflict && (
-                    <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-[9px] font-black text-red-400 uppercase animate-pulse">
+                    <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-xs font-semibold text-red-400 uppercase animate-pulse">
                         <AlertTriangle className="h-3 w-3" /> Technical Conflict detected
                     </span>
                 )}
             </div>
 
+            {/* AI Quality Score */}
+            {report && report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
+                <div className="p-5 bg-indigo-500/[0.03] border border-indigo-500/20 rounded-[20px] space-y-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Zap className="h-4 w-4 text-indigo-400" />
+                            <h4 className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Report Quality Score</h4>
+                        </div>
+                        <span className="text-xl font-semibold text-white">{report.quality_score_overall}<span className="text-xs text-gray-500">/100</span></span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-4">
+                        {[
+                            { label: 'Reproducibility', score: report.quality_score_reproducibility || 0 },
+                            { label: 'Evidence', score: report.quality_score_evidence || 0 },
+                            { label: 'Clarity', score: report.quality_score_clarity || 0 }
+                        ].map((metric) => (
+                            <div key={metric.label} className="space-y-1.5">
+                                <div className="flex justify-between items-end">
+                                    <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">{metric.label}</span>
+                                    <span className="text-xs font-bold text-white">{metric.score}%</span>
+                                </div>
+                                <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                    <motion.div 
+                                        initial={{ width: 0 }}
+                                        animate={{ width: `${metric.score}%` }}
+                                        transition={{ duration: 1, ease: 'easeOut' }}
+                                        className={`h-full rounded-full ${metric.score >= 80 ? 'bg-emerald-400' : metric.score >= 50 ? 'bg-amber-400' : 'bg-red-400'}`}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* Section A — Threat Header Bar */}
             <div className="relative group overflow-hidden p-4 bg-indigo-500/[0.03] border border-white/5 rounded-2xl">
                 <div className="relative z-10 flex flex-wrap items-center gap-3">
                     <div className="flex flex-col gap-1">
-                        <span className="text-[8px] font-black text-indigo-400/50 uppercase tracking-[0.2em]">Final Authority</span>
+                        <span className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest">Final Authority</span>
                         {mlSeverity && <SeverityBadge severity={mlSeverity} />}
                     </div>
                     
@@ -363,20 +400,20 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-white uppercase tracking-tight">{currentBug.bug_type || 'Unknown Type'}</span>
+                            <span className="text-sm font-semibold text-white uppercase tracking-tight">{currentBug.bug_type || 'Unknown Type'}</span>
                             {nimCvss && (
-                                <span className="px-2 py-0.5 bg-indigo-500/20 border border-indigo-500/40 rounded text-[10px] font-black text-indigo-200">
+                                <span className="px-2 py-0.5 bg-indigo-500/20 border border-indigo-500/40 rounded text-xs font-semibold text-indigo-200">
                                     CVSS {nimCvss}
                                 </span>
                             )}
                         </div>
-                        {currentBug.asset_domain && <p className="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">{currentBug.asset_domain}</p>}
+                        {currentBug.asset_domain && <p className="text-xs font-mono text-zinc-500 mt-0.5 truncate">{currentBug.asset_domain}</p>}
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded text-[9px] font-black text-zinc-400 font-mono">{currentBug.cwe_type}</span>}
+                        {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded text-xs font-semibold text-zinc-400 font-mono">{currentBug.cwe_type}</span>}
                         {currentBug.endpoint_url && (
-                            <a href={currentBug.endpoint_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 rounded-lg text-[9px] font-black text-cyan-400 transition-all">
+                            <a href={currentBug.endpoint_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 rounded-lg text-xs font-semibold text-cyan-400 transition-all">
                                 Target <ExternalLink className="h-3 w-3" />
                             </a>
                         )}
@@ -391,7 +428,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
             {sevConflict && (
                 <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span className="text-[9px] font-black text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
+                    <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
                 </div>
             )}
 
@@ -400,18 +437,18 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <Cpu className="h-3.5 w-3.5 text-indigo-400" />
-                        <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">ML Engine</span>
-                        <span className="text-[8px] font-black text-zinc-600 uppercase ml-auto">TF-IDF + NLP</span>
+                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">ML Engine</span>
+                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">TF-IDF + NLP</span>
                     </div>
                     <div className="space-y-2">
-                        <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
-                        {mlSeverity ? <SeverityBadge severity={mlSeverity} /> : <div className="text-xs font-black text-zinc-600">Evaluating...</div>}
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
+                        {mlSeverity ? <SeverityBadge severity={mlSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Evaluating...</div>}
                     </div>
                     {confidence != null && (
                         <div className="space-y-2">
                             <div className="flex justify-between items-center">
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Duplicate Similarity</div>
-                                <span className="text-sm font-black text-white tabular-nums">{confidence}%</span>
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Duplicate Similarity</div>
+                                <span className="text-sm font-semibold text-white tabular-nums">{confidence}%</span>
                             </div>
                             <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
                                 <div
@@ -422,7 +459,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                         </div>
                     )}
                     {mlSection && (
-                        <div className="text-[10px] text-zinc-400 leading-relaxed border-t border-white/5 pt-3 whitespace-pre-line">
+                        <div className="text-xs text-zinc-400 leading-relaxed border-t border-white/5 pt-3 whitespace-pre-line">
                             {mlSection}
                         </div>
                     )}
@@ -432,40 +469,40 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
-                        <span className="text-[9px] font-black text-violet-400 uppercase tracking-widest">NVIDIA NIM</span>
-                        <span className="text-[8px] font-black text-zinc-600 uppercase ml-auto">llama-3.3-70b</span>
+                        <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">NVIDIA NIM</span>
+                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">llama-3.3-70b</span>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Severity</div>
-                            {nimSeverity ? <SeverityBadge severity={nimSeverity} /> : <div className="text-[10px] font-black text-zinc-600">Pending...</div>}
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Severity</div>
+                            {nimSeverity ? <SeverityBadge severity={nimSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Pending...</div>}
                         </div>
                         <div className="space-y-1">
-                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">CVSS</div>
-                            <div className="text-sm font-black text-indigo-300 font-mono">{nimCvss || 'N/A'}</div>
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">CVSS</div>
+                            <div className="text-sm font-semibold text-indigo-300 font-mono">{nimCvss || 'N/A'}</div>
                         </div>
                     </div>
 
                     <div className="space-y-3 pt-1">
                         {nimVector && (
                             <div className="space-y-1">
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Attack Vector</div>
-                                <div className="text-[10px] text-violet-300 font-mono bg-violet-500/10 px-2 py-1 rounded-md border border-violet-500/20">{nimVector}</div>
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Attack Vector</div>
+                                <div className="text-xs text-violet-300 font-mono bg-violet-500/10 px-2 py-1 rounded-md border border-violet-500/20">{nimVector}</div>
                             </div>
                         )}
                         {nimImpact && (
                             <div className="space-y-1">
-                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Impact Analysis</div>
-                                <div className="text-[10px] text-red-300 bg-red-500/5 px-2 py-1.5 rounded-md border border-red-500/10 leading-snug">{nimImpact}</div>
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Impact Analysis</div>
+                                <div className="text-xs text-red-300 bg-red-500/5 px-2 py-1.5 rounded-md border border-red-500/10 leading-snug">{nimImpact}</div>
                             </div>
                         )}
                     </div>
 
                     {nimReasoning && nimSection && (
                         <div className="space-y-1 pt-2 border-t border-white/5">
-                            <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
-                            <div className="text-[10px] text-zinc-400 leading-relaxed italic">
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
+                            <div className="text-xs text-zinc-400 leading-relaxed italic">
                                 "{nimReasoning.length > 300 ? nimReasoning.substring(0, 300) + '...' : nimReasoning}"
                             </div>
                         </div>
@@ -475,7 +512,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 
             {/* Section C — Duplicate Intelligence */}
             <div className="space-y-3">
-                <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest flex items-center gap-2">
+                <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
                     <GitCompare className="h-3.5 w-3.5" /> Duplicate Intelligence
                 </div>
                 {isSimilarLoading ? (
@@ -492,12 +529,12 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                             return (
                                 <div key={idx} className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-[10px] font-black text-zinc-400 font-mono mb-1">BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}</div>
+                                        <div className="text-xs font-semibold text-zinc-400 font-mono mb-1">BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}</div>
                                         <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                                             <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(score, 100)}%` }} />
                                         </div>
                                     </div>
-                                    <span className={`text-[9px] font-black px-2.5 py-1 rounded-lg border shrink-0 ${scoreColor}`}>
+                                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg border shrink-0 ${scoreColor}`}>
                                         {score.toFixed(0)}% Match
                                     </span>
                                 </div>
@@ -507,7 +544,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 ) : (
                     <div className="flex items-center gap-2 px-4 py-3 bg-emerald-500/[0.04] border border-emerald-500/10 rounded-xl">
                         <CheckCircle className="h-3.5 w-3.5 text-emerald-500/50" />
-                        <span className="text-[9px] font-black text-zinc-600 uppercase">No known duplicates detected</span>
+                        <span className="text-xs font-semibold text-zinc-600 uppercase">No known duplicates detected</span>
                     </div>
                 )}
             </div>
@@ -518,8 +555,8 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
             {/* Section E — HTTP Verification badge */}
             {verifyPill && (
                 <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                    <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">HTTP Probe Result</span>
-                    <span className={`text-[9px] font-black px-3 py-1.5 rounded-xl border ${verifyPill.cls}`}>{verifyPill.label}</span>
+                    <span className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">HTTP Probe Result</span>
+                    <span className={`text-xs font-semibold px-3 py-1.5 rounded-xl border ${verifyPill.cls}`}>{verifyPill.label}</span>
                 </div>
             )}
         </div>
@@ -531,7 +568,7 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
 
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
-            <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
                 <Activity className="h-4 w-4 text-cyan-400" /> VPN Activity (Submission Window)
             </h3>
             {vpnActivity?.sessions?.length > 0 ? (
@@ -539,16 +576,16 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
                     {vpnActivity.sessions.map((s) => (
                         <div key={s.session_id} className={`p-4 rounded-2xl border space-y-3 text-xs ${s.anomaly_flags?.length > 0 ? 'border-red-500/30 bg-red-500/[0.05]' : 'border-white/5 bg-white/[0.02]'}`}>
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 font-black text-white">
+                                <div className="flex items-center gap-2 font-semibold text-white">
                                     {s.disconnected_at ? <WifiOff className="h-3.5 w-3.5 text-zinc-500" /> : <Wifi className="h-3.5 w-3.5 text-emerald-400" />}
                                     <span className="font-mono text-cyan-300">{s.assigned_vpn_ip}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className={`text-[9px] font-black px-2 py-0.5 rounded-md border ${s.mfa_verified ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20'}`}>MFA {s.mfa_verified ? '✓' : '✗'}</span>
-                                    {s.anomaly_flags?.length > 0 && <span className="text-[9px] font-black text-red-400 px-2 py-0.5 bg-red-500/10 border border-red-500/20 rounded-md">Anomaly Detected</span>}
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${s.mfa_verified ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20'}`}>MFA {s.mfa_verified ? '✓' : '✗'}</span>
+                                    {s.anomaly_flags?.length > 0 && <span className="text-xs font-semibold text-red-400 px-2 py-0.5 bg-red-500/10 border border-red-500/20 rounded-md">Anomaly Detected</span>}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-[9px] font-black text-zinc-500 uppercase tracking-widest">
+                            <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-zinc-500 uppercase tracking-widest">
                                 <div>Connected <br/><span className="text-zinc-300 normal-case">{new Date(s.connected_at).toLocaleTimeString()}</span></div>
                                 <div>Traffic <br/><span className="text-zinc-300 normal-case">{(s.bytes_transferred / 1024).toFixed(1)} KB</span></div>
                             </div>
@@ -559,8 +596,8 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
                 <div className="flex items-start gap-3 p-4 rounded-2xl border border-yellow-500/30 bg-yellow-500/10">
                     <TriangleAlert className="h-4 w-4 text-yellow-400 mt-0.5 shrink-0" />
                     <div>
-                        <div className="text-sm font-black text-yellow-300 uppercase tracking-tight">No Active VPN Sessions</div>
-                        <div className="text-[10px] text-yellow-200/50 font-bold mt-1">Direct submission via public interface.</div>
+                        <div className="text-sm font-semibold text-yellow-300 uppercase tracking-tight">No Active VPN Sessions</div>
+                        <div className="text-xs text-yellow-200/50 font-bold mt-1">Direct submission via public interface.</div>
                     </div>
                 </div>
             )}
@@ -571,14 +608,14 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
 function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
-            <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest flex items-center gap-2"><MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication</h3>
+            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2"><MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication</h3>
             <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1">
                 {messages.length === 0 ? (
-                    <div className="text-center py-12 text-zinc-700 font-black text-[10px] uppercase">No messages yet.</div>
+                    <div className="text-center py-12 text-zinc-700 font-semibold text-xs uppercase">No messages yet.</div>
                 ) : (
                     messages.map((m) => (
                         <div key={m.message_id} className={`flex flex-col gap-1 ${m.is_from_triage ? 'items-end' : 'items-start'}`}>
-                            <div className="flex items-center gap-2 text-[9px] text-zinc-600 font-black uppercase tracking-widest">
+                            <div className="flex items-center gap-2 text-xs text-zinc-600 font-semibold uppercase tracking-widest">
                                 <span>{m.is_from_triage ? `You · ${m.sender_name}` : `Researcher · ${m.sender_name}`}</span>
                                 <span className="font-mono text-zinc-700 normal-case">{new Date(m.created_at).toLocaleTimeString()}</span>
                             </div>
@@ -592,7 +629,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
             </div>
             <div className="flex gap-2 pt-2 border-t border-white/5">
                 <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSend()} placeholder="Message researcher..." className="flex-1 bg-black/40 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-700 outline-none focus:border-indigo-500/50 transition-colors" />
-                <button onClick={onSend} disabled={isSending || !input.trim()} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black disabled:opacity-40 transition-all">
+                <button onClick={onSend} disabled={isSending || !input.trim()} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-40 transition-all">
                     {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </button>
             </div>
@@ -622,42 +659,42 @@ function BugValidationPanel({
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Bug Validation</h3>
-                    <div className="text-sm font-black text-white uppercase tracking-tight mt-2">Bug #{bugIndex + 1}</div>
+                    <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest">Bug Validation</h3>
+                    <div className="text-sm font-semibold text-white uppercase tracking-tight mt-2">Bug #{bugIndex + 1}</div>
                 </div>
                 <StatusBadge status={bug.status} />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
-                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Claimed</div>
+                    <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Claimed</div>
                     <div className="mt-2"><SeverityBadge severity={bug.reported_severity || 'NONE'} /></div>
                 </div>
                 <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
-                    <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">AI Score</div>
-                    <div className="mt-2 text-xs font-black text-indigo-300">{triageInfo?.ai_cvss || 'N/A'}</div>
+                    <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">AI Score</div>
+                    <div className="mt-2 text-xs font-semibold text-indigo-300">{triageInfo?.ai_cvss || 'N/A'}</div>
                 </div>
             </div>
 
             <div className="space-y-4">
-                <select value={selectedSeverity} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-black text-white outline-none cursor-pointer">
+                <select value={selectedSeverity} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none cursor-pointer">
                     <option value="NONE">NONE</option><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option>
                 </select>
                 <div className="space-y-2">
-                    <div className="flex justify-between text-[9px] font-black uppercase tracking-widest"><span className="text-zinc-600">Final CVSS</span><span className="text-white font-mono">{parseFloat(cvssScore || 0).toFixed(1)}</span></div>
+                    <div className="flex justify-between text-xs font-semibold uppercase tracking-widest"><span className="text-zinc-600">Final CVSS</span><span className="text-white font-mono">{parseFloat(cvssScore || 0).toFixed(1)}</span></div>
                     <input type="range" min="0" max="10" step="0.1" value={cvssScore} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer" />
                 </div>
                 <textarea value={bugComment} onChange={(e) => setBugComment(e.target.value)} placeholder="Bug-specific validation notes..." rows={4} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-[10px] font-black uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
-                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-[10px] font-black uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
-                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-[10px] font-black uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
-                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-[10px] font-black uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
+                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
+                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
+                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
+                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
             </div>
 
-            {isDone && <div className="text-[9px] font-black text-emerald-400 uppercase tracking-widest text-center">This bug is validated. You can still revise it before final report submission.</div>}
+            {isDone && <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest text-center">This bug is validated. You can still revise it before final report submission.</div>}
         </div>
     );
 }
@@ -673,23 +710,23 @@ function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
             <div className="flex items-center justify-between gap-4">
-                <h3 className="text-[10px] font-black text-indigo-400/60 uppercase tracking-widest">Report Finalization</h3>
-                <span className={`text-[9px] font-black uppercase tracking-widest ${progress.complete ? 'text-emerald-400' : 'text-amber-400'}`}>{progress.reviewed}/{progress.total} Bugs</span>
+                <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest">Report Finalization</h3>
+                <span className={`text-xs font-semibold uppercase tracking-widest ${progress.complete ? 'text-emerald-400' : 'text-amber-400'}`}>{progress.reviewed}/{progress.total} Bugs</span>
             </div>
             <div className="h-2 rounded-full bg-white/5 overflow-hidden">
                 <div className={`h-full rounded-full ${progress.complete ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${progress.total ? (progress.reviewed / progress.total) * 100 : 0}%` }} />
             </div>
-            {!progress.complete && <div className="text-[10px] text-amber-300/80 font-bold leading-relaxed">Validate every bug in this report before sending a final report decision.</div>}
+            {!progress.complete && <div className="text-xs text-amber-300/80 font-bold leading-relaxed">Validate every bug in this report before sending a final report decision.</div>}
             {finalized ? (
-                <div className="text-center py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-[9px] font-black text-zinc-500 uppercase">Final status: {report.status}</div>
+                <div className="text-center py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-xs font-semibold text-zinc-500 uppercase">Final status: {report.status}</div>
             ) : (
                 <>
                     <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Final report notes..." rows={3} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
                     <div className="grid grid-cols-2 gap-2">
-                        <button onClick={() => onDecision('ACCEPTED')} disabled={isSubmitting || !canAccept} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-[10px] font-black uppercase disabled:opacity-30">Accept Report</button>
-                        <button onClick={() => onDecision('REJECTED')} disabled={isSubmitting || !canReject} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-[10px] font-black uppercase disabled:opacity-30">Reject Report</button>
-                        <button onClick={() => onDecision('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-[10px] font-black uppercase disabled:opacity-30">Need Info</button>
-                        <button onClick={() => onDecision('DUPLICATE')} disabled={isSubmitting || !canDuplicate} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-[10px] font-black uppercase disabled:opacity-30">All Duplicate</button>
+                        <button onClick={() => onDecision('ACCEPTED')} disabled={isSubmitting || !canAccept} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-30">Accept Report</button>
+                        <button onClick={() => onDecision('REJECTED')} disabled={isSubmitting || !canReject} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-30">Reject Report</button>
+                        <button onClick={() => onDecision('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-30">Need Info</button>
+                        <button onClick={() => onDecision('DUPLICATE')} disabled={isSubmitting || !canDuplicate} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-30">All Duplicate</button>
                     </div>
                 </>
             )}
@@ -720,8 +757,25 @@ export default function TriageReportDetail() {
     const { data: messages = [] } = useQuery({
         queryKey: ['triageMessages', id],
         queryFn: () => triageApi.getMessages(id).then(r => r.data),
-        refetchInterval: 15000,
     });
+
+    useEffect(() => {
+        const token = useAuthStore.getState().token;
+        if (!token) return;
+        const url = `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/reports/${id}/comments/stream?token=${token}`;
+        const es = new EventSource(url);
+        es.onmessage = (event) => {
+            try {
+                const newMsg = JSON.parse(event.data);
+                queryClient.setQueryData(['triageMessages', id], (old) => {
+                    if (!old) return [newMsg];
+                    if (old.find(m => m.message_id === newMsg.message_id)) return old;
+                    return [...old, newMsg];
+                });
+            } catch (err) {}
+        };
+        return () => es.close();
+    }, [id, queryClient]);
 
     const { data: vpnActivity, isLoading: isVpnLoading } = useQuery({
         queryKey: ['reportVpnActivity', id],
@@ -772,6 +826,30 @@ export default function TriageReportDetail() {
         onSuccess: () => { setMessageInput(''); queryClient.invalidateQueries({ queryKey:['triageMessages', id] }); },
     });
 
+    const calculateQualityMutation = useMutation({
+        mutationFn: () => reportsApi.calculateQuality(id),
+        onSuccess: () => {
+            toast.success('Quality score recalculated');
+            queryClient.invalidateQueries({ queryKey: ['report', id] });
+            queryClient.invalidateQueries({ queryKey: ['triageQueue'] });
+        },
+        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to recalculate quality'),
+    });
+
+    const handleExportPdf = async () => {
+        try {
+            const res = await reportsApi.exportPdf(id);
+            const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `report-${id}.pdf`;
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch {
+            toast.error('PDF export failed');
+        }
+    };
+
     const handleDecision = async (action) => {
         try {
             setIsSubmitting(true);
@@ -799,9 +877,9 @@ export default function TriageReportDetail() {
         } catch (err) { toast.error(err?.response?.data?.detail || 'Failed to validate bug'); } finally { setIsSubmitting(false); }
     };
 
-    if (isLoading) return <div className="py-32 flex flex-col items-center gap-4"><LoadingSpinner size="lg" /><span className="text-[10px] font-black text-indigo-400 uppercase">Synchronizing with secure vault...</span></div>;
-    if (isError || !report) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-red-500" /><h2 className="text-xl font-black text-white uppercase">Access Denied or Report Not Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-black uppercase text-[10px]">Return to Queue</button></div>;
-    if (!report.bugs?.length) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-amber-500" /><h2 className="text-xl font-black text-white uppercase">No Bug Data Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-black uppercase text-[10px]">Return to Queue</button></div>;
+    if (isLoading) return <div className="py-32 flex flex-col items-center gap-4"><LoadingSpinner size="lg" /><span className="text-xs font-semibold text-indigo-400 uppercase">Synchronizing with secure vault...</span></div>;
+    if (isError || !report) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-red-500" /><h2 className="text-xl font-semibold text-white uppercase">Access Denied or Report Not Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-semibold uppercase text-xs">Return to Queue</button></div>;
+    if (!report.bugs?.length) return <div className="py-32 flex flex-col items-center gap-6"><AlertCircle className="h-12 w-12 text-amber-500" /><h2 className="text-xl font-semibold text-white uppercase">No Bug Data Found</h2><button onClick={() => navigate('/triage/queue')} className="btn-secondary px-8 font-semibold uppercase text-xs">Return to Queue</button></div>;
 
     const currentBug = report.bugs[activeBug];
     const triageInfo = report.triage?.[currentBug?.bug_id];
@@ -814,8 +892,8 @@ export default function TriageReportDetail() {
                 <div className="flex items-center gap-4">
                     <button onClick={() => navigate('/triage/queue')} className="h-9 w-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-indigo-600/20 border border-white/5 text-zinc-400 hover:text-indigo-400 transition-all"><ArrowLeft className="h-4 w-4" /></button>
                     <div>
-                        <h1 className="text-white font-black text-base uppercase tracking-tight">{report.title}</h1>
-                        <div className="flex items-center gap-3 mt-1 text-[10px] font-black text-zinc-600 uppercase tracking-widest">
+                        <h1 className="text-white font-semibold text-base uppercase tracking-tight">{report.title}</h1>
+                        <div className="flex items-center gap-3 mt-1 text-xs font-semibold text-zinc-600 uppercase tracking-widest">
                             <span className="font-mono bg-black/40 px-2 py-0.5 rounded text-indigo-400 border border-indigo-500/20">REP-{report.report_id.substring(0,8)}</span>
                             <span className="flex items-center gap-1"><Clock className="h-3 w-3 text-indigo-400/40" /> {new Date(report.submitted_at).toLocaleString()}</span>
                         </div>
@@ -823,7 +901,21 @@ export default function TriageReportDetail() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                     <StatusBadge status={report.status} />
-                    {report.is_paid && <span className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 text-[9px] font-black uppercase tracking-widest rounded-xl border border-emerald-500/20"><CheckCircle className="h-3 w-3" /> Bounty Paid</span>}
+                    {report.is_paid && <span className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 text-xs font-medium rounded-xl border border-emerald-500/20"><CheckCircle className="h-3 w-3" /> Bounty Paid</span>}
+                    <button
+                        onClick={handleExportPdf}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-medium rounded-xl border border-white/10 transition-all"
+                    >
+                        <FileDown className="h-3.5 w-3.5" /> Export PDF
+                    </button>
+                    <button
+                        onClick={() => calculateQualityMutation.mutate()}
+                        disabled={calculateQualityMutation.isPending}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-medium rounded-xl border border-white/10 disabled:opacity-50 transition-all"
+                    >
+                        {calculateQualityMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
+                        Recalculate Quality
+                    </button>
                     {/* AI analysis job status */}
                     {aiJobStatus && aiJobStatus.status !== 'UNKNOWN' && (() => {
                         const s = aiJobStatus.status;
@@ -834,7 +926,7 @@ export default function TriageReportDetail() {
                             FAILED:     { cls: 'bg-red-500/20 text-red-400 border-red-500/30',       label: 'AI Failed ✗' },
                         }[s] || null;
                         return cfg ? (
-                            <span className={`flex items-center gap-1.5 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded-xl border ${cfg.cls}`}>
+                            <span className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-widest rounded-xl border ${cfg.cls}`}>
                                 {s === 'PROCESSING' && <Loader2 className="h-3 w-3 animate-spin" />}
                                 {cfg.label}
                             </span>
@@ -847,7 +939,7 @@ export default function TriageReportDetail() {
                 {/* Left Column (8 units) */}
                 <div className="lg:col-span-8 space-y-6">
                     <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
-                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} />
+                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
                     <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
                     <MessageThreadPanel messages={messages} input={messageInput} setInput={setMessageInput} onSend={() => msgMutation.mutate(messageInput)} isSending={msgMutation.isPending} endRef={messagesEndRef} />
                 </div>
@@ -882,17 +974,17 @@ export default function TriageReportDetail() {
                     {/* AI Verifier Mini */}
                     <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4 overflow-hidden relative">
                         <div className="absolute -right-4 -top-4 opacity-[0.03]"><Bot size={120} /></div>
-                        <h3 className="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-2"><Bot className="h-4 w-4" /> AI Verifier</h3>
-                        {!currentBug.endpoint_url ? <div className="text-center py-4 text-zinc-700 font-black text-[9px] uppercase">No endpoint provided for verification.</div> : (
+                        <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-widest flex items-center gap-2"><Bot className="h-4 w-4" /> AI Verifier</h3>
+                        {!currentBug.endpoint_url ? <div className="text-center py-4 text-zinc-700 font-semibold text-xs uppercase">No endpoint provided for verification.</div> : (
                            <div className="space-y-3">
-                               <div className="text-[10px] font-mono text-cyan-400/80 break-all bg-black/40 p-2 rounded-lg border border-white/5">{currentBug.endpoint_url}</div>
+                               <div className="text-xs font-mono text-cyan-400/80 break-all bg-black/40 p-2 rounded-lg border border-white/5">{currentBug.endpoint_url}</div>
                                {aiVerification && (
-                                   <div className={`flex items-center justify-between p-2 rounded-lg border text-[9px] font-black uppercase ${AI_STATUS_STYLE[aiVerification.status]}`}>
+                                   <div className={`flex items-center justify-between p-2 rounded-lg border text-xs font-semibold uppercase ${AI_STATUS_STYLE[aiVerification.status]}`}>
                                        <span>{aiVerification.status.replace(/_/g,' ')}</span>
                                        {aiVerification.result && <span className={AI_RESULT_STYLE[aiVerification.result]}>{aiVerification.result}</span>}
                                    </div>
                                )}
-                               <button disabled className="w-full py-3 bg-purple-600/10 text-purple-400 border border-purple-500/20 rounded-xl text-[9px] font-black uppercase opacity-60">Deploy Autopilot (Admin Required)</button>
+                               <button disabled className="w-full py-3 bg-purple-600/10 text-purple-400 border border-purple-500/20 rounded-xl text-xs font-semibold uppercase opacity-60">Deploy Autopilot (Admin Required)</button>
                            </div>
                         )}
                     </div>

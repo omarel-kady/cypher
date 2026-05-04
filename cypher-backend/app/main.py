@@ -17,6 +17,12 @@ from app.routers import (
 )
 from app.routers import kyc
 from app.routers import notifications
+from app.routers import sse
+from app.routers import intelligence
+from app.routers import collaborators
+from app.routers import webhooks
+from app.routers import management
+from app.routers import demo
 
 
 @asynccontextmanager
@@ -77,6 +83,12 @@ def create_app() -> FastAPI:
     app.include_router(admin.router)
     app.include_router(kyc.router)
     app.include_router(notifications.router)
+    app.include_router(sse.router)
+    app.include_router(intelligence.router)
+    app.include_router(collaborators.router)
+    app.include_router(webhooks.router)
+    app.include_router(management.router)
+    app.include_router(demo.router)
 
     @app.get("/health")
     def health_check():

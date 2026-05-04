@@ -12,9 +12,7 @@ Implements the VPN Secure Access plan across all 5 phases:
 import logging
 import ipaddress
 import random
-import secrets
-import hashlib
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List, TYPE_CHECKING
 
 import pyotp
@@ -66,18 +64,240 @@ def _next_available_ip(used_ips: List[str]) -> str:
     return f"10.100.{third}.{last}"
 
 
+def _wg_easy_session() -> Optional[Any]:
+    """
+    Return an authenticated requests.Session for the wg-easy management API,
+    or None if WG_EASY_URL is not configured (falls back to config-only mode).
+
+    wg-easy (v11 running on GCP VM) authenticates via:
+      POST /api/session  {password: str}
+    and returns HTTP 200 + {"success": true} + a connect.sid session cookie.
+    All subsequent requests carry that cookie automatically.
+    """
+    try:
+        import requests as _requests
+        url = settings.WG_EASY_URL
+        password = settings.WG_EASY_PASSWORD
+        if not url or not password:
+            logger.debug("[VPN] WG_EASY_URL/WG_EASY_PASSWORD not configured — config-only mode")
+            return None
+        session = _requests.Session()
+        resp = session.post(
+            f"{url}/api/session",
+            json={"password": password},
+            timeout=8,
+        )
+        # wg-easy v11 returns 200 + {"success": true}  (v14 returns 204)
+        if resp.status_code == 200 and resp.json().get("success"):
+            logger.info("[VPN] wg-easy authenticated successfully (v11 / HTTP 200)")
+            return session
+        if resp.status_code == 204:  # forward-compat with v14
+            logger.info("[VPN] wg-easy authenticated successfully (v14 / HTTP 204)")
+            return session
+        logger.warning("[VPN] wg-easy auth unexpected response: %s %s", resp.status_code, resp.text[:100])
+        return None
+    except Exception as exc:
+        logger.warning("[VPN] wg-easy auth failed — falling back to config-only mode: %s", exc)
+        return None
+
+
+def _wg_easy_add_peer(session: Any, name: str, assigned_ip: str) -> Optional[str]:
+    """
+    Create a WireGuard peer via wg-easy REST API.
+    wg-easy v11 endpoint: POST /api/wireguard/client
+    Body: { name: str, address: str }  — IP from our pool.
+    Returns the peer's public key on success, None on failure.
+    """
+    try:
+        url = settings.WG_EASY_URL
+        resp = session.post(
+            f"{url}/api/wireguard/client",
+            json={"name": name, "address": assigned_ip},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        # v11 wraps in {success: true} or returns the client object directly
+        if isinstance(data, dict) and data.get("success"):
+            # Re-fetch the client to get its public key
+            clients_resp = session.get(f"{url}/api/wireguard/client", timeout=8)
+            for c in clients_resp.json():
+                if c.get("name") == name:
+                    pub_key = c.get("publicKey") or c.get("public_key")
+                    logger.info("[VPN] wg-easy peer created: %s -> pubkey=%s", name, pub_key)
+                    return pub_key
+            return None
+        pub_key = data.get("publicKey") or data.get("public_key")
+        logger.info("[VPN] wg-easy peer created: %s -> pubkey=%s", name, pub_key)
+        return pub_key
+    except Exception as exc:
+        logger.warning("[VPN] wg-easy add peer failed: %s", exc)
+        return None
+
+
+def _wg_easy_remove_peer(session: Any, peer_name: str) -> bool:
+    """
+    Remove a WireGuard peer by name via wg-easy REST API.
+    wg-easy v11 endpoint: GET /api/wireguard/client -> DELETE /api/wireguard/client/{id}
+    Returns True on success.
+    """
+    try:
+        url = settings.WG_EASY_URL
+        # List all clients to find the UUID for this peer
+        resp = session.get(f"{url}/api/wireguard/client", timeout=8)
+        resp.raise_for_status()
+        clients = resp.json()
+        for client in clients:
+            if client.get("name") == peer_name:
+                client_id = client["id"]
+                del_resp = session.delete(f"{url}/api/wireguard/client/{client_id}", timeout=8)
+                del_resp.raise_for_status()
+                logger.info("[VPN] Removed wg-easy peer: %s (id=%s)", peer_name, client_id)
+                return True
+        logger.warning("[VPN] Peer '%s' not found in wg-easy — may already be removed", peer_name)
+        return False
+    except Exception as exc:
+        logger.warning("[VPN] wg-easy remove peer failed: %s", exc)
+        return False
+
+
+def _postprocess_wg_conf(
+    raw_conf: str,
+    allowed_ips: str = "10.100.0.0/16",
+    keepalive: int = 25,
+) -> str:
+    """
+    Fix the three values wg-easy always generates incorrectly for our use-case:
+
+    1. Address mask   — wg-easy uses /24 (subnet); clients need /32 (host-only).
+    2. AllowedIPs     — wg-easy defaults to 0.0.0.0/0 (full tunnel);
+                        we use split-tunnel (10.100.0.0/16 or program CIDR).
+    3. PersistentKeepalive — wg-easy defaults to 0 (off);
+                        mobile / NAT clients need 25 s to keep the mapping alive.
+    """
+    import re
+
+    # 1. Fix Address mask: 10.100.0.x/24 -> 10.100.0.x/32
+    raw_conf = re.sub(r'(Address\s*=\s*[\d\.]+)/\d+', r'\1/32', raw_conf)
+
+    # 2. Replace AllowedIPs (handles both IPv4-only and dual-stack values)
+    raw_conf = re.sub(
+        r'AllowedIPs\s*=.*',
+        f'AllowedIPs = {allowed_ips}',
+        raw_conf,
+    )
+
+    # 3. Set PersistentKeepalive
+    if re.search(r'PersistentKeepalive\s*=', raw_conf):
+        raw_conf = re.sub(
+            r'PersistentKeepalive\s*=.*',
+            f'PersistentKeepalive = {keepalive}',
+            raw_conf,
+        )
+    else:
+        # wg-easy may omit the key entirely when value is 0
+        raw_conf = raw_conf.rstrip() + f'\nPersistentKeepalive = {keepalive}\n'
+
+    return raw_conf
+
+
+def _wg_easy_get_peer_config(
+    session: Any,
+    peer_name: str,
+    peer_ip: Optional[str] = None,
+    allowed_ips: str = "10.100.0.0/16",
+) -> Optional[str]:
+    """
+    Download the complete WireGuard .conf file for a peer from wg-easy,
+    then post-process it so AllowedIPs, PersistentKeepalive, and the Address
+    mask are correct for the Cypher platform.
+
+    Lookup strategy (in order):
+      1. Exact name match  (pr.vpn_username)
+      2. IP address match  (pr.assigned_ip_address) — handles legacy peers
+         whose name in wg-easy differs from what is stored in the DB.
+
+    wg-easy v11 endpoint: GET /api/wireguard/client/{id}/configuration
+    Returns the corrected .conf text on success, None on failure.
+    """
+    try:
+        url = settings.WG_EASY_URL
+        resp = session.get(f"{url}/api/wireguard/client", timeout=8)
+        resp.raise_for_status()
+        clients = resp.json()
+
+        matched_client = None
+
+        # 1 — exact name match
+        for client in clients:
+            if client.get("name") == peer_name:
+                matched_client = client
+                break
+
+        # 2 — fallback: IP address match (handles renamed / legacy peers)
+        if matched_client is None and peer_ip:
+            for client in clients:
+                addr = client.get("address") or client.get("allowedIPs") or ""
+                if peer_ip in addr or addr.startswith(peer_ip):
+                    matched_client = client
+                    logger.info(
+                        "[VPN] Found peer by IP %s (name in wg-easy: '%s')",
+                        peer_ip, client.get("name"),
+                    )
+                    break
+
+        if matched_client is None:
+            logger.warning(
+                "[VPN] Peer '%s' (IP: %s) not found in wg-easy for conf download",
+                peer_name, peer_ip,
+            )
+            return None
+
+        client_id = matched_client["id"]
+        conf_resp = session.get(
+            f"{url}/api/wireguard/client/{client_id}/configuration",
+            timeout=8,
+        )
+        if conf_resp.status_code == 200:
+            logger.info(
+                "[VPN] Downloaded complete .conf for peer '%s' (id=%s)",
+                matched_client.get("name"), client_id,
+            )
+            return _postprocess_wg_conf(conf_resp.text, allowed_ips=allowed_ips)
+
+        logger.warning(
+            "[VPN] Could not fetch conf for peer '%s' (HTTP %s)",
+            peer_name, conf_resp.status_code,
+        )
+        return None
+    except Exception as exc:
+        logger.warning("[VPN] wg-easy get peer config failed: %s", exc)
+        return None
+
+
 def generate_vpn_credentials(researcher_id: str, program_id: str,
                               used_ips: Optional[List[str]] = None) -> dict:
     """
     Phase 1 Task 1.5 — Generate deterministic VPN identity for a
     researcher↔program pair and allocate a unique IP from the pool.
 
-    In production: call the WireGuard management API (e.g. wg-easy REST or
-    wg set <interface> peer <pubkey> allowed-ips <ip>/32) here instead.
+    If WG_EASY_URL + WG_EASY_PASSWORD are configured, the peer is also
+    registered in the live WireGuard server via the wg-easy management API.
+    Otherwise falls back to config-file-only mode (manual peer add required).
+
+    Peer name is limited to 15 chars (Linux IFNAMSIZ) so it is always a
+    valid WireGuard interface / tunnel name on both Linux and Windows.
     """
-    vpn_username = f"cypher_{researcher_id[:8]}_{program_id[:8]}"
+    # 15-char max: "cph_" (4) + 5 chars researcher + 6 chars program = 15 total
+    vpn_username = f"cph_{researcher_id[:5]}{program_id[:5]}"
     assigned_ip = _next_available_ip(used_ips or [])
     logger.info("[VPN] Allocated %s → %s (pool: %s)", vpn_username, assigned_ip, VPN_CLIENT_IP_POOL)
+
+    # Register peer in the live WireGuard server if wg-easy is configured
+    wg_session = _wg_easy_session()
+    if wg_session:
+        _wg_easy_add_peer(wg_session, vpn_username, assigned_ip)
+
     return {"vpn_username": vpn_username, "assigned_ip_address": assigned_ip}
 
 
@@ -257,13 +477,12 @@ def revoke_access(program_researcher_id: str, db: "Session") -> dict:
     """
     G4 — Revoke VPN access for a Program_Researcher record.
 
-    Clears all credential fields and closes any open VPN sessions.
+    Clears all credential fields, closes any open VPN sessions, and removes
+    the WireGuard peer from the live server via the wg-easy management API.
     Call this when:
       - A program is CLOSED or ARCHIVED
       - A Program_Researcher status moves to REJECTED or WITHDRAWN
       - An admin manually deprovisions a researcher
-
-    In production: also call the WireGuard management API to remove the peer key.
     """
     from app.models.application import Program_Researcher
     from app.models.meta import VPN_Session_Log
@@ -292,6 +511,18 @@ def revoke_access(program_researcher_id: str, db: "Session") -> dict:
             delta = now - session.connected_at.replace(tzinfo=timezone.utc)
             session.duration_seconds = int(delta.total_seconds())
 
+    # Remove peer from the live WireGuard server via wg-easy API
+    peer_removed_from_server = False
+    if had_credentials and pr.vpn_username:
+        wg_session = _wg_easy_session()
+        if wg_session:
+            peer_removed_from_server = _wg_easy_remove_peer(wg_session, pr.vpn_username)
+        else:
+            logger.warning(
+                "[VPN] wg-easy not reachable — peer '%s' must be removed manually from the server",
+                pr.vpn_username,
+            )
+
     # Clear all VPN credential fields
     pr.vpn_username = None
     pr.vpn_password = None
@@ -300,16 +531,18 @@ def revoke_access(program_researcher_id: str, db: "Session") -> dict:
     pr.mfa_confirmed = False
 
     logger.info(
-        "[VPN] Revoked access for program_researcher=%s (had_credentials=%s, sessions_closed=%d)",
+        "[VPN] Revoked access for program_researcher=%s (had_credentials=%s, sessions_closed=%d, peer_removed=%s)",
         program_researcher_id,
         had_credentials,
         len(open_sessions),
+        peer_removed_from_server,
     )
 
     return {
         "revoked": True,
         "had_credentials": had_credentials,
         "sessions_closed": len(open_sessions),
+        "peer_removed_from_server": peer_removed_from_server,
         "program_researcher_id": program_researcher_id,
     }
 

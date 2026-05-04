@@ -18,9 +18,9 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
     const handleAccept = async () => {
         setLoading('accept');
         try {
-            const res = await applicationsApi.accept(app.application_id);
+            await applicationsApi.accept(app.application_id);
             toast.success('Selection accepted! Review the NDA below before signing.');
-            onAccepted(res.data);
+            onAccepted();
         } catch (err) {
             toast.error(err.response?.data?.detail || 'Failed to accept selection');
         } finally {
@@ -91,8 +91,8 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
 // ---------------------------------------------------------------------------
 // Modal: Researcher is ACCEPTED — review & sign the NDA
 // ---------------------------------------------------------------------------
-function NDASignModal({ appId, ndaData, onSigned, onClose }) {
-    const [expanded, setExpanded] = useState({ policy: false, bounty: false, nda: true });
+function NDASignModal({ appId, ndaData, loading: isLoadingData, onSigned, onClose }) {
+    const [expanded, setExpanded] = useState({ policy: true, bounty: true, nda: true });
     const [agreed, setAgreed] = useState(false);
     const [signing, setSigning] = useState(false);
 
@@ -145,6 +145,15 @@ function NDASignModal({ appId, ndaData, onSigned, onClose }) {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                    {isLoadingData ? (
+                        <div className="space-y-3 py-4">
+                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
+                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
+                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
+                            <div className="h-32 bg-white/5 rounded-xl animate-pulse mt-2" />
+                        </div>
+                    ) : null}
+                    <div className={`space-y-4 ${isLoadingData ? 'hidden' : ''}`}>
                     <div className="border border-gray-800 rounded-xl overflow-hidden">
                         <button
                             onClick={() => toggle('policy')}
@@ -214,6 +223,7 @@ function NDASignModal({ appId, ndaData, onSigned, onClose }) {
                             </div>
                         )}
                     </div>
+                    </div>
                 </div>
 
                 <div className="p-6 border-t border-gray-800 space-y-4">
@@ -232,7 +242,7 @@ function NDASignModal({ appId, ndaData, onSigned, onClose }) {
 
                     <button
                         onClick={handleSign}
-                        disabled={!agreed || signing}
+                        disabled={!agreed || signing || isLoadingData}
                         className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                         {signing ? (
@@ -371,11 +381,13 @@ export default function ResearcherApplicationList() {
     };
 
     const handleOpenNdaForAccepted = async (app) => {
+        setNdaModal({ appId: app.application_id, ndaData: null, loading: true });
         try {
             const res = await applicationsApi.getNdaDetails(app.application_id);
-            setNdaModal({ appId: app.application_id, ndaData: res.data });
+            setNdaModal({ appId: app.application_id, ndaData: res.data, loading: false });
         } catch {
             toast.error('Failed to load NDA details');
+            setNdaModal(null);
         }
     };
 
@@ -404,10 +416,11 @@ export default function ResearcherApplicationList() {
             {selectionModal && (
                 <SelectionDecisionModal
                     app={selectionModal}
-                    onAccepted={(ndaData) => {
+                    onAccepted={async () => {
+                        const appForNda = { ...selectionModal, status: 'ACCEPTED' };
                         patchApp(selectionModal.application_id, { status: 'ACCEPTED' });
                         setSelectionModal(null);
-                        setNdaModal({ appId: selectionModal.application_id, ndaData });
+                        await handleOpenNdaForAccepted(appForNda);
                     }}
                     onDeclined={() => {
                         patchApp(selectionModal.application_id, { status: 'WITHDRAWN' });
@@ -420,6 +433,7 @@ export default function ResearcherApplicationList() {
                 <NDASignModal
                     appId={ndaModal.appId}
                     ndaData={ndaModal.ndaData}
+                    loading={ndaModal.loading}
                     onSigned={() => {
                         patchApp(ndaModal.appId, { status: 'PENDING_ESCROW' });
                         setNdaModal(null);
@@ -458,7 +472,7 @@ export default function ResearcherApplicationList() {
                         )}
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#111214] text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                <thead className="bg-[#111214] text-xs font-semibold text-gray-400 uppercase tracking-widest">
                                     <tr>
                                         <th className="px-6 py-4">Program</th>
                                         <th className="px-6 py-4">Status</th>
@@ -469,11 +483,11 @@ export default function ResearcherApplicationList() {
                                 <tbody className="divide-y divide-white/5">
                                     {filtered.map((app) => (
                                         <tr key={app.application_id} className="hover:bg-white/[0.02] transition-colors border-l-2 border-transparent hover:border-indigo-500">
-                                            <td className="px-6 py-5 font-black text-white font-mono uppercase tracking-tight">
+                                            <td className="px-6 py-5 font-semibold text-white font-mono uppercase tracking-tight">
                                                 {app.program_title || `PROGRAM_${app.program_id?.substring(0, 8).toUpperCase()}`}
                                             </td>
                                             <td className="px-6 py-5"><StatusBadge status={app.status} /></td>
-                                            <td className="px-6 py-5 text-[11px] text-gray-300 font-bold">
+                                            <td className="px-6 py-5 text-xs text-gray-300 font-bold">
                                                 {new Date(app.created_at).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-5 text-right">

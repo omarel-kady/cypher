@@ -7,7 +7,8 @@
     "signIn": "Sign In",
     "getStarted": "Get Started",
     "getStartedFree": "Get Started Free",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "demo": "AI Demo"
   },
   "footer": {
     "tagline": "The trusted bug bounty platform connecting ethical security researchers with organizations to build a safer digital world.",

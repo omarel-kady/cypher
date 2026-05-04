@@ -6,7 +6,7 @@ import { Wallet, FileText, CheckCircle, Clock, AlertCircle, CreditCard, ShieldCh
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollReveal } from '../../../components/animation';
 
 const DEFAULT_FUNDING_FORM = {
     cardholder_name: '',
@@ -129,23 +129,26 @@ export default function OrgPayments() {
 
     return (
         <div className="pb-20 space-y-10 leading-none">
-            <PageHeader
-                title="Payments & Billing"
-                subtitle="Manage your program budgets, payment authorizations, and account history."
-                actions={
-                    <Link to="/org/wallet" className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3">
-                        <Wallet size={16} /> VIEW WALLET
-                    </Link>
-                }
-            />
+            <div className="reveal-up">
+                <PageHeader
+                    title="Payments & Billing"
+                    subtitle="Manage your program budgets, payment authorizations, and account history."
+                    actions={
+                        <Link to="/org/wallet" className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all flex items-center gap-3">
+                            <Wallet size={16} /> VIEW WALLET
+                        </Link>
+                    }
+                />
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <PremiumStatBox 
-                    title="Active Payments" 
-                    value={pendingEscrows?.length || 0} 
-                    icon={Shield} 
-                    color="indigo" 
-                    trend="MONITORED" 
+            <div className="reveal-up">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                <PremiumStatBox
+                    title="Active Payments"
+                    value={pendingEscrows?.length || 0}
+                    icon={Shield}
+                    color="indigo"
+                    trend="MONITORED"
                     onClick={() => setActiveFilter('ALL')}
                 />
                 <PremiumStatBox 
@@ -164,12 +167,14 @@ export default function OrgPayments() {
                     trend="NO_BLOCKERS" 
                     onClick={() => setActiveFilter('FUNDED')}
                 />
+                </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-10">
+            <div className="reveal-up">
+            <div className="grid grid-cols-1 gap-8 sm:gap-10">
                 <PremiumCard title="Program Budgets" icon={Wallet}>
                     <div className="space-y-4">
-                        <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
+                        <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-xs font-semibold text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
                             <div className="col-span-5">Program</div>
                             <div className="col-span-3 text-center">Status</div>
                             <div className="col-span-4 text-right">Payment Status</div>
@@ -177,33 +182,31 @@ export default function OrgPayments() {
                         
                         <div className="space-y-3">
                             {programs.map((prog) => (
-                                <motion.div 
+                                <div 
                                     key={prog.program_id}
-                                    initial={{ opacity: 0, x: -10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    className="grid grid-cols-12 items-center px-8 py-6 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 rounded-3xl transition-all group"
+                                    className="reveal-up flex flex-col lg:grid lg:grid-cols-12 items-start lg:items-center gap-4 lg:gap-0 px-6 sm:px-8 py-6 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 rounded-3xl transition-all group"
                                 >
-                                    <div className="col-span-5 flex items-center gap-4">
-                                        <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-2xl border border-indigo-500/20">
-                                            <Shield size={18} />
+                                    <div className="lg:col-span-5 flex items-center gap-4 w-full lg:w-auto min-w-0">
+                                        <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-2xl border border-indigo-500/20 shrink-0">
+                                            <Shield size={16} />
                                         </div>
-                                        <div className="text-sm font-black text-white tracking-tight uppercase group-hover:text-indigo-400 transition-colors">{prog.title}</div>
+                                        <div className="text-sm font-semibold text-white tracking-tight uppercase group-hover:text-indigo-400 transition-colors truncate">{prog.title}</div>
                                     </div>
-                                    <div className="col-span-3 flex justify-center">
+                                    <div className="lg:col-span-3 flex lg:justify-center">
                                         <StatusBadge status={prog.status} />
                                     </div>
-                                     <div className="col-span-4 flex justify-end">
+                                    <div className="lg:col-span-4 flex lg:justify-end">
                                         {pendingEscrowProgramIds.has(prog.program_id) ? (
-                                            <span className="px-4 py-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest animate-pulse flex items-center gap-2">
+                                            <span className="px-4 py-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-xl text-xs font-semibold uppercase tracking-widest animate-pulse flex items-center gap-2">
                                                 <AlertCircle size={12} /> Needs Funding
                                             </span>
                                         ) : (
-                                            <span className="px-4 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                                            <span className="px-4 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl text-xs font-semibold uppercase tracking-widest flex items-center gap-2">
                                                 <CheckCircle size={12} /> Funded
                                             </span>
                                         )}
                                     </div>
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -218,45 +221,43 @@ export default function OrgPayments() {
                         <div className="p-10 bg-red-500/5 border border-red-500/10 rounded-[32px] flex items-center gap-6">
                             <AlertCircle className="text-red-400" size={32} />
                             <div>
-                                <h4 className="text-sm font-black text-white uppercase tracking-tight">Telemetry Interruption</h4>
-                                <p className="text-xs text-red-400/70 font-medium mt-1 uppercase tracking-widest">{pendingEscrowsError?.response?.data?.detail || 'Structural sync failure'}</p>
+                                <h4 className="text-sm font-semibold text-white uppercase tracking-tight">Connection Error</h4>
+                                <p className="text-xs text-red-400/70 font-medium mt-1 uppercase tracking-widest">{pendingEscrowsError?.response?.data?.detail || 'Failed to load payments'}</p>
                             </div>
                         </div>
                     ) : (!pendingEscrows || pendingEscrows.length === 0) ? (
                         <EmptyState icon={CheckCircle} title="No Pending Payments" description="All payments are currently up to date." />
                     ) : (
                         <div className="space-y-4">
-                            <div className="grid grid-cols-12 px-8 py-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
+                            <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-xs font-semibold text-indigo-400 uppercase tracking-widest border-b border-white/5 mb-4">
                                 <div className="col-span-4">Program</div>
                                 <div className="col-span-3 text-center">Researcher</div>
                                 <div className="col-span-2 text-center">Amount</div>
                                 <div className="col-span-3 text-right">Action</div>
                             </div>
-                            
+
                             <div className="space-y-3">
                                 {pendingEscrows.map((escrow) => (
-                                    <motion.div 
+                                    <div
                                         key={escrow.invoice_id}
-                                        initial={{ opacity: 0, scale: 0.98 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        className="grid grid-cols-12 items-center px-8 py-6 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/20 rounded-3xl transition-all group shadow-lg shadow-indigo-600/5"
+                                        className="reveal-up flex flex-col lg:grid lg:grid-cols-12 lg:items-center gap-4 lg:gap-0 px-6 sm:px-8 py-6 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/20 rounded-3xl transition-all group shadow-lg shadow-indigo-600/5"
                                     >
-                                        <div className="col-span-4 text-sm font-black text-white uppercase tracking-tight">{escrow.program_title}</div>
-                                        <div className="col-span-3 flex justify-center">
-                                            <span className="text-[10px] font-mono font-black text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-lg border border-indigo-500/20">@{escrow.researcher_username}</span>
+                                        <div className="lg:col-span-4 text-sm font-semibold text-white uppercase tracking-tight truncate pr-4">{escrow.program_title}</div>
+                                        <div className="lg:col-span-3 flex lg:justify-center">
+                                            <span className="text-xs font-mono font-semibold text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-lg border border-indigo-500/20 truncate max-w-[150px]">@{escrow.researcher_username}</span>
                                         </div>
-                                        <div className="col-span-2 text-center">
-                                            <span className="text-lg font-black text-white tracking-widest">${Number(escrow.amount).toFixed(2)}</span>
+                                        <div className="lg:col-span-2 lg:text-center">
+                                            <span className="text-lg font-semibold text-white tracking-widest">${Number(escrow.amount).toFixed(2)}</span>
                                         </div>
-                                        <div className="col-span-3 text-right">
+                                        <div className="lg:col-span-3 lg:text-right">
                                             <button
                                                 onClick={() => openFundModal(escrow)}
-                                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 ml-auto"
+                                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center gap-2 lg:ml-auto w-full lg:w-auto justify-center"
                                             >
                                                 PAY NOW <ArrowRight size={14} />
                                             </button>
                                         </div>
-                                    </motion.div>
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -271,14 +272,11 @@ export default function OrgPayments() {
                     />
                 </PremiumCard>
             </div>
+            </div>
 
-            <AnimatePresence>
-                {showFundModal && (
+            {showFundModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        <div 
                             className="bg-[#0a0a0c] border border-white/10 rounded-[56px] p-12 max-w-lg w-full shadow-2xl relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
@@ -286,8 +284,8 @@ export default function OrgPayments() {
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-10">
                                     <div>
-                                        <h3 className="text-2xl font-black text-white tracking-tighter uppercase mb-1">Confirm Payment</h3>
-                                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Secure payment processing </p>
+                                        <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-1">Confirm Payment</h3>
+                                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Secure payment processing </p>
                                     </div>
                                     <button onClick={() => setShowFundModal(false)} className="p-3 hover:bg-white/5 rounded-2xl text-gray-500 hover:text-white transition-all">
                                         <X size={20} />
@@ -297,18 +295,18 @@ export default function OrgPayments() {
                                 <form onSubmit={handleFundPool} className="space-y-8">
                                     <div className="p-8 bg-indigo-600/10 border border-indigo-500/30 rounded-[32px] flex items-center justify-between shadow-inner">
                                         <div>
-                                            <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Amount</div>
-                                            <div className="text-3xl font-black text-white tracking-widest">${Number(fundingEscrow?.amount || 0).toFixed(2)}</div>
+                                            <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Amount</div>
+                                            <div className="text-3xl font-semibold text-white tracking-widest">${Number(fundingEscrow?.amount || 0).toFixed(2)}</div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mb-1">Paid To</div>
-                                            <div className="text-xs font-mono font-black text-indigo-200">@{fundingEscrow?.researcher_username}</div>
+                                            <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1">Paid To</div>
+                                            <div className="text-xs font-mono font-semibold text-indigo-200">@{fundingEscrow?.researcher_username}</div>
                                         </div>
                                     </div>
 
                                     <div className="space-y-6">
                                         <div className="flex items-center justify-between px-2">
-                                            <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                                            <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
                                                 <CreditCard size={14} /> CARD DETAILS
                                             </label>
                                             {import.meta.env.DEV && (
@@ -321,7 +319,7 @@ export default function OrgPayments() {
                                                         expiry_year: '2028',
                                                         cvv: '123'
                                                     })}
-                                                    className="text-[9px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20 transition-all"
+                                                    className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20 transition-all"
                                                 >
                                                     TEST MODE
                                                 </button>
@@ -330,7 +328,7 @@ export default function OrgPayments() {
 
                                         <div className="space-y-4">
                                             <input
-                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
+                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
                                                 placeholder="NAME ON CARD"
                                                 value={fundingForm.cardholder_name}
                                                 onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
@@ -343,21 +341,21 @@ export default function OrgPayments() {
                                             />
                                             <div className="grid grid-cols-3 gap-4">
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
                                                     placeholder="MM"
                                                     maxLength={2}
                                                     value={fundingForm.expiry_month}
                                                     onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
                                                 />
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
                                                     placeholder="YYYY"
                                                     maxLength={4}
                                                     value={fundingForm.expiry_year}
                                                     onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
                                                 />
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono font-black text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
+                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-500"
                                                     placeholder="CVV"
                                                     maxLength={4}
                                                     value={fundingForm.cvv}
@@ -371,24 +369,23 @@ export default function OrgPayments() {
                                         <button 
                                             type="submit" 
                                             disabled={isProcessing} 
-                                            className="w-full py-6 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[32px] text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-600/40 transition-all flex items-center justify-center gap-4 group"
+                                            className="w-full py-6 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[32px] text-xs font-semibold uppercase tracking-widest shadow-2xl shadow-indigo-600/40 transition-all flex items-center justify-center gap-4 group"
                                         >
                                             {isProcessing ? <Loader2 className="animate-spin" size={20} /> : <><ShieldCheck size={20} className="group-hover:scale-110 transition-transform" /> CONFIRM PAYMENT</>}
                                         </button>
                                         <button 
                                             type="button" 
                                             onClick={() => setShowFundModal(false)} 
-                                            className="w-full py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[24px] text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all"
+                                            className="w-full py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all"
                                         >
                                             CANCEL
                                         </button>
                                     </div>
                                 </form>
                             </div>
-                        </motion.div>
+                        </div>
                     </div>
                 )}
-            </AnimatePresence>
         </div>
     );
 }

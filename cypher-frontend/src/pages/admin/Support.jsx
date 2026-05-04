@@ -95,7 +95,7 @@ export default function Support() {
           </div>
           <button 
             onClick={() => setSearchParams({ search: search })}
-            className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest rounded-lg transition-all shadow-lg shadow-indigo-600/20"
+            className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold uppercase tracking-widest rounded-lg transition-all shadow-lg shadow-indigo-600/20"
           >
             EXECUTE_SEARCH
           </button>
@@ -116,7 +116,7 @@ export default function Support() {
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-white text-sm font-bold truncate group-hover:text-indigo-400 transition-colors">{u.full_name || u.username}</div>
-                    <div className="text-gray-400 text-[10px] font-bold truncate">{u.email}</div>
+                    <div className="text-gray-400 text-xs font-bold truncate">{u.email}</div>
                   </div>
                 </div>
               </button>
@@ -140,24 +140,24 @@ export default function Support() {
               <div className="card overflow-hidden bg-[#111214] border-white/10">
                 <div className="p-8 bg-gradient-to-r from-indigo-500/20 to-transparent border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="flex items-center gap-6">
-                    <div className="h-20 w-20 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-3xl font-black shadow-2xl shadow-indigo-500/40">
+                    <div className="h-20 w-20 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-3xl font-semibold shadow-2xl shadow-indigo-500/40">
                       {detail.full_name?.charAt(0) || detail.username?.charAt(0)}
                     </div>
                     <div>
-                      <h3 className="text-white font-black text-2xl flex items-center gap-3">
+                      <h3 className="text-white font-semibold text-2xl flex items-center gap-3">
                         {detail.full_name}
                         {detail.is_verified && <CheckCircle className="h-5 w-5 text-emerald-400" title="Verified" />}
                       </h3>
                       <p className="text-gray-300 text-base font-bold">{detail.email}</p>
                       <div className="flex items-center gap-3 mt-2">
-                        <span className="text-xs bg-zinc-900 text-zinc-400 px-3 py-1 rounded-full font-black border border-white/5">@{detail.username}</span>
-                        <span className="text-xs bg-indigo-500/20 text-indigo-400 px-3 py-1 rounded-full font-black uppercase tracking-widest">{detail.user_type?.replace('_', ' ')}</span>
+                        <span className="text-xs bg-zinc-900 text-zinc-400 px-3 py-1 rounded-full font-semibold border border-white/5">@{detail.username}</span>
+                        <span className="text-xs bg-indigo-500/20 text-indigo-400 px-3 py-1 rounded-full font-semibold uppercase tracking-widest">{detail.user_type?.replace('_', ' ')}</span>
                       </div>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-3">
                     <StatusBadge status={detail.is_active ? 'ACTIVE' : 'SUSPENDED'} />
-                    <p className="text-xs text-gray-500 font-black">UID: {detail.user_id}</p>
+                    <p className="text-xs text-gray-500 font-semibold">UID: {detail.user_id}</p>
                   </div>
                 </div>
 
@@ -188,11 +188,11 @@ export default function Support() {
                           <Icon className={`h-5 w-5 ${ok ? 'text-emerald-400' : 'text-red-400'}`} />
                         </div>
                         {customVal ? (
-                          <div className={`text-sm font-black w-full flex justify-center ${color}`}>{val}</div>
+                          <div className={`text-sm font-semibold w-full flex justify-center ${color}`}>{val}</div>
                         ) : (
-                          <div className={`text-sm font-black truncate w-full ${color || (ok ? 'text-white' : 'text-zinc-500')}`}>{val}</div>
+                          <div className={`text-sm font-semibold truncate w-full ${color || (ok ? 'text-white' : 'text-zinc-500')}`}>{val}</div>
                         )}
-                        <div className="text-[10px] text-zinc-500 mt-2 uppercase font-black tracking-widest">{label}</div>
+                        <div className="text-xs text-zinc-500 mt-2 uppercase font-semibold tracking-widest">{label}</div>
                       </div>
                     ))}
                   </div>
@@ -211,9 +211,9 @@ export default function Support() {
               {/* Activity Card */}
               <div className="card overflow-hidden bg-[#111214] border-white/10">
                 <div className="px-8 py-5 bg-white/[0.02] border-b border-white/5 flex items-center justify-between">
-                  <h4 className="text-white font-black text-sm tracking-widest uppercase flex items-center gap-2">Protocol History</h4>
+                  <h4 className="text-white font-semibold text-sm tracking-widest uppercase flex items-center gap-2">Protocol History</h4>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-zinc-500 font-bold">REALTIME MONITOR</span>
+                    <span className="text-xs text-zinc-500 font-bold">REALTIME MONITOR</span>
                     <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
                   </div>
                 </div>
@@ -224,9 +224,9 @@ export default function Support() {
                     <div className="space-y-1">
                       {detail.recent_activity.map((a, i) => (
                         <div key={i} className="flex items-center gap-6 py-4 px-6 rounded-2xl hover:bg-white/[0.03] transition-colors group">
-                          <div className="text-[11px] text-zinc-500 font-black w-40 shrink-0">{new Date(a.timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                          <div className="text-xs text-zinc-500 font-semibold w-40 shrink-0">{new Date(a.timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
                           <div className="shrink-0">
-                            <code className="text-[10px] font-black px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-widest">{a.action}</code>
+                            <code className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-widest">{a.action}</code>
                           </div>
                           <div className="flex-1 text-[12px] text-zinc-400 group-hover:text-white transition-colors font-bold">
                             Effected Node: <span className="text-indigo-400">{a.target_entity}</span>
@@ -284,11 +284,11 @@ export default function Support() {
                 <h3 className="text-white font-bold text-lg text-center">Change Email</h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] text-gray-500 uppercase font-bold ml-1">New Address</label>
+                    <label className="text-xs text-gray-500 uppercase font-bold ml-1">New Address</label>
                     <input className="input w-full mt-1" placeholder="support@target.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-500 uppercase font-bold ml-1">Internal Reason</label>
+                    <label className="text-xs text-gray-500 uppercase font-bold ml-1">Internal Reason</label>
                     <input className="input w-full mt-1" placeholder="User request / domain change" value={emailReason} onChange={e => setEmailReason(e.target.value)} />
                   </div>
                 </div>

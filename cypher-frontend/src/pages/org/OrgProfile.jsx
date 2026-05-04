@@ -6,8 +6,10 @@ import { orgsApi } from '../../api';
 import { PageHeader, LoadingSpinner, ErrorMsg } from '../../components/common';
 import { PremiumCard } from '../../components/PremiumUI';
 import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp } from 'lucide-react';
+import CountryDropdown from '../../components/CountryDropdown';
 import { toast } from 'react-toastify';
-import { StaggerChildren } from '../../components/animation';
+import { ScrollReveal } from '../../components/animation';
+
 
 const orgSchema = z.object({
     name: z.string().min(1, 'Organization name is required'),
@@ -30,7 +32,7 @@ export default function OrgProfile() {
         queryFn: () => orgsApi.getStats().then(r => r.data),
     });
 
-    const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm({
+    const { register, handleSubmit, watch, setValue, formState: { errors, isDirty }, reset } = useForm({
         resolver: zodResolver(orgSchema),
         values: {
             name: org?.name || '',
@@ -62,25 +64,28 @@ export default function OrgProfile() {
 
     return (
         <div className="pb-20 space-y-10">
-            <PageHeader 
-                title="Organization Profile" 
-                subtitle="Manage your organization's public identity and metadata."
-            />
+            <div className="reveal-up">
+                <PageHeader 
+                    title="Organization Profile" 
+                    subtitle="Manage your organization's public identity and metadata."
+                />
+            </div>
 
-            <StaggerChildren className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            <div className="reveal-up">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10">
                 <div className="lg:col-span-2 space-y-10">
-                    <PremiumCard title="Identity Parameters" icon={Building2}>
+                    <PremiumCard title="Basic Information" icon={Building2}>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
-                                    <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">
+                                    <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
                                         Organization Name
                                     </label>
                                     <div className="relative">
                                         <Building2 className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('name')} 
-                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.name ? 'border-red-500/50' : ''}`} 
+                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.name ? 'border-red-500/50' : ''}`} 
                                             placeholder="CYPHER LABS"
                                         />
                                     </div>
@@ -88,14 +93,14 @@ export default function OrgProfile() {
                                 </div>
 
                                 <div className="space-y-3">
-                                    <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">
-                                        Corporate Website
+                                    <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
+                                        Website
                                     </label>
                                     <div className="relative">
                                         <Globe className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('website')} 
-                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.website ? 'border-red-500/50' : ''}`} 
+                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.website ? 'border-red-500/50' : ''}`} 
                                             placeholder="HTTPS://CYPHER.IO"
                                         />
                                     </div>
@@ -104,7 +109,7 @@ export default function OrgProfile() {
                             </div>
 
                             <div className="space-y-3">
-                                <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">
+                                <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
                                     Company Description
                                 </label>
                                 <div className="relative">
@@ -121,31 +126,27 @@ export default function OrgProfile() {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
-                                    <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">
-                                        Industry Vertical
+                                    <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
+                                        Industry
                                     </label>
                                     <div className="relative">
                                         <Briefcase className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('industry')} 
-                                            className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" 
+                                            className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" 
                                             placeholder="FINTECH / CRYPTO"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-3">
-                                    <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-4 italic">
-                                        Primary Jurisdiction (Country)
+                                    <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
+                                        Country
                                     </label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
-                                        <input 
-                                            {...register('country')} 
-                                            className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-black outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" 
-                                            placeholder="USA / GLOBAL"
-                                        />
-                                    </div>
+                                    <CountryDropdown
+                                        value={watch('country')}
+                                        onChange={v => setValue('country', v)}
+                                    />
                                 </div>
                             </div>
 
@@ -153,9 +154,9 @@ export default function OrgProfile() {
                                 <button 
                                     type="submit" 
                                     disabled={mutation.isPending || !isDirty}
-                                    className={`px-12 py-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4`}
+                                    className={`px-12 py-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4`}
                                 >
-                                    {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Sync Profile Node</>}
+                                    {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Save Profile</>}
                                 </button>
                             </div>
                         </form>
@@ -171,13 +172,13 @@ export default function OrgProfile() {
                                         <ShieldCheck size={20} />
                                     </div>
                                     <div>
-                                        <div className="text-[10px] font-black uppercase tracking-widest opacity-50">Current Tier</div>
-                                        <div className={`text-sm font-black uppercase tracking-tight ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                        <div className="text-xs font-semibold uppercase tracking-widest opacity-50">Current Tier</div>
+                                        <div className={`text-sm font-semibold uppercase tracking-tight ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400' : 'text-amber-400'}`}>
                                             {org?.verified_status || 'PENDING'}
                                         </div>
                                     </div>
                                 </div>
-                                <p className="text-[11px] text-gray-500 font-medium leading-relaxed italic">
+                                <p className="text-xs text-gray-500 font-medium leading-relaxed italic">
                                     {org?.verified_status === 'VERIFIED' 
                                         ? "Your organization has completed the full verification protocol and is cleared for high-stakes programs."
                                         : "Your organization is currently in restricted mode. Complete onboarding to unlock high-stakes programs."
@@ -186,8 +187,8 @@ export default function OrgProfile() {
                             </div>
 
                             <div className="p-6 bg-indigo-500/5 border border-indigo-500/10 rounded-3xl">
-                                <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2 italic">Reputation Signature</div>
-                                <div className="text-3xl font-black text-white tracking-tighter">{Number(org?.reputation_score || 0).toFixed(2)}</div>
+                                <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2 italic">Reputation Score</div>
+                                <div className="text-3xl font-semibold text-white tracking-tighter">{Number(org?.reputation_score || 0).toFixed(2)}</div>
                                 <div className="mt-4 h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
                                     <div 
                                         className="h-full bg-gradient-to-r from-indigo-600 to-purple-600" 
@@ -200,34 +201,35 @@ export default function OrgProfile() {
 
                     <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[40px] space-y-8">
                         <div>
-                            <div className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-6 italic">Corporate Footprint</div>
+                            <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-6 italic">Activity Overview</div>
                             <div className="grid grid-cols-1 gap-4">
                                 <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400"><Shield size={14} /></div>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Security Programs</span>
+                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Security Programs</span>
                                     </div>
-                                    <span className="text-sm font-black text-white italic">{stats?.active_programs || 0}</span>
+                                    <span className="text-sm font-semibold text-white italic">{stats?.active_programs || 0}</span>
                                 </div>
                                 <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400"><FileText size={14} /></div>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Open Reports</span>
+                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Open Reports</span>
                                     </div>
-                                    <span className="text-sm font-black text-white italic">{stats?.open_reports || 0}+</span>
+                                    <span className="text-sm font-semibold text-white italic">{stats?.open_reports || 0}+</span>
                                 </div>
                                 <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400"><DollarSign size={14} /></div>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Total Bounties</span>
+                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Total Bounties</span>
                                     </div>
-                                    <span className="text-sm font-black text-white italic">${(stats?.total_payouts || 0).toLocaleString()}</span>
+                                    <span className="text-sm font-semibold text-white italic">${(stats?.total_payouts || 0).toLocaleString()}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </StaggerChildren>
+            </div>
+            </div>
         </div>
     );
 }

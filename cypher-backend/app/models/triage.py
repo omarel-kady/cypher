@@ -131,3 +131,14 @@ class TriageMessage(Base):
     is_from_triage = Column(Boolean, default=False, nullable=False)
     is_read        = Column(Boolean, default=False, nullable=False)
     created_at     = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class TriageNote(Base):
+    """Staff-only internal notes attached to a vulnerability report."""
+    __tablename__ = "triage_note"
+
+    note_id      = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    report_id    = Column(UUIDType, ForeignKey("vulnerability_report.report_id"), nullable=False, index=True)
+    staff_user_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=False)
+    note_text    = Column(Text, nullable=False)
+    created_at   = Column(DateTime, nullable=True)

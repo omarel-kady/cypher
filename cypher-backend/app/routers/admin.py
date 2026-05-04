@@ -31,25 +31,59 @@ class DocumentDecisionRequest(BaseModel):
 @router.get("/stats")
 def admin_stats(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_admin(current_user)
-    from app.models.user import User as UserModel
+    from app.models.user import User as UserModel, Researcher
+    from app.models.org import Organization
     from app.models.program import Program
     from app.models.finance import Invoice, InvoiceStatus
+    from app.models.kyc import KYCVerificationReport, KYCStatus
 
     now = datetime.now(timezone.utc)
     seven_days_ago = now - timedelta(days=7)
     fourteen_days_ago = now - timedelta(days=14)
 
     total_users = db.query(UserModel).filter(UserModel.deleted_at == None).count()
+    total_researchers = db.query(UserModel).filter(
+        UserModel.user_type == UserType.RESEARCHER, UserModel.deleted_at == None
+    ).count()
+    total_orgs = db.query(UserModel).filter(
+        UserModel.user_type == UserType.ORG_MEMBER, UserModel.deleted_at == None
+    ).count()
+    total_staff = db.query(UserModel).filter(
+        UserModel.user_type == UserType.STAFF, UserModel.deleted_at == None
+    ).count()
+
     active_programs = db.query(Program).filter(Program.status == "PUBLISHED").count()
+    total_programs = db.query(Program).count()
     total_reports = db.query(Vulnerability_Report).count()
     reports_in_triage = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO])
     ).count()
+
+    # Reports by status
+    from sqlalchemy import func as _func
+    status_rows = (
+        db.query(Vulnerability_Report.status, _func.count().label("cnt"))
+        .group_by(Vulnerability_Report.status)
+        .all()
+    )
+    reports_by_status = {str(row.status): row.cnt for row in status_rows}
+
+    # Bugs by severity
+    from app.models.report import Bug as BugModel
+    total_bugs = db.query(BugModel).count()
+    severity_rows = (
+        db.query(BugModel.final_severity, _func.count().label("cnt"))
+        .filter(BugModel.final_severity != None)
+        .group_by(BugModel.final_severity)
+        .all()
+    )
+    bugs_by_severity = {str(row.final_severity): row.cnt for row in severity_rows}
+
     pending_verifications = db.query(Verification_Document).filter(
         Verification_Document.verification_status == VerificationStatus.PENDING
     ).count()
     high_abuse = db.query(Abuse_Score).filter(Abuse_Score.score > 70).count()
-    open_disputes = db.query(Dispute).filter(Dispute.status == DisputeStatus.PENDING).count()
+    pending_disputes_count = db.query(Dispute).filter(Dispute.status == DisputeStatus.PENDING).count()
     total_bounties_paid = db.query(func.sum(Invoice.total_bounty_amount)).filter(
         Invoice.status == InvoiceStatus.PAID
     ).scalar() or 0
@@ -68,18 +102,30 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
         UserModel.deleted_at == None,
     ).count()
 
+    pending_kyc_count = db.query(KYCVerificationReport).filter(
+        KYCVerificationReport.overall_status == KYCStatus.PENDING_ADMIN_REVIEW
+    ).count()
+
     return {
         "total_users": total_users,
+        "total_researchers": total_researchers,
+        "total_orgs": total_orgs,
+        "total_staff": total_staff,
         "active_programs": active_programs,
+        "total_programs": total_programs,
         "total_reports": total_reports,
         "reports_in_triage": reports_in_triage,
+        "reports_by_status": reports_by_status,
+        "total_bugs": total_bugs,
+        "bugs_by_severity": bugs_by_severity,
         "pending_verifications": pending_verifications,
         "high_abuse_users": high_abuse,
-        "open_disputes": open_disputes,
+        "pending_disputes_count": pending_disputes_count,
         "total_bounties_paid": float(total_bounties_paid),
         "banned_users_count": banned_users_count,
         "new_users_last_7_days": new_users_last_7_days,
         "new_users_prev_7_days": new_users_prev_7_days,
+        "pending_kyc_count": pending_kyc_count,
     }
 
 
@@ -1014,6 +1060,145 @@ def adjust_abuse_score(
     return {"message": "Abuse score updated", "abuse_score": target.abuse_score}
 
 
+# ── A5: Rate Limit / Abuse Management ────────────────────────────────────────
+
+@router.get("/abuse-scores")
+def list_abuse_scores(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    min_score: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] Paginated list of users with abuse_score above min_score, sorted DESC."""
+    _require_admin(current_user)
+
+    query = db.query(User).filter(
+        User.abuse_score > min_score,
+        User.deleted_at == None,
+    ).order_by(User.abuse_score.desc())
+
+    total = query.count()
+    users = query.offset((page - 1) * page_size).limit(page_size).all()
+
+    return {
+        "items": [
+            {
+                "user_id": bin_to_uuid(u.user_id),
+                "username": u.username,
+                "email": u.email,
+                "abuse_score": u.abuse_score,
+                "is_active": u.is_active,
+                "created_at": u.created_at,
+            }
+            for u in users
+        ],
+        "total": total, "page": page, "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
+
+
+class BanUserRequest(BaseModel):
+    reason: str
+
+
+@router.post("/users/{user_id}/ban")
+def ban_user(
+    user_id: str,
+    body: BanUserRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] Ban (deactivate) a user account."""
+    _require_admin(current_user)
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id),
+        User.deleted_at == None,
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot ban yourself")
+
+    old_status = target.is_active
+    target.is_active = False
+    db.commit()
+
+    write_audit(db, "USER_BANNED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id,
+                old_payload={"is_active": old_status},
+                new_payload={"is_active": False, "reason": body.reason})
+    db.commit()
+    return {"message": "User banned", "user_id": user_id, "is_active": False}
+
+
+@router.post("/users/{user_id}/unban")
+def unban_user(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] Unban (reactivate) a user account."""
+    _require_admin(current_user)
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id),
+        User.deleted_at == None,
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    old_status = target.is_active
+    target.is_active = True
+    db.commit()
+
+    write_audit(db, "USER_UNBANNED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id,
+                old_payload={"is_active": old_status},
+                new_payload={"is_active": True})
+    db.commit()
+    return {"message": "User unbanned", "user_id": user_id, "is_active": True}
+
+
+class SuspendUserRequest(BaseModel):
+    reason: str
+    duration_hours: int = 24
+
+
+@router.post("/users/{user_id}/suspend")
+def suspend_user(
+    user_id: str,
+    body: SuspendUserRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] Temporarily suspend a user account."""
+    _require_admin(current_user)
+    from datetime import datetime, timezone, timedelta
+    from app.utils.audit import write_audit
+
+    target = db.query(User).filter(
+        User.user_id == uuid_to_bin(user_id),
+        User.deleted_at == None,
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot suspend yourself")
+
+    target.suspended_until = datetime.now(timezone.utc) + timedelta(hours=body.duration_hours)
+    db.commit()
+
+    write_audit(db, "USER_SUSPENDED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id,
+                new_payload={"suspended_until": target.suspended_until.isoformat(), "reason": body.reason})
+    db.commit()
+    return {"message": "User suspended", "user_id": user_id, "suspended_until": target.suspended_until.isoformat()}
+
+
 # ── A5: Notification Center ────────────────────────────────────────────────
 
 class NotifyRequest(BaseModel):
@@ -1741,3 +1926,67 @@ def get_ai_metrics(current_user: User = Depends(get_current_user), db: Session =
     metrics["dlq_size"] = dlq_size
     return metrics
 
+
+
+# ── Rate Limits & Benchmarks ─────────────────────────────────────────────────
+
+@router.get('/rate-limits')
+def get_rate_limits(
+    page: int = 1,
+    page_size: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] List users with highest abuse scores as rate-limit proxy."""
+    _require_admin(current_user)
+    from app.models.meta import Abuse_Score
+    query = db.query(Abuse_Score, User).join(User, Abuse_Score.user_id == User.user_id).filter(
+        Abuse_Score.score > 0
+    ).order_by(Abuse_Score.score.desc())
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        'items': [
+            {
+                'user_id': str(bin_to_uuid(u.user_id)),
+                'username': u.username,
+                'email': u.email,
+                'abuse_score': ab.score,
+                'last_updated': ab.last_updated.isoformat() if ab.last_updated else None,
+            }
+            for ab, u in items
+        ],
+        'total': total, 'page': page, 'page_size': page_size,
+    }
+
+
+@router.get('/benchmarks')
+def get_all_benchmarks(
+    page: int = 1,
+    page_size: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """[Admin] List latest benchmark scores for all organizations."""
+    _require_admin(current_user)
+    from app.models.org import Organization
+    from app.models.benchmark import OrgBenchmark
+    query = db.query(OrgBenchmark, Organization).join(
+        Organization, OrgBenchmark.organization_id == Organization.organization_id
+    ).order_by(OrgBenchmark.overall_score.desc())
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        'items': [
+            {
+                'org_id': str(bin_to_uuid(org.organization_id)),
+                'org_name': org.name,
+                'grade': bm.grade,
+                'overall_score': bm.overall_score,
+                'mttr_score': bm.mttr_score,
+                'computed_at': bm.computed_at.isoformat() if bm.computed_at else None,
+            }
+            for bm, org in items
+        ],
+        'total': total, 'page': page, 'page_size': page_size,
+    }

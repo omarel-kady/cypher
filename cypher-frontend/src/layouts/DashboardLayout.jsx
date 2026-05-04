@@ -152,7 +152,7 @@ function TopHeader({ title }) {
     const getSettingsRoute = () => {
         switch (user?.user_type) {
             case 'RESEARCHER': return '/researcher/settings';
-            case 'ORG_MEMBER': return '/org/profile';
+            case 'ORG_MEMBER': return '/org/settings';
             case 'STAFF': return '/triage/settings';
             case 'ADMIN': return '/admin/settings';
             default: return '/';

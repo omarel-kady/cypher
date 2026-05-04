@@ -47,7 +47,7 @@ export default function PremiumDatePicker({ value, onChange, placeholder = "Sele
                 <button type="button" onClick={prevMonth} className="p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
                     <ChevronLeft size={16} />
                 </button>
-                <span className="text-xs font-black uppercase tracking-widest text-white">
+                <span className="text-xs font-semibold uppercase tracking-widest text-white">
                     {format(currentMonth, 'MMMM yyyy')}
                 </span>
                 <button type="button" onClick={nextMonth} className="p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
@@ -62,7 +62,7 @@ export default function PremiumDatePicker({ value, onChange, placeholder = "Sele
         return (
             <div className="grid grid-cols-7 mb-2 px-2">
                 {days.map((day, i) => (
-                    <div key={i} className="text-[10px] font-black text-gray-600 uppercase tracking-widest text-center py-2">
+                    <div key={i} className="text-xs font-semibold text-gray-600 uppercase tracking-widest text-center py-2">
                         {day}
                     </div>
                 ))}
@@ -127,7 +127,7 @@ export default function PremiumDatePicker({ value, onChange, placeholder = "Sele
 
     return (
         <div className="relative" ref={containerRef}>
-            {label && <label className="block text-[10px] font-black text-gray-300 uppercase tracking-widest mb-2">{label}</label>}
+            {label && <label className="block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2">{label}</label>}
             
             <div className="relative group">
                 <CalendarIcon size={14} className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isOpen ? 'text-indigo-400' : 'text-gray-500'}`} />
@@ -172,14 +172,14 @@ export default function PremiumDatePicker({ value, onChange, placeholder = "Sele
                             <button 
                                 type="button"
                                 onClick={() => { onDateClick(startOfToday()); }}
-                                className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-[10px] font-black text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all"
+                                className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all"
                             >
                                 Today
                             </button>
                             <button 
                                 type="button"
                                 onClick={() => setIsOpen(false)}
-                                className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-[10px] font-black text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all"
+                                className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all"
                             >
                                 Close
                             </button>

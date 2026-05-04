@@ -35,6 +35,17 @@ class StaffType(str, enum.Enum):
     MODERATOR = "MODERATOR"
 
 
+class TriageRole(str, enum.Enum):
+    LEADER = "LEADER"
+    MEMBER = "MEMBER"
+
+
+class TriagePermission(str, enum.Enum):
+    READ_ONLY = "READ_ONLY"
+    WRITE = "WRITE"
+    FULL_CONTROL = "FULL_CONTROL"
+
+
 class AdminLevel(str, enum.Enum):
     SUPER_ADMIN = "SUPER_ADMIN"
     ADMIN = "ADMIN"
@@ -77,6 +88,9 @@ class User(Base):
     deleted_at = Column(DateTime, nullable=True)
     user_type = Column(Enum(UserType), nullable=False)
 
+    # B2: Suspension support
+    suspended_until = Column(DateTime, nullable=True)
+
 
 class Researcher(Base):
     __tablename__ = "researcher"
@@ -108,6 +122,10 @@ class Researcher(Base):
     onboarding_completed = Column(Boolean, default=False, nullable=False)
     open_to_collaboration = Column(Boolean, nullable=True)
 
+    # B2/B6: Public profile and hall-of-fame opt-in
+    profile_is_public = Column(Boolean, default=False, nullable=False)
+    hall_of_fame_opt_in = Column(Boolean, default=True, nullable=False)
+
 
 class Staff(Base):
     __tablename__ = "staff"
@@ -115,6 +133,12 @@ class Staff(Base):
     staff_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     user_id = Column(UUIDType, ForeignKey("user.user_id"), nullable=False, unique=True)
     staff_type = Column(Enum(StaffType), nullable=False)
+    
+    # Hierarchy & Assignment
+    team_id = Column(UUIDType, ForeignKey("triage_team.triage_team_id"), nullable=True)
+    role = Column(Enum(TriageRole), default=TriageRole.MEMBER, nullable=True)
+    permission_level = Column(Enum(TriagePermission), default=TriagePermission.READ_ONLY, nullable=True)
+    
     hire_date = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     current_load = Column(Integer, default=0, nullable=False)

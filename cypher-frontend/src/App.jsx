@@ -22,6 +22,7 @@ import Terms from './pages/public/Terms';
 import ExploreHome from './pages/public/ExploreHome';
 import ResearcherInfo from './pages/public/ResearcherInfo';
 import OrganizationInfo from './pages/public/OrganizationInfo';
+import CypherAIDemo from './pages/public/CypherAIDemo';
 
 // Global Nav
 import GlobalNavDock from './components/GlobalNavDock';
@@ -48,6 +49,7 @@ import EditProgram from './pages/org/programs/EditProgram';
 import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
 import ProgramActivity from './pages/org/programs/ProgramActivity';
+import ProgramAnalytics from './pages/org/programs/ProgramAnalytics';
 import OrgProfile from './pages/org/OrgProfile';
 
 // Researcher Pages
@@ -94,6 +96,11 @@ import AdminNotifications from './pages/admin/Notifications';
 import AdminAuditLogs from './pages/admin/AuditLogs';
 import AdminSupport from './pages/admin/Support';
 import AdminManagement from './pages/admin/AdminManagement';
+import AbuseManagement from './pages/admin/AbuseManagement';
+
+// Public discovery pages
+import ThreatIntelligence from './pages/public/ThreatIntelligence';
+import ResearcherProfile from './pages/public/ResearcherProfile';
 
 // Role-aware wrappers so the layout is determined after user data loads,
 // avoiding the stale-null user?.user_type race during async hydration.
@@ -187,9 +194,10 @@ function InitialRouter() {
               <Route path="team" element={<TeamManagement />} />
               <Route path="programs" element={<OrgProgramList />} />
               <Route path="programs/create" element={<CreateProgram />} />
+              <Route path="programs/:id" element={<ProgramDetailPage />} />
               <Route path="programs/:id/edit" element={<EditProgram />} />
               <Route path="programs/:id/activity" element={<ProgramActivity />} />
-              <Route path="programs/:id" element={<ProgramDetail />} />
+              <Route path="programs/:id/analytics" element={<ProgramAnalytics />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports"      element={<OrgReportReview />} />
               <Route path="documents"    element={<OrgDocuments />} />
@@ -243,6 +251,7 @@ function InitialRouter() {
               <Route path="audit-logs"    element={<AdminAuditLogs />} />
               <Route path="support"       element={<AdminSupport />} />
               <Route path="management"    element={<AdminManagement />} />
+              <Route path="abuse"         element={<AbuseManagement />} />
               <Route path="vpn"           element={<AdminVPNDashboard />} />
               <Route path="settings"      element={<Settings />} />
               <Route path="my-notifications" element={<MyNotifications />} />
@@ -260,6 +269,9 @@ function InitialRouter() {
       <Route path="/explore" element={<ExploreHome />} />
       <Route path="/explore/researcher" element={<ResearcherInfo />} />
       <Route path="/explore/organization" element={<OrganizationInfo />} />
+      <Route path="/intelligence" element={<ThreatIntelligence />} />
+      <Route path="/researchers/:id" element={<ResearcherProfile />} />
+      <Route path="/demo" element={<CypherAIDemo />} />
 
       {/* Fallback routing */}
       <Route path="/*" element={<ProtectedRoute />} />
@@ -313,6 +325,73 @@ function LanguageApplier() {
   return null;
 }
 
+function SessionManager() {
+  const { token, clearAuth } = useAuthStore();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token) return;
+
+    const heartbeat = async () => {
+      try {
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+        const res = await fetch(`${baseUrl}/auth/heartbeat`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.status === 401) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.detail === "Session expired") {
+            clearAuth();
+            navigate('/login');
+          }
+        }
+      } catch (err) {
+        // network error, ignore
+      }
+    };
+
+    // Run heartbeat every 25 seconds
+    const intervalId = setInterval(heartbeat, 25000);
+    return () => clearInterval(intervalId);
+  }, [token, clearAuth, navigate]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    // Increment tab count on mount
+    const currentCount = parseInt(localStorage.getItem('cypher_tab_count') || '0', 10);
+    localStorage.setItem('cypher_tab_count', (currentCount + 1).toString());
+
+    const handleBeforeUnload = () => {
+      // Decrement count on tab close/refresh
+      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
+      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
+
+      // Only logout if this was the last tab
+      if (count <= 0) {
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+        fetch(`${baseUrl}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          keepalive: true
+        }).catch(() => {});
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // Also decrement on component unmount (rare in App.jsx but good practice)
+      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
+      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
+    };
+  }, [token]);
+
+  return null;
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -320,6 +399,7 @@ function App() {
         <ThemeApplier />
         <LanguageApplier />
         <PageLoader />
+        <SessionManager />
         <InitialRouter />
         <GlobalNavDock />
         <ToastContainer
