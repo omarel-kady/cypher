@@ -485,6 +485,23 @@ export default function ResearcherVPN() {
                                         )}
                                     </div>
                                 )}
+
+                                {/* ── Regenerate Credentials ─────────────────────────────────── */}
+                                <div className="flex items-center justify-between p-4 bg-gray-900/30 rounded-xl border border-gray-800/50">
+                                    <div>
+                                        <p className="text-sm font-medium text-gray-300">Regenerate Credentials</p>
+                                        <p className="text-xs text-gray-500 mt-0.5">Re-provision your VPN access node. This will reset your IP assignment and TOTP secret.</p>
+                                    </div>
+                                    <button
+                                        onClick={() => generateMutation.mutate()}
+                                        disabled={generateMutation.isPending || !isVerified}
+                                        className="btn-secondary flex items-center gap-2 text-sm shrink-0 ml-4"
+                                        title="Re-provision your VPN credentials"
+                                    >
+                                        <RotateCcw className="h-4 w-4" />
+                                        {generateMutation.isPending ? 'Regenerating…' : 'Regenerate'}
+                                    </button>
+                                </div>
                             </div>
                         )
                     )}
@@ -563,10 +580,7 @@ function ConnectionGuide() {
             content: (
                 <div className="space-y-2">
                     <p className="text-sm text-gray-400">Open <strong className="text-white">PowerShell</strong> or <strong className="text-white">Command Prompt</strong> and run:</p>
-                    <CodeBlock>{`# Install wireguard tools if not present
-# (already included with WireGuard Windows app)
-
-# Open WireGuard app → click "Add Tunnel" → "Add empty tunnel"
+                    <CodeBlock>{`# Open WireGuard app → click "Add Tunnel" → "Add empty tunnel"
 # WireGuard will auto-generate a key pair for you
 # Copy the public key shown — you won't need it manually`}</CodeBlock>
                     <p className="text-xs text-gray-500">WireGuard on Windows generates keys automatically when you create a tunnel.</p>
@@ -586,7 +600,7 @@ function ConnectionGuide() {
                         <li>The tunnel will appear in the list</li>
                     </ol>
                     <div className="bg-yellow-900/20 border border-yellow-700/30 rounded-lg p-3 mt-2">
-                        <p className="text-xs text-yellow-300">⚠ The .conf file contains a placeholder for your private key. WireGuard on Windows handles this automatically when you import.</p>
+                        <p className="text-xs text-yellow-300">⚠ The .conf file contains a placeholder for your private key. WireGuard on Windows handles this automatically when you import via "Add empty tunnel" and paste the config.</p>
                     </div>
                 </div>
             ),
@@ -612,11 +626,15 @@ function ConnectionGuide() {
             content: (
                 <div className="space-y-2">
                     <p className="text-sm text-gray-400">Open PowerShell and test:</p>
-                    <CodeBlock>{`# Should reach the VPN server
+                    <CodeBlock>{`# Ping the VPN gateway (GCP VM internal address)
 ping 10.100.0.1
 
-# Your traffic to org assets goes through VPN
-# Regular internet still uses your normal connection`}</CodeBlock>
+# Check your VPN-assigned IP
+ipconfig | findstr 10.100
+
+# Regular internet bypasses the VPN (split-tunnel)
+ping 8.8.8.8`}</CodeBlock>
+                    <p className="text-xs text-gray-500 mt-1">A reply from 10.100.0.1 confirms you are connected to the Cypher VPN node.</p>
                 </div>
             ),
         },

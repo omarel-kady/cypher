@@ -44,6 +44,8 @@ from app.services.vpn_service import (
     detect_anomalies,
     revoke_access,
     ROLE_ALLOWED_IPS,
+    _wg_easy_session,
+    _wg_easy_get_peer_config,
 )
 
 router = APIRouter(tags=["Testing"])
@@ -213,15 +215,25 @@ def get_testing_credentials(
             "Testing environment not yet configured. Contact the program organizer.",
         )
 
-    # G2 — resolve program-specific scope CIDRs; fall back to role-global if none defined
+    # G2 -- resolve program-specific scope CIDRs; fall back to role-global if none defined
     program_allowed_ips = get_program_allowed_ips(program_id, db)
 
-    # Phase 1 Task 1.8 — full WireGuard config with split-tunnel AllowedIPs
-    vpn_config = generate_wireguard_config(
-        assigned_ip=pr.assigned_ip_address,
-        user_type=current_user.user_type.value,
-        program_allowed_ips=program_allowed_ips,
-    ) if pr.assigned_ip_address else None
+    # Phase 1 Task 1.8 -- full WireGuard config
+    # PRIMARY: fetch the complete .conf from wg-easy (has correct PrivateKey embedded)
+    # FALLBACK: generate template-based .conf with <YOUR_PRIVATE_KEY> placeholder
+    vpn_config = None
+    if pr.assigned_ip_address:
+        wg_session = _wg_easy_session()
+        if wg_session and pr.vpn_username:
+            vpn_config = _wg_easy_get_peer_config(wg_session, pr.vpn_username)
+
+        if not vpn_config:
+            # Fallback: template with placeholder (user must insert their own key)
+            vpn_config = generate_wireguard_config(
+                assigned_ip=pr.assigned_ip_address,
+                user_type=current_user.user_type.value,
+                program_allowed_ips=program_allowed_ips,
+            )
 
     # Phase 2 — TOTP provisioning URI for authenticator app enrolment
     program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
