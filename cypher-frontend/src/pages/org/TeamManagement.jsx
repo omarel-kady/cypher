@@ -11,7 +11,7 @@ import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
-import { StaggerChildren } from '../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function StatusDot({ lastLogin }) {
@@ -185,11 +185,11 @@ export default function TeamManagement() {
     if (loadingMembers) {
         return (
             <div className="space-y-10">
-                <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-3xl" />)}
                 </div>
-                <div className="grid grid-cols-4 gap-6">
-                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} h="320px" className="rounded-[32px]" />)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-64 sm:h-80 rounded-[32px]" />)}
                 </div>
             </div>
         );
@@ -220,42 +220,44 @@ export default function TeamManagement() {
                 )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox 
-                    title="Team Members" 
-                    value={members.length} 
-                    icon={Users} 
-                    color="indigo" 
-                    trend="SYNCED" 
-                    onClick={() => setSearchQuery('')}
-                />
-                <PremiumStatBox 
-                    title="Pending Invitations" 
-                    value={pendingInvitesCount} 
-                    icon={Mail} 
-                    color="amber" 
-                    trend="PENDING" 
-                    onClick={() => toast.info(`${pendingInvitesCount} invitations are awaiting a response.`)}
-                />
-                <PremiumStatBox 
-                    title="Your Role" 
-                    value={isOwner ? 'OWNER' : 'MEMBER'} 
-                    icon={Crown} 
-                    color="emerald" 
-                    trend="AUTHORIZED" 
-                    onClick={() => toast.success(`You are authenticated with ${isOwner ? 'OWNER' : 'MEMBER'} clearance.`)}
-                />
-                <PremiumStatBox 
-                    title="Team Status" 
-                    value="OPTIMAL" 
-                    icon={ShieldCheck} 
-                    color="blue" 
-                    trend="ENCRYPTED" 
-                    onClick={() => toast.info('System integrity verification complete: 100% Secure.')}
-                />
-            </div>
+            <ScrollReveal delay={0.05}>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
+                    <PremiumStatBox
+                        title="Team Members"
+                        value={members.length}
+                        icon={Users}
+                        color="indigo"
+                        trend="SYNCED"
+                        onClick={() => setSearchQuery('')}
+                    />
+                    <PremiumStatBox
+                        title="Pending Invitations"
+                        value={pendingInvitesCount}
+                        icon={Mail}
+                        color="amber"
+                        trend="PENDING"
+                        onClick={() => toast.info(`${pendingInvitesCount} invitations are awaiting a response.`)}
+                    />
+                    <PremiumStatBox
+                        title="Your Role"
+                        value={isOwner ? 'OWNER' : 'MEMBER'}
+                        icon={Crown}
+                        color="emerald"
+                        trend="AUTHORIZED"
+                        onClick={() => toast.success(`You are authenticated with ${isOwner ? 'OWNER' : 'MEMBER'} clearance.`)}
+                    />
+                    <PremiumStatBox
+                        title="Team Status"
+                        value="OPTIMAL"
+                        icon={ShieldCheck}
+                        color="blue"
+                        trend="ENCRYPTED"
+                        onClick={() => toast.info('System integrity verification complete: 100% Secure.')}
+                    />
+                </div>
+            </ScrollReveal>
 
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
+            <div className="flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6">
                 <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">Members</div>
                 <div className="relative group w-full lg:w-96">
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
@@ -269,7 +271,7 @@ export default function TeamManagement() {
                 </div>
             </div>
 
-            <StaggerChildren staggerDelay={0.05} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            <StaggerChildren staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                 {filteredMembers.length === 0 ? (
                     <div className="col-span-full">
                         <EmptyState 

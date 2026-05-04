@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
-import { StaggerChildren } from '../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ── Document type options that match the backend enum ──────────────────────
@@ -49,26 +49,23 @@ function DocHistoryCard({ doc }) {
     <div className="bg-white/[0.02] border border-white/5 rounded-[24px] overflow-hidden transition-all hover:bg-white/[0.04]">
       <button
         onClick={() => setOpen(v => !v)}
-        className="w-full text-left px-6 py-5 flex items-center justify-between gap-4 transition-colors"
+        className="w-full text-left px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
       >
-        <div className="flex items-start gap-4">
-          <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 shrink-0">
-            <FileText className="h-5 w-5 text-indigo-400" />
+        <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+          <div className="p-2.5 sm:p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 shrink-0">
+            <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-indigo-400" />
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white uppercase tracking-tight truncate">{label}</p>
-            <div className="flex items-center gap-3 mt-1.5">
+            <div className="flex flex-wrap items-center gap-2 mt-1.5">
                <p className="text-xs text-zinc-500 font-semibold uppercase tracking-widest">{new Date(doc.submitted_at).toLocaleString()}</p>
                {doc.user_description && (
-                  <span className="h-1 w-1 rounded-full bg-zinc-700" />
-               )}
-               {doc.user_description && (
-                 <p className="text-xs text-indigo-400/50 font-semibold uppercase tracking-widest truncate max-w-[200px]">{doc.user_description}</p>
+                 <p className="text-xs text-indigo-400/50 font-semibold uppercase tracking-widest truncate max-w-[160px] sm:max-w-[200px]">{doc.user_description}</p>
                )}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-4 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-end sm:self-auto">
           <AiScoreBadge score={doc.ai_analysis_score} />
           <StatusBadge status={doc.verification_status} />
           <div className={`p-1.5 rounded-lg bg-white/5 border border-white/10 transition-transform ${open ? 'rotate-180' : ''}`}>
@@ -185,34 +182,37 @@ export default function OrgDocuments() {
         subtitle="Secure document repository for organizational verification and legal compliance."
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <PremiumStatBox 
-            title="Awaiting Review" 
-            value={pendingCount} 
-            icon={Clock} 
-            color="amber" 
-            trend="PENDING" 
+      <ScrollReveal delay={0.05}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+          <PremiumStatBox
+            title="Awaiting Review"
+            value={pendingCount}
+            icon={Clock}
+            color="amber"
+            trend="PENDING"
             onClick={() => setStatusFilter('PENDING')}
           />
-          <PremiumStatBox 
-            title="Verified Docs" 
-            value={approvedCount} 
-            icon={CheckCircle} 
-            color="emerald" 
-            trend="VERIFIED" 
+          <PremiumStatBox
+            title="Verified Docs"
+            value={approvedCount}
+            icon={CheckCircle}
+            color="emerald"
+            trend="VERIFIED"
             onClick={() => setStatusFilter('APPROVED')}
           />
-          <PremiumStatBox 
-            title="Rejected Documents" 
-            value={rejectedCount} 
-            icon={XCircle} 
-            color="red" 
-            trend="FLAGGED" 
+          <PremiumStatBox
+            title="Rejected Documents"
+            value={rejectedCount}
+            icon={XCircle}
+            color="red"
+            trend="FLAGGED"
             onClick={() => setStatusFilter('REJECTED')}
           />
-      </div>
+        </div>
+      </ScrollReveal>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
+      <ScrollReveal delay={0.15}>
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 sm:gap-10">
         <div className="lg:col-span-2 space-y-6">
             <PremiumCard title="Upload Document" icon={Plus}>
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -304,6 +304,7 @@ export default function OrgDocuments() {
             </PremiumCard>
         </div>
       </div>
+      </ScrollReveal>
     </div>
   );
 }
