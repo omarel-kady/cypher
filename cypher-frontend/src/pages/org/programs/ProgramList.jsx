@@ -6,7 +6,7 @@ import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { StaggerChildren } from '../../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
@@ -178,40 +178,42 @@ export default function OrgProgramList() {
                 }
             />
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                <PremiumStatBox 
-                    title="Total Programs" 
-                    value={programs.length} 
-                    icon={Shield} 
-                    color="indigo" 
-                    trend="SYNCED" 
-                    onClick={() => setCategoryFilter('all')}
-                />
-                <PremiumStatBox 
-                    title="Active Programs" 
-                    value={activeCount} 
-                    icon={Zap} 
-                    color="emerald" 
-                    trend="OPTIMIZED" 
-                    onClick={() => setCategoryFilter('active')}
-                />
-                <PremiumStatBox 
-                    title="Private Programs" 
-                    value={privateCount} 
-                    icon={Lock} 
-                    color="amber" 
-                    trend="Private" 
-                    onClick={() => setCategoryFilter('private')}
-                />
-                <PremiumStatBox 
-                    title="Researchers" 
-                    value="SYNC" 
-                    icon={Users} 
-                    color="blue" 
-                    trend="LIVE" 
-                    onClick={() => toast.info('Syncing researcher data...')}
-                />
-            </div>
+            <ScrollReveal delay={0.05}>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
+                    <PremiumStatBox
+                        title="Total Programs"
+                        value={programs.length}
+                        icon={Shield}
+                        color="indigo"
+                        trend="SYNCED"
+                        onClick={() => setCategoryFilter('all')}
+                    />
+                    <PremiumStatBox
+                        title="Active Programs"
+                        value={activeCount}
+                        icon={Zap}
+                        color="emerald"
+                        trend="OPTIMIZED"
+                        onClick={() => setCategoryFilter('active')}
+                    />
+                    <PremiumStatBox
+                        title="Private Programs"
+                        value={privateCount}
+                        icon={Lock}
+                        color="amber"
+                        trend="Private"
+                        onClick={() => setCategoryFilter('private')}
+                    />
+                    <PremiumStatBox
+                        title="Researchers"
+                        value="SYNC"
+                        icon={Users}
+                        color="blue"
+                        trend="LIVE"
+                        onClick={() => toast.info('Syncing researcher data...')}
+                    />
+                </div>
+            </ScrollReveal>
 
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div className="flex items-center gap-4">

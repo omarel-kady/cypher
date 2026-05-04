@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
-import { StaggerChildren } from '../../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
@@ -171,7 +171,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                 </div>
 
                 {/* Program + date */}
-                <div className="flex items-center gap-6 lg:gap-10 shrink-0">
+                <div className="flex flex-wrap items-center gap-4 lg:gap-10 shrink-0">
                     <div>
                         <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Program</div>
                         <div className="text-xs font-semibold text-white uppercase tracking-tight max-w-[140px] truncate">{app.program_title || '—'}</div>
@@ -479,7 +479,8 @@ export default function OrgApplicationList() {
             />
 
             {/* Summary action boxes */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <ScrollReveal delay={0.05}>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <ActionBox
                     icon={Eye} label="Pending Reviews"
                     count={counts['PENDING'] || 0}
@@ -506,6 +507,7 @@ export default function OrgApplicationList() {
                     onClick={() => setActiveBox(null)}
                 />
             </div>
+            </ScrollReveal>
 
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-3 p-4 bg-white/[0.02] border border-white/10 rounded-[24px]">

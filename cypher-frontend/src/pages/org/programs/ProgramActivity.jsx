@@ -5,7 +5,7 @@ import { PageHeader } from '../../../components/common';
 import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft, Shield, Loader2, Zap } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { StaggerChildren } from '../../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../../components/animation';
 import { motion } from 'framer-motion';
 
 export default function ProgramActivity() {
@@ -89,33 +89,36 @@ export default function ProgramActivity() {
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <PremiumStatBox 
-                    title="Active Research" 
-                    value={`${totalHours}h`} 
-                    icon={Clock} 
-                    color="indigo" 
-                    trend="SYNCHRONIZED" 
-                    description="Total cumulative hours in last 14 days."
-                />
-                <PremiumStatBox 
-                    title="Ops Sessions" 
-                    value={sessionCount} 
-                    icon={Zap} 
-                    color="amber" 
-                    trend="VIBRANT" 
-                    description="Distinct researcher testing sessions recorded."
-                />
-                <PremiumStatBox 
-                    title="Engagement Density" 
-                    value={`${days.length > 0 ? (totalHours / days.length).toFixed(1) : 0}h`} 
-                    icon={TrendingUp} 
-                    color="emerald" 
-                    trend="STABLE" 
-                    description="Average operational hours per active day."
-                />
-            </div>
+            <ScrollReveal delay={0.05}>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    <PremiumStatBox
+                        title="Active Research"
+                        value={`${totalHours}h`}
+                        icon={Clock}
+                        color="indigo"
+                        trend="SYNCHRONIZED"
+                        description="Total cumulative hours in last 14 days."
+                    />
+                    <PremiumStatBox
+                        title="Ops Sessions"
+                        value={sessionCount}
+                        icon={Zap}
+                        color="amber"
+                        trend="VIBRANT"
+                        description="Distinct researcher testing sessions recorded."
+                    />
+                    <PremiumStatBox
+                        title="Engagement Density"
+                        value={`${days.length > 0 ? (totalHours / days.length).toFixed(1) : 0}h`}
+                        icon={TrendingUp}
+                        color="emerald"
+                        trend="STABLE"
+                        description="Average operational hours per active day."
+                    />
+                </div>
+            </ScrollReveal>
 
+            <ScrollReveal delay={0.15}>
             <PremiumCard title="Daily Operational Intensity — Last 14 Days" icon={BarChart3}>
                 <div className="px-4 py-6">
                     {days.length === 0 ? (
@@ -171,6 +174,7 @@ export default function ProgramActivity() {
                     </div>
                 </div>
             </PremiumCard>
+            </ScrollReveal>
         </div>
     );
 }

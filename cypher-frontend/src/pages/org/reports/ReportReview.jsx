@@ -6,7 +6,7 @@ import { FileText, CheckCircle, XCircle, AlertTriangle, Lock, Unlock, Shield, Za
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
-import { StaggerChildren } from '../../../components/animation';
+import { StaggerChildren, ScrollReveal } from '../../../components/animation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function OrgReportReview() {
@@ -133,41 +133,45 @@ export default function OrgReportReview() {
                 subtitle="Review and approve reports that have been triaged by the team."
             />
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-                <PremiumStatBox 
-                    title="All Triaged" 
-                    value={reports.length} 
-                    icon={Activity} 
-                    color="indigo" 
-                    trend="PRIORITY" 
-                    onClick={() => { setSearchQuery(''); setFilterProgram(''); setFilterSeverity(''); }}
-                />
-                <PremiumStatBox 
-                    title="Critical Findings" 
-                    value={reports.filter(r => r.bugs?.some(b => (b.final_severity || b.reported_severity) === 'CRITICAL')).length} 
-                    icon={Shield} 
-                    color="emerald" 
-                    trend="Critical" 
-                    onClick={() => setFilterSeverity('CRITICAL')}
-                />
-                <PremiumStatBox 
-                    title="Total Bugs" 
-                    value={totalBugs} 
-                    icon={Zap} 
-                    color="amber" trend="ACTIVE" 
-                    onClick={() => toast.info(`${totalBugs} vulnerabilities awaiting your confirmation.`)}
-                />
-                <PremiumStatBox 
-                    title="Security Wallet" 
-                    value="$42,500" 
-                    icon={Database} 
-                    color="purple" 
-                    trend="STABLE" 
-                    onClick={() => window.location.href = '/org/wallet'}
-                />
-            </div>
+            <ScrollReveal delay={0.05}>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
+                    <PremiumStatBox
+                        title="All Triaged"
+                        value={reports.length}
+                        icon={Activity}
+                        color="indigo"
+                        trend="PRIORITY"
+                        onClick={() => { setSearchQuery(''); setFilterProgram(''); setFilterSeverity(''); }}
+                    />
+                    <PremiumStatBox
+                        title="Critical Findings"
+                        value={reports.filter(r => r.bugs?.some(b => (b.final_severity || b.reported_severity) === 'CRITICAL')).length}
+                        icon={Shield}
+                        color="emerald"
+                        trend="Critical"
+                        onClick={() => setFilterSeverity('CRITICAL')}
+                    />
+                    <PremiumStatBox
+                        title="Total Bugs"
+                        value={totalBugs}
+                        icon={Zap}
+                        color="amber"
+                        trend="ACTIVE"
+                        onClick={() => toast.info(`${totalBugs} vulnerabilities awaiting your confirmation.`)}
+                    />
+                    <PremiumStatBox
+                        title="Security Wallet"
+                        value="$42,500"
+                        icon={Database}
+                        color="purple"
+                        trend="STABLE"
+                        onClick={() => window.location.href = '/org/wallet'}
+                    />
+                </div>
+            </ScrollReveal>
 
-            <div className="flex flex-col lg:flex-row justify-between items-center gap-6 p-6 bg-white/[0.02] border border-white/5 rounded-[32px]">
+            <ScrollReveal delay={0.1}>
+            <div className="flex flex-col lg:flex-row justify-between items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-white/[0.02] border border-white/5 rounded-[24px] sm:rounded-[32px]">
                 <div className="flex flex-wrap items-center gap-4 w-full">
                     <div className="relative group flex-1 min-w-[200px]">
                         <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
@@ -212,6 +216,7 @@ export default function OrgReportReview() {
                     )}
                 </div>
             </div>
+            </ScrollReveal>
 
             {filteredReports.length === 0 ? (
                 <PremiumCard>
