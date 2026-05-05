@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build": "cd cypher-frontend && npm run build",
+    "dev:linux": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold\" --names \"CELERY,BACKEND,FRONTEND\" \"cd cypher-backend && ./venv/bin/celery -A app.tasks.celery_app worker --loglevel=info --pool=solo\" \"cd cypher-backend && ./venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload\" \"cd cypher-frontend && npm run dev\"",
+    "stop:linux": "pkill -f 'uvicorn app.main:app' ; pkill -f 'celery -A app.tasks.celery_app' ; pkill -f 'vite' ; pkill -f 'concurrently' ; echo 'All Linux services stopped.'",
     "dev": "concurrently --kill-others-on-fail --prefix-colors \"bgBlue.bold,bgGreen.bold,bgYellow.bold\" --names \"CELERY ,BACKEND,FRONTEND\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\celery -A app.tasks.celery_app worker --loglevel=info --pool=solo\" \"cd cypher-backend && .\\\\venv\\\\Scripts\\\\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload\" \"cd cypher-frontend && npm run dev\"",
     "stop": "powershell -NoProfile -Command \"$patterns = @('uvicorn app.main:app','celery -A app.tasks.celery_app','vite','concurrently'); Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and ($patterns | Where-Object { $_ -and $_ -ne '' -and $_.ToString() -and $PSItem.CommandLine -like ('*' + $_ + '*') }) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Write-Host 'All services stopped.'; exit 0\""
   },
