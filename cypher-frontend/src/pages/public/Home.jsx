@@ -301,7 +301,7 @@ export default function Home() {
       <LandingNav />
 
       {/* ③ SCROLLABLE CONTENT — z-index 10, scrolls over the fixed canvas */}
-      <div className="relative w-full" style={{ zIndex: 10 }}>
+      <div className="relative w-full pb-24" style={{ zIndex: 10 }}>
         <HeroSection />
 
         {/* Dark overlay starts after the hero so the globe is still visible

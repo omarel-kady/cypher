@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, orgsApi } from '../../../api';
-import { PageHeader, StatusBadge, EmptyState } from '../../../components/common';
+import { PageHeader, StatusBadge, EmptyState, EncryptButton } from '../../../components/common';
 import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck, Zap, ArrowRight, Loader2, Search, X, Clock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -182,10 +182,13 @@ export default function OrgProgramList() {
                     title="Program Management"
                     subtitle="Oversee your bug bounty programs and track their performance."
                     variant="premium"
-                                        actions={
-                        <Link to="/org/programs/create" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group">
-                            <Plus size={20} className="group-hover:rotate-90 transition-transform" /> 
-                            CREATE PROGRAM
+                    actions={
+                        <Link to="/org/programs/create">
+                            <EncryptButton 
+                                targetText="CREATE PROGRAM"
+                                icon={Plus}
+                                className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group"
+                            />
                         </Link>
                     }
                 />

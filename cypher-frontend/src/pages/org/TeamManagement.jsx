@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
-import { PageHeader, EmptyState } from '../../components/common';
+import { PageHeader, EmptyState, EncryptButton } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { ScrollReveal } from '../../components/animation';
 
@@ -208,12 +208,12 @@ export default function TeamManagement() {
                                 {hexCodeMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />}
                                 Generate Invite Code
                             </button>
-                            <button
+                            <EncryptButton
                                 onClick={() => setShowEmailModal(true)}
+                                targetText="Send Direct Invite"
+                                icon={Plus}
                                 className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3"
-                            >
-                                <Plus size={18} /> Send Direct Invite
-                            </button>
+                            />
                         </div>
                     )}
                 />

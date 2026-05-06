@@ -736,12 +736,12 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Extra bottom padding for the floating dock */
-  padding-bottom: 100px;
+  /* Extra bottom padding for the floating dock and breathing room */
+  padding-bottom: 140px;
 }
 
 .dash-page {
-  padding: 16px 16px 0;
+  padding: 16px 16px 80px;
   max-width: 1400px;
   margin: 0 auto;
 }

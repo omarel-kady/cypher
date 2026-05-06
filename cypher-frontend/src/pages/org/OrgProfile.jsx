@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { orgsApi } from '../../api';
-import { PageHeader, LoadingSpinner, ErrorMsg } from '../../components/common';
-import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp } from 'lucide-react';
+import { PageHeader, LoadingSpinner, ErrorMsg, EncryptButton } from '../../components/common';
+import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp, Camera } from 'lucide-react';
 import CountryDropdown from '../../components/CountryDropdown';
 import { toast } from 'react-toastify';
 import { ScrollReveal } from '../../components/animation';
@@ -157,13 +157,13 @@ export default function OrgProfile() {
                             </div>
 
                             <div className="pt-6 flex justify-end">
-                                <button 
-                                    type="submit" 
+                                <EncryptButton
+                                    type="submit"
                                     disabled={mutation.isPending || !isDirty}
-                                    className={`px-12 py-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4`}
-                                >
-                                    {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Save Profile</>}
-                                </button>
+                                    targetText={mutation.isPending ? "ENCRYPTING..." : "SAVE PROFILE"}
+                                    icon={mutation.isPending ? Loader2 : ShieldCheck}
+                                    className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all"
+                                />
                             </div>
                         </form>
                     </div>{/* end Basic Information card */}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, programsApi } from '../../../api';
-import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../../components/common';
+import { PageHeader, StatusBadge, SeverityBadge, EmptyState, EncryptButton } from '../../../components/common';
 import {
     FileText, CheckCircle, XCircle, AlertTriangle, Shield, Zap,
     Fingerprint, Activity, Database, Loader2, Search, Download,
@@ -415,10 +415,11 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                     ) : (
                         <div className="flex flex-col gap-4">
                             <div className="flex flex-wrap gap-3">
-                                <button onClick={() => onAccept(report.report_id)}
-                                    className="flex items-center gap-2 px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/25">
-                                    <CheckCircle size={15} /> Approve & Authorize Payment
-                                </button>
+                                <EncryptButton onClick={() => onAccept(report.report_id)}
+                                    targetText="Approve & Authorize Payment"
+                                    icon={CheckCircle}
+                                    className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/25"
+                                />
                                 <button onClick={() => setRejectMode(true)}
                                     className="flex items-center gap-2 px-10 py-4 bg-white/5 hover:bg-red-500/10 text-gray-400 hover:text-red-400 border border-white/10 hover:border-red-500/30 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
                                     <XCircle size={15} /> Reject Report

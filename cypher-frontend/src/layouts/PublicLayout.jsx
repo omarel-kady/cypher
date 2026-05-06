@@ -203,7 +203,7 @@ export default function PublicLayout({ children }) {
       </nav>
 
       {/* Page Content — PageTransition gives every public page a fade-up on-load */}
-      <PageTransition transitionKey={location.pathname} className="pt-16">
+      <PageTransition transitionKey={location.pathname} className="pt-16 pb-24">
         {children}
       </PageTransition>
 

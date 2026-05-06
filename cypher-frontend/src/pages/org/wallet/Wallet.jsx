@@ -105,7 +105,7 @@ export default function OrgWallet() {
         <div className="pb-20 space-y-8 leading-none">
             <div className="reveal-up">
                 <PageHeader
-                    title={`${ownerLabel} Organization Wallet`}
+                    title="Financial Wallet"
                     subtitle="Track your escrow funds and payment holds."
                     variant="premium"
                     actions={

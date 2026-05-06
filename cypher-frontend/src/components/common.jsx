@@ -1,3 +1,4 @@
+
 export function SeverityBadge({ severity }) {
     if (!severity) return null;
     const classMap = {
@@ -68,17 +69,20 @@ export function LoadingSpinner({ size = 'md' }) {
 }
 
 // Split "First REST OF WORDS" → first word white, rest indigo
-function SplitTitle({ title, size = 'normal' }) {
+// Split "First REST OF WORDS" → first word white, rest indigo (or all indigo if allColored=true)
+function SplitTitle({ title, size = 'normal', allColored = false }) {
     const words = String(title).trim().split(/\s+/);
     const first = words[0];
     const rest = words.slice(1).join(' ');
+    
     const cls = size === 'large'
-        ? 'text-3xl md:text-4xl font-semibold tracking-tighter uppercase leading-none'
-        : 'text-xl sm:text-2xl md:text-3xl font-semibold tracking-tighter uppercase leading-none';
+        ? "text-2xl md:text-3xl font-bold tracking-tighter uppercase leading-none font-['Space_Grotesk'] group cursor-default"
+        : "text-lg sm:text-xl md:text-2xl font-bold tracking-tighter uppercase leading-none font-['Space_Grotesk'] group cursor-default";
+
     return (
         <h1 className={cls}>
-            <span className="text-white">{first}</span>
-            {rest && <span className="text-indigo-400"> {rest}</span>}
+            <span className={`${allColored ? 'text-indigo-400' : 'text-white'} group-hover:text-white transition-all duration-300`}>{first}</span>
+            {rest && <span className="text-indigo-400 group-hover:text-indigo-300 transition-all duration-300"> {rest}</span>}
         </h1>
     );
 }
@@ -88,7 +92,7 @@ export function PageHeader({ title, subtitle, actions, variant }) {
         return (
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
                 <div>
-                    <SplitTitle title={title} size="large" />
+                    <SplitTitle title={title} size="large" allColored={true} />
                     {subtitle && (
                         <p className="text-sm text-white/70 font-medium leading-relaxed max-w-xl mt-3">
                             {subtitle}
@@ -170,3 +174,6 @@ export function GradientText({ children, className = "" }) {
         </span>
     );
 }
+
+import EncryptButton from './animation/EncryptButton';
+export { EncryptButton };
