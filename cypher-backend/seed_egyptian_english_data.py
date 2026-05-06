@@ -181,8 +181,8 @@ def get_or_create_staff(session, user_id, staff_type):
         "hire_date": days_ago(120),
         "current_load": 6,
         "total_reviewed": 24,
-        "role": staff_type.title(),
-        "permission_level": "STANDARD",
+        "role": "MEMBER",
+        "permission_level": "WRITE",
     }
     if staff_id:
         payload["staff_id"] = staff_id
@@ -367,6 +367,8 @@ def get_or_create_program(session, organization_id, spec):
         "organization_id": organization_id,
         "title": spec["title"],
         "description": spec["description"],
+        "tags": json.dumps(spec.get("tags", [])),
+        "program_type": spec.get("program_type", "WEB"),
         "start_date": date.today() - timedelta(days=20),
         "end_date": date.today() + timedelta(days=160),
         "updated_at": now(),
@@ -381,6 +383,8 @@ def get_or_create_program(session, organization_id, spec):
                 UPDATE "program"
                 SET organization_id = :organization_id,
                     description = :description,
+                    tags = :tags,
+                    program_type = :program_type,
                     start_date = :start_date,
                     end_date = :end_date,
                     updated_at = :updated_at,
@@ -400,10 +404,10 @@ def get_or_create_program(session, organization_id, spec):
         text(
             """
             INSERT INTO "program" (
-                program_id, organization_id, title, description, start_date, end_date,
+                program_id, organization_id, title, description, tags, program_type, start_date, end_date,
                 created_at, updated_at, status, visibility
             ) VALUES (
-                :program_id, :organization_id, :title, :description, :start_date, :end_date,
+                :program_id, :organization_id, :title, :description, :tags, :program_type, :start_date, :end_date,
                 :created_at, :updated_at, :status, :visibility
             )
             """
@@ -417,11 +421,15 @@ def upsert_program_details(session, program_id, spec):
     setting_id = scalar(session, 'SELECT setting_id FROM "program_setting" WHERE program_id = :program_id', {"program_id": program_id})
     setting_payload = {
         "program_id": program_id,
-        "reward_range": spec["reward_range"],
-        "disclosure_policy": "Submit reports in English with impact, reproduction steps, and a concise proof of concept.",
-        "testing_limitation": "No denial of service, no physical attacks, and no testing of third-party infrastructure.",
-        "allow_duplicates": False,
-        "allow_public_disclosure": spec["allow_public_disclosure"],
+        "reward_range": spec.get("reward_range", "TBD"),
+        "disclosure_policy": spec.get("disclosure_policy", "Submit reports in English with impact, reproduction steps, and a concise proof of concept."),
+        "testing_limitation": spec.get("testing_limitation", "No denial of service, no physical attacks, and no testing of third-party infrastructure."),
+        "allow_duplicates": spec.get("allow_duplicates", False),
+        "allow_public_disclosure": spec.get("allow_public_disclosure", False),
+        "safe_harbor": spec.get("safe_harbor", True),
+        "max_submissions_per_researcher": spec.get("max_submissions_per_researcher"),
+        "sla_initial_response_days": spec.get("sla_initial_response_days", 2),
+        "sla_resolution_days": spec.get("sla_resolution_days", 14),
     }
     if setting_id:
         setting_payload["setting_id"] = setting_id
@@ -433,7 +441,11 @@ def upsert_program_details(session, program_id, spec):
                     disclosure_policy = :disclosure_policy,
                     testing_limitation = :testing_limitation,
                     allow_duplicates = :allow_duplicates,
-                    allow_public_disclosure = :allow_public_disclosure
+                    allow_public_disclosure = :allow_public_disclosure,
+                    safe_harbor = :safe_harbor,
+                    max_submissions_per_researcher = :max_submissions_per_researcher,
+                    sla_initial_response_days = :sla_initial_response_days,
+                    sla_resolution_days = :sla_resolution_days
                 WHERE setting_id = :setting_id
                 """
             ),
@@ -446,10 +458,14 @@ def upsert_program_details(session, program_id, spec):
                 """
                 INSERT INTO "program_setting" (
                     setting_id, program_id, reward_range, disclosure_policy,
-                    testing_limitation, allow_duplicates, allow_public_disclosure
+                    testing_limitation, allow_duplicates, allow_public_disclosure,
+                    safe_harbor, max_submissions_per_researcher,
+                    sla_initial_response_days, sla_resolution_days
                 ) VALUES (
                     :setting_id, :program_id, :reward_range, :disclosure_policy,
-                    :testing_limitation, :allow_duplicates, :allow_public_disclosure
+                    :testing_limitation, :allow_duplicates, :allow_public_disclosure,
+                    :safe_harbor, :max_submissions_per_researcher,
+                    :sla_initial_response_days, :sla_resolution_days
                 )
                 """
             ),
@@ -507,6 +523,13 @@ def upsert_program_details(session, program_id, spec):
         )
 
     for asset in spec["scope_assets"]:
+        # Simple heuristic to determine asset type from identifier if not provided
+        asset_type = "URL"
+        if "*" in asset: asset_type = "WILDCARD"
+        elif "/" in asset and "." not in asset: asset_type = "API"
+        elif any(x in asset.lower() for x in [".apk", ".ipa", "app"]): asset_type = "MOBILE"
+        elif any(c.isdigit() for c in asset) and asset.count('.') == 3: asset_type = "IP"
+
         scope_id = scalar(
             session,
             """
@@ -518,6 +541,7 @@ def upsert_program_details(session, program_id, spec):
         scope_payload = {
             "program_id": program_id,
             "asset_identifier": asset,
+            "asset_type": asset_type,
             "instruction_notes": "Use test accounts only and avoid noisy automation.",
         }
         if scope_id:
@@ -526,7 +550,8 @@ def upsert_program_details(session, program_id, spec):
                 text(
                     """
                     UPDATE "scope"
-                    SET instruction_notes = :instruction_notes,
+                    SET asset_type = :asset_type,
+                        instruction_notes = :instruction_notes,
                         is_in_scope = true
                     WHERE scope_id = :scope_id
                     """
@@ -539,9 +564,9 @@ def upsert_program_details(session, program_id, spec):
                 text(
                     """
                     INSERT INTO "scope" (
-                        scope_id, program_id, asset_identifier, instruction_notes, is_in_scope
+                        scope_id, program_id, asset_identifier, asset_type, instruction_notes, is_in_scope
                     ) VALUES (
-                        :scope_id, :program_id, :asset_identifier, :instruction_notes, true
+                        :scope_id, :program_id, :asset_identifier, :asset_type, :instruction_notes, true
                     )
                     """
                 ),
@@ -1292,6 +1317,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PUBLIC",
                 "allow_public_disclosure": True,
+                "tags": ["api", "fintech", "payments", "payouts"],
             },
             {
                 "title": "WEB DASHBOARD PORTAL",
@@ -1301,6 +1327,11 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PRIVATE",
                 "allow_public_disclosure": False,
+                "safe_harbor": True,
+                "max_submissions_per_researcher": 3,
+                "sla_initial_response_days": 1,
+                "sla_resolution_days": 7,
+                "tags": ["web", "saas", "admin-panel", "auth"],
             },
             {
                 "title": "MOBILE APP ASSETS",
@@ -1310,6 +1341,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PUBLIC",
                 "allow_public_disclosure": False,
+                "tags": ["mobile", "ecommerce", "ios", "android", "checkout"],
             },
             {
                 "title": "Delta Patient Portal Program",
@@ -1319,6 +1351,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PRIVATE",
                 "allow_public_disclosure": False,
+                "tags": ["healthcare", "pii", "web-portal", "hipaa-aligned"],
             },
             {
                 "title": "Pharaoh Wallet Program",
@@ -1328,6 +1361,11 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PUBLIC",
                 "allow_public_disclosure": True,
+                "safe_harbor": True,
+                "max_submissions_per_researcher": 10,
+                "sla_initial_response_days": 1,
+                "sla_resolution_days": 5,
+                "tags": ["banking", "wallet", "kyc", "crypto-ready"],
             },
             {
                 "title": "Sphinx Customer Dashboard Program",
@@ -1337,6 +1375,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PRIVATE",
                 "allow_public_disclosure": False,
+                "tags": ["telecom", "billing", "dashboard", "provisioning"],
             },
             {
                 "title": "Cairo Merchant Portal",
@@ -1346,6 +1385,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PUBLIC",
                 "allow_public_disclosure": False,
+                "tags": ["b2b", "merchant", "refunds", "reporting"],
             },
             {
                 "title": "Alex Internal Tools Review",
@@ -1355,6 +1395,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PRIVATE",
                 "allow_public_disclosure": False,
+                "tags": ["internal", "privilege-escalation", "staff-tools"],
             },
             {
                 "title": "Nile Loyalty Platform",
@@ -1364,6 +1405,7 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PUBLIC",
                 "allow_public_disclosure": False,
+                "tags": ["loyalty", "coupons", "rewards", "web"],
             },
             {
                 "title": "Pharaoh Business Banking APIs",
@@ -1373,6 +1415,31 @@ def main():
                 "status": "PUBLISHED",
                 "visibility": "PRIVATE",
                 "allow_public_disclosure": True,
+                "tags": ["api", "banking", "open-banking", "partners"],
+            },
+            {
+                "title": "VDP: Community Safety Initiative",
+                "description": "A volunteer vulnerability disclosure program for non-critical community assets. Points and Hall of Fame only.",
+                "reward_range": "VDP / Points Only",
+                "scope_assets": ["community.cypher.test", "docs.cypher.test"],
+                "status": "PUBLISHED",
+                "visibility": "PUBLIC",
+                "allow_public_disclosure": True,
+                "safe_harbor": False,
+                "max_submissions_per_researcher": 1,
+                "sla_initial_response_days": 7,
+                "sla_resolution_days": 90,
+                "tags": ["vdp", "volunteer", "points", "community"],
+            },
+            {
+                "title": "Delta Open Source Sandbox",
+                "description": "Public sandbox for testing Delta's open source contributions. Points and recognition program.",
+                "reward_range": "Points Only",
+                "scope_assets": ["sandbox.deltahealth.test"],
+                "status": "PUBLISHED",
+                "visibility": "PUBLIC",
+                "allow_public_disclosure": True,
+                "tags": ["oss", "sandbox", "vdp", "healthcare"],
             },
         ]
 

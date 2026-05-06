@@ -25,6 +25,7 @@ router = APIRouter(prefix="/programs", tags=["Programs"])
 
 class ScopeRequest(BaseModel):
     asset_identifier: str
+    asset_type: str = "URL"
     instruction_notes: Optional[str] = None
     is_in_scope: bool = True
 
@@ -46,6 +47,8 @@ class ProgramSettingRequest(BaseModel):
     testing_limitation: Optional[str] = None
     allow_duplicates: bool = False
     allow_public_disclosure: bool = False
+    safe_harbor: bool = True
+    max_submissions_per_researcher: Optional[int] = None
     sla_initial_response_days: Optional[int] = None
     sla_resolution_days: Optional[int] = None
 
@@ -185,6 +188,8 @@ def create_program(
         testing_limitation=s.testing_limitation,
         allow_duplicates=s.allow_duplicates,
         allow_public_disclosure=s.allow_public_disclosure,
+        safe_harbor=s.safe_harbor,
+        max_submissions_per_researcher=s.max_submissions_per_researcher,
         sla_initial_response_days=s.sla_initial_response_days,
         sla_resolution_days=s.sla_resolution_days,
     )
@@ -288,6 +293,26 @@ def list_programs(
         d = _program_to_dict(p)
         rc = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == p.program_id).first()
         d["max_bounty"] = float(rc.critical_bounty_max) if rc else None
+        d["min_bounty"] = float(rc.low_bounty_min) if rc else None
+        # Build full bounty range: smallest min to largest max across all tiers
+        if rc:
+            all_maxes = [
+                float(rc.low_bounty_max or 0),
+                float(rc.medium_bounty_max or 0),
+                float(rc.high_bounty_max or 0),
+                float(rc.critical_bounty_max or 0),
+            ]
+            all_mins = [
+                float(rc.low_bounty_min or 0),
+                float(rc.medium_bounty_min or 0),
+                float(rc.high_bounty_min or 0),
+                float(rc.critical_bounty_min or 0),
+            ]
+            d["bounty_range_min"] = min(m for m in all_mins if m > 0) if any(m > 0 for m in all_mins) else 0
+            d["bounty_range_max"] = max(all_maxes)
+        else:
+            d["bounty_range_min"] = None
+            d["bounty_range_max"] = None
         d["researcher_count"] = db.query(Program_Researcher).filter(
             Program_Researcher.program_id == p.program_id,
             Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
@@ -373,15 +398,18 @@ def get_recommended_programs(
     scored = []
     for prog in programs:
         prog_text = f"{prog.title or ''} {prog.description or ''}".lower()
+        prog_tags = [t.lower() for t in (prog.tags or [])]
         score = 0
         matched = []
         for skill in researcher_skills:
-            if str(skill).lower() in prog_text:
-                score += 2
+            s_low = str(skill).lower()
+            if s_low in prog_text or s_low in prog_tags:
+                score += 3 if s_low in prog_tags else 2 # Tags are higher weight
                 matched.append(skill)
         for vuln in researcher_vuln_types:
-            if str(vuln).lower() in prog_text:
-                score += 3
+            v_low = str(vuln).lower()
+            if v_low in prog_text or v_low in prog_tags:
+                score += 4 if v_low in prog_tags else 3 # Tags are higher weight
                 matched.append(vuln)
         if score > 0:
             scored.append({
@@ -419,6 +447,8 @@ def get_program(
             "testing_limitation": setting.testing_limitation,
             "allow_duplicates": setting.allow_duplicates,
             "allow_public_disclosure": setting.allow_public_disclosure,
+            "safe_harbor": setting.safe_harbor,
+            "max_submissions_per_researcher": setting.max_submissions_per_researcher,
             "sla_initial_response_days": setting.sla_initial_response_days,
             "sla_resolution_days": setting.sla_resolution_days,
         }
@@ -479,6 +509,10 @@ def update_program(
             if body.setting.testing_limitation is not None: s.testing_limitation = body.setting.testing_limitation
             s.allow_duplicates = body.setting.allow_duplicates
             s.allow_public_disclosure = body.setting.allow_public_disclosure
+            s.safe_harbor = body.setting.safe_harbor
+            if body.setting.max_submissions_per_researcher is not None: s.max_submissions_per_researcher = body.setting.max_submissions_per_researcher
+            if body.setting.sla_initial_response_days is not None: s.sla_initial_response_days = body.setting.sla_initial_response_days
+            if body.setting.sla_resolution_days is not None: s.sla_resolution_days = body.setting.sla_resolution_days
 
     if body.reward_config:
         if program.status != ProgramStatus.DRAFT:
@@ -630,6 +664,7 @@ def add_scope(
         scope_id=generate_uuid_bin(),
         program_id=program.program_id,
         asset_identifier=body.asset_identifier,
+        asset_type=body.asset_type,
         instruction_notes=body.instruction_notes,
         is_in_scope=body.is_in_scope,
     )

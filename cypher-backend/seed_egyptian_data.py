@@ -328,12 +328,12 @@ def seed_egyptian_data():
         for i, email in enumerate(inv_emails):
             org = orgs[i % len(orgs)]
             code = secrets.token_hex(16) + f"_inv{i}"
-            existing = session.query(Org_Invitation).filter_by(invitation_code=code).first()
+            existing = session.query(Org_Invitation).filter_by(token=code).first()
             if not existing:
                 session.add(Org_Invitation(
                     organization_id=org.organization_id,
                     recipient_email=email,
-                    invitation_code=code,
+                    token=code,
                     status=InvitationStatus.PENDING,
                     expires_at=future(7),
                 ))
@@ -392,6 +392,10 @@ def seed_egyptian_data():
                 testing_limitation="لا يُسمح بهجمات DoS أو الوصول إلى بيانات المستخدمين الحقيقيين",
                 allow_duplicates=False,
                 allow_public_disclosure=(i % 2 == 0),
+                safe_harbor=True,
+                max_submissions_per_researcher=(5 if i % 2 == 0 else None),
+                sla_initial_response_days=2,
+                sla_resolution_days=14,
             ))
             ps_count += 1
         session.flush()
@@ -453,6 +457,7 @@ def seed_egyptian_data():
             session.add(Scope(
                 program_id=prog.program_id,
                 asset_identifier=asset,
+                asset_type=("WILDCARD" if "*" in asset else "URL"),
                 instruction_notes=notes,
                 is_in_scope=in_scope,
             ))

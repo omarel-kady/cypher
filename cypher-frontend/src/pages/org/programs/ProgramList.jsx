@@ -48,7 +48,7 @@ function PremiumProgramCard({ prog, onDelete }) {
     return (
         <div
             onClick={() => navigate(`/org/programs/${prog.program_id}/activity`)}
-            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
+            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-[400px] cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
         >
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
@@ -71,9 +71,23 @@ function PremiumProgramCard({ prog, onDelete }) {
                 </div>
             </div>
 
-            <div className="relative z-10 mb-6 min-h-[3.5rem]">
+            <div className="relative z-10 mb-4 min-h-[3.5rem]">
                 <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-tight mb-1 line-clamp-2">{prog.title}</h3>
                 <div className="text-xs text-indigo-400/60 font-semibold uppercase tracking-widest truncate">ID: {prog.program_id.substring(0, 8)}</div>
+            </div>
+
+            {/* Tags Display */}
+            <div className="relative z-10 mb-6 flex flex-wrap gap-1.5 h-[50px] overflow-hidden content-start">
+                {(prog.prog_tags || prog.tags || []).slice(0, 3).map((tag, idx) => (
+                    <span key={idx} className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+                        {tag}
+                    </span>
+                ))}
+                {(prog.prog_tags || prog.tags || []).length > 3 && (
+                    <span className="px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-[9px] font-bold text-indigo-400 uppercase tracking-widest">
+                        +{(prog.prog_tags || prog.tags || []).length - 3}
+                    </span>
+                )}
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">

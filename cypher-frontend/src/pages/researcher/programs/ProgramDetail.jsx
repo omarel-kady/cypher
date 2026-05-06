@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useMemo } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, applicationsApi } from '../../../api';
 import { EmptyState, StatusBadge } from '../../../components/common';
@@ -8,24 +8,25 @@ import {
     Shield, CheckCircle, ShieldAlert, Loader2, Mail, Lock, Globe,
     Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Calendar,
     Users, AlertTriangle, FileText, ChevronLeft, Zap, X,
-    ShieldCheck, BookOpen, Clock, ArrowRight, Search
+    ShieldCheck, BookOpen, Clock, ArrowRight, Search, Building2,
+    Trophy, Star, Target, Pencil, CheckSquare, Eye, TrendingUp,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
     fadeUp, fadeIn, slideRight,
     staggerContainer, staggerItem, viewportOnce,
 } from '../../../utils/motionVariants';
 
-/* ─── Constants ────────────────────────────────────────────────────────────── */
+/* ─── Constants ─────────────────────────────────────────────────────────────── */
 const PROGRAM_TYPE_ICONS = {
-    WEB:     { icon: Globe,      label: 'Web Application', color: 'text-sky-400',    bg: 'bg-sky-500/10',    border: 'border-sky-500/20'    },
-    API:     { icon: Code2,      label: 'API / Backend',   color: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20' },
-    MOBILE:  { icon: Smartphone, label: 'Mobile App',      color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20' },
-    NETWORK: { icon: Wifi,       label: 'Network / Infra', color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20'  },
-    CLOUD:   { icon: Cloud,      label: 'Cloud Services',  color: 'text-cyan-400',   bg: 'bg-cyan-500/10',   border: 'border-cyan-500/20'   },
-    OTHER:   { icon: Bug,        label: 'Other',           color: 'text-gray-400',   bg: 'bg-gray-500/10',   border: 'border-gray-500/20'   },
+    WEB:     { icon: Globe,      label: 'Web Application', color: 'text-sky-400',    bg: 'bg-sky-500/10',    border: 'border-sky-500/20',    glow: 'rgba(56,189,248,0.12)'    },
+    API:     { icon: Code2,      label: 'API / Backend',   color: 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', glow: 'rgba(99,102,241,0.12)'    },
+    MOBILE:  { icon: Smartphone, label: 'Mobile App',      color: 'text-violet-400', bg: 'bg-violet-500/10', border: 'border-violet-500/20', glow: 'rgba(167,139,250,0.12)'   },
+    NETWORK: { icon: Wifi,       label: 'Network / Infra', color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20',  glow: 'rgba(251,191,36,0.12)'    },
+    CLOUD:   { icon: Cloud,      label: 'Cloud Services',  color: 'text-cyan-400',   bg: 'bg-cyan-500/10',   border: 'border-cyan-500/20',   glow: 'rgba(34,211,238,0.12)'    },
+    OTHER:   { icon: Bug,        label: 'Other',           color: 'text-gray-400',   bg: 'bg-gray-500/10',   border: 'border-gray-500/20',   glow: 'rgba(148,163,184,0.08)'   },
 };
 
 const ASSET_TYPE_ICONS = {
@@ -40,7 +41,16 @@ const TIERS = [
     { key: 'critical', label: 'Critical', color: 'text-red-400',    bg: 'bg-red-500/10',    border: 'border-red-500/20',    bar: 'bg-red-500'    },
 ];
 
+const APP_STATUS_CONFIG = {
+    PENDING:  { color: 'amber',   label: 'Under Review',    icon: Clock,        desc: 'Your application is being reviewed by the organization.' },
+    SELECTED: { color: 'indigo',  label: 'Selected',        icon: Star,         desc: 'Congratulations! Sign the NDA to activate your access.' },
+    ACTIVE:   { color: 'emerald', label: 'Active Researcher', icon: ShieldCheck, desc: 'You are an approved researcher on this program.' },
+    REJECTED: { color: 'red',     label: 'Not Accepted',    icon: X,            desc: 'Your application was not accepted for this program.' },
+    WITHDRAWN:{ color: 'gray',    label: 'Withdrawn',       icon: X,            desc: 'You withdrew your application.' },
+};
+
 function fmt(n) { return n != null ? `$${Number(n).toLocaleString()}` : '—'; }
+function isNonZero(v) { return v != null && Number(v) > 0; }
 function formatDate(d) {
     if (!d) return null;
     return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -74,9 +84,7 @@ function InvitationsPanel({ programId }) {
 
     return (
         <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            animate="visible"
+            variants={fadeUp} initial="hidden" animate="visible"
             className="rounded-2xl p-5 space-y-4"
             style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.2)' }}
         >
@@ -88,8 +96,7 @@ function InvitationsPanel({ programId }) {
             </p>
             <div className="flex gap-2">
                 <input
-                    type="email"
-                    value={email}
+                    type="email" value={email}
                     onChange={e => setEmail(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleSend()}
                     placeholder="researcher@example.com"
@@ -124,12 +131,8 @@ function ScopeValidator({ inScope, outScope }) {
     const [result, setResult] = useState(null);
 
     const checkScope = () => {
-        if (!query.trim()) {
-            setResult(null);
-            return;
-        }
+        if (!query.trim()) { setResult(null); return; }
         const q = query.trim().toLowerCase();
-        
         const isMatch = (assetId, queryStr) => {
             if (!assetId) return false;
             const a = assetId.toLowerCase();
@@ -139,90 +142,253 @@ function ScopeValidator({ inScope, outScope }) {
             }
             return a === queryStr || queryStr.includes(a);
         };
-
         for (const s of outScope) {
-            if (isMatch(s.asset_identifier, q)) {
-                setResult({ status: 'OUT_OF_SCOPE', matchedAsset: s.asset_identifier });
-                return;
-            }
+            if (isMatch(s.asset_identifier, q)) { setResult({ status: 'OUT_OF_SCOPE', matchedAsset: s.asset_identifier }); return; }
         }
         for (const s of inScope) {
-            if (isMatch(s.asset_identifier, q)) {
-                setResult({ status: 'IN_SCOPE', matchedAsset: s.asset_identifier });
-                return;
-            }
+            if (isMatch(s.asset_identifier, q)) { setResult({ status: 'IN_SCOPE', matchedAsset: s.asset_identifier }); return; }
         }
         setResult({ status: 'UNKNOWN', matchedAsset: null });
     };
 
     return (
-        <div className="mt-6 p-4 rounded-xl bg-black/20 border border-white/5 space-y-4">
+        <div className="mt-6 p-4 rounded-xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
             <h3 className="text-xs font-semibold text-white flex items-center gap-2 uppercase tracking-widest">
                 <Search size={14} className="text-violet-400" /> Test an Asset
             </h3>
-            <p className="text-xs text-gray-400">
-                Not sure if an endpoint is in scope? Enter it below to check against the program's rules.
-            </p>
             <div className="flex gap-2">
-                <input 
-                    type="text" 
-                    placeholder="e.g. api.target.com"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && checkScope()}
-                    className="input flex-1 text-sm bg-white/5 border-white/10"
+                <input
+                    type="text" placeholder="e.g. api.target.com"
+                    value={query} onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && checkScope()}
+                    className="input flex-1 text-sm"
                 />
-                <button onClick={checkScope} className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
+                <button onClick={checkScope}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
                     Check
                 </button>
             </div>
-            {result && (
-                <div className={`p-3 rounded-lg flex items-start gap-2 text-sm border ${
-                    result.status === 'IN_SCOPE' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' :
-                    result.status === 'OUT_OF_SCOPE' ? 'bg-red-500/10 border-red-500/20 text-red-300' :
-                    'bg-gray-500/10 border-gray-500/20 text-gray-300'
-                }`}>
-                    {result.status === 'IN_SCOPE' && <CheckCircle size={16} className="mt-0.5 text-emerald-400 shrink-0" />}
-                    {result.status === 'OUT_OF_SCOPE' && <X size={16} className="mt-0.5 text-red-400 shrink-0" />}
-                    {result.status === 'UNKNOWN' && <AlertTriangle size={16} className="mt-0.5 text-gray-400 shrink-0" />}
-                    
-                    <div>
-                        <div className="font-semibold text-xs uppercase tracking-widest mb-1">
-                            {result.status === 'IN_SCOPE' ? 'In Scope' : result.status === 'OUT_OF_SCOPE' ? 'Out of Scope' : 'Not Found in Scope'}
+            <AnimatePresence mode="wait">
+                {result && (
+                    <motion.div
+                        key={result.status}
+                        initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                        className={`p-3 rounded-lg flex items-start gap-2 text-sm border ${
+                            result.status === 'IN_SCOPE'     ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' :
+                            result.status === 'OUT_OF_SCOPE' ? 'bg-red-500/10     border-red-500/20     text-red-300'     :
+                                                               'bg-gray-500/10    border-gray-500/20    text-gray-300'
+                        }`}
+                    >
+                        {result.status === 'IN_SCOPE'     && <CheckCircle   size={16} className="mt-0.5 text-emerald-400 shrink-0" />}
+                        {result.status === 'OUT_OF_SCOPE' && <X             size={16} className="mt-0.5 text-red-400 shrink-0" />}
+                        {result.status === 'UNKNOWN'      && <AlertTriangle size={16} className="mt-0.5 text-gray-400 shrink-0" />}
+                        <div>
+                            <div className="font-semibold text-xs uppercase tracking-widest mb-1">
+                                {result.status === 'IN_SCOPE' ? 'In Scope' : result.status === 'OUT_OF_SCOPE' ? 'Out of Scope' : 'Not Found in Scope'}
+                            </div>
+                            {result.matchedAsset && <div className="text-xs opacity-80 font-mono">Matched: {result.matchedAsset}</div>}
                         </div>
-                        {result.matchedAsset && (
-                            <div className="text-xs opacity-80 font-mono">Matched rule: {result.matchedAsset}</div>
-                        )}
-                    </div>
-                </div>
-            )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }
 
-/* ─── Section wrapper for scroll reveal ───────────────────────────────────── */
+/* ─── Apply / Status Sidebar Card ───────────────────────────────────────────── */
+function ApplyCard({ programId, myApp, onApplySuccess }) {
+    const navigate = useNavigate();
+    const [coverLetter, setCoverLetter] = useState('');
+    const [isApplying, setIsApplying] = useState(false);
+
+    const handleApply = async (e) => {
+        e.preventDefault();
+        try {
+            setIsApplying(true);
+            await applicationsApi.apply(programId, { cover_letter: coverLetter });
+            toast.success('Application submitted!');
+            onApplySuccess();
+        } catch (err) {
+            toast.error(err.userMessage || err.response?.data?.detail || 'Failed to submit application');
+        } finally {
+            setIsApplying(false);
+        }
+    };
+
+    /* ── ACTIVE state ── */
+    if (myApp?.status === 'ACTIVE') {
+        return (
+            <motion.div variants={slideRight} initial="hidden" animate="visible"
+                className="relative rounded-2xl p-5 overflow-hidden"
+                style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.25)', boxShadow: '0 0 40px rgba(16,185,129,0.05)' }}
+            >
+                <div className="absolute top-0 right-0 w-40 h-40 bg-emerald-500/8 blur-[70px] pointer-events-none" />
+                <div className="relative z-10 text-center py-3 space-y-3">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
+                        <ShieldCheck size={22} className="text-emerald-400" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold text-emerald-300">Approved Researcher</p>
+                        <p className="text-xs text-gray-400 mt-1">You have active access to test this program.</p>
+                    </div>
+                    <button
+                        onClick={() => navigate('/researcher/submit-report', { state: { programId } })}
+                        className="btn btn-primary w-full flex items-center justify-center gap-2 mt-2"
+                    >
+                        <Bug size={14} /> Submit Bug Report
+                    </button>
+                    <button
+                        onClick={() => navigate('/researcher/applications')}
+                        className="btn btn-secondary w-full flex items-center justify-center gap-2 text-xs"
+                    >
+                        View My Application
+                    </button>
+                </div>
+            </motion.div>
+        );
+    }
+
+    /* ── SELECTED state (NDA pending) ── */
+    if (myApp?.status === 'SELECTED') {
+        return (
+            <motion.div variants={slideRight} initial="hidden" animate="visible"
+                className="relative rounded-2xl p-5 overflow-hidden"
+                style={{ background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.28)', boxShadow: '0 0 40px rgba(99,102,241,0.05)' }}
+            >
+                <div className="relative z-10 text-center py-3 space-y-3">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center">
+                        <Star size={22} className="text-indigo-400" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold text-indigo-300">You've Been Selected!</p>
+                        <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                            Sign the NDA to activate your access and start testing.
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => navigate('/researcher/applications')}
+                        className="btn btn-primary w-full flex items-center justify-center gap-2"
+                    >
+                        <FileText size={14} /> Review &amp; Sign NDA <ArrowRight size={12} />
+                    </button>
+                </div>
+            </motion.div>
+        );
+    }
+
+    /* ── PENDING state ── */
+    if (myApp?.status === 'PENDING') {
+        return (
+            <motion.div variants={slideRight} initial="hidden" animate="visible"
+                className="relative rounded-2xl p-5 overflow-hidden"
+                style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.22)' }}
+            >
+                <div className="relative z-10 text-center py-3 space-y-3">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center">
+                        <Clock size={22} className="text-amber-400" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold text-amber-300">Application Under Review</p>
+                        <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                            The organization is reviewing your application. You'll be notified of their decision.
+                        </p>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-amber-500/8 border border-amber-500/15">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                        <span className="text-xs text-amber-400 font-medium">Pending Review</span>
+                    </div>
+                    <button
+                        onClick={() => navigate('/researcher/applications')}
+                        className="btn btn-secondary w-full flex items-center justify-center gap-2 text-xs"
+                    >
+                        <Eye size={13} /> View My Applications
+                    </button>
+                </div>
+            </motion.div>
+        );
+    }
+
+    /* ── REJECTED / WITHDRAWN — show "not accepted" ── */
+    if (myApp?.status === 'REJECTED' || myApp?.status === 'WITHDRAWN') {
+        return (
+            <motion.div variants={slideRight} initial="hidden" animate="visible"
+                className="rounded-2xl p-5"
+                style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.18)' }}
+            >
+                <div className="text-center py-3 space-y-3">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/15 border border-red-500/25 flex items-center justify-center">
+                        <X size={22} className="text-red-400" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold text-red-300">Application Not Accepted</p>
+                        <p className="text-xs text-gray-400 mt-1">This application was not approved.</p>
+                    </div>
+                </div>
+            </motion.div>
+        );
+    }
+
+    /* ── Default: not yet applied ── */
+    return (
+        <motion.div variants={slideRight} initial="hidden" animate="visible"
+            className="relative rounded-2xl p-5 sticky top-6 overflow-hidden"
+            style={{ background: '#0b0d14', border: '1px solid rgba(99,102,241,0.22)', boxShadow: '0 0 40px rgba(99,102,241,0.04)' }}
+        >
+            <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 blur-[70px] pointer-events-none" />
+            <div className="relative z-10">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="h-10 w-10 rounded-xl bg-indigo-500/12 border border-indigo-500/22 flex items-center justify-center text-indigo-400">
+                        <Shield size={18} />
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-semibold text-white">Apply to Test</h3>
+                        <p className="text-xs text-indigo-400/60 mt-0.5">Submit your application</p>
+                    </div>
+                </div>
+                <p className="text-xs text-gray-400 leading-relaxed mb-5">
+                    Submit an application to receive an NDA. Once signed, you'll be granted dedicated secure VPN access to test the in-scope assets.
+                </p>
+                <form onSubmit={handleApply} className="space-y-4">
+                    <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                            Cover Letter <span className="text-gray-600">— optional</span>
+                        </label>
+                        <textarea
+                            value={coverLetter} onChange={e => setCoverLetter(e.target.value)}
+                            rows={5} className="input w-full resize-none text-sm leading-relaxed"
+                            placeholder={"Briefly describe your experience...\n\nExample:\n- 3 years web application pentesting\n- CVE-2024-XXXX discoverer"}
+                        />
+                    </div>
+                    <button type="submit" disabled={isApplying}
+                        className="btn btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 group">
+                        {isApplying
+                            ? <><Loader2 className="animate-spin" size={14} /> Submitting…</>
+                            : <><Shield size={14} /> Submit Application <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" /></>
+                        }
+                    </button>
+                </form>
+            </div>
+        </motion.div>
+    );
+}
+
+/* ─── Section wrapper ────────────────────────────────────────────────────────── */
 function Section({ children, delay = 0 }) {
     return (
-        <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            transition={{ delay }}
-        >
+        <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportOnce} transition={{ delay }}>
             {children}
         </motion.div>
     );
 }
 
-/* ─── Main ─────────────────────────────────────────────────────────────────── */
+/* ─── Main ──────────────────────────────────────────────────────────────────── */
 export default function ProgramDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useAuthStore();
-    const [isApplying, setIsApplying] = useState(false);
-    const [coverLetter, setCoverLetter] = useState('');
+    const queryClient = useQueryClient();
 
+    /* ── Data fetching ── */
     const { data: program, isLoading } = useQuery({
         queryKey: ['program', id],
         queryFn: async () => (await programsApi.get(id)).data,
@@ -240,10 +406,22 @@ export default function ProgramDetail() {
     const { data: hallOfFame = [] } = useQuery({
         queryKey: ['programHallOfFame', id],
         queryFn: () => programsApi.getHallOfFame(id).then(r => r.data || []),
-        staleTime: 60_000,
-        retry: false,
+        staleTime: 60_000, retry: false,
     });
 
+    const { data: myApps = [] } = useQuery({
+        queryKey: ['myApplications'],
+        queryFn: async () => (await applicationsApi.myApplications()).data || [],
+        enabled: user?.user_type === 'RESEARCHER',
+        staleTime: 30_000,
+    });
+
+    const myApp = useMemo(
+        () => Array.isArray(myApps) ? myApps.find(a => a.program_id === id) : undefined,
+        [myApps, id]
+    );
+
+    /* ── Loading ── */
     if (isLoading) {
         return (
             <div className="space-y-6 max-w-5xl mx-auto pb-16">
@@ -268,24 +446,7 @@ export default function ProgramDetail() {
         );
     }
 
-    const handleApply = async (e) => {
-        e.preventDefault();
-        if (user?.user_type !== 'RESEARCHER') {
-            toast.error('Only researchers can apply to programs');
-            return;
-        }
-        try {
-            setIsApplying(true);
-            await applicationsApi.apply(id, { cover_letter: coverLetter });
-            toast.success('Application submitted successfully!');
-            navigate('/researcher/applications');
-        } catch (err) {
-            toast.error(err.userMessage || err.response?.data?.detail || 'Failed to submit application');
-        } finally {
-            setIsApplying(false);
-        }
-    };
-
+    /* ── Derived values ── */
     const typeInfo = PROGRAM_TYPE_ICONS[program.program_type] || PROGRAM_TYPE_ICONS.OTHER;
     const TypeIcon = typeInfo.icon;
     const rc       = program.reward_config;
@@ -293,7 +454,21 @@ export default function ProgramDetail() {
     const outScope = scopes.filter(s => !s.is_in_scope);
     const hasScope = scopes.length > 0;
     const tags     = program.tags || [];
-    const critMax  = rc?.critical?.[1] ?? 0;
+
+    // Only non-zero tiers
+    const activeTiers = rc ? TIERS.filter(({ key }) => isNonZero(rc[key]?.[0]) || isNonZero(rc[key]?.[1])) : [];
+    const critMax = activeTiers.length > 0 ? Number(rc?.critical?.[1] ?? 0) : 0;
+    const highestMax = rc ? Math.max(
+        ...['low','medium','high','critical'].map(k => Number(rc[k]?.[1] ?? 0))
+    ) : 0;
+    const lowestNonZeroMin = rc ? (() => {
+        const mins = ['low','medium','high','critical'].map(k => Number(rc[k]?.[0] ?? 0)).filter(n => n > 0);
+        return mins.length > 0 ? Math.min(...mins) : 0;
+    })() : 0;
+
+    const isVDP = activeTiers.length === 0;
+    const hasRewards = !!rc;
+    const hasPolicies = program.setting?.disclosure_policy || program.setting?.testing_limitation || program.setting?.safe_harbor != null;
 
     return (
         <div className="max-w-5xl mx-auto pb-16 space-y-5">
@@ -301,9 +476,7 @@ export default function ProgramDetail() {
             {/* ── Back ─────────────────────────────────────────────────── */}
             <motion.button
                 onClick={() => navigate(-1)}
-                variants={fadeIn}
-                initial="hidden"
-                animate="visible"
+                variants={fadeIn} initial="hidden" animate="visible"
                 className="group flex items-center gap-1.5 text-sm text-gray-500 hover:text-white transition-colors"
             >
                 <ChevronLeft size={15} className="group-hover:-translate-x-0.5 transition-transform" />
@@ -312,23 +485,23 @@ export default function ProgramDetail() {
 
             {/* ── Hero ─────────────────────────────────────────────────── */}
             <motion.div
-                variants={fadeUp}
-                initial="hidden"
-                animate="visible"
+                variants={fadeUp} initial="hidden" animate="visible"
                 className="relative rounded-[28px] p-7 sm:p-10 overflow-hidden"
-                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
+                style={{ background: '#0b0d14', border: `1px solid rgba(255,255,255,0.08)` }}
             >
-                <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/8 blur-[100px] pointer-events-none" />
-                <div className={`absolute bottom-0 left-0 w-56 h-56 ${typeInfo.bg} blur-[90px] pointer-events-none opacity-35`} />
+                {/* Ambient glows */}
+                <div className="absolute top-0 right-0 w-96 h-96 pointer-events-none blur-[120px] opacity-60"
+                    style={{ background: `radial-gradient(ellipse, ${typeInfo.glow}, transparent 70%)` }} />
+                <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/6 blur-[100px] pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-start gap-6">
                     {/* Type icon */}
-                    <div className={`h-14 w-14 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-lg ${typeInfo.bg} ${typeInfo.border}`}>
-                        <TypeIcon size={26} className={typeInfo.color} />
+                    <div className={`h-16 w-16 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-xl ${typeInfo.bg} ${typeInfo.border}`}>
+                        <TypeIcon size={28} className={typeInfo.color} />
                     </div>
 
                     <div className="flex-1 min-w-0">
-                        {/* Badges */}
+                        {/* Badges row */}
                         <div className="flex flex-wrap items-center gap-2 mb-3">
                             <span className={`text-xs font-medium px-3 py-1 rounded-full border ${typeInfo.bg} ${typeInfo.border} ${typeInfo.color}`}>
                                 {typeInfo.label}
@@ -338,16 +511,27 @@ export default function ProgramDetail() {
                                     ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300'
                                     : 'bg-amber-500/15 border-amber-500/25 text-amber-300'
                             }`}>
-                                {program.visibility === 'PUBLIC'
-                                    ? <><Globe size={10} /> Public</>
-                                    : <><Lock size={10} /> Private</>
-                                }
+                                {program.visibility === 'PUBLIC' ? <><Globe size={10} /> Public</> : <><Lock size={10} /> Private</>}
                             </span>
                             <StatusBadge status={program.status} />
+                            {myApp && (
+                                <span className={`text-xs font-medium px-3 py-1 rounded-full border flex items-center gap-1 ${
+                                    myApp.status === 'ACTIVE'    ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300' :
+                                    myApp.status === 'PENDING'   ? 'bg-amber-500/15   border-amber-500/25   text-amber-300'   :
+                                    myApp.status === 'SELECTED'  ? 'bg-indigo-500/15  border-indigo-500/25  text-indigo-300'  :
+                                                                   'bg-red-500/15      border-red-500/25     text-red-300'
+                                }`}>
+                                    {myApp.status === 'ACTIVE'   && <ShieldCheck size={10} />}
+                                    {myApp.status === 'PENDING'  && <Clock       size={10} />}
+                                    {myApp.status === 'SELECTED' && <Star        size={10} />}
+                                    {myApp.status === 'ACTIVE' ? 'Active Researcher' : myApp.status === 'SELECTED' ? 'NDA Pending' : myApp.status === 'PENDING' ? 'Applied' : 'Not Accepted'}
+                                </span>
+                            )}
                         </div>
 
                         {/* Title */}
-                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight mb-3">
+                        <h1 className="text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-[0.9] mb-4 uppercase"
+                            style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                             {program.title}
                         </h1>
 
@@ -355,15 +539,17 @@ export default function ProgramDetail() {
                         {tags.length > 0 && (
                             <div className="flex flex-wrap gap-2 mt-3">
                                 {tags.map((t, i) => (
-                                    <span key={i} className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-xs font-medium px-3 py-1 rounded-lg">
+                                    <button key={i}
+                                        onClick={() => navigate('/researcher/programs', { state: { search: t } })}
+                                        className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-xs font-medium px-3 py-1 rounded-lg hover:bg-indigo-500/25 transition-colors">
                                         <Tag size={10} />{t}
-                                    </span>
+                                    </button>
                                 ))}
                             </div>
                         )}
 
                         {/* Meta row */}
-                        <div className="flex flex-wrap gap-x-6 gap-y-2.5 mt-5">
+                        <div className="flex flex-wrap gap-x-5 gap-y-2.5 mt-5">
                             {program.start_date && (
                                 <div className="flex items-center gap-1.5 text-xs text-gray-400">
                                     <Clock size={13} className="text-gray-500" /> Started {formatDate(program.start_date)}
@@ -374,11 +560,16 @@ export default function ProgramDetail() {
                                     <Calendar size={13} className="text-gray-500" /> Ends {formatDate(program.end_date)}
                                 </div>
                             )}
-                            {program.setting?.reward_range && (
-                                <div className="flex items-center gap-1.5 text-xs text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-lg border border-indigo-500/20">
-                                    <Zap size={13} className="text-indigo-400" /> {program.setting.reward_range}
-                                </div>
-                            )}
+                            {/* Bounty badge */}
+                            <div className="flex items-center gap-2 text-indigo-300 bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20">
+                                <Zap size={14} className="text-indigo-400" />
+                                <span className="text-base tracking-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                                    {isVDP
+                                        ? 'VDP / Points Program'
+                                        : `$${lowestNonZeroMin.toLocaleString()} – $${highestMax.toLocaleString()}`
+                                    }
+                                </span>
+                            </div>
                             {program.vpn_enabled && (
                                 <div className="flex items-center gap-1.5 text-xs text-amber-300 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">
                                     <ShieldCheck size={13} className="text-amber-400" />
@@ -408,34 +599,42 @@ export default function ProgramDetail() {
 
                     {/* Bounty Rewards */}
                     <Section>
-                        <div
-                            className="rounded-2xl p-6 sm:p-7"
-                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
-                        >
+                        <div className="rounded-2xl p-6 sm:p-7"
+                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
                                 <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (USD)
                             </h2>
 
-                            {rc ? (
+                            {!hasRewards ? (
+                                <div className="flex items-start gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                                    <AlertTriangle size={14} className="text-gray-500 shrink-0 mt-0.5" />
+                                    <p className="text-sm text-gray-500">Reward configuration not yet published.</p>
+                                </div>
+                            ) : isVDP ? (
+                                /* VDP / no bounty */
+                                <div className="flex flex-col items-center justify-center py-8 space-y-3 rounded-xl"
+                                    style={{ background: 'rgba(99,102,241,0.04)', border: '1px solid rgba(99,102,241,0.12)' }}>
+                                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                        <ShieldCheck size={22} className="text-indigo-400" />
+                                    </div>
+                                    <div className="text-center">
+                                        <p className="text-sm font-semibold text-white">Vulnerability Disclosure Program</p>
+                                        <p className="text-xs text-gray-400 mt-1">This program offers recognition and credits instead of cash bounties.</p>
+                                    </div>
+                                </div>
+                            ) : (
                                 <div className="space-y-5">
-                                    {/* Tier cards */}
+                                    {/* Tier cards — only non-zero tiers */}
                                     <motion.div
                                         className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-                                        variants={staggerContainer}
-                                        initial="hidden"
-                                        whileInView="visible"
-                                        viewport={viewportOnce}
+                                        variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}
                                     >
-                                        {TIERS.map(({ key, label, color, bg, border }) => {
+                                        {activeTiers.map(({ key, label, color, bg, border }) => {
                                             const min = rc[key]?.[0];
                                             const max = rc[key]?.[1];
-                                            if (min == null && max == null) return null;
                                             return (
-                                                <motion.div
-                                                    key={key}
-                                                    variants={staggerItem}
-                                                    className={`p-4 rounded-xl border text-center ${bg} ${border}`}
-                                                >
+                                                <motion.div key={key} variants={staggerItem}
+                                                    className={`p-4 rounded-xl border text-center ${bg} ${border}`}>
                                                     <div className={`text-xs font-semibold uppercase tracking-wider mb-2 ${color}`}>{label}</div>
                                                     <div className="text-lg font-bold text-white">{fmt(min)}</div>
                                                     <div className="text-xs text-gray-500 mt-0.5">to {fmt(max)}</div>
@@ -444,16 +643,14 @@ export default function ProgramDetail() {
                                         })}
                                     </motion.div>
 
-                                    {/* Visual bar chart */}
-                                    {critMax > 0 && (
-                                        <div
-                                            className="p-5 rounded-xl space-y-3"
-                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
-                                        >
+                                    {/* Visual bar chart — only when critical max > 0 */}
+                                    {highestMax > 0 && (
+                                        <div className="p-5 rounded-xl space-y-3"
+                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
                                             <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-4">Reward Structure</p>
-                                            {TIERS.map(({ key, label, color, bar }) => {
+                                            {activeTiers.map(({ key, label, color, bar }) => {
                                                 const max = Number(rc[key]?.[1] ?? 0);
-                                                const pct = critMax > 0 ? Math.round((max / critMax) * 100) : 0;
+                                                const pct = highestMax > 0 ? Math.round((max / highestMax) * 100) : 0;
                                                 return (
                                                     <div key={key} className="flex items-center gap-4">
                                                         <span className={`text-xs font-medium w-14 shrink-0 ${color}`}>{label}</span>
@@ -475,18 +672,14 @@ export default function ProgramDetail() {
                                         </div>
                                     )}
                                 </div>
-                            ) : (
-                                <p className="text-sm text-gray-500">Reward configuration not yet published.</p>
                             )}
                         </div>
                     </Section>
 
                     {/* Vulnerability Scope */}
                     <Section delay={0.04}>
-                        <div
-                            className="rounded-2xl p-6 sm:p-7"
-                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
-                        >
+                        <div className="rounded-2xl p-6 sm:p-7"
+                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
                                 <CheckCircle size={15} className="text-emerald-400" /> Vulnerability Scope
                             </h2>
@@ -496,20 +689,39 @@ export default function ProgramDetail() {
                                     {Array(2).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-14 rounded-xl" />)}
                                 </div>
                             ) : !hasScope ? (
-                                <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/15">
-                                    <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" />
-                                    <p className="text-sm text-amber-300/80 leading-relaxed">
-                                        Detailed scope is available after your application is approved and NDA is signed.
-                                    </p>
+                                /* Locked scope — researcher not approved yet */
+                                <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(245,158,11,0.18)' }}>
+                                    <div className="flex flex-col items-center justify-center py-10 px-6 text-center space-y-4"
+                                        style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.04), rgba(251,191,36,0.02))' }}>
+                                        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                                            <Lock size={22} className="text-amber-400" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-semibold text-amber-200">Scope Locked</p>
+                                            <p className="text-xs text-gray-400 mt-2 leading-relaxed max-w-xs mx-auto">
+                                                Full scope details are revealed after your application is approved and the NDA is signed.
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-col sm:flex-row gap-3 pt-1 w-full max-w-xs">
+                                            <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
+                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                <CheckSquare size={12} className="text-amber-400" /> Apply
+                                            </div>
+                                            <div className="text-gray-600 hidden sm:flex items-center">→</div>
+                                            <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
+                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                <FileText size={12} className="text-amber-400" /> Sign NDA
+                                            </div>
+                                            <div className="text-gray-600 hidden sm:flex items-center">→</div>
+                                            <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
+                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                <Globe size={12} className="text-emerald-400" /> View Scope
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             ) : (
-                                <motion.div
-                                    className="space-y-5"
-                                    variants={staggerContainer}
-                                    initial="hidden"
-                                    whileInView="visible"
-                                    viewport={viewportOnce}
-                                >
+                                <motion.div className="space-y-5" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}>
                                     {inScope.length > 0 && (
                                         <div className="space-y-2">
                                             <p className="text-xs font-medium text-emerald-500 uppercase tracking-wider px-1 mb-2">
@@ -521,12 +733,9 @@ export default function ProgramDetail() {
                                                 const AssetIcon = ASSET_TYPE_ICONS[assetType] ?? Shield;
                                                 const noteText = s.instruction_notes?.replace(/^\[[A-Z]+\]\s?/, '') || '';
                                                 return (
-                                                    <motion.div
-                                                        key={i}
-                                                        variants={staggerItem}
+                                                    <motion.div key={i} variants={staggerItem}
                                                         className="flex items-center gap-3 p-3.5 rounded-xl group hover:border-emerald-500/25 transition-all"
-                                                        style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)' }}
-                                                    >
+                                                        style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)' }}>
                                                         <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
                                                             <AssetIcon size={14} />
                                                         </div>
@@ -542,19 +751,15 @@ export default function ProgramDetail() {
                                             })}
                                         </div>
                                     )}
-
                                     {outScope.length > 0 && (
                                         <div className="space-y-2">
                                             <p className="text-xs font-medium text-red-500 uppercase tracking-wider px-1 mb-2">
                                                 Out of Scope ({outScope.length})
                                             </p>
                                             {outScope.map((s, i) => (
-                                                <motion.div
-                                                    key={i}
-                                                    variants={staggerItem}
+                                                <motion.div key={i} variants={staggerItem}
                                                     className="flex items-center gap-3 p-3.5 rounded-xl"
-                                                    style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.12)' }}
-                                                >
+                                                    style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.12)' }}>
                                                     <div className="w-8 h-8 rounded-lg bg-red-500/12 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0">
                                                         <X size={14} />
                                                     </div>
@@ -578,24 +783,14 @@ export default function ProgramDetail() {
                     </Section>
 
                     {/* Policies */}
-                    {(program.setting?.disclosure_policy || program.setting?.testing_limitation || program.setting?.safe_harbor != null) && (
+                    {hasPolicies && (
                         <Section delay={0.06}>
-                            <div
-                                className="rounded-2xl p-6 sm:p-7 space-y-5"
-                                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
-                            >
+                            <div className="rounded-2xl p-6 sm:p-7 space-y-5"
+                                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
                                 <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                                     <FileText size={15} className="text-violet-400" /> Program Policies
                                 </h2>
-
-                                {/* Policy chips */}
-                                <motion.div
-                                    className="flex flex-wrap gap-2"
-                                    variants={staggerContainer}
-                                    initial="hidden"
-                                    whileInView="visible"
-                                    viewport={viewportOnce}
-                                >
+                                <motion.div className="flex flex-wrap gap-2" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce}>
                                     {program.setting?.safe_harbor && (
                                         <motion.div variants={staggerItem} className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
                                             <ShieldCheck size={12} className="text-emerald-400" />
@@ -623,20 +818,20 @@ export default function ProgramDetail() {
                                         </motion.div>
                                     )}
                                 </motion.div>
-
                                 {program.setting?.disclosure_policy && (
                                     <div>
                                         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Disclosure Policy</p>
-                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4"
+                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
                                             {program.setting.disclosure_policy}
                                         </p>
                                     </div>
                                 )}
-
                                 {program.setting?.testing_limitation && (
                                     <div>
                                         <p className="text-xs font-medium text-red-400/70 uppercase tracking-wider mb-2">Testing Limitations</p>
-                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4" style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.10)' }}>
+                                        <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4"
+                                            style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.10)' }}>
                                             {program.setting.testing_limitation}
                                         </p>
                                     </div>
@@ -649,76 +844,23 @@ export default function ProgramDetail() {
                 {/* ── Right sidebar ───────────────────────────────── */}
                 <div className="space-y-4">
 
-                    {/* Apply card */}
+                    {/* Apply / Status card */}
                     {user?.user_type === 'RESEARCHER' && (
-                        <motion.div
-                            variants={slideRight}
-                            initial="hidden"
-                            animate="visible"
-                            className="relative rounded-2xl p-5 sticky top-6 overflow-hidden"
-                            style={{
-                                background: '#0b0d14',
-                                border: '1px solid rgba(99,102,241,0.22)',
-                                boxShadow: '0 0 40px rgba(99,102,241,0.04)',
-                            }}
-                        >
-                            <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 blur-[70px] pointer-events-none" />
-
-                            <div className="relative z-10">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <div className="h-10 w-10 rounded-xl bg-indigo-500/12 border border-indigo-500/22 flex items-center justify-center text-indigo-400">
-                                        <Shield size={18} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-sm font-semibold text-white">Apply to Test</h3>
-                                        <p className="text-xs text-indigo-400/60 mt-0.5">Submit your application</p>
-                                    </div>
-                                </div>
-
-                                <p className="text-xs text-gray-400 leading-relaxed mb-5">
-                                    Submit an application to receive an NDA. Once signed, you'll be granted dedicated secure VPN access to test the in-scope assets.
-                                </p>
-
-                                <form onSubmit={handleApply} className="space-y-4">
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                                            Cover Letter <span className="text-gray-600">— optional</span>
-                                        </label>
-                                        <textarea
-                                            value={coverLetter}
-                                            onChange={e => setCoverLetter(e.target.value)}
-                                            rows={6}
-                                            className="input w-full resize-none text-sm leading-relaxed"
-                                            placeholder={"Briefly describe your experience and why you want to test this program...\n\nExample:\n- 3 years web application pentesting\n- CVE-2024-XXXX discoverer"}
-                                        />
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        disabled={isApplying}
-                                        className="btn btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 group"
-                                    >
-                                        {isApplying
-                                            ? <><Loader2 className="animate-spin" size={14} /> Submitting…</>
-                                            : <><Shield size={14} /> Submit Application <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" /></>
-                                        }
-                                    </button>
-                                </form>
-                            </div>
-                        </motion.div>
+                        <ApplyCard
+                            programId={id}
+                            myApp={myApp}
+                            onApplySuccess={() => queryClient.invalidateQueries({ queryKey: ['myApplications'] })}
+                        />
                     )}
 
-                    {/* Org invitations */}
+                    {/* Org invitations panel */}
                     {user?.user_type === 'ORG_MEMBER' && program.visibility === 'PRIVATE' && (
                         <InvitationsPanel programId={id} />
                     )}
 
                     {/* Program Info */}
                     <motion.div
-                        variants={fadeUp}
-                        initial="hidden"
-                        animate="visible"
-                        transition={{ delay: 0.12 }}
+                        variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.12 }}
                         className="rounded-2xl p-5"
                         style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
                     >
@@ -729,6 +871,8 @@ export default function ProgramDetail() {
                             { label: 'Visibility', value: program.visibility },
                             { label: 'Started',    value: formatDate(program.start_date) || 'Immediate' },
                             { label: 'Ends',       value: formatDate(program.end_date)   || 'No expiry'  },
+                            ...(program.setting?.sla_initial_response_days ? [{ label: 'Response SLA', value: `${program.setting.sla_initial_response_days}d` }] : []),
+                            ...(program.setting?.sla_resolution_days ? [{ label: 'Resolution SLA', value: `${program.setting.sla_resolution_days}d` }] : []),
                         ].map(({ label, value }) => value && (
                             <div key={label} className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0">
                                 <span className="text-xs font-medium text-gray-500">{label}</span>
@@ -736,19 +880,45 @@ export default function ProgramDetail() {
                             </div>
                         ))}
                     </motion.div>
+
+                    {/* Researcher quick-guide (only for non-active researchers) */}
+                    {user?.user_type === 'RESEARCHER' && (!myApp || myApp.status === 'REJECTED' || myApp.status === 'WITHDRAWN') && (
+                        <motion.div
+                            variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.2 }}
+                            className="rounded-2xl p-5 space-y-3"
+                            style={{ background: 'rgba(99,102,241,0.03)', border: '1px solid rgba(99,102,241,0.12)' }}
+                        >
+                            <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider">How It Works</h3>
+                            {[
+                                { num: '1', label: 'Apply', desc: 'Submit a short cover letter' },
+                                { num: '2', label: 'Sign NDA', desc: 'Review and sign the NDA' },
+                                { num: '3', label: 'Get VPN Access', desc: 'Secure tunnel to test assets' },
+                                { num: '4', label: 'Report & Earn', desc: 'Submit bugs and get paid' },
+                            ].map(({ num, label, desc }) => (
+                                <div key={num} className="flex items-start gap-3">
+                                    <div className="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold shrink-0 mt-0.5" style={{ fontSize: '10px' }}>{num}</div>
+                                    <div>
+                                        <p className="text-xs font-semibold text-white">{label}</p>
+                                        <p className="text-xs text-gray-500">{desc}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </motion.div>
+                    )}
                 </div>
             </div>
 
-            {/* B7: Hall of Fame */}
+            {/* Hall of Fame */}
             {hallOfFame.length > 0 && (
                 <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.2 }}
                     className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
                     <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
-                        🏆 Hall of Fame
+                        <Trophy size={15} className="text-yellow-400" /> Hall of Fame
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                         {hallOfFame.map((r, idx) => (
-                            <div key={r.researcher_id || idx} className="flex flex-col items-center gap-2 p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                            <div key={r.researcher_id || idx}
+                                className="flex flex-col items-center gap-2 p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center hover:border-yellow-500/20 transition-colors">
                                 <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/20 flex items-center justify-center text-indigo-300 font-semibold text-sm">
                                     {r.username?.[0]?.toUpperCase() || '?'}
                                 </div>
