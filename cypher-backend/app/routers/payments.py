@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, date
 from typing import Optional
 import re
+import secrets
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -19,7 +20,8 @@ from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
-from app.services.vpn_service import generate_vpn_credentials
+from app.models.vpn import VPNMode, VPNProvisioningStatus, VPN_ProvisioningRequest
+from app.services.vpn_service import generate_totp_secret, generate_vpn_credentials
 from app.tasks.email_tasks import send_vpn_ready_email
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
@@ -439,12 +441,26 @@ def hold_escrow(
                 researcher_email=researcher_user.email,
             )
 
-        creds = generate_vpn_credentials(
-            bin_to_uuid(pr.researcher_id),
-            bin_to_uuid(invoice.program_id),
-        )
-        pr.vpn_username = creds["vpn_username"]
-        pr.assigned_ip_address = creds["assigned_ip_address"]
+        active_vpn_request = db.query(VPN_ProvisioningRequest).filter(
+            VPN_ProvisioningRequest.program_id == invoice.program_id,
+            VPN_ProvisioningRequest.provisioning_status == VPNProvisioningStatus.ACTIVE,
+        ).first()
+        if program and program.vpn_mode == VPNMode.CYPHER_MANAGED and active_vpn_request:
+            used_ips = [
+                row.assigned_ip_address
+                for row in db.query(Program_Researcher).all()
+                if row.assigned_ip_address
+            ]
+            creds = generate_vpn_credentials(
+                bin_to_uuid(pr.researcher_id),
+                bin_to_uuid(invoice.program_id),
+                used_ips,
+            )
+            pr.vpn_username = creds["vpn_username"]
+            pr.assigned_ip_address = creds["assigned_ip_address"]
+            pr.vpn_password = secrets.token_urlsafe(16)
+            pr.testing_totp_secret = generate_totp_secret()
+            pr.mfa_confirmed = False
 
         db.commit()
 

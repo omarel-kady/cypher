@@ -379,6 +379,12 @@ export default function ProgramDetail() {
                                     <Zap size={13} className="text-indigo-400" /> {program.setting.reward_range}
                                 </div>
                             )}
+                            {program.vpn_enabled && (
+                                <div className="flex items-center gap-1.5 text-xs text-amber-300 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">
+                                    <ShieldCheck size={13} className="text-amber-400" />
+                                    VPN access required - {program.vpn_mode === 'CYPHER_MANAGED' ? 'Cypher-managed WireGuard' : 'Organization credentials'}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

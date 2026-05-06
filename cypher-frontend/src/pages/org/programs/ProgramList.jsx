@@ -62,6 +62,12 @@ function PremiumProgramCard({ prog, onDelete }) {
                         {prog.visibility === 'PUBLIC' ? <Globe size={10} /> : <Lock size={10} />}
                         {prog.visibility}
                     </div>
+                    {prog.vpn_mode && prog.vpn_mode !== 'NONE' && (
+                        <div className={`flex items-center gap-2 px-3 py-1 rounded-full border border-white/5 text-xs font-semibold uppercase tracking-widest ${prog.vpn_mode === 'CYPHER_MANAGED' ? 'text-indigo-300 bg-indigo-500/10' : 'text-slate-300 bg-slate-500/10'}`}>
+                            <ShieldCheck size={10} />
+                            {prog.vpn_mode === 'CYPHER_MANAGED' ? 'Cypher VPN' : 'Org VPN'}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -85,6 +91,7 @@ function PremiumProgramCard({ prog, onDelete }) {
 
             <div className="mt-auto flex gap-1.5 relative z-10">
                 <Link onClick={(e) => e.stopPropagation()} to={`/org/applications?program=${prog.program_id}`} className="flex-1 py-3 bg-white/5 hover:bg-indigo-500/10 text-indigo-400/60 hover:text-indigo-400 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="Applications"><Users size={14} /></Link>
+                {prog.vpn_mode && prog.vpn_mode !== 'NONE' && <Link onClick={(e) => e.stopPropagation()} to={`/org/programs/${prog.program_id}/vpn`} className="flex-1 py-3 bg-white/5 hover:bg-indigo-500/10 text-indigo-400/60 hover:text-indigo-400 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="VPN Access"><ShieldCheck size={14} /></Link>}
                 <Link onClick={(e) => e.stopPropagation()} to={`/org/programs/${prog.program_id}/edit`} className="flex-1 py-3 bg-white/5 hover:bg-indigo-500/10 text-indigo-400/60 hover:text-indigo-400 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="Edit"><Pencil size={14} /></Link>
                 <button onClick={(e) => { e.stopPropagation(); onDelete(prog); }} className="flex-1 py-3 bg-white/5 hover:bg-red-500/10 text-red-500/40 hover:text-red-500 rounded-xl transition-all border border-white/5 flex items-center justify-center" title="Delete"><Trash2 size={14} /></button>
             </div>

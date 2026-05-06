@@ -319,6 +319,24 @@ export const adminVpnApi = {
     revokeAccess: (id) => api.post(`/admin/vpn/revoke/${id}`),
 };
 
+export const hybridVpnApi = {
+    uploadCredential: (data) => api.post('/vpn/credentials', data),
+    listCredentials: (programId) => api.get('/vpn/credentials', { params: { program_id: programId } }),
+    revokeCredential: (id) => api.patch(`/vpn/credentials/${id}/revoke`),
+    requestProvisioning: (data) => api.post('/vpn/provision', data),
+    getProvisioning: (programId) => api.get('/vpn/provision', { params: { program_id: programId } }),
+    getOrgSessions: (programId, limit = 50) => api.get('/vpn/sessions', { params: { program_id: programId, limit } }),
+    getMyAccess: (programId) => api.get('/vpn/my-access', { params: { program_id: programId } }),
+    viewCredential: (id, mfaCode, programId) => api.post(`/vpn/credentials/${id}/view`, { mfa_code: mfaCode, program_id: programId }),
+    downloadCredential: (id, programId) => api.post(`/vpn/credentials/${id}/download`, { program_id: programId }, { responseType: 'blob' }),
+    listProvisioning: (status) => api.get('/admin/vpn/provisioning', { params: status ? { status } : {} }),
+    approveProvisioning: (id) => api.post(`/admin/vpn/provisioning/${id}/approve`),
+    rejectProvisioning: (id, reason) => api.post(`/admin/vpn/provisioning/${id}/reject`, { reason }),
+    terminateSession: (sessionId) => api.post('/admin/vpn/terminate', { session_id: sessionId }),
+    getBillingOverview: () => api.get('/admin/vpn/billing'),
+    getHealth: () => api.get('/admin/vpn/health'),
+};
+
 export const notificationsApi = {
     list: (limit = 50) => api.get(`/notifications/?limit=${limit}`),
     markRead: (id) => api.patch(`/notifications/${id}/read`),
@@ -328,4 +346,3 @@ export const notificationsApi = {
 export const demoApi = {
     analyze: (data) => api.post('/demo/analyze', data),
 };
-

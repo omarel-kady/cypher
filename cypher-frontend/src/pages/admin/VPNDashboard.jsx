@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { adminVpnApi } from '../../api';
+import { adminVpnApi, hybridVpnApi } from '../../api';
 import { PageHeader, EmptyState } from '../../components/common';
 import {
     Shield, AlertTriangle, CheckCircle, XCircle, Activity,
@@ -40,6 +40,19 @@ export default function AdminVPN() {
         queryFn: () => adminVpnApi.getAccessReview().then(r => r.data),
         refetchInterval: 30000,
     });
+    const { data: provisioning = [], refetch: refetchProvisioning } = useQuery({
+        queryKey: ['adminVpnProvisioning'],
+        queryFn: () => hybridVpnApi.listProvisioning().then(r => r.data),
+    });
+    const { data: billing = [] } = useQuery({
+        queryKey: ['adminVpnBilling'],
+        queryFn: () => hybridVpnApi.getBillingOverview().then(r => r.data),
+    });
+    const { data: health } = useQuery({
+        queryKey: ['adminVpnHealth'],
+        queryFn: () => hybridVpnApi.getHealth().then(r => r.data),
+        refetchInterval: 15000,
+    });
 
     const totalSessions = sessionsData?.length ?? 0;
     const anomalySessions = sessionsData?.filter(s => s.anomaly_flags?.length > 0).length ?? 0;
@@ -55,9 +68,21 @@ export default function AdminVPN() {
         },
         onError: (err) => toast.error(err.response?.data?.detail || "Revocation Failed")
     });
+    const approveMutation = useMutation({
+        mutationFn: (id) => hybridVpnApi.approveProvisioning(id),
+        onSuccess: () => { toast.success('Provisioning approved'); refetchProvisioning(); },
+        onError: (err) => toast.error(err.response?.data?.detail || 'Approval failed'),
+    });
+    const rejectMutation = useMutation({
+        mutationFn: ({ id, reason }) => hybridVpnApi.rejectProvisioning(id, reason),
+        onSuccess: () => { toast.success('Provisioning rejected'); refetchProvisioning(); },
+    });
 
     const tabs = [
         { id: 'sessions',  label: 'TUNNEL MONITOR',    icon: Activity },
+        { id: 'provisioning', label: 'PROVISIONING', icon: Cpu },
+        { id: 'billing', label: 'BILLING', icon: Zap },
+        { id: 'health', label: 'HEALTH', icon: CheckCircle },
         { id: 'rbac',      label: 'PROTOCOL MATRIX',   icon: Shield },
         { id: 'review',    label: 'ACCESS AUDIT',      icon: Lock },
     ];
@@ -245,6 +270,66 @@ export default function AdminVPN() {
                                     </div>
                                 </div>
                             ) : <EmptyState icon={Shield} title="Matrix Offline" description="Authority matrix protocol is idle. No active VPN sessions found in the secure nexus." />}
+                        </PremiumCard>
+                    </motion.div>
+                )}
+
+                {activeTab === 'provisioning' && (
+                    <motion.div key="provisioning" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                        <PremiumCard title="Provisioning Queue" icon={Cpu}>
+                            {provisioning.length === 0 ? <EmptyState icon={Cpu} title="Queue Empty" description="No Cypher-managed VPN requests are waiting." /> : (
+                                <div className="space-y-4">
+                                    {provisioning.map(req => (
+                                        <div key={req.request_id} className="p-6 bg-black/40 border border-white/5 rounded-[28px] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                            <div>
+                                                <div className="text-white font-semibold">{req.organization_name} · {req.program_title}</div>
+                                                <div className="text-xs text-gray-400 mt-1">Requested by {req.requested_by || 'unknown'} · ${req.monthly_cost}/researcher/month</div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/10 px-3 py-1 rounded-full">{req.provisioning_status}</span>
+                                                {req.provisioning_status === 'PENDING' && (
+                                                    <>
+                                                        <button className="btn-primary" onClick={() => approveMutation.mutate(req.request_id)}>Approve</button>
+                                                        <button className="btn-secondary text-red-300" onClick={() => rejectMutation.mutate({ id: req.request_id, reason: 'Rejected by admin' })}>Reject</button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </PremiumCard>
+                    </motion.div>
+                )}
+
+                {activeTab === 'billing' && (
+                    <motion.div key="billing" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                        <PremiumCard title="Billing Overview" icon={Zap}>
+                            {billing.length === 0 ? <EmptyState icon={Zap} title="No Charges" description="VPN fee ledger entries will appear here." /> : (
+                                <div className="space-y-4">
+                                    {billing.map(row => (
+                                        <div key={row.organization_id} className="p-6 bg-black/40 border border-white/5 rounded-[28px] grid grid-cols-1 md:grid-cols-4 gap-4">
+                                            <span className="text-white">{row.org_name}</span>
+                                            <span className="text-gray-400">{row.entry_count} entries</span>
+                                            <span className="text-emerald-400">${row.total_charged}</span>
+                                            <span className="text-gray-500">{row.last_charged_at ? new Date(row.last_charged_at).toLocaleString() : '-'}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </PremiumCard>
+                    </motion.div>
+                )}
+
+                {activeTab === 'health' && (
+                    <motion.div key="health" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+                        <PremiumCard title="System Health" icon={CheckCircle}>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <Detail label="VPN Server" value={health?.vpn_server_status || 'unknown'} color={health?.vpn_server_status === 'online' ? 'emerald' : 'red'} />
+                                <Detail label="Active Sessions" value={health?.active_sessions ?? 0} />
+                                <Detail label="Anomaly Sessions" value={health?.anomaly_sessions ?? 0} />
+                                <Detail label="Pending Requests" value={health?.pending_provisioning_requests ?? 0} />
+                            </div>
                         </PremiumCard>
                     </motion.div>
                 )}

@@ -13,6 +13,7 @@ from app.models.program import (
     Program, Program_Setting, Program_Reward_Config, Scope,
     ProgramStatus, ProgramVisibility, ProgramInvitation
 )
+from app.models.vpn import VPNMode
 from app.models.org import Organization, Organization_Member, InvitationStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
@@ -60,6 +61,12 @@ class CreateProgramRequest(BaseModel):
     setting: Optional[ProgramSettingRequest] = None
     reward_config: Optional[RewardConfigRequest] = None
     template_id: Optional[str] = None
+    vpn_enabled: bool = False
+    vpn_mode: VPNMode = VPNMode.NONE
+    vpn_required_for_submission: bool = False
+    vpn_monthly_cost: Optional[float] = None
+    vpn_session_limit: Optional[int] = None
+    vpn_notes: Optional[str] = None
 
 
 class UpdateProgramRequest(BaseModel):
@@ -72,6 +79,12 @@ class UpdateProgramRequest(BaseModel):
     visibility: Optional[ProgramVisibility] = None
     setting: Optional[ProgramSettingRequest] = None
     reward_config: Optional[RewardConfigRequest] = None
+    vpn_enabled: Optional[bool] = None
+    vpn_mode: Optional[VPNMode] = None
+    vpn_required_for_submission: Optional[bool] = None
+    vpn_monthly_cost: Optional[float] = None
+    vpn_session_limit: Optional[int] = None
+    vpn_notes: Optional[str] = None
 
 
 class ProgramStatusRequest(BaseModel):
@@ -105,6 +118,12 @@ def _program_to_dict(program: Program, include_setting=True, include_rewards=Tru
         "visibility": program.visibility,
         "created_at": program.created_at,
         "updated_at": program.updated_at,
+        "vpn_enabled": program.vpn_enabled,
+        "vpn_mode": program.vpn_mode.value if program.vpn_mode else "NONE",
+        "vpn_required_for_submission": program.vpn_required_for_submission,
+        "vpn_monthly_cost": float(program.vpn_monthly_cost) if program.vpn_monthly_cost is not None else None,
+        "vpn_session_limit": program.vpn_session_limit,
+        "vpn_notes": program.vpn_notes,
     }
     return d
 
@@ -133,6 +152,12 @@ def create_program(
         end_date=body.end_date,
         visibility=body.visibility,
         status=ProgramStatus.DRAFT,
+        vpn_enabled=body.vpn_mode != VPNMode.NONE,
+        vpn_mode=body.vpn_mode,
+        vpn_required_for_submission=body.vpn_required_for_submission,
+        vpn_monthly_cost=body.vpn_monthly_cost,
+        vpn_session_limit=body.vpn_session_limit,
+        vpn_notes=body.vpn_notes,
     )
     db.add(program)
     db.flush()
@@ -431,6 +456,19 @@ def update_program(
     if body.start_date is not None: program.start_date = body.start_date
     if body.end_date is not None: program.end_date = body.end_date
     if body.visibility: program.visibility = body.visibility
+    if body.vpn_mode is not None:
+        program.vpn_mode = body.vpn_mode
+        program.vpn_enabled = body.vpn_mode != VPNMode.NONE
+    elif body.vpn_enabled is not None:
+        program.vpn_enabled = body.vpn_enabled
+    if body.vpn_required_for_submission is not None:
+        program.vpn_required_for_submission = body.vpn_required_for_submission
+    if body.vpn_monthly_cost is not None:
+        program.vpn_monthly_cost = body.vpn_monthly_cost
+    if body.vpn_session_limit is not None:
+        program.vpn_session_limit = body.vpn_session_limit
+    if body.vpn_notes is not None:
+        program.vpn_notes = body.vpn_notes
     program.updated_at = datetime.now(timezone.utc)
 
     if body.setting:

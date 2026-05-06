@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.schedules import crontab
 from app.config import settings
 
 _is_rediss = settings.REDIS_URL.startswith("rediss://")
@@ -12,8 +13,17 @@ celery_app = Celery(
         "app.tasks.finance_tasks",
         "app.tasks.kyc_tasks",
         "app.tasks.doc_tasks",
+        "app.tasks.vpn_tasks",
     ],
 )
+
+celery_app.conf.beat_schedule = {
+    **getattr(celery_app.conf, "beat_schedule", {}),
+    "vpn-monthly-billing": {
+        "task": "app.tasks.vpn_tasks.vpn_billing_task",
+        "schedule": crontab(day_of_month=1, hour=0, minute=0),
+    },
+}
 
 celery_app.conf.update(
     task_serializer="json",

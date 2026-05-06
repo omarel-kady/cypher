@@ -17,6 +17,7 @@ class LedgerReferenceType(str, enum.Enum):
     WITHDRAWAL = "WITHDRAWAL"
     PLATFORM_FEE = "PLATFORM_FEE"
     DEPOSIT = "DEPOSIT"
+    VPN_FEE = "VPN_FEE"
 
 
 class InvoiceStatus(str, enum.Enum):

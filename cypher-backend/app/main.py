@@ -15,6 +15,7 @@ from app.routers import (
     applications, reports, triage,
     payments, wallet, reviews, testing, admin,
 )
+from app.routers import vpn
 from app.routers import kyc
 from app.routers import notifications
 from app.routers import sse
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
     app.include_router(reviews.router)
     app.include_router(testing.router)
     app.include_router(admin.router)
+    app.include_router(vpn.router)
     app.include_router(kyc.router)
     app.include_router(notifications.router)
     app.include_router(sse.router)

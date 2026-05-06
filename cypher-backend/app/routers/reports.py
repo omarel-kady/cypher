@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query, Response
 import re
@@ -12,6 +12,7 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program
 from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.models.meta import VPN_Session_Log
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
 from app.models.finance import Invoice, InvoiceStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
@@ -144,6 +145,14 @@ def create_report(
 
     is_draft = body.is_draft
     if not is_draft:
+        if getattr(program, "vpn_required_for_submission", False):
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+            has_recent_session = db.query(VPN_Session_Log).filter(
+                VPN_Session_Log.user_id == current_user.user_id,
+                VPN_Session_Log.connected_at >= cutoff,
+            ).first()
+            if not has_recent_session:
+                raise HTTPException(403, detail={"code": "VPN_SESSION_REQUIRED", "userMessage": "This program requires an active VPN session within the last 24 hours before submitting a report."})
         if not body.title or len(body.title) < 5:
             raise HTTPException(400, "Title must be at least 5 characters for submission")
         if not body.bugs:
