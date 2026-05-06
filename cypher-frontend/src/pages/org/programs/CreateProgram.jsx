@@ -98,23 +98,33 @@ function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
 /* ── Step indicator ──────────────────────────────────────────── */
 function StepIndicator({ current }) {
     return (
-        <div className="flex items-center justify-between mb-10 overflow-x-auto pb-2 custom-scrollbar">
+        <div className="flex items-center mb-16 max-w-4xl mx-auto w-full px-2 sm:px-6">
             {STEPS.map(({ label, icon: Icon }, i) => (
-                <div key={i} className="flex items-center shrink-0">
-                    <div className="flex flex-col items-center gap-2">
-                        <div className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all duration-500 border-2 ${
-                            i < current  ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/30'
-                            : i === current ? 'border-indigo-400 text-indigo-300 bg-indigo-500/10'
-                            : 'border-white/10 text-gray-400 bg-white/[0.02]'
+                <div key={i} className={`flex items-center ${i < STEPS.length - 1 ? 'flex-1' : ''}`}>
+                    <div className="relative flex flex-col items-center">
+                        {/* Icon box */}
+                        <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-[20px] flex items-center justify-center transition-all duration-500 border relative z-10 ${
+                            i < current  ? 'bg-indigo-500 border-indigo-400 text-white shadow-[0_0_24px_rgba(99,102,241,0.4)] scale-100'
+                            : i === current ? 'bg-indigo-500/10 border-indigo-500/50 text-indigo-300 shadow-[0_0_16px_rgba(99,102,241,0.2)] scale-110'
+                            : 'bg-white/[0.02] border-white/5 text-gray-500 scale-100'
                         }`}>
-                            {i < current ? <Check size={16} /> : <Icon size={15} />}
+                            {i < current ? <Check size={18} strokeWidth={2.5} /> : <Icon size={18} strokeWidth={1.5} />}
                         </div>
-                        <span className={`text-xs font-semibold uppercase tracking-widest ${
-                            i === current ? 'text-indigo-300' : i < current ? 'text-indigo-500' : 'text-gray-500'
-                        }`}>{label}</span>
+                        {/* Absolute label */}
+                        <span className={`absolute -bottom-8 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-colors duration-500 ${
+                            i === current ? 'text-indigo-300' : i < current ? 'text-indigo-400' : 'text-gray-600'
+                        }`}>
+                            {label}
+                        </span>
                     </div>
+
+                    {/* Connecting line */}
                     {i < STEPS.length - 1 && (
-                        <div className={`h-px w-8 sm:w-12 mb-5 mx-2 transition-colors duration-700 ${i < current ? 'bg-indigo-500' : 'bg-white/10'}`} />
+                        <div className="flex-1 mx-2 sm:mx-4 h-[2px] relative overflow-hidden bg-white/5 rounded-full">
+                            <div className={`absolute inset-y-0 left-0 bg-indigo-500 transition-all duration-700 ease-in-out ${
+                                i < current ? 'w-full' : 'w-0'
+                            }`} />
+                        </div>
                     )}
                 </div>
             ))}
@@ -260,8 +270,12 @@ function StepBasics({ data, onChange, onNext }) {
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal-up">
-            <div className={`${CARD} lg:col-span-7 backdrop-blur-md`}>
-                <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/5 blur-[80px] pointer-events-none group-hover/card:bg-indigo-500/10 transition-all duration-700" />
+            {/* ── Left: form ── */}
+            <div className={`${CARD} lg:col-span-7`}>
+                {/* ambient glow */}
+                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/6 blur-[100px] pointer-events-none rounded-full transition-all duration-1000 group-hover/card:bg-indigo-600/10" />
+                <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-600/4 blur-[80px] pointer-events-none rounded-full" />
+
                 <TemplateSelector onSelect={tpl => {
                     if (tpl) {
                         onChange({
@@ -271,79 +285,108 @@ function StepBasics({ data, onChange, onNext }) {
                         });
                     }
                 }} />
-                <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-6 flex items-center gap-2 relative z-10">
-                    <span className="text-indigo-400">01</span> Basic Information
-                </h3>
 
-                <div className="space-y-6 relative z-10">
+                {/* section header */}
+                <div className="flex items-center gap-3 mb-8 relative z-10">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-400 text-xs font-black">
+                        01
+                    </div>
+                    <h3 className="text-sm font-bold text-white uppercase tracking-[0.18em]">Basic Information</h3>
+                </div>
+
+                <div className="space-y-7 relative z-10">
+                    {/* Program Type */}
                     <div>
                         <label className={LBL}>Program Type</label>
-                        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 gap-2">
+                        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 gap-2 mt-1">
                             {PROGRAM_TYPES.map(({ v, label, icon: Icon }) => (
                                 <button key={v} type="button" onClick={() => update({ program_type: v })}
-                                    className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-center transition-all ${
+                                    className={`flex flex-col items-center gap-2 py-3.5 px-2 rounded-2xl border text-center transition-all duration-200 ${
                                         data.program_type === v
-                                            ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-300 shadow-[0_0_20px_rgba(99,102,241,0.1)]'
-                                            : 'border-white/10 bg-white/[0.02] text-gray-400 hover:border-white/20 hover:text-gray-200'
+                                            ? 'border-indigo-500/50 bg-indigo-500/12 text-indigo-300 shadow-[0_0_24px_rgba(99,102,241,0.12)]'
+                                            : 'border-white/6 bg-white/[0.018] text-gray-500 hover:border-indigo-500/25 hover:bg-indigo-500/5 hover:text-indigo-400'
                                     }`}>
-                                    <Icon size={16} />
-                                    <span className="text-xs font-semibold uppercase tracking-widest leading-tight">{label}</span>
+                                    <Icon size={18} />
+                                    <span className="text-[10px] font-bold uppercase tracking-widest leading-tight">{label}</span>
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="sm:col-span-2">
-                            <label className={LBL}>Program Title <span className="text-red-400">*</span></label>
-                            <input className={`${F} ${errors.title ? 'border-red-500/50 focus:border-red-500' : ''}`} 
-                                placeholder="e.g. Main Web Application Bug Bounty Program"
-                                value={data.title} onChange={e => update({ title: e.target.value })} />
-                            {errors.title && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
-                        </div>
+                    {/* Title */}
+                    <div>
+                        <label className={LBL}>Program Title <span className="text-red-400">*</span></label>
+                        <input
+                            className={`${F} ${errors.title ? 'border-red-500/50 focus:border-red-500' : ''}`}
+                            placeholder="e.g. Main Web Application Bug Bounty Program"
+                            value={data.title}
+                            onChange={e => update({ title: e.target.value })}
+                        />
+                        {errors.title && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
                     </div>
 
+                    {/* Description */}
                     <div>
                         <label className={LBL}>Description <span className="text-red-400">*</span></label>
                         <textarea rows={5} className={`${F} leading-relaxed resize-none ${errors.description ? 'border-red-500/50 focus:border-red-500' : ''}`}
                             placeholder={"Describe the program goals, what you want researchers to find.\n\nExample:\n- Focus on authentication and data exposure\n- PoC required for all findings"}
-                            value={data.description} onChange={e => update({ description: e.target.value })} />
+                            value={data.description}
+                            onChange={e => update({ description: e.target.value })}
+                        />
                         {errors.description && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.description}</p>}
                     </div>
 
+                    {/* Tags */}
                     <div>
-                        <label className={LBL}>Tags / Keywords <span className="text-gray-400 normal-case tracking-normal font-medium text-xs">— optional</span></label>
+                        <label className={LBL}>Tags / Keywords <span className="text-gray-500 normal-case tracking-normal font-medium text-xs">— optional</span></label>
                         <TagInput tags={data.tags || []} onChange={v => update({ tags: v })} />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
+                    {/* Visibility + Duration */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Visibility */}
+                        <div className="space-y-3">
                             <label className={LBL}>Visibility</label>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-2 gap-2.5">
                                 {[
-                                    { v: 'PUBLIC',  icon: Globe, title: 'Public' },
-                                    { v: 'PRIVATE', icon: Lock,  title: 'Private' },
-                                ].map(({ v, icon: Icon, title }) => (
+                                    { v: 'PUBLIC',  icon: Globe, title: 'Public',  desc: 'Open to all' },
+                                    { v: 'PRIVATE', icon: Lock,  title: 'Private', desc: 'Invite only' },
+                                ].map(({ v, icon: Icon, title, desc }) => (
                                     <button key={v} type="button" onClick={() => update({ visibility: v })}
-                                        className={`flex items-center justify-center gap-2 p-3.5 rounded-[16px] border transition-all ${
+                                        className={`flex flex-col items-center gap-1.5 py-4 px-3 rounded-[20px] border transition-all duration-300 ${
                                             data.visibility === v
-                                                ? 'border-indigo-500/60 bg-indigo-500/10 text-indigo-300'
-                                                : 'border-white/10 bg-white/[0.02] text-gray-400'
+                                                ? 'border-indigo-500/55 bg-indigo-500/10 text-indigo-300 shadow-[0_0_24px_rgba(99,102,241,0.1)]'
+                                                : 'border-white/8 bg-white/[0.02] text-gray-500 hover:border-white/15 hover:bg-white/[0.04]'
                                         }`}>
-                                        <Icon size={14} />
-                                        <span className="text-xs font-semibold uppercase tracking-widest">{title}</span>
+                                        <Icon size={16} />
+                                        <span className="text-[11px] font-bold uppercase tracking-widest">{title}</span>
+                                        <span className={`text-[9px] uppercase tracking-widest font-semibold ${data.visibility === v ? 'text-indigo-400/70' : 'text-gray-700'}`}>{desc}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
-                        <div>
-                            <label className={LBL}>Duration <span className="text-gray-400 text-xs">— optional</span></label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <PremiumDatePicker value={data.start_date} onChange={v => update({ start_date: v })} placeholder="Start" />
-                                <PremiumDatePicker value={data.end_date} onChange={v => update({ end_date: v })} placeholder="No Expiry" minDate={data.start_date || new Date()} />
+
+                        {/* Duration */}
+                        <div className="space-y-2.5">
+                            <label className={LBL}>Duration <span className="text-gray-500 lowercase tracking-normal font-medium opacity-60">— optional</span></label>
+                            <PremiumDatePicker
+                                label="Start Date"
+                                value={data.start_date}
+                                onChange={v => update({ start_date: v })}
+                                placeholder="Begins immediately"
+                            />
+                            <PremiumDatePicker
+                                label="End Date"
+                                value={data.end_date}
+                                onChange={v => update({ end_date: v })}
+                                placeholder="No expiry"
+                                minDate={data.start_date || new Date()}
+                            />
+                            <div className="flex items-center gap-2 pt-0.5">
+                                <Calendar size={11} className="text-indigo-400/35 shrink-0" />
+                                <p className="text-[10px] font-bold text-gray-700 uppercase tracking-widest">Leave end date blank for an ongoing program</p>
                             </div>
-                            <p className="mt-1.5 text-xs font-semibold text-gray-400 uppercase tracking-widest">End date — blank = no expiry</p>
-                            {errors.end_date && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.end_date}</p>}
+                            {errors.end_date && <p className="text-xs font-semibold text-red-400 uppercase tracking-widest">{errors.end_date}</p>}
                         </div>
                     </div>
                 </div>
@@ -353,70 +396,114 @@ function StepBasics({ data, onChange, onNext }) {
                 </div>
             </div>
 
-            <div className="lg:col-span-5 sticky top-8 space-y-6">
-                <div className="p-8 rounded-[32px] bg-indigo-500/5 border border-indigo-500/10 backdrop-blur-sm">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
-                            <ShieldCheck size={20} />
-                        </div>
-                        <div>
-                            <h4 className="text-sm font-semibold text-white uppercase tracking-widest leading-none">Discovery Preview</h4>
-                            <p className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest mt-1">This is how researchers will see your program</p>
-                        </div>
+            {/* ── Right: Discovery Preview ── */}
+            <div className="lg:col-span-5 sticky top-8 space-y-5">
+                {/* Header */}
+                <div className="flex items-center gap-3 px-1">
+                    <div className="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
+                        <ShieldCheck size={17} />
                     </div>
+                    <div>
+                        <h4 className="text-xs font-bold text-white uppercase tracking-[0.18em] leading-none">Discovery Preview</h4>
+                        <p className="text-[10px] font-semibold text-indigo-400/50 uppercase tracking-widest mt-1">How researchers will see your program</p>
+                    </div>
+                </div>
 
-                    <div className="bg-[#0f1011] border border-white/5 rounded-[24px] p-6 space-y-4 shadow-2xl">
-                        <div className="flex justify-between items-start gap-4">
-                            <div className="h-10 w-10 bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-400">
-                                {(() => {
-                                    const TypeIcon = PROGRAM_TYPES.find(t => t.v === data.program_type)?.icon || Globe;
-                                    return <TypeIcon size={18} />;
-                                })()}
+                {/* Mock program card */}
+                <div className="relative rounded-[28px] overflow-hidden border border-white/8 bg-gradient-to-b from-[#12131a] to-[#0d0e14] shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+                    {/* top gradient bar */}
+                    <div className="h-1 w-full bg-gradient-to-r from-indigo-600 via-violet-500 to-indigo-400" />
+
+                    {/* card glow */}
+                    <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-600/8 blur-[60px] rounded-full pointer-events-none" />
+
+                    <div className="p-6 space-y-5">
+                        {/* Type icon + status */}
+                        <div className="flex items-start justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shadow-lg shadow-indigo-600/10">
+                                    {(() => {
+                                        const TypeIcon = PROGRAM_TYPES.find(t => t.v === data.program_type)?.icon || Globe;
+                                        return <TypeIcon size={20} />;
+                                    })()}
+                                </div>
+                                <div>
+                                    <div className="text-[10px] font-bold text-indigo-400/60 uppercase tracking-widest">
+                                        {PROGRAM_TYPES.find(t => t.v === data.program_type)?.label || 'Web Application'}
+                                    </div>
+                                    <div className="text-[10px] font-semibold text-gray-600 uppercase tracking-widest mt-0.5">
+                                        {data.visibility === 'PRIVATE' ? '🔒 Private' : '🌐 Public'}
+                                    </div>
+                                </div>
                             </div>
-                            <span className="px-2.5 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-xs font-semibold uppercase tracking-widest">
-                                Active
-                            </span>
+                            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Active</span>
+                            </div>
                         </div>
-                        
+
+                        {/* Title + Description */}
                         <div>
-                            <h5 className="text-white font-semibold text-sm uppercase tracking-wider line-clamp-1">{data.title || 'Your Program Title'}</h5>
-                            <p className="text-gray-500 text-xs mt-2 line-clamp-3 leading-relaxed">
+                            <h5 className={`font-bold tracking-tight line-clamp-1 ${data.title ? 'text-white text-sm' : 'text-gray-700 text-sm'}`}>
+                                {data.title || 'Your Program Title'}
+                            </h5>
+                            <p className="text-gray-500 text-xs mt-2 line-clamp-3 leading-relaxed font-medium">
                                 {data.description || 'Provide a compelling description of your program goals and scope to attract top security researchers.'}
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5 py-1">
-                            {data.tags?.length > 0 ? data.tags.map((t, i) => (
-                                <span key={i} className="text-xs font-semibold text-indigo-400/80 uppercase tracking-tighter px-2 py-0.5 bg-indigo-500/5 border border-indigo-500/10 rounded">#{t}</span>
-                            )) : (
-                                <>
-                                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#security</span>
-                                    <span className="text-xs font-semibold text-gray-700 uppercase tracking-tighter px-2 py-0.5 bg-white/5 border border-white/5 rounded">#web</span>
-                                </>
-                            )}
+                        {/* Tags */}
+                        <div className="flex flex-wrap gap-1.5">
+                            {(data.tags?.length > 0 ? data.tags : ['security', 'web']).map((t, i) => (
+                                <span key={i} className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg border ${
+                                    data.tags?.length > 0
+                                        ? 'text-indigo-400 bg-indigo-500/8 border-indigo-500/15'
+                                        : 'text-gray-700 bg-white/3 border-white/5'
+                                }`}>
+                                    #{t}
+                                </span>
+                            ))}
                         </div>
 
-                        <div className="pt-4 border-t border-white/5 flex justify-between items-center">
-                            <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Reward Range</span>
-                                <span className="text-xs font-semibold text-white uppercase mt-0.5">Up to $0</span>
+                        {/* Stats row */}
+                        <div className="grid grid-cols-3 gap-2 pt-1">
+                            {[
+                                { label: 'Scope', value: '—' },
+                                { label: 'Researchers', value: '—' },
+                                { label: 'Reports', value: '—' },
+                            ].map(({ label, value }) => (
+                                <div key={label} className="text-center py-2 rounded-xl bg-white/[0.025] border border-white/5">
+                                    <div className="text-sm font-bold text-gray-600">{value}</div>
+                                    <div className="text-[9px] font-bold text-gray-700 uppercase tracking-widest mt-0.5">{label}</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Reward range + CTA */}
+                        <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                            <div>
+                                <div className="text-[9px] font-bold text-gray-700 uppercase tracking-widest">Reward Range</div>
+                                <div className="text-sm font-bold text-white mt-0.5 tracking-tight">VDP / Points Only</div>
                             </div>
-                            <button className="px-4 py-2 bg-indigo-600/10 text-indigo-400 text-xs font-semibold uppercase tracking-widest rounded-lg border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
+                            <button type="button" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-indigo-600/20">
                                 View Details
                             </button>
                         </div>
                     </div>
+                </div>
 
-                    <div className="mt-8 space-y-4">
-                        <div className="flex items-start gap-3">
-                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
-                            <p className="text-xs text-gray-400 font-medium leading-relaxed">A clear title and concise description help researchers understand your security posture quickly.</p>
+                {/* Tips */}
+                <div className="space-y-2.5 px-1">
+                    {[
+                        'A clear title and concise description help researchers understand your security posture quickly.',
+                        'Private programs are only visible to researchers you explicitly invite from the dashboard.',
+                        'Adding relevant tags helps researchers discover your program through search and filters.',
+                    ].map((tip, i) => (
+                        <div key={i} className="flex items-start gap-3">
+                            <div className="w-1 h-1 rounded-full bg-indigo-500 mt-2 shrink-0 shadow-[0_0_6px_rgba(99,102,241,0.8)]" />
+                            <p className="text-[11px] text-gray-500 font-medium leading-relaxed">{tip}</p>
                         </div>
-                        <div className="flex items-start gap-3">
-                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
-                            <p className="text-xs text-gray-400 font-medium leading-relaxed">Private programs are only visible to researchers you explicitly invite from the dashboard.</p>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             </div>
         </div>
@@ -469,12 +556,10 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
             // First, clear existing scope if we're resuming? Actually UI only allows adding for now.
             // In a real app we might want to sync.
             for (const s of scopes) {
-                const notes = s.asset_type && s.asset_type !== 'OTHER'
-                    ? `[${s.asset_type}]${s.instruction_notes ? ' ' + s.instruction_notes : ''}`
-                    : s.instruction_notes || '';
                 await programsApi.addScope(programId, {
                     asset_identifier: s.asset_identifier,
-                    instruction_notes: notes || null,
+                    asset_type: s.asset_type || 'URL',
+                    instruction_notes: s.instruction_notes || null,
                     is_in_scope: s.is_in_scope,
                 });
             }
@@ -509,25 +594,28 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                             const realIdx = scopes.indexOf(s);
                             const TypeIcon = ASSET_TYPES.find(a => a.v === s.asset_type)?.icon ?? Globe;
                             return (
-                                <div key={i} className="flex items-center gap-4 p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-[20px]">
-                                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
-                                        <TypeIcon size={14} />
+                                <div key={i} className="group/item flex items-center gap-4 p-4 bg-emerald-500/5 border border-emerald-500/10 hover:border-emerald-500/30 rounded-[20px] transition-all duration-300">
+                                    <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 group-hover/item:scale-110 transition-transform">
+                                        <TypeIcon size={16} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
+                                        <div className="text-sm font-mono font-bold text-white truncate tracking-tight">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-xs text-gray-400 font-semibold uppercase tracking-widest truncate mt-0.5">{s.instruction_notes}</div>
+                                            <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest truncate mt-1 flex items-center gap-1.5">
+                                                <div className="w-1 h-1 rounded-full bg-emerald-500/40" />
+                                                {s.instruction_notes}
+                                            </div>
                                         )}
                                     </div>
-                                    <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full uppercase tracking-widest shrink-0">
+                                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg uppercase tracking-widest shrink-0">
                                         {ASSET_TYPES.find(a => a.v === s.asset_type)?.label ?? s.asset_type}
                                     </span>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-700 hover:text-indigo-400 hover:bg-white/5 rounded-lg transition-all">
-                                            <Edit2 size={13} />
+                                    <div className="flex items-center gap-1 shrink-0 opacity-40 group-hover/item:opacity-100 transition-opacity">
+                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-400 hover:text-indigo-400 hover:bg-white/5 rounded-xl transition-all">
+                                            <Edit2 size={14} />
                                         </button>
-                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-700 hover:text-red-400 hover:bg-white/5 rounded-lg transition-all">
-                                            <Trash2 size={13} />
+                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-xl transition-all">
+                                            <Trash2 size={14} />
                                         </button>
                                     </div>
                                 </div>
@@ -543,22 +631,25 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
                         {outScope.map((s, i) => {
                             const realIdx = scopes.indexOf(s);
                             return (
-                                <div key={i} className="flex items-center gap-4 p-4 bg-red-500/5 border border-red-500/20 rounded-[20px]">
-                                    <div className="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/25 flex items-center justify-center text-red-400 shrink-0">
-                                        <X size={14} />
+                                <div key={i} className="group/item flex items-center gap-4 p-4 bg-red-500/5 border border-red-500/10 hover:border-red-500/30 rounded-[20px] transition-all duration-300">
+                                    <div className="w-10 h-10 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0 group-hover/item:scale-110 transition-transform">
+                                        <X size={16} />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-mono font-semibold text-white truncate">{s.asset_identifier}</div>
+                                        <div className="text-sm font-mono font-bold text-white truncate tracking-tight">{s.asset_identifier}</div>
                                         {s.instruction_notes && (
-                                            <div className="text-xs text-gray-500 truncate mt-0.5">{s.instruction_notes}</div>
+                                            <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest truncate mt-1 flex items-center gap-1.5">
+                                                <div className="w-1 h-1 rounded-full bg-red-500/40" />
+                                                {s.instruction_notes}
+                                            </div>
                                         )}
                                     </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-700 hover:text-indigo-400 hover:bg-white/5 rounded-lg transition-all">
-                                            <Edit2 size={13} />
+                                    <div className="flex items-center gap-1 shrink-0 opacity-40 group-hover/item:opacity-100 transition-opacity">
+                                        <button type="button" onClick={() => startEdit(realIdx)} className="p-2 text-gray-400 hover:text-indigo-400 hover:bg-white/5 rounded-xl transition-all">
+                                            <Edit2 size={14} />
                                         </button>
-                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-700 hover:text-red-400 hover:bg-white/5 rounded-lg transition-all">
-                                            <Trash2 size={13} />
+                                        <button type="button" onClick={() => removeLocal(realIdx)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-xl transition-all">
+                                            <Trash2 size={14} />
                                         </button>
                                     </div>
                                 </div>

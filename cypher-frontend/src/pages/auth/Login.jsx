@@ -8,7 +8,8 @@ import { z } from 'zod';
 import {
   Shield, Loader2, Bug, Building2,
   Eye, EyeOff, ArrowRight, Lock, ChevronRight,
-  Settings, TrendingUp, Users, CheckCircle
+  Settings, TrendingUp, Users, CheckCircle,
+  ChevronLeft
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ErrorMsg } from '../../components/common';
@@ -294,6 +295,29 @@ export default function Login() {
           <div style={{ position: 'absolute', right: 24, top: 0 }}>
             <LanguageSwitcher />
           </div>
+
+          {/* Back to home */}
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-all duration-200"
+            style={{
+              position: 'absolute', left: 24, top: 28,
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              textDecoration: 'none',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(113,112,255,0.15)';
+              e.currentTarget.style.borderColor = 'rgba(113,112,255,0.40)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+              e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+            }}
+          >
+            <ChevronLeft size={13} style={{ color: 'rgba(255,255,255,0.4)' }} />
+            <span className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>Home</span>
+          </Link>
         </header>
 
         {/* Main content row */}

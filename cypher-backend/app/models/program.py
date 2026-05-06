@@ -52,6 +52,8 @@ class Program_Setting(Base):
     testing_limitation = Column(Text, nullable=True)
     allow_duplicates = Column(Boolean, default=False, nullable=False)
     allow_public_disclosure = Column(Boolean, default=False, nullable=False)
+    safe_harbor = Column(Boolean, default=True, nullable=False)
+    max_submissions_per_researcher = Column(Integer, nullable=True)
     sla_initial_response_days = Column(Integer, nullable=True)
     sla_resolution_days = Column(Integer, nullable=True)
 
@@ -77,6 +79,7 @@ class Scope(Base):
     scope_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     program_id = Column(UUIDType, ForeignKey("program.program_id"), nullable=False)
     asset_identifier = Column(String(500), nullable=False)
+    asset_type = Column(String(50), default="URL", nullable=False)
     instruction_notes = Column(Text, nullable=True)
     is_in_scope = Column(Boolean, default=True, nullable=False)
 

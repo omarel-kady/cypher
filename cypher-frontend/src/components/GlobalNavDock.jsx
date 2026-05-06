@@ -66,10 +66,10 @@ export default function GlobalNavDock() {
 
   return (
     <div
-      className="fixed bottom-8 left-0 right-0 z-[100] pointer-events-none flex justify-center transition-all duration-300"
+      className="fixed top-0 left-0 right-0 z-[100] pointer-events-none flex justify-center transition-all duration-300"
       style={{
         opacity: scrolled ? 1 : 0,
-        transform: scrolled ? 'translateY(0)' : 'translateY(20px)',
+        transform: scrolled ? 'translateY(0)' : 'translateY(-20px)',
       }}
     >
       <div className="pointer-events-auto mt-1.5">

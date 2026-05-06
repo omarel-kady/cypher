@@ -3,7 +3,8 @@ import { triageApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, EmptyState } from '../../components/common.jsx';
 import { PremiumShimmer } from '../../components/PremiumUI';
-import { TrendingUp, CheckCircle, Clock, Inbox, ShieldAlert, Activity } from 'lucide-react';
+import { TrendingUp, CheckCircle, Clock, Inbox, ShieldAlert, Activity, Home, LayoutGrid, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 function StatCard({ label, value, icon: Icon, color = 'indigo', sub }) {
     const colors = {
@@ -86,6 +87,29 @@ export default function MyPerformance() {
                 title="My Performance"
                 subtitle={`Analyst dashboard for ${stats.full_name ?? user?.full_name ?? 'you'}. Track your triage throughput and resolution metrics.`}
             />
+
+            {/* Quick action links */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                    { to: '/triage/dashboard',  icon: Home,        label: 'Dashboard',    sub: 'Overview & analytics',       color: 'indigo' },
+                    { to: '/triage/team',       icon: LayoutGrid,  label: 'Team Load',    sub: 'Workload distribution',      color: 'blue' },
+                    { to: '/triage/queue',      icon: ArrowRight,  label: 'Report Queue', sub: 'Review incoming reports',    color: 'emerald' },
+                ].map(({ to, icon: Icon, label, sub, color }) => (
+                    <Link key={to} to={to}
+                        className={`flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-[28px] hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
+                        <div className="flex items-center gap-4">
+                            <div className={`w-10 h-10 rounded-xl bg-${color}-500/10 flex items-center justify-center text-${color}-400 group-hover:scale-110 transition-transform`}>
+                                <Icon size={16} />
+                            </div>
+                            <div>
+                                <div className="text-white text-xs font-semibold uppercase tracking-tight">{label}</div>
+                                <div className="text-xs text-gray-600 font-semibold uppercase tracking-widest mt-0.5">{sub}</div>
+                            </div>
+                        </div>
+                        <ArrowRight size={16} className="text-gray-700 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                    </Link>
+                ))}
+            </div>
 
             {/* Identity strip */}
             <div className="flex items-center gap-5 p-6 rounded-[32px] border border-white/5 bg-white/[0.02]">

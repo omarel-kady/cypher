@@ -1,14 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
+import { useAuthStore } from '../../../store/authStore';
 import { EmptyState, StatusBadge } from '../../../components/common';
 import { PremiumShimmer } from '../../../components/PremiumUI';
 import {
     ArrowRight, Bug, ChevronLeft, ChevronRight,
     Cloud, Code2, Globe, Lock, Search, Shield, Smartphone,
-    Unlock, Wifi, X, Zap, Star, Flame, TrendingUp, Filter,
+    Unlock, Wifi, X, Zap, Star, Flame, TrendingUp, Filter, Sparkles,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../../components/animation';
 
@@ -55,12 +56,13 @@ const VISIBILITY_TABS = [
 ];
 
 /* ── Featured / Recommended card (wide horizontal) ───────────── */
-function FeaturedCard({ prog, index }) {
+function FeaturedCard({ prog, index, onTagClick }) {
     const navigate = useNavigate();
     const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
-    const maxBounty = prog.max_bounty ? Number(prog.max_bounty) : null;
+    const rangeMin = prog.bounty_range_min ? Number(prog.bounty_range_min) : null;
+    const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
 
     return (
         <motion.div
@@ -68,7 +70,7 @@ function FeaturedCard({ prog, index }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => navigate(`/programs/${prog.program_id}`)}
-            className="relative flex-shrink-0 w-[340px] sm:w-[420px] cursor-pointer rounded-[28px] overflow-hidden border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl group"
+            className="relative flex-shrink-0 w-[340px] sm:w-[420px] h-[280px] flex flex-col cursor-pointer rounded-[28px] overflow-hidden border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl group"
             style={{ background: `linear-gradient(135deg, #0d0e10 0%, ${t.glow} 100%)`, borderColor: t.border }}
         >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -90,40 +92,47 @@ function FeaturedCard({ prog, index }) {
                         </div>
                     </div>
                 </div>
-                {maxBounty && (
+                {rangeMax > 0 && (
                     <div className="text-right">
-                        <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Max Reward</div>
-                        <div className="text-xl font-bold tracking-tighter" style={{ color: t.color, fontFamily: "'Space Grotesk', sans-serif" }}>
-                            ${maxBounty.toLocaleString()}
+                        <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Bounty Range</div>
+                        <div className="text-xl tracking-tight" style={{ color: t.color, fontFamily: "'Bebas Neue', sans-serif" }}>
+                            ${rangeMin ? rangeMin.toLocaleString() : '0'} – ${rangeMax.toLocaleString()}
                         </div>
                     </div>
                 )}
             </div>
 
-            <div className="relative z-10 mb-4">
-                <h3 className="text-base font-bold text-white tracking-tight mb-1.5 line-clamp-1 group-hover:opacity-80 transition-opacity"
+            <div className="relative z-10 flex-1">
+                <h3 className="text-lg font-bold text-white tracking-tight mb-2 line-clamp-1 group-hover:opacity-80 transition-opacity"
                     style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
                     {prog.title}
                 </h3>
-                <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2">{prog.description || 'No description.'}</p>
+                <p className="text-sm text-zinc-500 leading-relaxed line-clamp-2 mb-4">{prog.description || 'No description provided for this program.'}</p>
+
+                {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {tags.slice(0, 3).map(tag => {
+                            const c = tagColor(tag);
+                            return (
+                                <button
+                                    key={tag}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onTagClick?.(tag);
+                                    }}
+                                    className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border hover:scale-105 active:scale-95 transition-transform"
+                                    style={{ color: c.text, background: c.bg, borderColor: c.border }}
+                                >
+                                    {tag}
+                                </button>
+                            );
+                        })}
+                        {tags.length > 3 && <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold text-zinc-600 bg-white/5 border border-white/10">+{tags.length - 3}</span>}
+                    </div>
+                )}
             </div>
 
-            {tags.length > 0 && (
-                <div className="relative z-10 flex flex-wrap gap-1.5 mb-4">
-                    {tags.slice(0, 4).map(tag => {
-                        const c = tagColor(tag);
-                        return (
-                            <span key={tag} className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
-                                style={{ color: c.text, background: c.bg, borderColor: c.border }}>
-                                {tag}
-                            </span>
-                        );
-                    })}
-                    {tags.length > 4 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold text-zinc-600 bg-white/5 border border-white/10">+{tags.length - 4}</span>}
-                </div>
-            )}
-
-            <div className="relative z-10 flex items-center justify-between pt-3 border-t border-white/5">
+            <div className="relative z-10 flex items-center justify-between pt-4 mt-4 border-t border-white/5">
                 <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">
                     {prog.visibility === 'PRIVATE' ? 'Invitation required' : 'Apply now'}
                 </span>
@@ -137,12 +146,13 @@ function FeaturedCard({ prog, index }) {
 }
 
 /* ── Main program card (grid) ────────────────────────────────── */
-function ProgramCard({ prog, index }) {
+function ProgramCard({ prog, index, onTagClick }) {
     const navigate = useNavigate();
     const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
-    const maxBounty = prog.max_bounty ? Number(prog.max_bounty) : null;
+    const rangeMin = prog.bounty_range_min ? Number(prog.bounty_range_min) : null;
+    const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
     const isPrivate = prog.visibility === 'PRIVATE';
 
     return (
@@ -193,10 +203,17 @@ function ProgramCard({ prog, index }) {
                         {tags.slice(0, 5).map(tag => {
                             const c = tagColor(tag);
                             return (
-                                <span key={tag} className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border"
-                                    style={{ color: c.text, background: c.bg, borderColor: c.border }}>
+                                <button
+                                    key={tag}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onTagClick?.(tag);
+                                    }}
+                                    className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border hover:scale-105 active:scale-95 transition-transform"
+                                    style={{ color: c.text, background: c.bg, borderColor: c.border }}
+                                >
                                     {tag}
-                                </span>
+                                </button>
                             );
                         })}
                         {tags.length > 5 && (
@@ -212,12 +229,14 @@ function ProgramCard({ prog, index }) {
                 {/* Spacer */}
                 <div className="flex-1" />
 
-                {/* Bounty + CTA */}
+                {/* Bounty Range + CTA */}
                 <div className="border-t border-white/[0.06] pt-4 flex items-center justify-between">
                     <div>
-                        <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Max Bounty</div>
-                        <div className="text-base font-bold tracking-tight" style={{ color: maxBounty ? t.color : '#3f3f46', fontFamily: "'Space Grotesk', sans-serif" }}>
-                            {maxBounty ? `$${maxBounty.toLocaleString()}` : 'TBD'}
+                        <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Bounty Range</div>
+                        <div className="text-base tracking-tight" style={{ color: rangeMax > 0 ? t.color : '#6366f1', fontFamily: "'Bebas Neue', sans-serif" }}>
+                            {rangeMax > 0 
+                                ? `$${rangeMin ? rangeMin.toLocaleString() : '0'} – $${rangeMax.toLocaleString()}` 
+                                : 'VDP / Points Only'}
                         </div>
                     </div>
                     <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-widest transition-all group-hover:border-opacity-60"
@@ -258,9 +277,10 @@ function CardSkeleton() {
 
 /* ── Main page ───────────────────────────────────────────────── */
 export default function ResearcherProgramList() {
+    const location = useLocation();
     const [page, setPage] = useState(1);
-    const [searchInput, setSearchInput] = useState('');
-    const [search, setSearch] = useState('');
+    const [searchInput, setSearchInput] = useState(location.state?.search || '');
+    const [search, setSearch] = useState(location.state?.search || '');
     const [minBounty, setMinBounty] = useState('');
     const [maxBounty, setMaxBounty] = useState('');
     const [visibilityFilter, setVisibilityFilter] = useState('ALL');
@@ -306,120 +326,124 @@ export default function ResearcherProgramList() {
         keepPreviousData: true,
     });
 
+    const { user } = useAuthStore();
+
     const programs = data?.items || [];
     const totalPages = data?.pages || 1;
     const total = data?.total ?? programs.length;
 
-    /* Top recommended = highest max_bounty, public first */
+    /* Skill-match recommendations from the backend API */
+    const { data: recommendedData } = useQuery({
+        queryKey: ['skillRecommendedPrograms'],
+        queryFn: async () => {
+            try {
+                const res = await programsApi.getRecommended();
+                return res.data?.programs || [];
+            } catch { return []; }
+        },
+        enabled: user?.user_type === 'RESEARCHER',
+        staleTime: 60_000,
+    });
+
+    /* Merge: real skill-match recommendations, enriched with full program data from the list */
     const recommended = useMemo(() => {
-        const all = programs.filter(p => p.max_bounty);
-        return [...all].sort((a, b) => Number(b.max_bounty) - Number(a.max_bounty)).slice(0, 6);
-    }, [programs]);
+        const skillMatched = recommendedData || [];
+        if (skillMatched.length > 0 && programs.length > 0) {
+            const matchedIds = new Set(skillMatched.map(r => r.program_id));
+            const enriched = programs.filter(p => matchedIds.has(p.program_id));
+            // Add match info (score, matched_skills) from API
+            return enriched.map(p => {
+                const match = skillMatched.find(r => r.program_id === p.program_id);
+                return { ...p, match_score: match?.match_score || 0, matched_skills: match?.matched_skills || [] };
+            }).sort((a, b) => b.match_score - a.match_score).slice(0, 6);
+        }
+        // Fallback: top bounty programs
+        const all = programs.filter(p => p.bounty_range_max && Number(p.bounty_range_max) > 0);
+        return [...all].sort((a, b) => Number(b.bounty_range_max) - Number(a.bounty_range_max)).slice(0, 6);
+    }, [programs, recommendedData]);
 
     return (
         <div className="pb-24 space-y-10 leading-none">
 
-            {/* ── HERO ──────────────────────────────────────────────── */}
-            <ScrollReveal delay={0} distance={24}>
-                <div className="relative overflow-hidden rounded-[36px] border border-white/[0.06] bg-[#090a0c]"
-                    style={{ background: 'linear-gradient(160deg, #0a0b0d 0%, #0d0f15 50%, #0a0c12 100%)' }}>
+            {/* ── HERO (compact) ───────────────────────────────────── */}
+            <ScrollReveal delay={0} distance={16}>
+                <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#090a0c]"
+                    style={{ background: 'linear-gradient(135deg, #0a0b0d 0%, #0d0f15 100%)' }}>
                     <div className="absolute inset-0 pointer-events-none">
-                        <div className="absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full bg-indigo-600/[0.06] blur-[100px]" />
-                        <div className="absolute -bottom-24 -left-24 w-[400px] h-[400px] rounded-full bg-violet-600/[0.04] blur-[80px]" />
-                        {/* Grid lines */}
-                        <div className="absolute inset-0 opacity-[0.025]"
-                            style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+                        <div className="absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-indigo-600/[0.06] blur-[80px]" />
                     </div>
 
-                    <div className="relative z-10 px-8 pt-12 pb-10 md:px-14 md:pt-16 md:pb-12">
-                        <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-10">
-                            <div className="space-y-6 max-w-2xl">
-                                {/* Eyebrow */}
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <span className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase tracking-[0.2em]">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" /> Live Catalog
-                                    </span>
-                                    <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-[0.2em]">
-                                        Researcher Mode
-                                    </span>
+                    <div className="relative z-10 px-5 py-5 md:px-8 md:py-6">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                            {/* Left: title + stats */}
+                            <div className="flex items-center gap-5 flex-wrap">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                        <Shield size={18} className="text-indigo-400" />
+                                    </div>
+                                    <div>
+                                        <h1 className="text-2xl text-white tracking-wide uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                                            Security Programs
+                                        </h1>
+                                        <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider opacity-70">Browse, review scope & rewards, then apply</p>
+                                    </div>
                                 </div>
-
-                                {/* Bebas Neue headline */}
-                                <div className="space-y-0">
-                                    <div className="text-zinc-600 text-sm font-bold uppercase tracking-[0.4em] mb-2">Discover & Apply</div>
-                                    <h1 className="leading-[0.9] tracking-tight"
-                                        style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 'clamp(56px, 8vw, 96px)', color: '#fff' }}>
-                                        Security
-                                        <br />
-                                        <span style={{
-                                            background: 'linear-gradient(90deg, #818cf8, #a78bfa, #818cf8)',
-                                            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                                        }}>
-                                            Programs
-                                        </span>
-                                    </h1>
-                                </div>
-
-                                <p className="text-sm text-zinc-500 leading-relaxed max-w-lg font-medium">
-                                    Browse active bug bounty programs, review scope and rewards, then apply or request an invitation.
-                                </p>
-
-                                {/* Stats row */}
-                                <div className="flex flex-wrap items-center gap-6 pt-2">
+                                <div className="hidden sm:block w-px h-8 bg-white/10" />
+                                <div className="flex items-center gap-5">
                                     {[
-                                        { label: 'Active Programs', value: total, color: '#818cf8' },
-                                        { label: 'Open to Apply', value: programs.filter(p => p.visibility === 'PUBLIC').length, color: '#34d399' },
-                                        { label: 'Invite Only', value: programs.filter(p => p.visibility === 'PRIVATE').length, color: '#fbbf24' },
+                                        { label: 'Active', value: total, color: '#818cf8' },
+                                        { label: 'Open', value: programs.filter(p => p.visibility === 'PUBLIC').length, color: '#34d399' },
+                                        { label: 'Invite', value: programs.filter(p => p.visibility === 'PRIVATE').length, color: '#fbbf24' },
                                     ].map((s, i) => (
-                                        <div key={i} className="space-y-0.5">
-                                            <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">{s.label}</div>
-                                            <div className="text-lg font-bold tracking-tight" style={{ color: s.color, fontFamily: "'Space Grotesk', sans-serif" }}>
+                                        <div key={i} className="text-center">
+                                            <div className="text-xl tracking-tight" style={{ color: s.color, fontFamily: "'Bebas Neue', sans-serif" }}>
                                                 {isLoading ? '—' : s.value}
                                             </div>
+                                            <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-zinc-600">{s.label}</div>
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
-                            {/* Right: search */}
-                            <div className="xl:w-80 space-y-3">
-                                <div className="relative group">
-                                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-400 transition-colors" />
+                            {/* Right: search + bounty filter */}
+                            <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap">
+                                <div className="relative group flex-1 min-w-[220px]">
+                                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-400 transition-colors" />
                                     <input
                                         type="text"
                                         placeholder="Search programs or tags…"
                                         value={searchInput}
                                         onChange={e => setSearchInput(e.target.value)}
-                                        className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-indigo-500/50 focus:bg-white/[0.06] transition-all"
+                                        className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/50 focus:bg-white/[0.06] transition-all"
                                     />
                                     {searchInput && (
-                                        <button onClick={() => setSearchInput('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors">
-                                            <X size={14} />
+                                        <button onClick={() => setSearchInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors">
+                                            <X size={12} />
                                         </button>
                                     )}
                                 </div>
                                 <button
                                     onClick={() => setShowBountyRange(v => !v)}
-                                    className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs font-bold text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] transition-all uppercase tracking-widest"
+                                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[10px] font-bold text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] transition-all uppercase tracking-widest whitespace-nowrap"
                                 >
-                                    <span className="flex items-center gap-2"><Zap size={13} /> Bounty Range {minBounty || maxBounty ? `· $${minBounty || '0'} – $${maxBounty || '∞'}` : ''}</span>
-                                    <Filter size={12} />
+                                    <Zap size={11} /> Bounty {minBounty || maxBounty ? `$${minBounty || '0'}–$${maxBounty || '∞'}` : ''}
+                                    <Filter size={10} />
                                 </button>
-                                <AnimatePresence>
-                                    {showBountyRange && (
-                                        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                                            className="flex gap-2">
-                                            <input type="number" placeholder="Min $" value={minBounty}
-                                                onChange={e => { setMinBounty(e.target.value); setPage(1); }}
-                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
-                                            <input type="number" placeholder="Max $" value={maxBounty}
-                                                onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
-                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
                             </div>
                         </div>
+                        <AnimatePresence>
+                            {showBountyRange && (
+                                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+                                    className="flex gap-2 pt-3 max-w-md ml-auto overflow-hidden">
+                                    <input type="number" placeholder="Min $" value={minBounty}
+                                        onChange={e => { setMinBounty(e.target.value); setPage(1); }}
+                                        className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                    <input type="number" placeholder="Max $" value={maxBounty}
+                                        onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
+                                        className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </div>
             </ScrollReveal>
@@ -530,15 +554,33 @@ export default function ResearcherProgramList() {
                         <ScrollReveal delay={0.08} distance={16}>
                             <div className="space-y-4">
                                 <div className="flex items-center gap-3">
-                                    <Flame size={14} className="text-orange-400" />
-                                    <span className="text-xs font-bold uppercase tracking-[0.25em] text-zinc-500">Top Rewards</span>
-                                    <div className="flex-1 h-px bg-white/5" />
-                                    <span className="text-[10px] font-bold text-zinc-700 uppercase tracking-widest">Highest bounty programs</span>
+                                    {recommendedData?.length > 0 ? (
+                                        <>
+                                            <Sparkles size={14} className="text-violet-400" />
+                                            <span className="text-lg tracking-wider text-white uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Recommended for You</span>
+                                            <div className="flex-1 h-px bg-white/5" />
+                                            <span className="text-[10px] font-bold text-zinc-700 uppercase tracking-widest">Based on your skills</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Flame size={14} className="text-orange-400" />
+                                            <span className="text-lg tracking-wider text-white uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Top Rewards</span>
+                                            <div className="flex-1 h-px bg-white/5" />
+                                            <span className="text-[10px] font-bold text-zinc-700 uppercase tracking-widest">Highest bounty programs</span>
+                                        </>
+                                    )}
                                 </div>
                                 <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory">
                                     {recommended.map((prog, i) => (
                                         <div key={prog.program_id} className="snap-start">
-                                            <FeaturedCard prog={prog} index={i} />
+                                            <FeaturedCard
+                                                prog={prog}
+                                                index={i}
+                                                onTagClick={(tag) => {
+                                                    setSearchInput(tag);
+                                                    document.getElementById('all-programs')?.scrollIntoView({ behavior: 'smooth' });
+                                                }}
+                                            />
                                         </div>
                                     ))}
                                 </div>
@@ -550,15 +592,23 @@ export default function ResearcherProgramList() {
                     <div className="space-y-5">
                         <div className="flex items-center gap-3">
                             <TrendingUp size={14} className="text-indigo-400" />
-                            <span className="text-xs font-bold uppercase tracking-[0.25em] text-zinc-500">
+                            <span className="text-lg tracking-wider text-white uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                                 {hasFilters ? 'Filtered Results' : 'All Programs'}
                             </span>
                             <div className="flex-1 h-px bg-white/5" />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <div id="all-programs" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                             {programs.map((prog, i) => (
-                                <ProgramCard key={prog.program_id} prog={prog} index={i} />
+                                <ProgramCard
+                                    key={prog.program_id}
+                                    prog={prog}
+                                    index={i}
+                                    onTagClick={(tag) => {
+                                        setSearchInput(tag);
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }}
+                                />
                             ))}
                         </div>
                     </div>
