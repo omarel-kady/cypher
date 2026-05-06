@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     VPN_BUSINESS_HOURS_START: int = 8    # 08:00 UTC — Task 5.3c
     VPN_BUSINESS_HOURS_END: int = 20     # 20:00 UTC — Task 5.3c
     VPN_HIGH_TRANSFER_BYTES: int = 1_073_741_824  # 1 GB — Task 5.3d
+    VPN_ENCRYPTION_KEY: str = ""
+    VPN_MONTHLY_COST_USD: float = 15.0
+    VPN_REVEAL_RATE_LIMIT: int = 5
 
     class Config:
         env_file = ".env"

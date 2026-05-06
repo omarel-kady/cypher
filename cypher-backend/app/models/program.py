@@ -5,6 +5,7 @@ from sqlalchemy import (
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
 from app.models.org import InvitationStatus
+from app.models.vpn import VPNMode
 import enum
 
 
@@ -40,6 +41,12 @@ class Program(Base):
     )
     status = Column(Enum(ProgramStatus), default=ProgramStatus.DRAFT, nullable=False)
     visibility = Column(Enum(ProgramVisibility), default=ProgramVisibility.PUBLIC, nullable=False)
+    vpn_enabled = Column(Boolean, default=False, nullable=False)
+    vpn_mode = Column(Enum(VPNMode), default=VPNMode.NONE, nullable=False)
+    vpn_required_for_submission = Column(Boolean, default=False, nullable=False)
+    vpn_monthly_cost = Column(DECIMAL(10, 2), nullable=True)
+    vpn_session_limit = Column(Integer, nullable=True)
+    vpn_notes = Column(Text, nullable=True)
 
 
 class Program_Setting(Base):

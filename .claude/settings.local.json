@@ -5,7 +5,8 @@
       "Bash(find /d/cypher/cypher-frontend/src -type f \\\\\\(-name *.tsx -o -name *.ts -o -name *.jsx \\\\\\))",
       "Bash(find d:cyphercypher-frontendsrcpages -type f -name *)",
       "Bash(python -m venv venv)",
-      "Bash(./venv/Scripts/pip install:*)"
+      "Bash(./venv/Scripts/pip install:*)",
+      "Bash(python3 -c ' *)"
     ]
   }
 }

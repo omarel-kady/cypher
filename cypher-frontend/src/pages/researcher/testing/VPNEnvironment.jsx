@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { testingApi, applicationsApi } from '../../../api';
+import { testingApi, applicationsApi, hybridVpnApi } from '../../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
 import {
     Shield, Key, Download, AlertCircle, Copy, CheckCircle,
@@ -55,7 +55,7 @@ export default function ResearcherVPN() {
         queryFn: async () => {
             if (!selectedProgram) return null;
             try {
-                const res = await testingApi.getCredentials(selectedProgram);
+                const res = await hybridVpnApi.getMyAccess(selectedProgram);
                 return res.data;
             } catch {
                 return null;
@@ -229,6 +229,14 @@ export default function ResearcherVPN() {
                     {selectedProgram && (
                         isVpnLoading ? (
                             <div className="py-8 flex justify-center"><LoadingSpinner /></div>
+                        ) : vpnData?.vpn_mode === 'NONE' ? (
+                            <div className="card p-8 text-center border border-white/10">
+                                <GlobeAltFallback />
+                                <h3 className="text-lg font-medium text-white mb-2">No VPN Required</h3>
+                                <p className="text-sm text-gray-400">This program targets public infrastructure. No VPN access is needed.</p>
+                            </div>
+                        ) : vpnData?.vpn_mode === 'ORG_MANAGED' ? (
+                            <OrgManagedPanel credentials={vpnData.credentials || []} programId={selectedProgram} />
                         ) : !vpnData ? (
                             /* ── Phase 1: Generate credentials ── */
                             <div className="card p-8 text-center border border-yellow-900/40">
@@ -530,6 +538,88 @@ export default function ResearcherVPN() {
                                 </div>
                             </div>
                         )
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function GlobeAltFallback() {
+    return <Shield className="h-10 w-10 text-indigo-400 mx-auto mb-3" />;
+}
+
+function OrgManagedPanel({ credentials, programId }) {
+    const [selected, setSelected] = useState(null);
+    const [code, setCode] = useState('');
+    const [revealed, setRevealed] = useState(null);
+    const revealMutation = useMutation({
+        mutationFn: ({ id, mfaCode }) => hybridVpnApi.viewCredential(id, mfaCode, programId),
+        onSuccess: (res) => {
+            setRevealed(res.data.payload);
+            setCode('');
+        },
+        onError: (err) => toast.error(err.response?.data?.detail?.userMessage || err.response?.data?.detail || 'Reveal failed'),
+    });
+
+    const download = async (id) => {
+        try {
+            const res = await hybridVpnApi.downloadCredential(id, programId);
+            const url = URL.createObjectURL(new Blob([res.data], { type: 'text/plain' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'vpn.conf';
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            toast.error(err.response?.data?.detail || 'Download failed');
+        }
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="card p-6 border border-indigo-900/40">
+                <h2 className="text-xl font-bold text-white mb-2">Organization-Managed VPN</h2>
+                <p className="text-sm text-gray-400 mb-6">Reveal credentials with your account MFA code, or download configuration files provided by the program organizer.</p>
+                {credentials.length === 0 ? (
+                    <EmptyState icon={Key} title="No Credentials Available" description="The organization has not uploaded VPN credentials for this program yet." />
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {credentials.map(c => (
+                            <div key={c.credential_id} className="p-5 bg-black/30 border border-white/10 rounded-2xl">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p className="font-semibold text-white">{c.title}</p>
+                                        <p className="text-xs text-gray-500 mt-1">{c.vpn_type}{c.one_time_view ? ' · one-time reveal' : ''}</p>
+                                    </div>
+                                    <span className="text-[10px] uppercase tracking-widest text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded-full">Active</span>
+                                </div>
+                                <div className="flex gap-2 mt-4">
+                                    <button className="btn-primary flex-1 justify-center" onClick={() => { setSelected(c); setRevealed(null); }}>Reveal</button>
+                                    <button className="btn-secondary" onClick={() => download(c.credential_id)}><Download className="h-4 w-4" /></button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {selected && (
+                <div className="card p-6 border border-white/10">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold text-white">{selected.title}</h3>
+                        <button className="text-gray-400 hover:text-white" onClick={() => setSelected(null)}>Close</button>
+                    </div>
+                    {!revealed ? (
+                        <div className="flex flex-col sm:flex-row gap-3">
+                            <input className="input flex-1 font-mono tracking-widest text-center" maxLength={6} inputMode="numeric" placeholder="MFA code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+                            <button className="btn-primary" disabled={code.length < 6 || revealMutation.isPending} onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}>Verify & Reveal</button>
+                        </div>
+                    ) : (
+                        <div>
+                            <pre className="bg-black/50 border border-white/10 rounded-2xl p-4 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto">{JSON.stringify(revealed, null, 2)}</pre>
+                            <button className="btn-secondary mt-3" onClick={() => navigator.clipboard.writeText(JSON.stringify(revealed, null, 2))}>Copy</button>
+                        </div>
                     )}
                 </div>
             )}

@@ -188,6 +188,11 @@ export default function EditProgram() {
         disclosure_policy: '', testing_limitation: '',
         allow_duplicates: false, allow_public_disclosure: false,
         safe_harbor: true, max_submissions: '',
+        vpn_mode: 'NONE',
+        vpn_required_for_submission: false,
+        vpn_session_limit: '',
+        vpn_monthly_cost: '',
+        vpn_notes: '',
     });
 
     const merge = setter => patch => setter(p => ({ ...p, ...patch }));
@@ -232,6 +237,11 @@ export default function EditProgram() {
                     allow_public_disclosure: p.setting?.allow_public_disclosure || false,
                     safe_harbor:           p.setting?.safe_harbor           ?? true,
                     max_submissions:       p.setting?.max_submissions_per_researcher || '',
+                    vpn_mode:              p.vpn_mode || 'NONE',
+                    vpn_required_for_submission: !!p.vpn_required_for_submission,
+                    vpn_session_limit:     p.vpn_session_limit || '',
+                    vpn_monthly_cost:      p.vpn_monthly_cost || '',
+                    vpn_notes:             p.vpn_notes || '',
                 });
                 setScopes(scopeRes.data || []);
             } catch {
@@ -287,6 +297,12 @@ export default function EditProgram() {
                     safe_harbor:             settings.safe_harbor,
                     max_submissions_per_researcher: settings.max_submissions || undefined,
                 },
+                vpn_mode: settings.vpn_mode || 'NONE',
+                vpn_enabled: (settings.vpn_mode || 'NONE') !== 'NONE',
+                vpn_required_for_submission: !!settings.vpn_required_for_submission,
+                vpn_session_limit: settings.vpn_session_limit || null,
+                vpn_monthly_cost: settings.vpn_monthly_cost || null,
+                vpn_notes: settings.vpn_notes || null,
             });
             toast.success('Bounty saved');
         } catch (e) {
@@ -761,6 +777,8 @@ export default function EditProgram() {
                         <ViewRow label="Public Disclosure" value={settings.allow_public_disclosure ? 'Allowed after fix' : 'Not allowed'} />
                         <ViewRow label="Safe Harbor"       value={settings.safe_harbor ? 'Guaranteed' : 'Not specified'} />
                         <ViewRow label="Max Submissions"   value={settings.max_submissions || 'Unlimited'} />
+                        <ViewRow label="VPN Mode"          value={settings.vpn_mode === 'NONE' ? 'No VPN' : settings.vpn_mode} />
+                        {settings.vpn_mode !== 'NONE' && <ViewRow label="VPN Required" value={settings.vpn_required_for_submission ? 'Required for reports' : 'Optional for reports'} />}
                         {settings.disclosure_policy && (
                             <div className="pt-3 p-4 bg-white/[0.02] border border-white/8 rounded-2xl mt-3">
                                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Disclosure Policy</p>
@@ -822,6 +840,43 @@ export default function EditProgram() {
                             placeholder={"Outline what is prohibited during testing.\n\nExample:\n- No automated scanning\n- No accessing real user data\n- No denial-of-service"}
                             value={settings.testing_limitation}
                             onChange={e => merge(setSettings)({ testing_limitation: e.target.value })} />
+                    </div>
+
+                    <div className="pt-5 border-t border-white/5 space-y-4">
+                        <label className={LBL}>VPN Access Mode</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {[
+                                { value: 'NONE', title: 'No VPN', icon: Globe },
+                                { value: 'ORG_MANAGED', title: 'Org VPN', icon: Wifi },
+                                { value: 'CYPHER_MANAGED', title: 'Cypher VPN', icon: ShieldCheck },
+                            ].map(({ value, title, icon: Icon }) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => merge(setSettings)({ vpn_mode: value })}
+                                    className={`p-4 rounded-2xl border text-left transition-all ${
+                                        settings.vpn_mode === value ? 'border-indigo-500/60 bg-indigo-500/10' : 'border-white/10 bg-white/[0.02]'
+                                    }`}
+                                >
+                                    <Icon className="w-5 h-5 text-indigo-400 mb-2" />
+                                    <p className="text-sm font-semibold text-white">{title}</p>
+                                </button>
+                            ))}
+                        </div>
+                        {settings.vpn_mode !== 'NONE' && (
+                            <>
+                                <textarea rows={3} className={TA} placeholder="VPN notes or access scope"
+                                    value={settings.vpn_notes || ''}
+                                    onChange={e => merge(setSettings)({ vpn_notes: e.target.value })} />
+                                <div className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
+                                    <div>
+                                        <div className="text-sm font-semibold text-white">Require VPN for report submission</div>
+                                        <div className="text-xs font-medium text-gray-500 mt-0.5">Requires a VPN session in the last 24 hours.</div>
+                                    </div>
+                                    <Toggle checked={!!settings.vpn_required_for_submission} onChange={v => merge(setSettings)({ vpn_required_for_submission: v })} labelOn="On" labelOff="Off" />
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </Section>

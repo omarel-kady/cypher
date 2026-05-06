@@ -95,6 +95,64 @@ function Toggle({ checked, onChange, labelOn = 'Yes', labelOff = 'No' }) {
     );
 }
 
+function VPNSettings({ data, onChange }) {
+    const modes = [
+        { value: 'NONE', title: 'No VPN', description: 'Public or internet-facing targets', icon: Globe },
+        { value: 'ORG_MANAGED', title: 'Organization VPN', description: 'Upload your own credentials and configs', icon: Wifi },
+        { value: 'CYPHER_MANAGED', title: 'Cypher VPN', description: '$15 per active researcher per month', icon: ShieldCheck, badge: 'Premium' },
+    ];
+    return (
+        <div className="pt-6 border-t border-white/5">
+            <label className={LBL}>VPN Access Mode</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {modes.map(({ value, title, description, icon: Icon, badge }) => (
+                    <button
+                        key={value}
+                        type="button"
+                        onClick={() => onChange({ vpn_mode: value })}
+                        className={`relative text-left p-4 rounded-2xl border transition-all ${
+                            data.vpn_mode === value ? 'border-indigo-500/60 bg-indigo-500/10' : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                        }`}
+                    >
+                        {badge && <span className="absolute top-3 right-3 text-[10px] font-semibold uppercase tracking-widest text-indigo-300 bg-indigo-500/15 px-2 py-0.5 rounded-full">{badge}</span>}
+                        <Icon className="w-5 h-5 text-indigo-400 mb-2" />
+                        <p className="text-sm font-semibold text-white">{title}</p>
+                        <p className="text-xs text-gray-400 mt-1 leading-relaxed">{description}</p>
+                    </button>
+                ))}
+            </div>
+            {data.vpn_mode === 'CYPHER_MANAGED' && (
+                <div className="mt-4 p-4 bg-indigo-500/10 border border-indigo-500/25 rounded-2xl space-y-3">
+                    <p className="text-sm text-indigo-200">Cypher provisions WireGuard access. Billing is charged from your organization wallet.</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs text-gray-500 mb-1.5">Max concurrent sessions</label>
+                            <input type="number" min="1" className={F} value={data.vpn_session_limit || ''} onChange={e => onChange({ vpn_session_limit: e.target.value ? Number(e.target.value) : null })} />
+                        </div>
+                        <div>
+                            <label className="block text-xs text-gray-500 mb-1.5">Monthly cost override</label>
+                            <input type="number" min="0" className={F} value={data.vpn_monthly_cost || ''} onChange={e => onChange({ vpn_monthly_cost: e.target.value ? Number(e.target.value) : null })} placeholder="15" />
+                        </div>
+                    </div>
+                </div>
+            )}
+            {data.vpn_mode !== 'NONE' && (
+                <div className="mt-4 space-y-4">
+                    <textarea rows={3} className={F + ' leading-relaxed resize-none'} placeholder="VPN access notes, allowed assets, or researcher instructions"
+                        value={data.vpn_notes || ''} onChange={e => onChange({ vpn_notes: e.target.value })} />
+                    <div className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
+                        <div>
+                            <div className="text-sm font-semibold text-white uppercase tracking-widest">Require VPN for report submission</div>
+                            <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">Researchers need a VPN session within the last 24 hours</div>
+                        </div>
+                        <Toggle checked={!!data.vpn_required_for_submission} onChange={v => onChange({ vpn_required_for_submission: v })} labelOn="On" labelOff="Off" />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 /* ── Step indicator ──────────────────────────────────────────── */
 function StepIndicator({ current }) {
     return (
@@ -967,6 +1025,12 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                     sla_initial_response_days: data.sla_initial_response_days || null,
                     sla_resolution_days: data.sla_resolution_days || null,
                 },
+                vpn_mode: data.vpn_mode || 'NONE',
+                vpn_enabled: (data.vpn_mode || 'NONE') !== 'NONE',
+                vpn_required_for_submission: !!data.vpn_required_for_submission,
+                vpn_monthly_cost: data.vpn_monthly_cost || null,
+                vpn_session_limit: data.vpn_session_limit || null,
+                vpn_notes: data.vpn_notes || null,
             });
             onNext();
         } catch (e) {
@@ -1048,6 +1112,7 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                     </div>
                     <p className="text-xs text-zinc-600 mt-2">Publicly visible commitment to researchers on response times.</p>
                 </div>
+                <VPNSettings data={data} onChange={onChange} />
             </div>
 
             <NavButtons onBack={onBack} onNext={handleNext} loading={loading} nextLabel="Review" />
@@ -1224,6 +1289,11 @@ export default function CreateProgram() {
         disclosure_policy: '', testing_limitation: '',
         allow_duplicates: false, allow_public_disclosure: false,
         safe_harbor: true, max_submissions: '',
+        vpn_mode: 'NONE',
+        vpn_required_for_submission: false,
+        vpn_session_limit: '',
+        vpn_monthly_cost: '',
+        vpn_notes: '',
     });
 
     const [hasResumed, setHasResumed] = useState(false);

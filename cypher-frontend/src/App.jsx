@@ -50,6 +50,7 @@ import OrgApplicationList from './pages/org/applications/ApplicationList';
 import OrgReportReview from './pages/org/reports/ReportReview';
 import ProgramActivity from './pages/org/programs/ProgramActivity';
 import ProgramAnalytics from './pages/org/programs/ProgramAnalytics';
+import VPNManagement from './pages/org/programs/VPNManagement';
 import OrgProfile from './pages/org/OrgProfile';
 
 // Researcher Pages
@@ -198,6 +199,7 @@ function InitialRouter() {
               <Route path="programs/:id/edit" element={<EditProgram />} />
               <Route path="programs/:id/activity" element={<ProgramActivity />} />
               <Route path="programs/:id/analytics" element={<ProgramAnalytics />} />
+              <Route path="programs/:id/vpn" element={<VPNManagement />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports"      element={<OrgReportReview />} />
               <Route path="documents"    element={<OrgDocuments />} />
