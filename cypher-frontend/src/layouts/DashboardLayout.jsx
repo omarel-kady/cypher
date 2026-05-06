@@ -21,54 +21,66 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 
 /* ─── Sliding Nav ──────────────────────────────────────────── */
 function SlideNav({ links, collapsed, onLinkClick }) {
-    const [cursor, setCursor] = useState({ top: 0, height: 0, opacity: 0 });
     const refs = useRef({});
+    const location = useLocation();
+    const [hoverTo, setHoverTo] = useState(null);
 
-    const handleEnter = (to) => {
+    const getPos = (to) => {
         const el = refs.current[to];
-        if (!el) return;
-        setCursor({ top: el.offsetTop, height: el.offsetHeight, opacity: 1 });
+        if (!el) return null;
+        return { top: el.offsetTop, height: el.offsetHeight };
     };
 
-    const handleLeave = () => setCursor(prev => ({ ...prev, opacity: 0 }));
+    const activeTo = links.find(l => location.pathname.startsWith(l.to))?.to;
+    const pillTo = hoverTo || activeTo;
+    const pillPos = pillTo ? getPos(pillTo) : null;
 
     return (
-        <nav className="dash-nav relative" onMouseLeave={handleLeave}>
-            {/* Sliding hover pill — same size & style as active */}
-            <motion.div
-                className="absolute left-2 right-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 pointer-events-none z-0"
-                animate={{ top: cursor.top, height: cursor.height, opacity: cursor.opacity }}
-                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-            />
+        <nav
+            className="dash-nav relative"
+            onMouseLeave={() => setHoverTo(null)}
+        >
+            {/* Single pill — same element for both hover and active */}
+            {pillPos && (
+                <motion.div
+                    className={`absolute rounded-xl bg-indigo-500/20 border border-indigo-500/30 pointer-events-none z-0 ${
+                        collapsed ? 'left-1 right-1' : 'left-2 right-2'
+                    }`}
+                    animate={{ top: pillPos.top, height: pillPos.height, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                />
+            )}
 
             {links.map((link) => (
                 <NavLink
                     key={link.to}
                     to={link.to}
                     ref={el => { refs.current[link.to] = el; }}
-                    title={collapsed ? link.label : undefined}
+                    title={link.label}
                     onClick={onLinkClick}
-                    onMouseEnter={() => handleEnter(link.to)}
+                    onMouseEnter={() => setHoverTo(link.to)}
                     className={({ isActive }) =>
-                        `relative z-10 flex items-center gap-3 px-3 py-2.5 mx-2 my-0.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-150 ${
-                            isActive
-                                ? 'text-white border border-indigo-500/30 bg-indigo-500/20'
-                                : 'text-white/80 hover:text-white border border-transparent'
+                        `relative z-10 flex items-center py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-150 ${
+                            collapsed
+                                ? 'justify-center mx-1 px-0 w-full'
+                                : 'gap-3 px-3 mx-2'
+                        } ${
+                            isActive ? 'text-indigo-400' : 'text-white/75 hover:text-white'
                         }`
                     }
                 >
                     {({ isActive }) => (
                         <>
                             <link.icon
-                                size={16}
-                                className={`relative z-10 shrink-0 transition-all duration-200 ${isActive ? 'text-indigo-400' : 'text-white/55'}`}
+                                size={collapsed ? 18 : 16}
+                                className={`shrink-0 transition-colors duration-150 ${
+                                    isActive ? 'text-indigo-400' : 'text-white/60'
+                                }`}
                             />
-                            {!collapsed && <span className="relative z-10 truncate">{link.label}</span>}
-                            {isActive && (
-                                <motion.span
-                                    layoutId="active-bar"
-                                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-indigo-400 rounded-r-full z-20"
-                                />
+                            {!collapsed && (
+                                <span className="truncate">
+                                    {link.label}
+                                </span>
                             )}
                         </>
                     )}
