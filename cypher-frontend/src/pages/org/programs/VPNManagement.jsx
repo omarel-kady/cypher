@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Activity, FileKey, Lock, Plus, RefreshCw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 
-import { hybridVpnApi, programsApi } from '../../../api';
+import { hybridVpnApi, programsApi, testingApi } from '../../../api';
 import { EmptyState, LoadingSpinner, PageHeader } from '../../../components/common';
 import { PremiumCard } from '../../../components/PremiumUI';
 
@@ -35,12 +35,18 @@ export default function VPNManagement() {
         queryFn: () => hybridVpnApi.getOrgSessions(programId).then(r => r.data),
         enabled: !!program && program.vpn_mode !== 'NONE',
     });
+    const { data: activity } = useQuery({
+        queryKey: ['vpn-activity-summary', programId],
+        queryFn: () => testingApi.getProgramActivity(programId).then(r => r.data),
+        enabled: !!program && program.vpn_mode !== 'NONE',
+    });
 
     const tabs = useMemo(() => {
         const values = [];
         if (program?.vpn_mode === 'ORG_MANAGED') values.push(['credentials', 'Credentials']);
         if (program?.vpn_mode === 'CYPHER_MANAGED') values.push(['provisioning', 'Provisioning']);
         values.push(['sessions', 'Sessions']);
+        values.push(['monitoring', 'Monitoring']);
         return values;
     }, [program?.vpn_mode]);
 
@@ -163,6 +169,44 @@ export default function VPNManagement() {
                         </div>
                     )}
                 </PremiumCard>
+            )}
+
+            {tab === 'monitoring' && (
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <PremiumCard title="Total Effort" icon={Activity}>
+                            <div className="text-4xl font-bold text-white">{activity?.total_hours_last_14_days || 0}<span className="text-sm text-gray-500 ml-1">hrs</span></div>
+                            <p className="text-xs text-gray-500 mt-1 uppercase tracking-widest font-semibold">Logged in last 14 days</p>
+                        </PremiumCard>
+                    </div>
+
+                    <PremiumCard title="Researcher Activity Heatmap" icon={Activity}>
+                        <p className="text-xs text-gray-500 mb-6 uppercase tracking-widest font-semibold">Anonymized daily active hours (Last 14 Days)</p>
+                        {!activity?.days?.length ? (
+                            <EmptyState icon={Activity} title="No activity recorded" description="Researcher work hours will be plotted here." />
+                        ) : (
+                            <div className="space-y-4">
+                                <div className="flex items-end gap-1 h-32">
+                                    {activity.days.map((d, i) => (
+                                        <div key={i} className="flex-1 group relative">
+                                            <div
+                                                className="w-full bg-indigo-500/40 rounded-t-md hover:bg-indigo-400 transition-all border-t border-x border-indigo-500/20"
+                                                style={{ height: `${Math.max((d.total_active_hours / Math.max(...activity.days.map(x => x.total_active_hours), 1)) * 100, 5)}%` }}
+                                            />
+                                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black border border-white/10 rounded text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                                                {d.date}: {d.total_active_hours}h ({d.session_count} sessions)
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="flex justify-between text-[10px] text-gray-600 font-mono uppercase">
+                                    <span>{activity.days[0].date}</span>
+                                    <span>Today</span>
+                                </div>
+                            </div>
+                        )}
+                    </PremiumCard>
+                </div>
             )}
         </div>
     );
