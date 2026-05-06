@@ -68,7 +68,8 @@ export default function OrgProfile() {
                 <PageHeader 
                     title="Organization Profile" 
                     subtitle="Manage your organization's public identity and metadata."
-                />
+                    variant="premium"
+                                    />
             </div>
 
             <div className="reveal-up">

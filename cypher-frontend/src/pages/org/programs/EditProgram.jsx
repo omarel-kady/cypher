@@ -366,6 +366,7 @@ export default function EditProgram() {
             <PageHeader
                 title={basics.title || 'Edit Program'}
                 subtitle="Click Edit on any section to make changes"
+                variant="premium"
             />
 
             {/* ── Status bar ─────────────────────────────────────────────── */}

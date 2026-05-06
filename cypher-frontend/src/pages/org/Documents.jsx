@@ -175,7 +175,8 @@ export default function OrgDocuments() {
         <PageHeader
           title="Documents"
           subtitle="Secure document repository for organizational verification and legal compliance."
-        />
+                    variant="premium"
+                  />
       </div>
 
       <div className="reveal-up">

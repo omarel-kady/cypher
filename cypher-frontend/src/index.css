@@ -753,6 +753,28 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
+   DASHBOARD PAGES — indigo-tinted secondary text
+   All gray/zinc muted text inside any dashboard page gets an
+   indigo tint so the UI reads as a cohesive dark-indigo theme.
+   Hover / focus / placeholder overrides are intentionally
+   excluded so interactive states keep their own colours.
+   ═══════════════════════════════════════════════════════════ */
+.dash-page .text-gray-600:not([class*="hover\:"]):not([class*="group-hover\:"]),
+.dash-page .text-zinc-600:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+  color: rgb(129 140 248 / 0.45) !important; /* indigo-400/45 */
+}
+
+.dash-page .text-gray-500:not([class*="hover\:"]):not([class*="group-hover\:"]),
+.dash-page .text-zinc-500:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+  color: rgb(129 140 248 / 0.65) !important; /* indigo-400/65 */
+}
+
+.dash-page .text-gray-400:not([class*="hover\:"]):not([class*="group-hover\:"]),
+.dash-page .text-zinc-400:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+  color: rgb(165 180 252 / 0.85) !important; /* indigo-300/85 */
+}
+
+/* ═══════════════════════════════════════════════════════════
    ADMIN QUICK-LINK CARDS (Dashboard overview)
    ═══════════════════════════════════════════════════════════ */
 .admin-quick-card {

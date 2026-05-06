@@ -76,6 +76,7 @@ export default function ProgramActivity() {
             <PageHeader
                 title="Researcher Activity Monitor"
                 subtitle="Anonymized daily activity for this program. Researcher identities and methods are never disclosed."
+                variant="premium"
                 actions={
                     <button
                         onClick={() => provisionMutation.mutate()}

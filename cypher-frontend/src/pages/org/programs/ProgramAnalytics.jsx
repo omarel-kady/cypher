@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../api';
+import { PageHeader } from '../../../components/common';
 import { PremiumShimmer } from '../../../components/PremiumUI';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -110,11 +111,12 @@ export default function ProgramAnalytics() {
     return (
         <div className="max-w-7xl mx-auto pb-20 space-y-8">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 reveal-up">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Program Analytics</h1>
-                    <p className="text-sm text-gray-500 mt-1">Bug bounty performance metrics and insights</p>
-                </div>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 reveal-up">
+                <PageHeader 
+                    title="Program Analytics" 
+                    subtitle="Bug bounty performance metrics and insights" 
+                    variant="premium" 
+                />
                 {/* Date range filter */}
                 <div className="flex gap-2 items-center">
                     <input

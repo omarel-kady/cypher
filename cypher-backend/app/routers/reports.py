@@ -90,11 +90,22 @@ def _is_active_researcher(db: Session, researcher_id: bytes, program_id: bytes) 
     return pr is not None
 
 
-def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True) -> dict:
+def _hacker_alias(researcher_id) -> str:
+    """Stable anonymous display alias derived from researcher_id."""
+    rid = str(researcher_id).replace("-", "")
+    num = int(rid[:6], 16) % 9000 + 1000
+    adj = ["SILENT", "PHANTOM", "STEALTH", "CRYPTIC", "SHADOW", "BINARY", "GHOST", "NEURAL"][int(rid[6:8], 16) % 8]
+    return f"{adj}-{num}"
+
+
+def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True,
+                    researcher_alias: str = None, program_title: str = None) -> dict:
     d = {
         "report_id": bin_to_uuid(report.report_id),
         "researcher_id": bin_to_uuid(report.researcher_id),
+        "researcher_alias": researcher_alias or _hacker_alias(bin_to_uuid(report.researcher_id)),
         "program_id": bin_to_uuid(report.program_id),
+        "program_title": program_title,
         "title": report.title,
         "overview": report.overview,
         "total_bugs_submitted": report.total_bugs_submitted,
@@ -109,7 +120,6 @@ def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True
         "quality_score_clarity": getattr(report, "quality_score_clarity", None),
     }
     if not include_technical:
-        # Org cannot see full details until invoice paid
         d["_note"] = "Full technical details available after invoice payment"
     return d
 
@@ -245,8 +255,56 @@ def list_reports(
     total = query.count()
     reports = query.offset((page - 1) * page_size).limit(page_size).all()
 
+    from app.models.triage import Triage
+
+    items = []
+    for r in reports:
+        prog = db.query(Program).filter(Program.program_id == r.program_id).first()
+        prog_title = prog.title if prog else None
+        alias = _hacker_alias(bin_to_uuid(r.researcher_id))
+
+        d = _report_to_dict(r, include_technical=True,
+                            researcher_alias=alias, program_title=prog_title)
+
+        # Attach bugs with triage AI data
+        bugs = db.query(Bug).filter(Bug.report_id == r.report_id).all()
+        bug_list = []
+        for bug in bugs:
+            b = {
+                "bug_id": bin_to_uuid(bug.bug_id),
+                "bug_title": bug.bug_title,
+                "bug_type": bug.bug_type,
+                "cwe_type": bug.cwe_type,
+                "reported_severity": bug.reported_severity,
+                "final_severity": bug.final_severity,
+                "final_cvss_score": bug.final_cvss_score,
+                "status": bug.status,
+                "asset_domain": bug.asset_domain,
+                "affected_component": bug.affected_component,
+                "vulnerable_parameter": bug.vulnerable_parameter,
+                "bug_summary": bug.bug_summary,
+                "reproduction_steps": bug.reproduction_steps,
+                "impact": bug.impact,
+                "recommendation": bug.recommendation,
+            }
+            # Attach AI triage data
+            triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+            if triage:
+                b["triage"] = {
+                    "ai_severity": triage.ai_severity,
+                    "ai_cvss": triage.ai_cvss,
+                    "ai_similarity": triage.ai_similarity,
+                    "ai_summary": triage.ai_summary,
+                    "triage_decision": triage.triage_decision,
+                    "triage_comment": triage.triage_comment,
+                    "review_status": triage.review_status,
+                }
+            bug_list.append(b)
+        d["bugs"] = bug_list
+        items.append(d)
+
     return {
-        "items": [_report_to_dict(r, include_technical=True) for r in reports],
+        "items": items,
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -1068,7 +1126,7 @@ def export_report_pdf(
         report_id_str=report_id,
         bugs=bugs,
         researcher_username=(researcher_user.username if researcher_user else "Anonymous"),
-        program_name=program.name if program else "N/A",
+        program_name=program.title if program else "N/A",
         triage_decisions=triage_decisions,
         export_date=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     )
@@ -1083,9 +1141,13 @@ def export_report_pdf(
                 "Content-Disposition": f'attachment; filename="report-{report_id[:8]}.pdf"'
             },
         )
-    except ImportError:
+    except Exception:
+        # WeasyPrint unavailable (missing native GTK libs on Windows) — return HTML
         from fastapi.responses import HTMLResponse
-        return HTMLResponse(content=html)
+        return HTMLResponse(
+            content=html,
+            headers={"Content-Disposition": f'attachment; filename="report-{report_id[:8]}.html"'},
+        )
 
 
 @router.delete("/{report_id}")

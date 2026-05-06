@@ -1177,6 +1177,7 @@ export default function CreateProgram() {
                 <PageHeader
                     title="Create New Program"
                     subtitle="Your progress is auto-saved at each step — you can publish or save as draft at the end."
+                    variant="premium"
                 />
                 {programId && (
                     <button 

@@ -12,3 +12,4 @@ export { default as StaggerChildren } from './StaggerChildren';
 export { default as FadeIn } from './FadeIn';
 export { default as PageTransition } from './PageTransition';
 export { default as SkeletonImage } from './SkeletonImage';
+export { default as EncryptButton } from './EncryptButton';

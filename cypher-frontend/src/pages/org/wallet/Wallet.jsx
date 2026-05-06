@@ -61,7 +61,8 @@ export default function OrgWallet() {
                 <PageHeader
                     title={`${ownerLabel} Organization Wallet`}
                     subtitle="Track your escrow funds and payment holds."
-                    actions={
+                    variant="premium"
+                                        actions={
                         <Link to="/org/payments" className="px-6 sm:px-8 py-3 sm:py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
                             <ArrowLeftRight size={16} /> Manage Payments
                         </Link>

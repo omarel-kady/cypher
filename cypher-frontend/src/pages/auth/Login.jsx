@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { ErrorMsg } from '../../components/common';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
+import { EncryptButton } from '../../components/animation';
 
 const loginSchema = z.object({
   email:    z.string().email('Invalid email address'),
@@ -409,23 +410,14 @@ export default function Login() {
               </Link>
 
               {/* Submit */}
-              <button
+              <EncryptButton
                 type="submit"
                 disabled={isLoading}
-                style={{
-                  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  gap: 8, padding: '12px 0', borderRadius: 14, border: 'none',
-                  fontWeight: 700, fontSize: 14, color: '#fff', cursor: isLoading ? 'not-allowed' : 'pointer',
-                  background: isLoading
-                    ? 'rgba(94,106,210,0.42)'
-                    : 'linear-gradient(135deg, #6366f1, #5e6ad2)',
-                  boxShadow: isLoading ? 'none' : '0 4px 24px rgba(99,102,241,0.38)',
-                  transition: 'opacity 0.2s',
-                  marginTop: 4,
-                }}
-              >
-                {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : <>{t('auth.login.signIn')} <ArrowRight size={15} /></>}
-              </button>
+                isLoading={isLoading}
+                targetText={t('auth.login.signIn')}
+                icon={null}
+                className="w-full mt-1 border-none py-3 shadow-[0_4px_24px_rgba(99,102,241,0.38)] !bg-gradient-to-br !from-indigo-500 !to-indigo-600 !text-white hover:!from-indigo-400 hover:!to-indigo-500"
+              />
             </form>
 
             {/* Bottom links */}

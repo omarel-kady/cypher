@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PageTransition } from '../components/animation';
-import { Shield, Menu, X, ChevronRight } from 'lucide-react';
+import { PageTransition, EncryptButton } from '../components/animation';
+import { Shield, Menu, X, ChevronRight, LogIn, UserPlus } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import GradientText from '../components/animation/GradientText';
@@ -114,19 +114,18 @@ export default function PublicLayout({ children }) {
               </Link>
             ) : (
               <>
-                <Link to="/login" className="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                  {t('nav.signIn')}
-                </Link>
-                <Link
-                  to="/register"
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all hover:scale-105"
-                  style={{
-                    background: 'linear-gradient(135deg,#6366f1,#4f46e5)',
-                    boxShadow: '0 0 20px rgba(99,102,241,0.25)',
-                  }}
-                >
-                  {t('nav.getStarted')} <ChevronRight size={14} />
-                </Link>
+                <EncryptButton 
+                  to="/login" 
+                  targetText={t('nav.signIn')} 
+                  icon={LogIn}
+                  className="bg-transparent border-transparent hover:border-white/10"
+                />
+                <EncryptButton 
+                  to="/register" 
+                  targetText={t('nav.getStarted')} 
+                  icon={UserPlus}
+                  className="!border-indigo-500/30 !bg-indigo-600/20 text-indigo-100 hover:text-white"
+                />
               </>
             )}
           </div>
@@ -184,16 +183,18 @@ export default function PublicLayout({ children }) {
                 </Link>
               ) : (
                 <>
-                  <Link to="/login" className="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all text-center">
-                    {t('nav.signIn')}
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white"
-                    style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
-                  >
-                    {t('nav.getStartedFree')} <ChevronRight size={14} />
-                  </Link>
+                  <EncryptButton 
+                    to="/login" 
+                    targetText={t('nav.signIn')} 
+                    icon={LogIn}
+                    className="w-full flex justify-center bg-transparent border-transparent"
+                  />
+                  <EncryptButton 
+                    to="/register" 
+                    targetText={t('nav.getStartedFree')} 
+                    icon={UserPlus}
+                    className="w-full flex justify-center !border-indigo-500/30 !bg-indigo-600/20 text-indigo-100 hover:text-white"
+                  />
                 </>
               )}
             </div>

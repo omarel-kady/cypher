@@ -10,7 +10,7 @@ import {
   CheckCircle, ArrowRight, ChevronLeft,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-
+import { EncryptButton } from '../../components/animation';
 // ── Schema ────────────────────────────────────────────────────────────────────
 const registerSchema = z.object({
   email:            z.string().email('Invalid email'),
@@ -711,10 +711,13 @@ export default function Register() {
             {errors.tos_accepted && <p className="text-xs text-red-400">{errors.tos_accepted.message}</p>}
 
             {/* Submit */}
-            <button
+            <EncryptButton
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white transition-all"
+              isLoading={isLoading}
+              targetText="Create Account"
+              icon={null}
+              className="w-full mt-2 border-none py-3 !text-white hover:opacity-90"
               style={{
                 background: isLoading
                   ? accentColor + '55'
@@ -722,11 +725,8 @@ export default function Register() {
                   ? 'linear-gradient(135deg, #059669, #047857)'
                   : 'linear-gradient(135deg, #6366f1, #5e6ad2)',
                 boxShadow: isLoading ? 'none' : `0 4px 24px ${accentColor}38`,
-                cursor: isLoading ? 'not-allowed' : 'pointer',
               }}
-            >
-              {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : <>Create Account <ArrowRight size={16} /></>}
-            </button>
+            />
           </form>
 
           <p className="text-center mt-5 text-xs" style={{ color: 'rgba(255,255,255,0.22)' }}>

@@ -197,7 +197,8 @@ export default function TeamManagement() {
                 <PageHeader
                     title="Team Management"
                     subtitle="Manage manage your team members and invite new staff."
-                    actions={isOwner && (
+                    variant="premium"
+                                        actions={isOwner && (
                         <div className="flex items-center gap-4">
                             <button
                                 onClick={() => hexCodeMutation.mutate()}

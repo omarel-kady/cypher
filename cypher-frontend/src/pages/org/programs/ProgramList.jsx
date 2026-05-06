@@ -65,15 +65,17 @@ function PremiumProgramCard({ prog, onDelete }) {
                 </div>
             </div>
 
-            <div className="relative z-10 mb-6">
-                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">{prog.title}</h3>
+            <div className="relative z-10 mb-6 min-h-[3.5rem]">
+                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-tight mb-1 line-clamp-2">{prog.title}</h3>
                 <div className="text-xs text-indigo-400/60 font-semibold uppercase tracking-widest truncate">ID: {prog.program_id.substring(0, 8)}</div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                     <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Users size={12} /> Researchers</span>
-                    <span className="text-xs font-semibold text-white uppercase tracking-tight font-mono">CONNECTED</span>
+                    <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tight font-mono">
+                        {prog.researcher_count != null ? prog.researcher_count : '—'}
+                    </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
                     <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Cycle Start</span>
@@ -179,7 +181,8 @@ export default function OrgProgramList() {
                 <PageHeader
                     title="Program Management"
                     subtitle="Oversee your bug bounty programs and track their performance."
-                    actions={
+                    variant="premium"
+                                        actions={
                         <Link to="/org/programs/create" className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group">
                             <Plus size={20} className="group-hover:rotate-90 transition-transform" /> 
                             CREATE PROGRAM

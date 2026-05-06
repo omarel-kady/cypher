@@ -18,35 +18,40 @@ import { Link, useSearchParams } from 'react-router-dom';
 // ---------------------------------------------------------------------------
 const NEXT_ACTION = {
     PENDING: {
-        label: 'Review Required',
+        label: 'Review',
+        dot: 'bg-indigo-400',
         color: 'text-indigo-400',
         bg: 'bg-indigo-500/10 border-indigo-500/20',
         icon: Eye,
         urgent: false,
     },
     SELECTED: {
-        label: 'Awaiting Researcher',
+        label: 'Awaiting',
+        dot: 'bg-amber-400',
         color: 'text-amber-400',
         bg: 'bg-amber-500/10 border-amber-500/20',
         icon: Clock,
         urgent: false,
     },
     ACCEPTED: {
-        label: 'Awaiting NDA Sign',
+        label: 'NDA Sign',
+        dot: 'bg-blue-400',
         color: 'text-blue-400',
         bg: 'bg-blue-500/10 border-blue-500/20',
         icon: Shield,
         urgent: false,
     },
     PENDING_ESCROW: {
-        label: 'Payment Required',
+        label: 'Pay Now',
+        dot: 'bg-red-500',
         color: 'text-red-400',
         bg: 'bg-red-500/10 border-red-500/30',
         icon: CreditCard,
         urgent: true,
     },
     ACTIVE: {
-        label: 'Engagement Active',
+        label: 'Active',
+        dot: 'bg-emerald-400',
         color: 'text-emerald-400',
         bg: 'bg-emerald-500/10 border-emerald-500/20',
         icon: Activity,
@@ -54,6 +59,7 @@ const NEXT_ACTION = {
     },
     REJECTED: {
         label: 'Closed',
+        dot: 'bg-gray-600',
         color: 'text-gray-500',
         bg: 'bg-white/[0.02] border-white/5',
         icon: XCircle,
@@ -61,6 +67,7 @@ const NEXT_ACTION = {
     },
     WITHDRAWN: {
         label: 'Withdrawn',
+        dot: 'bg-gray-600',
         color: 'text-gray-500',
         bg: 'bg-white/[0.02] border-white/5',
         icon: XCircle,
@@ -104,145 +111,149 @@ function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
 }
 
 // ---------------------------------------------------------------------------
-// Application card
+// Application card — grid card design
 // ---------------------------------------------------------------------------
 function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelEscrow }) {
     const r = app.researcher || {};
     const status = typeof app.status === 'object' ? app.status?.value ?? String(app.status) : String(app.status);
-    // Identity is only truly revealed once the engagement is ACTIVE (payment funded)
     const revealed = app.identity_revealed && (status === 'ACTIVE' || status === 'COMPLETED');
     const next = NEXT_ACTION[status] || NEXT_ACTION.REJECTED;
-    const NextIcon = next.icon;
 
     return (
-        <div
-            className="reveal-up group px-5 sm:px-7 py-5 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all"
-        >
-            <div className="flex flex-col lg:flex-row lg:items-center gap-5">
-                {/* Researcher identity */}
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="relative shrink-0">
-                        {revealed && r.profile_pic_url ? (
-                            <img src={r.profile_pic_url} alt={r.real_name}
-                                className="h-12 w-12 rounded-[14px] object-cover border border-indigo-500/20" />
-                        ) : (
-                            <div className="h-12 w-12 rounded-[14px] bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] border border-white/10 flex items-center justify-center relative overflow-hidden">
-                                <div className="absolute inset-0 bg-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                {revealed
-                                    ? <span className="text-base font-semibold text-white">{r.real_name?.[0] ?? '?'}</span>
-                                    : <Fingerprint className="text-gray-500 group-hover:text-indigo-400/60 transition-colors" size={20} />
-                                }
-                            </div>
-                        )}
-                        {revealed && (
-                            <div className="absolute -bottom-1 -right-1 p-0.5 bg-[#0a0a0b] rounded-full border border-white/5">
-                                <ShieldCheck className="text-emerald-500" size={9} />
-                            </div>
-                        )}
-                    </div>
+        <div className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
 
-                    <div className="min-w-0 space-y-2">
-                        {revealed ? (
-                            <div>
-                                <div className="text-sm font-semibold text-white uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.real_name}</div>
-                                <div className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
-                                    <Mail size={9} className="shrink-0" /> {r.real_email}
-                                </div>
-                            </div>
-                        ) : (
-                            <div>
-                                <div className="text-sm font-semibold text-white font-mono uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">{r.hacker_alias}</div>
-                                <div className="text-xs font-semibold text-gray-400/70 uppercase tracking-widest flex items-center gap-1 truncate">
-                                    <Lock size={9} className="text-gray-500 shrink-0" /> Identity Hidden
-                                </div>
-                            </div>
-                        )}
-                        <div className="flex flex-wrap gap-1.5">
-                            <StatPill icon={Star} label="REP" value={r.reputation_score ?? 0} color="text-amber-400" />
-                            <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
-                            <StatPill icon={Target} label="ACC" value={r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '---'} color="text-blue-400" />
+            {/* Top row: avatar + status badge */}
+            <div className="flex justify-between items-start mb-5 relative z-10">
+                <div className="relative shrink-0">
+                    {revealed && r.profile_pic_url ? (
+                        <img src={r.profile_pic_url} alt={r.real_name}
+                            className="w-12 h-12 rounded-[20px] object-cover border border-indigo-500/20 shadow-lg" />
+                    ) : (
+                        <div className={`w-12 h-12 rounded-[20px] flex items-center justify-center border transition-all shadow-lg ${revealed ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-zinc-500/10 text-zinc-500 border-white/10'}`}>
+                            {revealed
+                                ? <span className="text-base font-semibold text-white">{r.real_name?.[0] ?? '?'}</span>
+                                : <Fingerprint size={20} />
+                            }
                         </div>
-                    </div>
+                    )}
+                    {revealed && (
+                        <div className="absolute -bottom-1 -right-1 p-0.5 bg-[#111214] rounded-full border border-white/10">
+                            <ShieldCheck className="text-emerald-500" size={10} />
+                        </div>
+                    )}
                 </div>
 
-                {/* Program + date */}
-                <div className="flex flex-wrap items-center gap-4 lg:gap-10 shrink-0">
-                    <div>
-                        <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Program</div>
-                        <Link 
-                            to={`/org/applications?program=${app.program_id}`}
-                            className="text-xs font-semibold text-white hover:text-indigo-400 transition-colors uppercase tracking-tight max-w-[140px] truncate block"
-                        >
-                            {app.program_title || '—'}
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border whitespace-nowrap ${next.bg}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${next.urgent ? 'animate-ping' : (next.label === 'Active' ? 'animate-pulse' : '')} ${next.dot}`} />
+                    <span className={`text-[10px] font-bold uppercase tracking-[0.12em] ${next.color}`}>{next.label}</span>
+                </div>
+            </div>
+
+            {/* Identity */}
+            <div className="relative z-10 mb-4">
+                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none mb-1 truncate">
+                    {revealed ? (r.real_name || r.hacker_alias) : (r.hacker_alias || 'Unknown')}
+                </h3>
+                <div className="text-xs text-indigo-400/60 font-semibold uppercase tracking-widest truncate flex items-center gap-1.5">
+                    {revealed
+                        ? <><Mail size={9} className="shrink-0" />{r.real_email}</>
+                        : <><Lock size={9} className="shrink-0" />Identity Hidden</>
+                    }
+                </div>
+            </div>
+
+            {/* REP · BUGS · ACC — single inline stat bar */}
+            <div className="flex items-center relative z-10 mb-5 py-3 border-y border-white/5">
+                <div className="flex-1 text-center">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1 flex items-center justify-center gap-1"><Star size={9} /> Rep</div>
+                    <div className="text-sm font-bold text-amber-400 font-mono">{r.reputation_score ?? 0}</div>
+                </div>
+                <div className="w-px h-8 bg-white/5 shrink-0" />
+                <div className="flex-1 text-center">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1 flex items-center justify-center gap-1"><Bug size={9} /> Bugs</div>
+                    <div className="text-sm font-bold text-emerald-400 font-mono">{r.bugs_found ?? 0}</div>
+                </div>
+                <div className="w-px h-8 bg-white/5 shrink-0" />
+                <div className="flex-1 text-center">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1 flex items-center justify-center gap-1"><Target size={9} /> Acc</div>
+                    <div className="text-sm font-bold text-blue-400 font-mono">
+                        {r.cvss_accuracy_pct != null ? `${r.cvss_accuracy_pct}%` : '—'}
+                    </div>
+                </div>
+            </div>
+
+            {/* Program + Applied */}
+            <div className="space-y-3 relative z-10 mb-6">
+                <div className="py-2.5 border-b border-white/5">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Target size={9} /> Program</div>
+                    <Link
+                        to={`/org/applications?program=${app.program_id}`}
+                        onClick={e => e.stopPropagation()}
+                        className="text-xs font-semibold text-zinc-300 uppercase font-mono truncate block hover:text-indigo-400 transition-colors"
+                    >
+                        {app.program_title || '—'}
+                    </Link>
+                </div>
+                <div className="flex justify-between items-center py-2.5 border-b border-white/5">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 flex items-center gap-1.5"><Clock size={9} /> Applied</span>
+                    <span className="text-xs font-semibold text-zinc-300 uppercase font-mono">{new Date(app.created_at).toLocaleDateString()}</span>
+                </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="mt-auto flex gap-1.5 relative z-10">
+                {status === 'PENDING' && (
+                    <>
+                        <button onClick={() => onSelect(app.application_id)}
+                            className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-1.5">
+                            <CheckCircle size={13} /> Accept
+                        </button>
+                        <button onClick={() => onReject(app.application_id)}
+                            className="flex-1 py-3 bg-white/5 hover:bg-red-500/10 text-red-500/50 hover:text-red-400 rounded-xl transition-all border border-white/5 flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-widest">
+                            <XCircle size={13} /> Reject
+                        </button>
+                    </>
+                )}
+                {status === 'SELECTED' && (
+                    <>
+                        <div className="flex-1 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400 text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" /> Pending
+                        </div>
+                        <button onClick={() => onCancelSelection(app.application_id)}
+                            className="flex-1 py-3 bg-white/5 hover:bg-red-500/10 text-red-500/40 hover:text-red-500 rounded-xl transition-all border border-white/5 flex items-center justify-center text-xs font-semibold uppercase tracking-widest">
+                            Cancel
+                        </button>
+                    </>
+                )}
+                {status === 'ACCEPTED' && (
+                    <div className="flex-1 py-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400 text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                        <Shield size={13} /> NDA Pending
+                    </div>
+                )}
+                {status === 'PENDING_ESCROW' && (
+                    <>
+                        <Link to="/org/payments"
+                            className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-red-600/20 flex items-center justify-center gap-1.5 animate-pulse">
+                            <CreditCard size={13} /> Pay Now
                         </Link>
+                        <button onClick={() => onCancelEscrow(app.application_id)}
+                            className="flex-1 py-3 bg-white/5 hover:bg-red-500/10 text-red-500/40 hover:text-red-500 rounded-xl transition-all border border-white/5 flex items-center justify-center text-xs font-semibold uppercase tracking-widest">
+                            Cancel
+                        </button>
+                    </>
+                )}
+                {status === 'ACTIVE' && (
+                    <Link to="/org/programs"
+                        className="flex-1 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs font-semibold uppercase tracking-widest hover:bg-emerald-500/20 transition-all flex items-center justify-center gap-1.5">
+                        <CheckCircle size={13} /> View Program
+                    </Link>
+                )}
+                {(status === 'REJECTED' || status === 'WITHDRAWN') && (
+                    <div className="flex-1 py-3 bg-white/[0.02] border border-white/5 rounded-xl text-gray-600 text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-1.5">
+                        <XCircle size={13} /> Closed
                     </div>
-                    <div>
-                        <div className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest mb-1">Applied</div>
-                        <div className="text-xs font-semibold text-white uppercase">{new Date(app.created_at).toLocaleDateString()}</div>
-                    </div>
-
-                    {/* Next action badge */}
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${next.bg} min-w-[140px]`}>
-                        {next.urgent && <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />}
-                        <NextIcon size={11} className={`${next.color} shrink-0`} />
-                        <span className={`text-xs font-semibold uppercase tracking-widest ${next.color}`}>{next.label}</span>
-                    </div>
-
-                    {/* Action buttons */}
-                    <div className="flex items-center gap-2 min-w-[160px] justify-end">
-                        {status === 'PENDING' && (
-                            <>
-                                <button onClick={() => onSelect(app.application_id)}
-                                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20">
-                                    ACCEPT
-                                </button>
-                                <button onClick={() => onReject(app.application_id)}
-                                    className="px-4 py-2.5 bg-white/5 hover:bg-red-500/10 text-gray-300 hover:text-red-400 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all border border-white/10">
-                                    REJECT
-                                </button>
-                            </>
-                        )}
-                        {status === 'SELECTED' && (
-                            <div className="flex flex-col items-end gap-1">
-                                <span className="text-amber-400 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" /> Pending
-                                </span>
-                                <button onClick={() => onCancelSelection(app.application_id)}
-                                    className="text-xs text-gray-400 hover:text-red-400 font-semibold uppercase tracking-widest transition-colors border-b border-white/10">
-                                    CANCEL
-                                </button>
-                            </div>
-                        )}
-                        {status === 'ACCEPTED' && (
-                            <div className="px-4 py-2.5 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400 text-xs font-semibold uppercase tracking-widest">
-                                NDA Pending
-                            </div>
-                        )}
-                        {status === 'PENDING_ESCROW' && (
-                            <div className="flex flex-col items-end gap-1.5">
-                                <Link to="/org/payments"
-                                    className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-red-600/20 animate-pulse">
-                                    <CreditCard size={11} /> PAY NOW
-                                </Link>
-                                <button onClick={() => onCancelEscrow(app.application_id)}
-                                    className="text-xs text-gray-400 hover:text-red-400 font-semibold uppercase tracking-widest transition-colors border-b border-white/10">
-                                    CANCEL ESCROW
-                                </button>
-                            </div>
-                        )}
-                        {status === 'ACTIVE' && (
-                            <Link to={`/org/programs`}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs font-semibold uppercase tracking-widest hover:bg-emerald-500/20 transition-all">
-                                <CheckCircle size={11} /> VIEW PROGRAM
-                            </Link>
-                        )}
-                        {(status === 'REJECTED' || status === 'WITHDRAWN') && (
-                            <span className="text-gray-600 text-xs font-semibold uppercase tracking-widest flex items-center gap-1.5">
-                                <XCircle size={11} /> Closed
-                            </span>
-                        )}
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );
@@ -499,7 +510,8 @@ export default function OrgApplicationList() {
                 <PageHeader
                     title="Program Applications"
                     subtitle="Review and approve researchers for your active programs."
-                />
+                    variant="premium"
+                                    />
             </div>
 
             {/* Summary action boxes */}
@@ -519,7 +531,7 @@ export default function OrgApplicationList() {
                     urgent
                 />
                 <ActionBox
-                    icon={Activity} label="Active Engagements"
+                    icon={Activity} label="Active Now"
                     count={counts['ACTIVE'] || 0}
                     color="text-emerald-400" bgColor="bg-emerald-500/10" borderColor="border-emerald-500/20"
                     onClick={() => setActiveBox(activeBox === 'ACTIVE' ? null : 'ACTIVE')}
@@ -534,7 +546,7 @@ export default function OrgApplicationList() {
             </div>
 
             {/* Filters */}
-            <div className="reveal-up flex flex-wrap items-center gap-3 p-4 bg-white/[0.02] border border-white/10 rounded-[24px]">
+            <div className="reveal-up relative z-30 flex flex-wrap items-center gap-3 p-4 bg-white/[0.02] border border-white/10 rounded-[24px]">
                 <div className="relative flex-1 min-w-[200px]">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <input
@@ -583,7 +595,7 @@ export default function OrgApplicationList() {
                     <EmptyState icon={Search} title="No Matches" description="Adjust your filters to find specific applications." />
                 </PremiumCard>
             ) : (
-                <div className="reveal-up space-y-3">
+                <div className="reveal-up grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
                     {filtered.map(app => (
                         <ApplicationCard
                             key={app.application_id}

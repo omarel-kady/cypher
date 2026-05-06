@@ -67,12 +67,48 @@ export function LoadingSpinner({ size = 'md' }) {
     );
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+// Split "First REST OF WORDS" → first word white, rest indigo
+function SplitTitle({ title, size = 'normal' }) {
+    const words = String(title).trim().split(/\s+/);
+    const first = words[0];
+    const rest = words.slice(1).join(' ');
+    const cls = size === 'large'
+        ? 'text-3xl md:text-4xl font-semibold tracking-tighter uppercase leading-none'
+        : 'text-xl sm:text-2xl md:text-3xl font-semibold tracking-tighter uppercase leading-none';
+    return (
+        <h1 className={cls}>
+            <span className="text-white">{first}</span>
+            {rest && <span className="text-indigo-400"> {rest}</span>}
+        </h1>
+    );
+}
+
+export function PageHeader({ title, subtitle, actions, variant }) {
+    if (variant === 'premium') {
+        return (
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+                <div>
+                    <SplitTitle title={title} size="large" />
+                    {subtitle && (
+                        <p className="text-sm text-white/70 font-medium leading-relaxed max-w-xl mt-3">
+                            {subtitle}
+                        </p>
+                    )}
+                </div>
+                {actions && <div className="flex items-center gap-3 shrink-0 self-start sm:self-auto">{actions}</div>}
+            </div>
+        );
+    }
+
     return (
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 sm:mb-8">
             <div className="max-w-2xl">
-                <h1 className="text-lg sm:text-xl md:text-2xl tracking-[-0.24px] uppercase font-semibold" style={{ color: 'var(--text)' }}>{title}</h1>
-                {subtitle && <p className="text-xs sm:text-sm text-[var(--text-3)] mt-1 sm:mt-2 leading-relaxed">{subtitle}</p>}
+                <SplitTitle title={title} />
+                {subtitle && (
+                    <p className="text-xs sm:text-sm text-white/60 font-medium mt-2 leading-relaxed">
+                        {subtitle}
+                    </p>
+                )}
             </div>
             {actions && <div className="flex items-center gap-2 self-start sm:self-auto">{actions}</div>}
         </div>

@@ -1,10 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
-import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase, CreditCard, AlertTriangle, Building2, Globe, ShieldCheck, Settings, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase, CreditCard, AlertTriangle, Building2, Globe, ShieldCheck, Settings, TrendingUp, Fingerprint, Calendar, Bug, ArrowRight, Shield, Zap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { orgsApi, applicationsApi, programsApi } from '../../api';
-import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
+import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { ScrollReveal } from '../../components/animation';
+
+// ── Status dot colors ─────────────────────────────────────────────────────────
+const STATUS_DOT = {
+    PENDING:        'bg-indigo-400',
+    SELECTED:       'bg-amber-400',
+    ACCEPTED:       'bg-emerald-400',
+    ACTIVE:         'bg-emerald-400 animate-pulse',
+    PENDING_ESCROW: 'bg-red-500 animate-ping',
+    REJECTED:       'bg-gray-600',
+    WITHDRAWN:      'bg-gray-600',
+};
+const SEV_COLOR = {
+    CRITICAL: 'text-red-400 bg-red-500/10 border-red-500/20',
+    HIGH:     'text-orange-400 bg-orange-500/10 border-orange-500/20',
+    MEDIUM:   'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
+    LOW:      'text-blue-400 bg-blue-500/10 border-blue-500/20',
+};
+
+function topSev(bugs) {
+    for (const s of ['CRITICAL','HIGH','MEDIUM','LOW']) {
+        if (bugs?.some(b => (b.final_severity || b.reported_severity) === s)) return s;
+    }
+    return null;
+}
 
 export default function OrgDashboard() {
     const navigate = useNavigate();
@@ -87,7 +111,7 @@ export default function OrgDashboard() {
     return (
         <div className="pb-20 space-y-10">
             <div className="reveal-up">
-                <PageHeader title="Command Hub" subtitle="Real-time surveillance of your organization's security posture." />
+                <PageHeader title="Command Hub" subtitle="Real-time surveillance of your organization's security posture." variant="premium" />
             </div>
 
             <div className="reveal-up">
@@ -265,62 +289,129 @@ export default function OrgDashboard() {
                 )}
             </div>
 
-            <div className="reveal-up grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
-                <PremiumCard title="Recent Applications" icon={Activity} actions={<Link to="/org/applications" className="text-xs font-semibold text-indigo-400 tracking-widest hover:text-white transition-colors">VIEW ALL</Link>}>
-                    {recentApplications.length === 0 ? (
-                        <div className="py-24 text-center opacity-10">
-                            <Users size={48} className="mx-auto mb-6 text-indigo-500" />
-                            <div className="font-semibold text-xs uppercase tracking-widest text-indigo-400">No applications yet</div>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {recentApplications.map((app) => (
-                                <Link 
-                                    key={app.application_id} 
-                                    to={`/org/applications?program=${app.program_id}`}
-                                    className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/[0.04] transition-all group gap-4 block"
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(94,106,210,0.5)] shrink-0" />
-                                        <div className="min-w-0">
-                                            <div className="text-white text-xs font-semibold tracking-tight truncate max-w-[180px] sm:max-w-none uppercase group-hover:text-indigo-400 transition-colors">{app.program_title || 'Secure Protocol Asset'}</div>
-                                            <div className="text-xs text-indigo-400/40 font-semibold mt-1 tracking-widest uppercase italic">Received on {new Date(app.created_at).toLocaleDateString()}</div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-none border-white/5">
-                                        <StatusBadge status={app.status} size="sm" />
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
-                </PremiumCard>
-
-                <PremiumCard title="Recent Reports" icon={ShieldAlert} actions={<Link to="/org/reports" className="text-xs font-semibold text-emerald-400 tracking-widest hover:text-white transition-colors">VIEW ALL</Link>}>
-                    {recentReports.length === 0 ? (
-                            <div className="py-24 text-center opacity-10">
-                            <ShieldAlert size={48} className="mx-auto mb-6 text-emerald-500" />
-                            <div className="font-semibold text-xs uppercase tracking-widest text-emerald-400">No reports found</div>
+            <div className="reveal-up grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+                {/* ── Recent Applications ── */}
+                <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+                    <div className="flex items-center justify-between px-7 py-5 border-b border-white/5">
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                <Activity size={14} className="text-indigo-400" />
                             </div>
+                            <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Recent Applications</span>
+                        </div>
+                        <Link to="/org/applications"
+                            className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400 hover:text-white transition-colors">
+                            View All <ArrowRight size={11} />
+                        </Link>
+                    </div>
+
+                    {recentApplications.length === 0 ? (
+                        <div className="py-16 text-center">
+                            <Users size={28} className="mx-auto mb-3 text-gray-700" />
+                            <div className="text-xs font-bold uppercase tracking-widest text-gray-600">No applications yet</div>
+                        </div>
                     ) : (
-                        <div className="space-y-3">
-                            {recentReports.map((report) => (
-                                <div key={report.report_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl hover:bg-white/[0.04] transition-all group gap-4">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0"><FileText size={18} /></div>
-                                        <div className="min-w-0">
-                                            <div className="text-white text-xs font-semibold truncate max-w-[180px] sm:max-w-none tracking-tight uppercase italic">{report.title}</div>
-                                            <div className="text-xs text-indigo-400/40 font-semibold mt-1 uppercase tracking-widest italic">Submitted on {new Date(report.submitted_at).toLocaleDateString()}</div>
+                        <div className="divide-y divide-white/5">
+                            {recentApplications.map((app) => {
+                                const statusStr = typeof app.status === 'object' ? app.status?.value : app.status;
+                                return (
+                                    <Link key={app.application_id}
+                                        to={`/org/applications?program=${app.program_id}`}
+                                        className="flex items-center gap-4 px-7 py-4 hover:bg-white/[0.03] transition-all group">
+                                        {/* Status dot */}
+                                        <div className={`h-2 w-2 rounded-full shrink-0 ${STATUS_DOT[statusStr] || 'bg-gray-600'}`} />
+                                        {/* Researcher icon */}
+                                        <div className="w-9 h-9 rounded-[12px] bg-indigo-500/10 border border-indigo-500/15 flex items-center justify-center shrink-0">
+                                            <Fingerprint size={14} className="text-indigo-400/70" />
                                         </div>
-                                    </div>
-                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-none border-white/5">
-                                        <StatusBadge status={report.status} size="sm" />
-                                    </div>
-                                </div>
-                            ))}
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="text-xs font-semibold text-white uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">
+                                                {app.program_title || 'Unknown Program'}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                <Calendar size={9} className="text-gray-600" />
+                                                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
+                                                    {new Date(app.created_at).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <StatusBadge status={app.status} />
+                                    </Link>
+                                );
+                            })}
                         </div>
                     )}
-                </PremiumCard>
+                </div>
+
+                {/* ── Recent Reports ── */}
+                <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+                    <div className="flex items-center justify-between px-7 py-5 border-b border-white/5">
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                                <Shield size={14} className="text-emerald-400" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Recent Reports</span>
+                        </div>
+                        <Link to="/org/reports"
+                            className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-emerald-400 hover:text-white transition-colors">
+                            View All <ArrowRight size={11} />
+                        </Link>
+                    </div>
+
+                    {recentReports.length === 0 ? (
+                        <div className="py-16 text-center">
+                            <ShieldAlert size={28} className="mx-auto mb-3 text-gray-700" />
+                            <div className="text-xs font-bold uppercase tracking-widest text-gray-600">No reports found</div>
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-white/5">
+                            {recentReports.map((report) => {
+                                const sev = topSev(report.bugs);
+                                return (
+                                    <Link key={report.report_id} to="/org/reports"
+                                        className="flex items-center gap-4 px-7 py-4 hover:bg-white/[0.03] transition-all group">
+                                        {/* File icon with severity color */}
+                                        <div className={`w-9 h-9 rounded-[12px] flex items-center justify-center border shrink-0 ${sev ? SEV_COLOR[sev] : 'bg-emerald-500/10 border-emerald-500/15 text-emerald-400'}`}>
+                                            <FileText size={14} />
+                                        </div>
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="text-xs font-semibold text-white uppercase tracking-tight line-clamp-1 group-hover:text-indigo-400 transition-colors">
+                                                {report.title}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                <Calendar size={9} className="text-gray-600" />
+                                                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
+                                                    {new Date(report.submitted_at).toLocaleDateString()}
+                                                </span>
+                                                {report.total_bugs_submitted > 0 && (
+                                                    <>
+                                                        <span className="text-gray-700">·</span>
+                                                        <Bug size={9} className="text-gray-600" />
+                                                        <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
+                                                            {report.total_bugs_submitted} bug{report.total_bugs_submitted !== 1 ? 's' : ''}
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {/* Severity + status */}
+                                        <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                            <StatusBadge status={report.status} />
+                                            {sev && (
+                                                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-black uppercase tracking-[0.1em] ${SEV_COLOR[sev]}`}>
+                                                    <span className="h-1 w-1 rounded-full bg-current" />
+                                                    {sev}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );
