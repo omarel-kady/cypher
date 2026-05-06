@@ -1142,12 +1142,30 @@ def export_report_pdf(
             },
         )
     except Exception:
-        # WeasyPrint unavailable (missing native GTK libs on Windows) — return HTML
-        from fastapi.responses import HTMLResponse
-        return HTMLResponse(
-            content=html,
-            headers={"Content-Disposition": f'attachment; filename="report-{report_id[:8]}.html"'},
-        )
+        # Fallback 1: PyMuPDF (fitz) — already in requirements.txt, works on Windows without native GTK libs
+        try:
+            import fitz
+            doc = fitz.open()
+            page = doc.new_page()
+            # Render HTML to the page
+            page.insert_htmlbox(page.rect, html)
+            pdf_bytes = doc.write()
+            doc.close()
+            
+            return Response(
+                content=pdf_bytes,
+                media_type="application/pdf",
+                headers={
+                    "Content-Disposition": f'attachment; filename="report-{report_id[:8]}.pdf"'
+                },
+            )
+        except Exception as e:
+            # Fallback 2: HTML (last resort)
+            from fastapi.responses import HTMLResponse
+            return HTMLResponse(
+                content=html,
+                headers={"Content-Disposition": f'attachment; filename="report-{report_id[:8]}.html"'},
+            )
 
 
 @router.delete("/{report_id}")

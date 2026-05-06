@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { orgsApi } from '../../api';
 import { PageHeader, LoadingSpinner, ErrorMsg } from '../../components/common';
-import { PremiumCard } from '../../components/PremiumUI';
 import { Building2, Globe, FileText, MapPin, Briefcase, ShieldCheck, Loader2, Shield, DollarSign, TrendingUp } from 'lucide-react';
 import CountryDropdown from '../../components/CountryDropdown';
 import { toast } from 'react-toastify';
@@ -75,8 +74,14 @@ export default function OrgProfile() {
             <div className="reveal-up">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-10">
                 <div className="lg:col-span-2 space-y-10">
-                    <PremiumCard title="Basic Information" icon={Building2}>
-                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+                    <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+                        <div className="flex items-center gap-3 px-7 py-5 border-b border-white/5">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                <Building2 size={15} className="text-indigo-400" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Basic Information</span>
+                        </div>
+                        <form onSubmit={handleSubmit(onSubmit)} className="p-7 space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
                                     <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">
@@ -86,7 +91,7 @@ export default function OrgProfile() {
                                         <Building2 className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('name')} 
-                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.name ? 'border-red-500/50' : ''}`} 
+                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/20 ${errors.name ? 'border-red-500/50' : ''}`} 
                                             placeholder="CYPHER LABS"
                                         />
                                     </div>
@@ -101,7 +106,7 @@ export default function OrgProfile() {
                                         <Globe className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('website')} 
-                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.website ? 'border-red-500/50' : ''}`} 
+                                            className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/20 ${errors.website ? 'border-red-500/50' : ''}`} 
                                             placeholder="HTTPS://CYPHER.IO"
                                         />
                                     </div>
@@ -118,7 +123,7 @@ export default function OrgProfile() {
                                     <textarea 
                                         {...register('description')} 
                                         rows={5}
-                                        className={`w-full bg-black/60 border border-white/10 rounded-[32px] p-6 pl-14 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.description ? 'border-red-500/50' : ''}`} 
+                                        className={`w-full bg-black/60 border border-white/10 rounded-[32px] p-6 pl-14 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-white/20 ${errors.description ? 'border-red-500/50' : ''}`} 
                                         placeholder="Briefly describe your organization's mission and security focus..."
                                     />
                                 </div>
@@ -134,7 +139,7 @@ export default function OrgProfile() {
                                         <Briefcase className="absolute left-5 top-1/2 -translate-y-1/2 text-indigo-500/50" size={18} />
                                         <input 
                                             {...register('industry')} 
-                                            className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" 
+                                            className="w-full bg-black/60 border border-white/10 rounded-3xl p-5 pl-14 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/20" 
                                             placeholder="FINTECH / CRYPTO"
                                         />
                                     </div>
@@ -161,71 +166,75 @@ export default function OrgProfile() {
                                 </button>
                             </div>
                         </form>
-                    </PremiumCard>
+                    </div>{/* end Basic Information card */}
                 </div>
 
-                <div className="space-y-10">
-                    <PremiumCard title="Verification Status" icon={ShieldCheck}>
-                        <div className="space-y-6">
-                            <div className={`p-6 rounded-3xl border ${org?.verified_status === 'VERIFIED' ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-                                <div className="flex items-center gap-4 mb-4">
-                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${org?.verified_status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                                        <ShieldCheck size={20} />
+                {/* ── Right column ── */}
+                <div className="space-y-6">
+
+                    {/* Verification Status */}
+                    <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+                        <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                <ShieldCheck size={15} className="text-indigo-400" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Verification Status</span>
+                        </div>
+                        <div className="p-6 space-y-4">
+                            <div className={`p-5 rounded-2xl border ${org?.verified_status === 'VERIFIED' ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${org?.verified_status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                                        <ShieldCheck size={16} />
                                     </div>
                                     <div>
-                                        <div className="text-xs font-semibold uppercase tracking-widest opacity-50">Current Tier</div>
-                                        <div className={`text-sm font-semibold uppercase tracking-tight ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                        <div className="text-[10px] font-black uppercase tracking-[0.15em] text-white/40 mb-0.5">Current Tier</div>
+                                        <div className={`text-xs font-black uppercase tracking-widest ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400' : 'text-amber-400'}`}>
                                             {org?.verified_status || 'PENDING'}
                                         </div>
                                     </div>
                                 </div>
-                                <p className="text-xs text-gray-500 font-medium leading-relaxed italic">
-                                    {org?.verified_status === 'VERIFIED' 
+                                <p className="text-xs font-medium text-white/60 leading-relaxed">
+                                    {org?.verified_status === 'VERIFIED'
                                         ? "Your organization has completed the full verification protocol and is cleared for high-stakes programs."
-                                        : "Your organization is currently in restricted mode. Complete onboarding to unlock high-stakes programs."
-                                    }
+                                        : "Complete onboarding to unlock high-stakes programs."}
                                 </p>
                             </div>
 
-                            <div className="p-6 bg-indigo-500/5 border border-indigo-500/10 rounded-3xl">
-                                <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2 italic">Reputation Score</div>
-                                <div className="text-3xl font-semibold text-white tracking-tighter">{Number(org?.reputation_score || 0).toFixed(2)}</div>
-                                <div className="mt-4 h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                    <div 
-                                        className="h-full bg-gradient-to-r from-indigo-600 to-purple-600" 
-                                        style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }}
-                                    />
+                            <div className="p-5 bg-indigo-500/5 border border-indigo-500/15 rounded-2xl">
+                                <div className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400 mb-2">Reputation Score</div>
+                                <div className="text-3xl font-black text-white tracking-tighter mb-3">{Number(org?.reputation_score || 0).toFixed(2)}</div>
+                                <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                    <div className="h-full bg-gradient-to-r from-indigo-600 to-purple-500 transition-all duration-700"
+                                        style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }} />
                                 </div>
                             </div>
                         </div>
-                    </PremiumCard>
+                    </div>
 
-                    <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[40px] space-y-8">
-                        <div>
-                            <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-6 italic">Activity Overview</div>
-                            <div className="grid grid-cols-1 gap-4">
-                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400"><Shield size={14} /></div>
-                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Security Programs</span>
-                                    </div>
-                                    <span className="text-sm font-semibold text-white italic">{stats?.active_programs || 0}</span>
-                                </div>
-                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400"><FileText size={14} /></div>
-                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Open Reports</span>
-                                    </div>
-                                    <span className="text-sm font-semibold text-white italic">{stats?.open_reports || 0}+</span>
-                                </div>
-                                <div className="p-5 bg-black/40 rounded-3xl border border-white/5 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400"><DollarSign size={14} /></div>
-                                        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Total Bounties</span>
-                                    </div>
-                                    <span className="text-sm font-semibold text-white italic">${(stats?.total_payouts || 0).toLocaleString()}</span>
-                                </div>
+                    {/* Activity Overview */}
+                    <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+                        <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                <TrendingUp size={15} className="text-indigo-400" />
                             </div>
+                            <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Activity Overview</span>
+                        </div>
+                        <div className="divide-y divide-white/5">
+                            {[
+                                { icon: Shield,    color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',  label: 'Security Programs', value: stats?.active_programs || 0       },
+                                { icon: FileText,  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', label: 'Open Reports',       value: `${stats?.open_reports || 0}+`  },
+                                { icon: DollarSign,color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',      label: 'Total Bounties',      value: `$${(stats?.total_payouts || 0).toLocaleString()}` },
+                            ].map(({ icon: Icon, color, label, value }) => (
+                                <div key={label} className="flex items-center justify-between px-6 py-4 hover:bg-white/[0.02] transition-all">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`w-8 h-8 rounded-xl border flex items-center justify-center ${color}`}>
+                                            <Icon size={13} />
+                                        </div>
+                                        <span className="text-xs font-bold uppercase tracking-[0.1em] text-white/70">{label}</span>
+                                    </div>
+                                    <span className="text-sm font-black text-white">{value}</span>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </div>

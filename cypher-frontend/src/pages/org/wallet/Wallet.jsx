@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Lock, ShieldCheck, Wallet, Zap, FileBox, ArrowUpRight, Clock } from 'lucide-react';
+import {
+    ArrowLeftRight, Lock, ShieldCheck, Wallet,
+    Zap, FileBox, ArrowUpRight, ArrowDownLeft, Clock
+} from 'lucide-react';
 import { walletApi } from '../../../api';
-import { EmptyState, PageHeader } from '../../../components/common';
-import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-import { ScrollReveal } from '../../../components/animation';
+import { PageHeader } from '../../../components/common';
+import { PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
 
 function formatMoney(value) {
     return Number(value || 0).toLocaleString(undefined, {
@@ -14,172 +16,169 @@ function formatMoney(value) {
     });
 }
 
+function TxRow({ entry }) {
+    const isCredit = entry.entry_type === 'CREDIT';
+    return (
+        <div className="group flex items-center gap-4 px-6 py-4 hover:bg-white/[0.03] transition-all border-b border-white/5 last:border-b-0">
+            {/* Icon */}
+            <div className={`w-10 h-10 rounded-[14px] flex items-center justify-center border shrink-0 transition-transform group-hover:scale-105 ${
+                isCredit
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                    : 'bg-red-500/10 border-red-500/20 text-red-400'
+            }`}>
+                {isCredit ? <ArrowUpRight size={16} /> : <ArrowDownLeft size={16} />}
+            </div>
+
+            {/* Description + date */}
+            <div className="flex-1 min-w-0">
+                <div className="text-xs font-semibold text-white uppercase tracking-tight truncate mb-1 group-hover:text-indigo-400 transition-colors">
+                    {entry.description}
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-indigo-300/60">
+                        <Clock size={9} />{new Date(entry.created_at).toLocaleString()}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-[0.1em] ${
+                        isCredit
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            : 'bg-red-500/10 border-red-500/20 text-red-400'
+                    }`}>
+                        {entry.entry_type}
+                    </span>
+                </div>
+            </div>
+
+            {/* Delta + Balance */}
+            <div className="flex items-center gap-6 shrink-0 text-right">
+                <div>
+                    <div className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30 mb-0.5">Delta</div>
+                    <div className={`text-sm font-black font-mono ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
+                        {isCredit ? '+' : '-'}${formatMoney(Math.abs(entry.amount))}
+                    </div>
+                </div>
+                <div className="w-px h-8 bg-white/5" />
+                <div>
+                    <div className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30 mb-0.5">Balance</div>
+                    <div className="text-sm font-black font-mono text-white">
+                        ${formatMoney(entry.running_balance)}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function OrgWallet() {
-    const [page] = useState(1);
     const [ledgerFilter, setLedgerFilter] = useState('ALL');
 
     const { data: walletData, isLoading: isWalletLoading } = useQuery({
         queryKey: ['wallet'],
-        queryFn: async () => {
-            const res = await walletApi.get();
-            return res.data;
-        }
+        queryFn: async () => (await walletApi.get()).data,
     });
 
     const { data: historyData, isLoading: isHistoryLoading } = useQuery({
-        queryKey: ['walletHistory', page],
-        queryFn: async () => {
-            const res = await walletApi.history({ page, page_size: 20 });
-            return res.data;
-        }
+        queryKey: ['walletHistory', 1],
+        queryFn: async () => (await walletApi.history({ page: 1, page_size: 50 })).data,
     });
 
-    if (isWalletLoading) {
-        return (
-            <div className="space-y-10">
-                <div className="h-10 w-64 bg-white/5 rounded-lg" />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-3xl" />)}
-                </div>
-                <PremiumShimmer className="h-[500px] rounded-[48px]" />
+    if (isWalletLoading) return (
+        <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-[24px]" />)}
             </div>
-        );
-    }
+            <PremiumShimmer className="h-[500px] rounded-[32px]" />
+        </div>
+    );
 
-    const ownerLabel = walletData?.owner_label || 'Organization';
-    const heldBalance = Number(walletData?.held_balance || 0);
-    const balance = Number(walletData?.balance || 0);
-    const activeHolds = Number(walletData?.active_escrow_holds || 0);
-    const ledgerEntries = (historyData?.items || []).filter(e => {
-        if (ledgerFilter === 'ALL') return true;
-        return e.entry_type === ledgerFilter;
-    });
+    const ownerLabel   = walletData?.owner_label || 'Organization';
+    const heldBalance  = Number(walletData?.held_balance || 0);
+    const balance      = Number(walletData?.balance || 0);
+    const activeHolds  = Number(walletData?.active_escrow_holds || 0);
+
+    const ledgerEntries = (historyData?.items || []).filter(e =>
+        ledgerFilter === 'ALL' || e.entry_type === ledgerFilter
+    );
+
+    const FILTERS = ['ALL', 'CREDIT', 'DEBIT'];
 
     return (
-        <div className="pb-20 space-y-8 sm:space-y-10 leading-none">
+        <div className="pb-20 space-y-8 leading-none">
             <div className="reveal-up">
                 <PageHeader
                     title={`${ownerLabel} Organization Wallet`}
                     subtitle="Track your escrow funds and payment holds."
                     variant="premium"
-                                        actions={
-                        <Link to="/org/payments" className="px-6 sm:px-8 py-3 sm:py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
-                            <ArrowLeftRight size={16} /> Manage Payments
+                    actions={
+                        <Link to="/org/payments"
+                            className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all">
+                            <ArrowLeftRight size={15} /> Manage Payments
                         </Link>
                     }
                 />
             </div>
 
-            <div className="reveal-up">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-                    <PremiumStatBox
-                        title="Total Held"
-                        value={`$${formatMoney(heldBalance)}`}
-                        icon={Lock}
-                        color="indigo"
-                        trend="SECURED"
-                        description="Funds held in escrow."
-                        onClick={() => setLedgerFilter('ALL')}
-                    />
-                    <PremiumStatBox
-                        title="Active Holds"
-                        value={activeHolds}
-                        icon={ShieldCheck}
-                        color="emerald"
-                        trend="VERIFIED"
-                        description="Confirmed payment holds."
-                        onClick={() => setLedgerFilter('DEBIT')}
-                    />
-                    <PremiumStatBox
-                        title="Available Balance"
-                        value="$0.00"
-                        icon={Zap}
-                        color="red"
-                        trend="LOCKED"
-                        description="Withdrawals currently unavailable."
-                        onClick={() => setLedgerFilter('CREDIT')}
-                    />
-                </div>
+            {/* Stats */}
+            <div className="reveal-up grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <PremiumStatBox title="Total Held"        value={`$${formatMoney(heldBalance)}`} icon={Lock}       color="indigo"  trend="SECURED"  onClick={() => setLedgerFilter('ALL')}    />
+                <PremiumStatBox title="Active Holds"      value={activeHolds}                    icon={ShieldCheck} color="emerald" trend="VERIFIED" onClick={() => setLedgerFilter('DEBIT')}  />
+                <PremiumStatBox title="Available Balance" value="$0.00"                          icon={Zap}        color="red"     trend="LOCKED"   onClick={() => setLedgerFilter('CREDIT')} />
             </div>
 
-            <div className="reveal-up">
-                <PremiumCard title="Transaction History" icon={FileBox}>
-                    <div className="space-y-6">
-                        <div className="p-4 sm:p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[24px] sm:rounded-[32px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                                <div className="p-3 bg-indigo-500/10 rounded-2xl text-indigo-400 border border-indigo-500/20 shrink-0">
-                                    <Wallet size={20} />
-                                </div>
-                                <div>
-                                    <div className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest mb-1">Global Ledger Balance</div>
-                                    <div className="text-xl font-semibold text-white tracking-tighter">${formatMoney(balance)}</div>
-                                </div>
-                            </div>
-                            <div className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 uppercase tracking-widest self-start sm:self-auto">Active</div>
+            {/* Transaction history card */}
+            <div className="reveal-up bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+
+                {/* Card header */}
+                <div className="flex items-center justify-between px-7 py-5 border-b border-white/5">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                            <FileBox size={15} className="text-indigo-400" />
                         </div>
+                        <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Transaction History</span>
+                    </div>
+                    {/* Filter tabs */}
+                    <div className="flex items-center gap-1.5">
+                        {FILTERS.map(f => (
+                            <button key={f} onClick={() => setLedgerFilter(f)}
+                                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all ${
+                                    ledgerFilter === f
+                                        ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-400'
+                                        : 'text-white/50 hover:text-white border border-transparent'
+                                }`}>
+                                {f}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                        <div className="space-y-4">
-                            {isHistoryLoading ? (
-                                <div className="space-y-4">
-                                    {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-24 rounded-3xl" />)}
-                                </div>
-                            ) : ledgerEntries.length === 0 ? (
-                                <div className="p-12 sm:p-20 flex flex-col items-center justify-center text-gray-700">
-                                    <Wallet size={48} className="mb-6 opacity-20" />
-                                    <span className="text-xs font-semibold uppercase tracking-widest opacity-50">No transactions yet</span>
-                                </div>
-                            ) : (
-                                <div className="reveal-up space-y-4">
-                                    {ledgerEntries.map((entry) => (
-                                        <div
-                                            key={entry.entry_id}
-                                            className="p-6 sm:p-8 bg-black/40 border border-white/5 rounded-[32px] sm:rounded-[40px] hover:border-white/10 transition-all group flex flex-col lg:flex-row lg:items-center justify-between gap-6"
-                                        >
-                                            <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-                                                <div className={`w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl flex items-center justify-center border transition-all ${
-                                                    entry.entry_type === 'CREDIT'
-                                                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500 group-hover:rotate-12'
-                                                    : 'bg-red-500/10 border-red-500/20 text-red-500 group-hover:-rotate-12'
-                                                }`}>
-                                                    {entry.entry_type === 'CREDIT' ? <ArrowUpRight size={18} /> : <ArrowLeftRight size={18} />}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <div className="text-base font-semibold text-white tracking-tight uppercase leading-none mb-3 truncate">{entry.description}</div>
-                                                    <div className="flex flex-wrap items-center gap-3">
-                                                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-400/80 uppercase tracking-widest">
-                                                            <Clock size={12} className="text-indigo-400/60 shrink-0" /> {new Date(entry.created_at).toLocaleString()}
-                                                        </div>
-                                                        <div className={`text-[10px] font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-lg border ${
-                                                            entry.entry_type === 'CREDIT' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'
-                                                        }`}>
-                                                            {entry.entry_type}_TRANSMISSION
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-8 sm:gap-12 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl group-hover:bg-white/[0.05] transition-all shrink-0 w-full lg:w-auto justify-between lg:justify-start">
-                                                <div>
-                                                    <div className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest mb-1">Delta</div>
-                                                    <div className={`text-base sm:text-lg font-semibold tracking-tighter ${entry.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                        {entry.amount >= 0 ? '+' : '-'}${formatMoney(Math.abs(entry.amount))}
-                                                    </div>
-                                                </div>
-                                                <div className="w-px h-8 bg-white/5" />
-                                                <div>
-                                                    <div className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest mb-1">Balance</div>
-                                                    <div className="text-base sm:text-lg font-semibold text-white tracking-tighter font-mono">
-                                                        ${formatMoney(entry.running_balance)}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                {/* Global ledger balance banner */}
+                <div className="mx-6 mt-5 mb-4 flex items-center justify-between px-6 py-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl">
+                    <div className="flex items-center gap-3">
+                        <Wallet size={18} className="text-indigo-400 shrink-0" />
+                        <div>
+                            <div className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-300/70 mb-0.5">Global Ledger Balance</div>
+                            <div className="text-lg font-black text-white font-mono">${formatMoney(balance)}</div>
                         </div>
                     </div>
-                </PremiumCard>
+                    <span className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] text-emerald-400">
+                        Active
+                    </span>
+                </div>
+
+                {/* Entries */}
+                {isHistoryLoading ? (
+                    <div className="p-6 space-y-3">
+                        {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-16 rounded-2xl" />)}
+                    </div>
+                ) : ledgerEntries.length === 0 ? (
+                    <div className="py-20 text-center">
+                        <Wallet size={32} className="text-white/10 mx-auto mb-4" />
+                        <div className="text-xs font-bold uppercase tracking-widest text-white/25">No transactions yet</div>
+                    </div>
+                ) : (
+                    <div className="pb-2">
+                        {ledgerEntries.map(entry => <TxRow key={entry.entry_id} entry={entry} />)}
+                    </div>
+                )}
             </div>
         </div>
     );
