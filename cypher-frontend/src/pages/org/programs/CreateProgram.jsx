@@ -7,7 +7,8 @@ import {
     Check, ChevronRight, ChevronLeft, Loader2, Plus, X, Shield,
     ShieldCheck, Globe, Lock, Zap, FileText, Target, Settings2,
     ClipboardList, Trash2, AlertTriangle, DollarSign, Calendar,
-    Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Edit2, RotateCcw
+    Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Edit2, RotateCcw,
+    TrendingUp
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
@@ -15,7 +16,7 @@ import { PremiumDropdown } from '../../../components/PremiumUI';
 import PremiumDatePicker from '../../../components/PremiumDatePicker';
 
 /* ── Style tokens ────────────────────────────────────────────── */
-const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium';
+const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium break-words';
 const SEL = F + ' appearance-none cursor-pointer';
 const LBL = 'block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2';
 const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden group/card';
@@ -49,10 +50,10 @@ const PROGRAM_TYPES = [
 ];
 
 const BOUNTY_PRESETS = {
-    starter:    { low_min:50,   low_max:200,  medium_min:200,  medium_max:1000,  high_min:1000,  high_max:3000,  critical_min:3000,  critical_max:10000 },
-    standard:   { low_min:100,  low_max:500,  medium_min:500,  medium_max:2500,  high_min:2500,  high_max:7500,  critical_min:7500,  critical_max:25000 },
-    premium:    { low_min:300,  low_max:1500, medium_min:1500, medium_max:7500,  high_min:7500,  high_max:20000, critical_min:20000, critical_max:75000 },
-    enterprise: { low_min:1000, low_max:5000, medium_min:5000, medium_max:20000, high_min:20000, high_max:60000, critical_min:60000, critical_max:200000 },
+    starter:    { label: 'Starter', sub: 'Essential Coverage', hoverBorder: 'hover:border-sky-500/30', hoverBg: 'hover:bg-sky-500/5', low_min:50,   low_max:200,  medium_min:200,  medium_max:1000,  high_min:1000,  high_max:3000,  critical_min:3000,  critical_max:10000 },
+    standard:   { label: 'Standard', sub: 'Industry Average', hoverBorder: 'hover:border-amber-500/30', hoverBg: 'hover:bg-amber-500/5', low_min:100,  low_max:500,  medium_min:500,  medium_max:2500,  high_min:2500,  high_max:7500,  critical_min:7500,  critical_max:25000 },
+    premium:    { label: 'Premium', sub: 'High Engagement', hoverBorder: 'hover:border-orange-500/30', hoverBg: 'hover:bg-orange-500/5', low_min:300,  low_max:1500, medium_min:1500, medium_max:7500,  high_min:7500,  high_max:20000, critical_min:20000, critical_max:75000 },
+    enterprise: { label: 'Enterprise', sub: 'Maximum Security', hoverBorder: 'hover:border-red-500/30', hoverBg: 'hover:bg-red-500/5', low_min:1000, low_max:5000, medium_min:5000, medium_max:20000, high_min:20000, high_max:60000, critical_min:60000, critical_max:200000 },
 };
 
 /* ── Validation Schemas ──────────────────────────────────────── */
@@ -877,9 +878,9 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                 <div className="space-y-6 relative z-10">
                     {/* Presets */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {Object.entries(BOUNTY_PRESETS).map(([k, { label, sub, color }]) => (
+                        {Object.entries(BOUNTY_PRESETS).map(([k, { label, sub, hoverBorder, hoverBg }]) => (
                             <button key={k} type="button" onClick={() => applyPreset(k)}
-                                className={`py-3 px-4 rounded-2xl border border-white/8 bg-white/[0.02] hover:border-${color}-500/30 hover:bg-${color}-500/5 transition-all text-center`}>
+                                className={`py-3 px-4 rounded-2xl border border-white/8 bg-white/[0.02] ${hoverBorder} ${hoverBg} transition-all text-center`}>
                                 <div className="text-xs font-semibold text-white uppercase tracking-widest">{label}</div>
                                 <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5">{sub}</div>
                             </button>
