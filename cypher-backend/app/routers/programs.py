@@ -263,6 +263,10 @@ def list_programs(
         d = _program_to_dict(p)
         rc = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == p.program_id).first()
         d["max_bounty"] = float(rc.critical_bounty_max) if rc else None
+        d["researcher_count"] = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == p.program_id,
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).count()
         return d
 
     return {

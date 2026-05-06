@@ -129,6 +129,7 @@ export default function OrgDocuments() {
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
+  const [docTab, setDocTab] = useState('approved');
   
   // Prevent scroll when modal is open
   useEffect(() => {
@@ -321,78 +322,132 @@ export default function OrgDocuments() {
         </div>
       , document.body)}
 
-      {/* Sections Grid */}
-      <div className="space-y-16">
-        {/* Approved Section */}
-        <div className="reveal-up space-y-8">
-          <div className="flex items-center gap-4 px-4">
-            <div className="w-10 h-10 flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 rounded-[18px] text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
-              <CheckCircle size={18} />
-            </div>
-            <div>
-              <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-white">Verified Repository</span>
-              <span className="block text-[9px] font-bold uppercase tracking-widest text-emerald-500/60 mt-0.5">Authentic & Validated</span>
-            </div>
-            <div className="h-px flex-1 bg-gradient-to-r from-emerald-500/20 to-transparent ml-4" />
+      {/* ── In Progress — always visible ── */}
+      <div className="space-y-8">
+        <div className="flex items-center gap-4 px-4">
+          <div className="w-10 h-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/20 rounded-[18px] text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+            <Clock size={18} />
           </div>
-          
-          {approvedDocs.length === 0 ? (
-            <div className="bg-[#111214]/30 border border-white/5 rounded-[40px] py-20 flex flex-col items-center justify-center opacity-30 text-center px-6">
-              <div className="w-16 h-16 rounded-[24px] bg-white/5 flex items-center justify-center mb-6">
-                <FileText size={32} className="text-white/20" />
-              </div>
-              <div className="text-sm font-black uppercase tracking-[0.2em]">Storage Empty</div>
-              <p className="text-[10px] font-bold uppercase tracking-widest mt-2 text-white/40">No verified documents found in your repository.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-              {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
-            </div>
-          )}
+          <div>
+            <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-white">In Progress</span>
+            <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-500/60 mt-0.5">Awaiting Verification</span>
+          </div>
+          <div className="h-px flex-1 bg-gradient-to-r from-amber-500/20 to-transparent ml-4" />
         </div>
 
-        {/* Pending Section */}
-        <div className="reveal-up space-y-8">
-          <div className="flex items-center gap-4 px-4">
-            <div className="w-10 h-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/20 rounded-[18px] text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
-              <Clock size={18} />
-            </div>
-            <div>
-              <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-white">In Progress</span>
-              <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-500/60 mt-0.5">Awaiting Verification</span>
-            </div>
-            <div className="h-px flex-1 bg-gradient-to-r from-amber-500/20 to-transparent ml-4" />
+        {pendingDocs.length === 0 ? (
+          <div className="bg-[#111214]/30 border border-white/5 rounded-[40px] py-16 flex flex-col items-center justify-center opacity-20 text-center px-6">
+            <RefreshCw size={24} className="mb-4 text-amber-400/50" />
+            <div className="text-xs font-black uppercase tracking-[0.2em]">Queue Clear</div>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+          </div>
+        )}
+      </div>
 
-          {pendingDocs.length === 0 ? (
-            <div className="bg-[#111214]/30 border border-white/5 rounded-[40px] py-16 flex flex-col items-center justify-center opacity-20 text-center px-6">
-              <RefreshCw size={24} className="mb-4 text-amber-400/50" />
-              <div className="text-xs font-black uppercase tracking-[0.2em]">Queue Clear</div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-              {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
-            </div>
-          )}
+      {/* ── Tab switcher: Approved / Rejected ── */}
+      <div className="space-y-8">
+        {/* Tab bar */}
+        <div className="flex items-center gap-3 px-2">
+          <button
+            onClick={() => setDocTab('approved')}
+            className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 border ${
+              docTab === 'approved'
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
+                : 'bg-white/[0.02] text-white/40 border-white/5 hover:bg-white/5 hover:text-white/60'
+            }`}
+          >
+            <CheckCircle size={14} />
+            Approved
+            <span className={`ml-1 px-2 py-0.5 rounded-full text-[9px] font-black ${
+              docTab === 'approved'
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-white/5 text-white/30'
+            }`}>{approvedCount}</span>
+          </button>
+
+          <button
+            onClick={() => setDocTab('rejected')}
+            className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 border ${
+              docTab === 'rejected'
+                ? 'bg-red-500/15 text-red-400 border-red-500/30 shadow-[0_0_20px_rgba(239,68,68,0.15)]'
+                : 'bg-white/[0.02] text-white/40 border-white/5 hover:bg-white/5 hover:text-white/60'
+            }`}
+          >
+            <XCircle size={14} />
+            Rejected
+            <span className={`ml-1 px-2 py-0.5 rounded-full text-[9px] font-black ${
+              docTab === 'rejected'
+                ? 'bg-red-500/20 text-red-400'
+                : 'bg-white/5 text-white/30'
+            }`}>{rejectedCount}</span>
+          </button>
         </div>
 
-        {/* Rejected Section */}
-        {rejectedDocs.length > 0 && (
-          <div className="reveal-up space-y-8">
-            <div className="flex items-center gap-4 px-4">
-              <div className="w-10 h-10 flex items-center justify-center bg-red-500/10 border border-red-500/20 rounded-[18px] text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.1)]">
-                <XCircle size={18} />
+        {/* Gradient accent line */}
+        <div className={`h-px transition-all duration-500 ${
+          docTab === 'approved'
+            ? 'bg-gradient-to-r from-emerald-500/40 via-emerald-500/10 to-transparent'
+            : 'bg-gradient-to-r from-red-500/40 via-red-500/10 to-transparent'
+        }`} />
+
+        {/* Approved content */}
+        {docTab === 'approved' && (
+          <div className="space-y-6 animate-fade-in-up">
+            <div className="flex items-center gap-3 px-4">
+              <div className="w-9 h-9 flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 rounded-[16px] text-emerald-400">
+                <Shield size={16} />
               </div>
               <div>
-                <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-white">Needs Revision</span>
-                <span className="block text-[9px] font-bold uppercase tracking-widest text-red-500/60 mt-0.5">Rejected Submissions</span>
+                <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Verified Repository</span>
+                <span className="block text-[8px] font-bold uppercase tracking-widest text-emerald-500/40 mt-0.5">Authentic & Validated</span>
               </div>
-              <div className="h-px flex-1 bg-gradient-to-r from-red-500/20 to-transparent ml-4" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-              {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+            {approvedDocs.length === 0 ? (
+              <div className="bg-[#111214]/30 border border-emerald-500/5 rounded-[40px] py-20 flex flex-col items-center justify-center text-center px-6">
+                <div className="w-16 h-16 rounded-[24px] bg-emerald-500/5 flex items-center justify-center mb-6">
+                  <FileText size={32} className="text-emerald-500/20" />
+                </div>
+                <div className="text-sm font-black uppercase tracking-[0.2em] text-white/30">Storage Empty</div>
+                <p className="text-[10px] font-bold uppercase tracking-widest mt-2 text-white/20">No verified documents found in your repository.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Rejected content */}
+        {docTab === 'rejected' && (
+          <div className="space-y-6 animate-fade-in-up">
+            <div className="flex items-center gap-3 px-4">
+              <div className="w-9 h-9 flex items-center justify-center bg-red-500/10 border border-red-500/20 rounded-[16px] text-red-400">
+                <AlertTriangle size={16} />
+              </div>
+              <div>
+                <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Needs Revision</span>
+                <span className="block text-[8px] font-bold uppercase tracking-widest text-red-500/40 mt-0.5">Rejected Submissions</span>
+              </div>
             </div>
+
+            {rejectedDocs.length === 0 ? (
+              <div className="bg-[#111214]/30 border border-red-500/5 rounded-[40px] py-20 flex flex-col items-center justify-center text-center px-6">
+                <div className="w-16 h-16 rounded-[24px] bg-red-500/5 flex items-center justify-center mb-6">
+                  <XCircle size={32} className="text-red-500/20" />
+                </div>
+                <div className="text-sm font-black uppercase tracking-[0.2em] text-white/30">All Clear</div>
+                <p className="text-[10px] font-bold uppercase tracking-widest mt-2 text-white/20">No rejected documents.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+              </div>
+            )}
           </div>
         )}
       </div>
