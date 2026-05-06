@@ -73,7 +73,20 @@ export default function VPNManagement() {
             setForm({ vpn_type: 'OPENVPN', title: '', payload: '', file: null, one_time_view: false });
             qc.invalidateQueries({ queryKey: ['vpn-credentials', programId] });
         },
-        onError: err => toast.error(err.response?.data?.detail || 'Upload failed'),
+        onError: err => {
+            const detail = err.response?.data?.detail;
+            let message = 'Upload failed';
+            
+            if (typeof detail === 'string') {
+                message = detail;
+            } else if (Array.isArray(detail)) {
+                message = detail.map(d => d.msg || d.userMessage).join(', ');
+            } else if (typeof detail === 'object' && detail !== null) {
+                message = detail.userMessage || detail.message || JSON.stringify(detail);
+            }
+            
+            toast.error(message);
+        },
     });
 
     const revokeMutation = useMutation({

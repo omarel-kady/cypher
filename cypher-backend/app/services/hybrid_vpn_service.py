@@ -38,7 +38,7 @@ BLOCKED_EXTENSIONS = {".exe", ".bat", ".ps1", ".sh", ".py", ".rb", ".cmd", ".vbs
 def _cipher() -> Fernet:
     key = settings.VPN_ENCRYPTION_KEY
     if not key:
-        raise RuntimeError("VPN_ENCRYPTION_KEY not configured")
+        raise HTTPException(500, detail={"code": "VPN_CONFIG_ERROR", "userMessage": "VPN_ENCRYPTION_KEY not configured in backend .env"})
     return Fernet(key.encode() if isinstance(key, str) else key)
 
 
@@ -57,14 +57,14 @@ def decrypt_payload(blob: bytes) -> dict:
 def validate_upload(filename: str, content: bytes, max_size_mb: int = 5) -> str:
     name = Path(filename).name
     if not name or ".." in name or "/" in name or "\\" in name:
-        raise ValueError("Invalid filename")
+        raise HTTPException(400, detail="Invalid filename")
     ext = Path(name).suffix.lower()
     if ext in BLOCKED_EXTENSIONS:
-        raise ValueError(f"File type '{ext}' is blocked for security reasons")
+        raise HTTPException(400, detail=f"File type '{ext}' is blocked for security reasons")
     if ext not in ALLOWED_EXTENSIONS:
-        raise ValueError(f"Unsupported file type. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}")
+        raise HTTPException(400, detail=f"Unsupported file type. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}")
     if len(content) > max_size_mb * 1024 * 1024:
-        raise ValueError(f"File exceeds {max_size_mb}MB limit")
+        raise HTTPException(400, detail=f"File exceeds {max_size_mb}MB limit")
     return name
 
 

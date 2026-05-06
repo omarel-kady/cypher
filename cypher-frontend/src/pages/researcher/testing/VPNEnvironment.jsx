@@ -50,21 +50,16 @@ export default function ResearcherVPN() {
         },
     });
 
-    const { data: vpnData, isLoading: isVpnLoading, refetch: refetchVpn } = useQuery({
+    const { data: vpnData, isLoading: isVpnLoading, refetch: refetchVpn, error: vpnError } = useQuery({
         queryKey: ['vpnCreds', selectedProgram],
         queryFn: async () => {
             if (!selectedProgram) return null;
-            try {
-                const res = await hybridVpnApi.getMyAccess(selectedProgram);
-                return res.data;
-            } catch {
-                return null;
-            }
+            const res = await hybridVpnApi.getMyAccess(selectedProgram);
+            return res.data;
         },
         enabled: !!selectedProgram,
-        retry: 1,               // retry once on failure
-        staleTime: 5000,        // consider fresh for 5 seconds
-        gcTime: 30000,          // keep in cache for 30 seconds
+        retry: 0,               // Don't retry security gate failures
+        staleTime: 5000,
     });
 
     // ── Mutations ─────────────────────────────────────────────────────────────
@@ -229,15 +224,36 @@ export default function ResearcherVPN() {
                     {selectedProgram && (
                         isVpnLoading ? (
                             <div className="py-8 flex justify-center"><LoadingSpinner /></div>
+                        ) : vpnError ? (
+                            <div className="card p-8 text-center border border-red-900/40">
+                                <Lock className="h-8 w-8 text-red-500 mx-auto mb-3" />
+                                <h3 className="text-lg font-medium text-white mb-2">Access Restricted</h3>
+                                <p className="text-sm text-gray-400 mb-6 max-w-md mx-auto">
+                                    {vpnError.response?.data?.detail?.userMessage || vpnError.response?.data?.detail || 'An error occurred while checking your VPN eligibility.'}
+                                </p>
+                                {vpnError.response?.data?.detail?.code === 'MFA_REQUIRED' ? (
+                                    <button onClick={() => navigate('/profile')} className="btn-primary">
+                                        Enable MFA in Profile
+                                    </button>
+                                ) : vpnError.response?.data?.detail?.code === 'NDA_REQUIRED' ? (
+                                    <button onClick={() => navigate('/applications')} className="btn-primary">
+                                        View Applications to sign NDA
+                                    </button>
+                                ) : (
+                                    <button onClick={() => refetchVpn()} className="btn-secondary">
+                                        Retry
+                                    </button>
+                                )}
+                            </div>
                         ) : vpnData?.vpn_mode === 'NONE' ? (
                             <div className="card p-8 text-center border border-white/10">
-                                <GlobeAltFallback />
+                                <Shield className="h-10 w-10 text-indigo-400 mx-auto mb-3" />
                                 <h3 className="text-lg font-medium text-white mb-2">No VPN Required</h3>
                                 <p className="text-sm text-gray-400">This program targets public infrastructure. No VPN access is needed.</p>
                             </div>
                         ) : vpnData?.vpn_mode === 'ORG_MANAGED' ? (
                             <OrgManagedPanel credentials={vpnData.credentials || []} programId={selectedProgram} />
-                        ) : !vpnData ? (
+                        ) : !vpnData || (vpnData.vpn_mode === 'CYPHER_MANAGED' && !vpnData.vpn_username) ? (
                             /* ── Phase 1: Generate credentials ── */
                             <div className="card p-8 text-center border border-yellow-900/40">
                                 <AlertCircle className="h-8 w-8 text-yellow-500 mx-auto mb-3" />

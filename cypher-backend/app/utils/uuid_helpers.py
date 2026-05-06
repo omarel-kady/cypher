@@ -41,5 +41,9 @@ def bin_to_uuid(b) -> str:
         return None
     if isinstance(b, str):
         return b
+    if isinstance(b, uuid.UUID):
+        return str(b)
+    if not isinstance(b, (bytes, bytearray)):
+        return str(b)
     original = b[4:8] + b[2:4] + b[0:2] + b[8:]
     return str(uuid.UUID(bytes=original))

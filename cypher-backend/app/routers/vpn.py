@@ -187,10 +187,15 @@ def upload_credential(body: UploadCredentialRequest, current_user: User = Depend
         expires_at=body.expires_at,
         one_time_view=body.one_time_view,
     )
-    db.add(credential)
-    db.flush()
-    write_audit(db, "VPN_CREDENTIAL_UPLOADED", bin_to_uuid(current_user.user_id), "vpn_credential", bin_to_uuid(credential.credential_id), new_payload={"program_id": body.program_id, "vpn_type": body.vpn_type.value})
-    db.commit()
+    try:
+        db.add(credential)
+        db.flush()
+        write_audit(db, "VPN_CREDENTIAL_UPLOADED", bin_to_uuid(current_user.user_id), "vpn_credential", bin_to_uuid(credential.credential_id), new_payload={"program_id": body.program_id, "vpn_type": body.vpn_type.value})
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.exception("VPN credential upload failed")
+        raise HTTPException(500, detail={"code": "DB_ERROR", "userMessage": f"Database error during upload: {str(e)}"})
     return credential_metadata(credential)
 
 
