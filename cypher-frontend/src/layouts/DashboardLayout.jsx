@@ -28,7 +28,7 @@ function SlideNav({ links, collapsed, onLinkClick }) {
     const getPos = (to) => {
         const el = refs.current[to];
         if (!el) return null;
-        return { top: el.offsetTop, height: el.offsetHeight };
+        return { top: el.offsetTop, height: el.offsetHeight, width: el.offsetWidth };
     };
 
     const activeTo = links.find(l => location.pathname.startsWith(l.to))?.to;
