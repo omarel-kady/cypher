@@ -393,6 +393,11 @@ function SessionManager() {
 }
 
 function App() {
+  const { token, user } = useAuthStore();
+
+  // Only show the Spline viewer for Researcher or Organization members when logged in.
+  const showSpline = token && user && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
+
   return (
     <ErrorBoundary>
       <AnimationProvider>
@@ -402,6 +407,14 @@ function App() {
         <SessionManager />
         <InitialRouter />
         <GlobalNavDock />
+        {showSpline && (
+          <div 
+            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-right-40 lg:bottom-16" 
+            style={{ zIndex: 100000 }}
+          >
+            <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode"></spline-viewer>
+          </div>
+        )}
         <ToastContainer
           theme="dark"
           position="bottom-right"
