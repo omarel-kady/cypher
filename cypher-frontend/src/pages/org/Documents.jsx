@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '../../api';
 import { toast } from 'react-toastify';
@@ -217,7 +218,7 @@ export default function OrgDocuments() {
         <PremiumStatBox title="Rejected Documents" value={rejectedCount} icon={XCircle} color="red" trend="FLAGGED" />
       </div>
 
-      {showUpload && (
+      {showUpload && createPortal(
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl transition-all duration-300">
           <div className="animate-fade-in-up w-full max-w-2xl bg-[#111214] border border-white/5 rounded-[40px] p-8 sm:p-10 space-y-8 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
@@ -318,7 +319,7 @@ export default function OrgDocuments() {
             </form>
           </div>
         </div>
-      )}
+      , document.body)}
 
       {/* Sections Grid */}
       <div className="space-y-16">
