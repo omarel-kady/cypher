@@ -14,24 +14,67 @@ import {
 import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsApi } from '../api';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import GradientText from '../components/animation/GradientText';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 
-/* ─── Sidebar Link ─────────────────────────────────────────── */
-function SidebarLink({ to, icon: Icon, label, collapsed }) {
+/* ─── Sliding Nav ──────────────────────────────────────────── */
+function SlideNav({ links, collapsed, onLinkClick }) {
+    const [cursor, setCursor] = useState({ top: 0, height: 0, opacity: 0 });
+    const refs = useRef({});
+
+    const handleEnter = (to) => {
+        const el = refs.current[to];
+        if (!el) return;
+        setCursor({ top: el.offsetTop, height: el.offsetHeight, opacity: 1 });
+    };
+
+    const handleLeave = () => setCursor(prev => ({ ...prev, opacity: 0 }));
+
     return (
-        <NavLink
-            to={to}
-            className={({ isActive }) =>
-                isActive ? 'dash-nav-active' : 'dash-nav-link'
-            }
-            title={collapsed ? label : undefined}
-        >
-            <Icon className="dash-nav-icon" />
-            {!collapsed && <span className="dash-nav-label">{label}</span>}
-        </NavLink>
+        <nav className="dash-nav relative" onMouseLeave={handleLeave}>
+            {/* Sliding hover pill — same size & style as active */}
+            <motion.div
+                className="absolute left-2 right-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 pointer-events-none z-0"
+                animate={{ top: cursor.top, height: cursor.height, opacity: cursor.opacity }}
+                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+            />
+
+            {links.map((link) => (
+                <NavLink
+                    key={link.to}
+                    to={link.to}
+                    ref={el => { refs.current[link.to] = el; }}
+                    title={collapsed ? link.label : undefined}
+                    onClick={onLinkClick}
+                    onMouseEnter={() => handleEnter(link.to)}
+                    className={({ isActive }) =>
+                        `relative z-10 flex items-center gap-3 px-3 py-2.5 mx-2 my-0.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-150 ${
+                            isActive
+                                ? 'text-white border border-indigo-500/30 bg-indigo-500/20'
+                                : 'text-white/80 hover:text-white border border-transparent'
+                        }`
+                    }
+                >
+                    {({ isActive }) => (
+                        <>
+                            <link.icon
+                                size={16}
+                                className={`relative z-10 shrink-0 transition-all duration-200 ${isActive ? 'text-indigo-400' : 'text-white/55'}`}
+                            />
+                            {!collapsed && <span className="relative z-10 truncate">{link.label}</span>}
+                            {isActive && (
+                                <motion.span
+                                    layoutId="active-bar"
+                                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-indigo-400 rounded-r-full z-20"
+                                />
+                            )}
+                        </>
+                    )}
+                </NavLink>
+            ))}
+        </nav>
     );
 }
 
@@ -55,7 +98,6 @@ function Sidebar({ links }) {
                             </GradientText>
                         )}
                     </div>
-                    
                     <button
                         onClick={toggleSidebar}
                         className="dash-collapse-toggle-top"
@@ -65,21 +107,11 @@ function Sidebar({ links }) {
                     </button>
                 </div>
 
-                <nav className="dash-nav">
-                    {links.map((link) => (
-                        <SidebarLink
-                            key={link.to}
-                            to={link.to}
-                            icon={link.icon}
-                            label={link.label}
-                            collapsed={collapsed}
-                        />
-                    ))}
-                </nav>
+                <SlideNav links={links} collapsed={collapsed} />
             </aside>
 
             {/* Mobile Drawer Overlay */}
-            <div 
+            <div
                 className={`fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${mobileSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 onClick={toggleMobileSidebar}
             />
@@ -100,18 +132,7 @@ function Sidebar({ links }) {
                             <X size={16} />
                         </button>
                     </div>
-                    <nav className="dash-nav">
-                        {links.map((link) => (
-                            <SidebarLink
-                                key={link.to}
-                                to={link.to}
-                                icon={link.icon}
-                                label={link.label}
-                                collapsed={false}
-                                onClick={() => toggleMobileSidebar()}
-                            />
-                        ))}
-                    </nav>
+                    <SlideNav links={links} collapsed={false} onLinkClick={toggleMobileSidebar} />
                 </div>
             </aside>
         </>
