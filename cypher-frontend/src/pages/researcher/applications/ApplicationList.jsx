@@ -6,6 +6,7 @@ import { Send, FileText, CheckCircle, XCircle, AlertCircle, ChevronDown, Chevron
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumDropdown } from '../../../components/PremiumUI';
+import { formatMoney } from '../../../utils/money';
 
 const ALL_STATUSES = ['PENDING', 'SELECTED', 'ACCEPTED', 'ACTIVE', 'PENDING_ESCROW', 'WITHDRAWN', 'REJECTED'];
 
@@ -123,7 +124,7 @@ function NDASignModal({ appId, ndaData, loading: isLoadingData, onSigned, onClos
         range ? (
             <div className="flex justify-between items-center py-2 px-3 rounded-lg bg-gray-800/50">
                 <span className={`text-xs font-semibold ${color}`}>{label}</span>
-                <span className="text-white text-sm font-mono">${range[0]} – ${range[1]}</span>
+                <span className="text-white text-sm font-mono">{formatMoney(range[0])} - {formatMoney(range[1])}</span>
             </div>
         ) : null
     );
@@ -191,7 +192,7 @@ function NDASignModal({ appId, ndaData, loading: isLoadingData, onSigned, onClos
                             onClick={() => toggle('bounty')}
                             className="w-full flex justify-between items-center px-4 py-3 bg-gray-800/40 hover:bg-gray-800/60 transition-colors text-sm font-medium text-gray-200"
                         >
-                            Bounty Structure (USD)
+                            Bounty Structure (EGP)
                             {expanded.bounty ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                         </button>
                         {expanded.bounty && (

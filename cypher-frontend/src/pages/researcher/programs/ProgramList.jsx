@@ -11,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../../components/animation';
+import { formatMoney } from '../../../utils/money';
 
 /* ── Program type config ─────────────────────────────────────── */
 const TYPE_MAP = {
@@ -94,7 +95,7 @@ function FeaturedCard({ prog, index }) {
                     <div className="text-right">
                         <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Max Reward</div>
                         <div className="text-xl font-bold tracking-tighter" style={{ color: t.color, fontFamily: "'Space Grotesk', sans-serif" }}>
-                            ${maxBounty.toLocaleString()}
+                            {formatMoney(maxBounty)}
                         </div>
                     </div>
                 )}
@@ -217,7 +218,7 @@ function ProgramCard({ prog, index }) {
                     <div>
                         <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Max Bounty</div>
                         <div className="text-base font-bold tracking-tight" style={{ color: maxBounty ? t.color : '#3f3f46', fontFamily: "'Space Grotesk', sans-serif" }}>
-                            {maxBounty ? `$${maxBounty.toLocaleString()}` : 'TBD'}
+                            {maxBounty ? formatMoney(maxBounty) : 'TBD'}
                         </div>
                     </div>
                     <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-widest transition-all group-hover:border-opacity-60"
@@ -402,17 +403,17 @@ export default function ResearcherProgramList() {
                                     onClick={() => setShowBountyRange(v => !v)}
                                     className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs font-bold text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] transition-all uppercase tracking-widest"
                                 >
-                                    <span className="flex items-center gap-2"><Zap size={13} /> Bounty Range {minBounty || maxBounty ? `· $${minBounty || '0'} – $${maxBounty || '∞'}` : ''}</span>
+                                    <span className="flex items-center gap-2"><Zap size={13} /> Bounty Range {minBounty || maxBounty ? `· ${formatMoney(minBounty || 0)} - ${maxBounty ? formatMoney(maxBounty) : '∞'}` : ''}</span>
                                     <Filter size={12} />
                                 </button>
                                 <AnimatePresence>
                                     {showBountyRange && (
                                         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
                                             className="flex gap-2">
-                                            <input type="number" placeholder="Min $" value={minBounty}
+                                            <input type="number" placeholder="Min EGP" value={minBounty}
                                                 onChange={e => { setMinBounty(e.target.value); setPage(1); }}
                                                 className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
-                                            <input type="number" placeholder="Max $" value={maxBounty}
+                                            <input type="number" placeholder="Max EGP" value={maxBounty}
                                                 onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
                                                 className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
                                         </motion.div>

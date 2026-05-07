@@ -14,6 +14,7 @@ import {
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PremiumDropdown } from '../../../components/PremiumUI';
+import { formatMoney } from '../../../utils/money';
 
 /* ── Style constants ─────────────────────────────────────────── */
 const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white font-mono outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500';
@@ -360,9 +361,9 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                                     <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider">Severity Level</label>
                                     {programDetail?.reward_config && severity && severity !== 'NONE' && (
                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                                            <span>💰 Est. Bounty:</span>
+                                            <span>Est. Bounty:</span>
                                             <span>
-                                                ${parseFloat(programDetail.reward_config[severity.toLowerCase()]?.[0] ?? 0).toLocaleString()} – ${parseFloat(programDetail.reward_config[severity.toLowerCase()]?.[1] ?? 0).toLocaleString()}
+                                                {formatMoney(programDetail.reward_config[severity.toLowerCase()]?.[0] ?? 0)} – {formatMoney(programDetail.reward_config[severity.toLowerCase()]?.[1] ?? 0)}
                                             </span>
                                         </div>
                                     )}

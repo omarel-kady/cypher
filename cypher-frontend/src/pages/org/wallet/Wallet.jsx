@@ -8,13 +8,7 @@ import {
 import { walletApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
 import { PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
-
-function formatMoney(value) {
-    return Number(value || 0).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-}
+import { formatMoney } from '../../../utils/money';
 
 function TxRow({ entry }) {
     const isCredit = entry.entry_type === 'CREDIT';
@@ -53,14 +47,14 @@ function TxRow({ entry }) {
                 <div>
                     <div className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30 mb-0.5">Delta</div>
                     <div className={`text-sm font-black font-mono ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {isCredit ? '+' : '-'}${formatMoney(Math.abs(entry.amount))}
+                        {isCredit ? '+' : '-'}{formatMoney(Math.abs(entry.amount), { minimumFractionDigits: 2 })}
                     </div>
                 </div>
                 <div className="w-px h-8 bg-white/5" />
                 <div>
                     <div className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30 mb-0.5">Balance</div>
                     <div className="text-sm font-black font-mono text-white">
-                        ${formatMoney(entry.running_balance)}
+                        {formatMoney(entry.running_balance, { minimumFractionDigits: 2 })}
                     </div>
                 </div>
             </div>
@@ -119,9 +113,9 @@ export default function OrgWallet() {
 
             {/* Stats */}
             <div className="reveal-up grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <PremiumStatBox title="Total Held"        value={`$${formatMoney(heldBalance)}`} icon={Lock}       color="indigo"  trend="SECURED"  onClick={() => setLedgerFilter('ALL')}    />
+                <PremiumStatBox title="Total Held"        value={formatMoney(heldBalance, { minimumFractionDigits: 2 })} icon={Lock}       color="indigo"  trend="SECURED"  onClick={() => setLedgerFilter('ALL')}    />
                 <PremiumStatBox title="Active Holds"      value={activeHolds}                    icon={ShieldCheck} color="emerald" trend="VERIFIED" onClick={() => setLedgerFilter('DEBIT')}  />
-                <PremiumStatBox title="Available Balance" value="$0.00"                          icon={Zap}        color="red"     trend="LOCKED"   onClick={() => setLedgerFilter('CREDIT')} />
+                <PremiumStatBox title="Available Balance" value={formatMoney(0, { minimumFractionDigits: 2 })}                          icon={Zap}        color="red"     trend="LOCKED"   onClick={() => setLedgerFilter('CREDIT')} />
             </div>
 
             {/* Transaction history card */}
@@ -156,7 +150,7 @@ export default function OrgWallet() {
                         <Wallet size={18} className="text-indigo-400 shrink-0" />
                         <div>
                             <div className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-300/70 mb-0.5">Global Ledger Balance</div>
-                            <div className="text-lg font-black text-white font-mono">${formatMoney(balance)}</div>
+                            <div className="text-lg font-black text-white font-mono">{formatMoney(balance, { minimumFractionDigits: 2 })}</div>
                         </div>
                     </div>
                     <span className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] text-emerald-400">

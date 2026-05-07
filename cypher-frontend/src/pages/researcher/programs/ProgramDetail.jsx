@@ -11,6 +11,7 @@ import {
     ShieldCheck, BookOpen, Clock, ArrowRight, Search
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { formatMoney } from '../../../utils/money';
 import { useAuthStore } from '../../../store/authStore';
 import { motion } from 'framer-motion';
 import {
@@ -40,7 +41,7 @@ const TIERS = [
     { key: 'critical', label: 'Critical', color: 'text-red-400',    bg: 'bg-red-500/10',    border: 'border-red-500/20',    bar: 'bg-red-500'    },
 ];
 
-function fmt(n) { return n != null ? `$${Number(n).toLocaleString()}` : '—'; }
+function fmt(n) { return n != null ? formatMoney(Number(n)) : '—'; }
 function formatDate(d) {
     if (!d) return null;
     return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -407,7 +408,7 @@ export default function ProgramDetail() {
                             style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}
                         >
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
-                                <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (USD)
+                                <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (EGP)
                             </h2>
 
                             {rc ? (

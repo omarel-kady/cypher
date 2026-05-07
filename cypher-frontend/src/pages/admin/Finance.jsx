@@ -7,6 +7,7 @@ import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/Pr
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ScrollReveal } from '../../components/animation'
+import { formatMoney } from '../../utils/money'
 
 export default function Finance() {
   const [period, setPeriod] = useState(30)
@@ -84,9 +85,9 @@ export default function Finance() {
         <>
           <ScrollReveal once={false} delay={0.1} distance={20}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <PremiumStatBox title="Total Revenue" value={`$${summary.total_revenue?.toLocaleString() ?? 0}`} icon={DollarSign} color="green" trend="STABLE" />
-            <PremiumStatBox title="Platform Fees" value={`$${summary.platform_fees?.toLocaleString() ?? 0}`} icon={TrendingUp} color="indigo" trend="+12%" />
-            <PremiumStatBox title="Pending Outflow" value={`$${summary.pending_withdrawals_amount?.toLocaleString() ?? 0}`} icon={ArrowUpRight} color="red" trend="URGENT" />
+            <PremiumStatBox title="Total Revenue" value={formatMoney(summary.total_revenue)} icon={DollarSign} color="green" trend="STABLE" />
+            <PremiumStatBox title="Platform Fees" value={formatMoney(summary.platform_fees)} icon={TrendingUp} color="indigo" trend="+12%" />
+            <PremiumStatBox title="Pending Outflow" value={formatMoney(summary.pending_withdrawals_amount)} icon={ArrowUpRight} color="red" trend="URGENT" />
             <PremiumStatBox title="Active Wallets" value={summary.active_wallets ?? 0} icon={ShieldCheck} color="blue" trend="VERIFIED" />
           </div>
           </ScrollReveal>
@@ -127,7 +128,7 @@ export default function Finance() {
                             </div>
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
-                                    <div className="text-base font-semibold text-emerald-400 tracking-tighter">${inv.amount.toLocaleString()}</div>
+                                    <div className="text-base font-semibold text-emerald-400 tracking-tighter">{formatMoney(inv.amount)}</div>
                                     <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
                                 </div>
                                 <StatusBadge status={inv.status} />
@@ -152,7 +153,7 @@ export default function Finance() {
                             </div>
                             <div className="flex items-center gap-10">
                                 <div className="text-right">
-                                    <div className="text-base font-semibold text-amber-500 tracking-tighter">${w.amount.toLocaleString()} {w.currency}</div>
+                                    <div className="text-base font-semibold text-amber-500 tracking-tighter">{formatMoney(w.amount)}</div>
                                     <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
                                 </div>
                                 {w.status === 'PENDING' ? (
@@ -180,7 +181,7 @@ export default function Finance() {
                   ) : topOrgs.map((o, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all">
                       <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
-                      <span className="text-xs font-semibold text-emerald-400 tracking-tighter">${o.total_paid.toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-emerald-400 tracking-tighter">{formatMoney(o.total_paid)}</span>
                     </div>
                   ))}
                 </div>
@@ -193,7 +194,7 @@ export default function Finance() {
                   ) : topResearchers.map((r, i) => (
                     <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
                       <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.username || r.alias}</span>
-                      <span className="text-xs font-semibold text-indigo-400 tracking-tighter">${r.total_earned.toLocaleString()}</span>
+                      <span className="text-xs font-semibold text-indigo-400 tracking-tighter">{formatMoney(r.total_earned)}</span>
                     </div>
                   ))}
                 </div>

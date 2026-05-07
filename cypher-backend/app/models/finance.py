@@ -37,6 +37,8 @@ class PaymentStatus(str, enum.Enum):
 
 class PaymentMethod(str, enum.Enum):
     CREDIT_CARD = "CREDIT_CARD"
+    MEEZA_CARD = "MEEZA_CARD"
+    LOCAL_BANK_GATEWAY = "LOCAL_BANK_GATEWAY"
     BANK_TRANSFER = "BANK_TRANSFER"
     IBAN = "IBAN"
 

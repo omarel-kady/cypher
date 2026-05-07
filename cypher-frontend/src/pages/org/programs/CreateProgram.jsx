@@ -13,6 +13,7 @@ import { toast } from 'react-toastify';
 import { z } from 'zod';
 import { PremiumDropdown } from '../../../components/PremiumUI';
 import PremiumDatePicker from '../../../components/PremiumDatePicker';
+import { formatMoney } from '../../../utils/money';
 
 /* ── Style tokens ────────────────────────────────────────────── */
 const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium';
@@ -49,10 +50,10 @@ const PROGRAM_TYPES = [
 ];
 
 const BOUNTY_PRESETS = {
-    starter:    { low_min:50,   low_max:200,  medium_min:200,  medium_max:1000,  high_min:1000,  high_max:3000,  critical_min:3000,  critical_max:10000 },
-    standard:   { low_min:100,  low_max:500,  medium_min:500,  medium_max:2500,  high_min:2500,  high_max:7500,  critical_min:7500,  critical_max:25000 },
-    premium:    { low_min:300,  low_max:1500, medium_min:1500, medium_max:7500,  high_min:7500,  high_max:20000, critical_min:20000, critical_max:75000 },
-    enterprise: { low_min:1000, low_max:5000, medium_min:5000, medium_max:20000, high_min:20000, high_max:60000, critical_min:60000, critical_max:200000 },
+    starter:    { low_min:2500,  low_max:10000,  medium_min:10000,  medium_max:50000,   high_min:50000,   high_max:150000,  critical_min:150000,   critical_max:500000 },
+    standard:   { low_min:5000,  low_max:25000,  medium_min:25000,  medium_max:125000,  high_min:125000,  high_max:375000,  critical_min:375000,   critical_max:1250000 },
+    premium:    { low_min:15000, low_max:75000,  medium_min:75000,  medium_max:375000,  high_min:375000,  high_max:1000000, critical_min:1000000, critical_max:3750000 },
+    enterprise: { low_min:50000, low_max:250000, medium_min:250000, medium_max:1000000, high_min:1000000, high_max:3000000, critical_min:3000000, critical_max:10000000 },
 };
 
 /* ── Validation Schemas ──────────────────────────────────────── */
@@ -399,7 +400,7 @@ function StepBasics({ data, onChange, onNext }) {
                         <div className="pt-4 border-t border-white/5 flex justify-between items-center">
                             <div className="flex flex-col">
                                 <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Reward Range</span>
-                                <span className="text-xs font-semibold text-white uppercase mt-0.5">Up to $0</span>
+                                <span className="text-xs font-semibold text-white uppercase mt-0.5">Up to 0 EGP</span>
                             </div>
                             <button className="px-4 py-2 bg-indigo-600/10 text-indigo-400 text-xs font-semibold uppercase tracking-widest rounded-lg border border-indigo-500/20 shadow-lg shadow-indigo-600/5">
                                 View Details
@@ -660,7 +661,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
 
     const autoRange = () => {
         const max = Number(data.critical_max);
-        if (max > 0) onChange({ reward_range: `Up to $${max.toLocaleString()} per vulnerability` });
+        if (max > 0) onChange({ reward_range: `Up to ${formatMoney(max)} per vulnerability` });
     };
 
     const applyPreset = (k) => {
@@ -722,7 +723,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                     <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-1 flex items-center gap-2">
                         <span className="text-amber-400">03</span> Bounty Configuration
                     </h3>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (USD)</p>
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (EGP)</p>
                 </div>
 
                 <div className="space-y-6 relative z-10">
@@ -752,14 +753,14 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                 <div className="flex-1 flex flex-col gap-1">
                                     <div className="flex items-center gap-3">
                                         <div className="relative flex-1">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">$</span>
-                                            <input type="number" min="0" className={F + ' pl-8'} placeholder="Min"
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold">EGP</span>
+                                            <input type="number" min="0" className={F + ' pl-12'} placeholder="Min"
                                                 value={data[`${key}_min`]} onChange={e => { onChange({ [`${key}_min`]: e.target.value }); setErrors({}); }} />
                                         </div>
                                         <span className="text-gray-500 font-semibold shrink-0">—</span>
                                         <div className="relative flex-1">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">$</span>
-                                            <input type="number" min="0" className={F + ' pl-8'} placeholder="Max"
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold">EGP</span>
+                                            <input type="number" min="0" className={F + ' pl-12'} placeholder="Max"
                                                 value={data[`${key}_max`]} onChange={e => { onChange({ [`${key}_max`]: e.target.value }); setErrors({}); }} onBlur={autoRange} />
                                         </div>
                                     </div>
@@ -772,7 +773,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                     <div>
                         <label className={LBL}>Public Listing Text</label>
                         <div className="flex gap-3">
-                            <input className={F + ' flex-1'} placeholder="e.g. Up to $25,000 per vulnerability"
+                            <input className={F + ' flex-1'} placeholder="e.g. Up to 250,000 EGP per vulnerability"
                                 value={data.reward_range} onChange={e => onChange({ reward_range: e.target.value })} />
                             {!data.reward_range && (Number(data.critical_max) > 0) && (
                                 <button type="button" onClick={autoRange}
@@ -815,7 +816,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                         <div className="flex justify-between items-center px-1">
                                             <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                             <span className="text-xs font-mono font-semibold text-white tracking-tighter">
-                                                {max > 0 ? `$${max.toLocaleString()}` : '—'}
+                                                {max > 0 ? formatMoney(max) : '—'}
                                             </span>
                                         </div>
                                         <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden flex">
@@ -832,7 +833,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                             <div>
                                 <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1">Total Exposure</div>
                                 <div className="text-xl font-semibold text-white tracking-tight">
-                                    ${Number(data.critical_max || 0).toLocaleString()}
+                                    {formatMoney(Number(data.critical_max || 0))}
                                     <span className="text-xs text-gray-500 font-medium ml-1">Max/Bug</span>
                                 </div>
                             </div>
@@ -1041,7 +1042,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
                                     <div key={key} className={`flex items-center justify-between px-4 py-3 ${bg} border ${border} rounded-xl`}>
                                         <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                         <span className="text-sm font-mono font-semibold text-white">
-                                            ${min.toLocaleString()} — ${max.toLocaleString()}
+                                            {formatMoney(min)} — {formatMoney(max)}
                                         </span>
                                     </div>
                                 );

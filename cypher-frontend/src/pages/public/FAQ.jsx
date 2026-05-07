@@ -90,7 +90,7 @@ const faqCategories = [
       },
       {
         q: 'How much should I budget for a bug bounty program?',
-        a: "Reward budgets vary by industry and scope. We recommend setting per-severity bounty ranges (e.g., $100–$500 for Low, $1,000–$5,000 for Critical) and a monthly cap. Our team can help you benchmark against similar programs during onboarding.",
+        a: "Reward budgets vary by industry and scope. We recommend setting per-severity bounty ranges in Egyptian Pounds (for example, 5,000-25,000 EGP for Low and 50,000-250,000 EGP for Critical) and a monthly cap. Our team can help you benchmark against similar programs during onboarding.",
       },
       {
         q: 'Who validates the vulnerability reports?',

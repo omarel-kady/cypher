@@ -79,10 +79,10 @@ const team = [
 
 const milestones = [
   { year: '2021', event: 'Cypher founded by former security researchers frustrated with the status quo.' },
-  { year: '2022', event: 'Launched private beta. First 50 programs onboarded. $200K in researcher payouts.' },
+  { year: '2022', event: 'Launched private beta. First 50 programs onboarded. 10M EGP in researcher payouts.' },
   { year: '2023', event: 'Introduced VPN testing environments. Expanded to 15 countries. Series A funding closed.' },
   { year: '2024', event: 'Reached 1,000 researchers and 200 programs. Launched AI-assisted triage.' },
-  { year: '2025', event: '2,400+ researchers. $4.2M+ in payouts. Expanding globally across 60+ countries.' },
+  { year: '2025', event: '2,400+ researchers. 210M+ EGP in payouts. Expanding globally across 60+ countries.' },
 ];
 
 export default function AboutUs() {
@@ -138,7 +138,7 @@ export default function AboutUs() {
                   <p className="text-xs text-gray-500">Countries</p>
                 </div>
                 <div className="absolute -bottom-4 -left-4 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
-                  <p className="text-lg font-bold text-indigo-400">$4.2M</p>
+                  <p className="text-lg font-bold text-indigo-400">210M EGP</p>
                   <p className="text-xs text-gray-500">Paid Out</p>
                 </div>
               </div>

@@ -10,10 +10,11 @@ import { z } from 'zod';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../../components/PremiumUI';
 import { ErrorMsg } from '../../../components/common';
 import { motion, AnimatePresence } from 'framer-motion';
+import { formatMoney } from '../../../utils/money';
 
 
 const withdrawSchema = z.object({
-    amount: z.coerce.number().min(0.01, 'Amount must be at least $0.01'),
+    amount: z.coerce.number().min(1, 'Amount must be at least 1 EGP'),
     method: z.enum(['BANK_TRANSFER', 'MOBILE_WALLET']),
     account_name: z.string().min(3, 'Account holder name is required'),
     bank_name: z.string().optional(),
@@ -88,7 +89,7 @@ export default function ResearcherWallet() {
             };
 
             await walletApi.withdraw(payload);
-            toast.success(`Capital disbursement initiated: $${data.amount}`);
+            toast.success(`Capital disbursement initiated: ${formatMoney(data.amount)}`);
             setIsWithdrawModalOpen(false);
             reset();
             queryClient.invalidateQueries({ queryKey: ['wallet'] });
@@ -149,7 +150,7 @@ export default function ResearcherWallet() {
                             </div>
                             <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest mb-2">Available Capital</div>
                             <div className="text-5xl font-semibold text-white tracking-tighter mb-12">
-                                ${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {formatMoney(balance, { minimumFractionDigits: 2 })}
                             </div>
                             <button
                                 onClick={() => setIsWithdrawModalOpen(true)}
@@ -163,8 +164,8 @@ export default function ResearcherWallet() {
                 </div>
                 
                 <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <PremiumStatBox title="Lifetime Intelligence" value={`$${totalEarned.toLocaleString()}`} icon={Zap} color="green" trend="AUTHENTICATED" />
-                    <PremiumStatBox title="Pending Clearing" value={`$${pendingClearing.toLocaleString()}`} icon={History} color="amber" trend="IN SYNC" />
+                    <PremiumStatBox title="Lifetime Intelligence" value={formatMoney(totalEarned)} icon={Zap} color="green" trend="AUTHENTICATED" />
+                    <PremiumStatBox title="Pending Clearing" value={formatMoney(pendingClearing)} icon={History} color="amber" trend="IN SYNC" />
                     <div className="md:col-span-2">
                         <PremiumCard title="Withdrawal Protocol Ready" icon={ShieldCheck}>
                            <div className="flex items-center gap-6">
@@ -213,13 +214,13 @@ export default function ResearcherWallet() {
                                         <div>
                                              <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1">Amount</div>
                                              <div className={`text-base font-semibold tracking-tighter ${entry.amount >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                {entry.amount >= 0 ? '+' : '-'}${Math.abs(entry.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                {entry.amount >= 0 ? '+' : '-'}{formatMoney(Math.abs(entry.amount), { minimumFractionDigits: 2 })}
                                              </div>
                                         </div>
                                         <div>
                                              <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1">Balance</div>
                                              <div className="text-base font-semibold text-white tracking-tighter font-mono">
-                                                ${entry.running_balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                {formatMoney(entry.running_balance, { minimumFractionDigits: 2 })}
                                              </div>
                                         </div>
                                     </div>
@@ -239,22 +240,23 @@ export default function ResearcherWallet() {
                                 <h3 className="text-3xl font-semibold text-white tracking-tighter uppercase">Request Withdrawal</h3>
                                 <div className="mt-6 p-6 bg-indigo-600/10 border border-indigo-500/20 rounded-3xl flex justify-between items-center">
                                     <span className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">Available to withdraw</span>
-                                    <span className="text-xl font-semibold text-white font-mono tracking-tighter">${balance.toLocaleString()}</span>
+                                    <span className="text-xl font-semibold text-white font-mono tracking-tighter">{formatMoney(balance)}</span>
                                 </div>
                             </div>
 
                             <form onSubmit={handleSubmit(onWithdrawSubmit)} className="p-10 space-y-8">
                                 <div className="grid grid-cols-2 gap-6">
                                     <div className="col-span-2">
-                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4 ml-2">Amount (USD)</label>
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4 ml-2">Amount (EGP)</label>
                                         <div className="relative">
-                                            <div className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-xl">$</div>
                                             <input
+                                                {...register('amount')}
                                                 type="number"
                                                 step="0.01"
-                                                className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 pl-12 text-2xl text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
+                                                className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 pr-20 text-2xl text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
                                                 placeholder="0.00"
                                             />
+                                            <div className="absolute right-6 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">EGP</div>
                                         </div>
                                         <ErrorMsg message={errors.amount?.message} />
                                     </div>
@@ -285,12 +287,12 @@ export default function ResearcherWallet() {
                                             <input
                                                 {...register('bank_name')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
-                                                placeholder="CORE BANK NAME"
+                                                placeholder="EGYPTIAN BANK NAME"
                                             />
                                             <input
                                                 {...register('iban')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="IBAN TRANSMISSION HASH"
+                                                placeholder="EG IBAN OR LOCAL ACCOUNT NUMBER"
                                             />
                                         </div>
                                     ) : (
@@ -298,12 +300,12 @@ export default function ResearcherWallet() {
                                             <input
                                                 {...register('provider')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
-                                                placeholder="WALLET DISPATCHER PROVIDER"
+                                                placeholder="Vodafone Cash, Orange Cash, Etisalat Cash, or WE Pay"
                                             />
                                             <input
                                                 {...register('mobile_number')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="MOBILE SIGNAL NUMBER"
+                                                placeholder="EGYPTIAN MOBILE WALLET NUMBER"
                                             />
                                         </div>
                                     )}

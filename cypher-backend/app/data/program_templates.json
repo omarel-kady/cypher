@@ -14,10 +14,10 @@
     ],
     "disclosure_policy": "Coordinated disclosure required. Researcher may request public disclosure 90 days after initial report.",
     "reward_config": {
-      "low_bounty_min": 50, "low_bounty_max": 200,
-      "medium_bounty_min": 200, "medium_bounty_max": 1000,
-      "high_bounty_min": 1000, "high_bounty_max": 5000,
-      "critical_bounty_min": 5000, "critical_bounty_max": 15000
+      "low_bounty_min": 2500, "low_bounty_max": 10000,
+      "medium_bounty_min": 10000, "medium_bounty_max": 50000,
+      "high_bounty_min": 50000, "high_bounty_max": 250000,
+      "critical_bounty_min": 250000, "critical_bounty_max": 750000
     }
   },
   {
@@ -38,10 +38,10 @@
     ],
     "disclosure_policy": "90-day coordinated disclosure window from initial report submission.",
     "reward_config": {
-      "low_bounty_min": 50, "low_bounty_max": 100,
-      "medium_bounty_min": 100, "medium_bounty_max": 500,
-      "high_bounty_min": 500, "high_bounty_max": 3000,
-      "critical_bounty_min": 3000, "critical_bounty_max": 10000
+      "low_bounty_min": 2500, "low_bounty_max": 5000,
+      "medium_bounty_min": 5000, "medium_bounty_max": 25000,
+      "high_bounty_min": 25000, "high_bounty_max": 150000,
+      "critical_bounty_min": 150000, "critical_bounty_max": 500000
     }
   },
   {
@@ -62,10 +62,10 @@
     ],
     "disclosure_policy": "60-day coordinated disclosure window.",
     "reward_config": {
-      "low_bounty_min": 100, "low_bounty_max": 300,
-      "medium_bounty_min": 300, "medium_bounty_max": 1000,
-      "high_bounty_min": 1000, "high_bounty_max": 5000,
-      "critical_bounty_min": 5000, "critical_bounty_max": 20000
+      "low_bounty_min": 5000, "low_bounty_max": 15000,
+      "medium_bounty_min": 15000, "medium_bounty_max": 50000,
+      "high_bounty_min": 50000, "high_bounty_max": 250000,
+      "critical_bounty_min": 250000, "critical_bounty_max": 1000000
     }
   },
   {
@@ -86,10 +86,10 @@
     ],
     "disclosure_policy": "Strict coordinated disclosure. 120-day window. No public disclosure without explicit written approval.",
     "reward_config": {
-      "low_bounty_min": 100, "low_bounty_max": 500,
-      "medium_bounty_min": 500, "medium_bounty_max": 2000,
-      "high_bounty_min": 2000, "high_bounty_max": 10000,
-      "critical_bounty_min": 10000, "critical_bounty_max": 50000
+      "low_bounty_min": 5000, "low_bounty_max": 25000,
+      "medium_bounty_min": 25000, "medium_bounty_max": 100000,
+      "high_bounty_min": 100000, "high_bounty_max": 500000,
+      "critical_bounty_min": 500000, "critical_bounty_max": 2500000
     }
   },
   {
@@ -110,10 +110,10 @@
     ],
     "disclosure_policy": "Private disclosure only. No public disclosure without explicit approval from the security team.",
     "reward_config": {
-      "low_bounty_min": 250, "low_bounty_max": 1000,
-      "medium_bounty_min": 1000, "medium_bounty_max": 5000,
-      "high_bounty_min": 5000, "high_bounty_max": 20000,
-      "critical_bounty_min": 20000, "critical_bounty_max": 100000
+      "low_bounty_min": 12500, "low_bounty_max": 50000,
+      "medium_bounty_min": 50000, "medium_bounty_max": 250000,
+      "high_bounty_min": 250000, "high_bounty_max": 1000000,
+      "critical_bounty_min": 1000000, "critical_bounty_max": 5000000
     }
   }
 ]

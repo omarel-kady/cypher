@@ -193,7 +193,7 @@ function ResearcherPanel() {
           {[
             { icon: Users,      value: '2,400+',  label: 'Active researchers', color: '#7170ff' },
             { icon: Bug,        value: '12,800+', label: 'Bugs found & fixed', color: '#a78bfa' },
-            { icon: DollarSign, value: '$4.2M+',  label: 'Total paid out',     color: '#818cf8' },
+            { icon: DollarSign, value: '210M+ EGP', label: 'Total paid out',   color: '#818cf8' },
           ].map((stat) => { const SI = stat.icon; return (
             <div key={stat.label} className="flex items-center gap-3 rounded-xl px-4 py-2.5" style={{ background: 'rgba(113,112,255,0.07)', border: '1px solid rgba(113,112,255,0.13)' }}>
               <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: stat.color + '20', border: `1px solid ${stat.color}38` }}><SI size={13} style={{ color: stat.color }} /></div>

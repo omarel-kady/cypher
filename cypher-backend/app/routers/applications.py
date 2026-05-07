@@ -17,6 +17,7 @@ from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import generate_vpn_credentials, revoke_access
 from app.config import settings
+from app.constants.currency import DEFAULT_CURRENCY_CODE, format_money
 
 router = APIRouter(tags=["Applications"])
 
@@ -970,7 +971,7 @@ def _create_down_payment_invoice(db: Session, program: Program, researcher_id: O
             
         down_amount = (critical_midpoint + bottom_midpoint) / 2
     else:
-        down_amount = 200.0  # Fallback
+        down_amount = 10000.0  # EGP fallback
 
     down_amount = round(down_amount, 2)
 
@@ -984,13 +985,13 @@ def _create_down_payment_invoice(db: Session, program: Program, researcher_id: O
         accepted_bug_count=0,
         total_bounty_amount=down_amount,
         researcher_bounty_amount=down_amount, # No platform fees
-        currency="USD",
+        currency=DEFAULT_CURRENCY_CODE,
         status=InvoiceStatus.DRAFT,
         issued_at=datetime.now(timezone.utc),
     )
 
 def _mock_billing_email(email: str, program_title: str, amount: float):
-    print(f"EMAIL SENT TO {email}: Escrow Funding Required for '{program_title}' - Amount: ${amount}. Please proceed to InitialPayment.jsx to secure funds.")
+    print(f"EMAIL SENT TO {email}: Escrow Funding Required for '{program_title}' - Amount: {format_money(amount)}. Please proceed to InitialPayment.jsx to secure funds.")
 
 
 
@@ -1011,6 +1012,9 @@ def _generate_nda_text(program_title: str) -> str:
         f"proof-of-concept demonstration or to use discovered information for personal gain.\n\n"
         f"5. DURATION: This agreement remains in effect for 2 years following the end of "
         f"the engagement.\n\n"
+        f"6. EGP SETTLEMENT: All platform rewards, fees, escrow holds, invoices, "
+        f"withdrawals, and related transactions for this engagement are legally "
+        f"denominated and settled exclusively in Egyptian Pounds (EGP).\n\n"
         f"By signing, the Researcher acknowledges they have read, understood, and agree "
         f"to be bound by all terms of this Agreement."
     )

@@ -21,15 +21,37 @@ from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.services.vpn_service import generate_vpn_credentials
 from app.tasks.email_tasks import send_vpn_ready_email
+from app.constants.currency import DEFAULT_CURRENCY_CODE, format_money
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
 class DownPaymentRequest(BaseModel):
     report_id: str
-    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
+    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
     card_type: Optional[CardType] = None
+    cardholder_name: Optional[str] = None
+    card_number: Optional[str] = None
+    expiry_month: Optional[int] = None
+    expiry_year: Optional[int] = None
+    cvv: Optional[str] = None
+    gateway_reference: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_reference: Optional[str] = None
     due_date: Optional[date] = None
+
+
+class EgyptianPaymentDetails(BaseModel):
+    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
+    card_type: Optional[CardType] = None
+    cardholder_name: Optional[str] = None
+    card_number: Optional[str] = None
+    expiry_month: Optional[int] = None
+    expiry_year: Optional[int] = None
+    cvv: Optional[str] = None
+    gateway_reference: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_reference: Optional[str] = None
 
 
 class FinalPaymentRequest(BaseModel):
@@ -38,13 +60,16 @@ class FinalPaymentRequest(BaseModel):
 
 class HoldEscrowRequest(BaseModel):
     invoice_id: str
-    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
+    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
     card_type: Optional[CardType] = None
     cardholder_name: Optional[str] = None
     card_number: Optional[str] = None
     expiry_month: Optional[int] = None
     expiry_year: Optional[int] = None
     cvv: Optional[str] = None
+    gateway_reference: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_reference: Optional[str] = None
 
 
 def _get_org(db: Session, user: User) -> Organization:
@@ -147,6 +172,8 @@ def down_payment(
     if program.organization_id != org.organization_id:
         raise HTTPException(403, "Access denied")
 
+    _validate_egyptian_payment_details(_payment_details_from_down_payment(body))
+
     # Check if invoice already exists (prevent double-charging)
     existing = db.query(Invoice).filter(
         Invoice.report_id == report.report_id,
@@ -180,13 +207,13 @@ def down_payment(
         ]:
             if hi > 0:
                 tier_midpoints.append((lo + hi) / 2)
-        avg_bounty = sum(tier_midpoints) / len(tier_midpoints) if tier_midpoints else 50.0
+        avg_bounty = sum(tier_midpoints) / len(tier_midpoints) if tier_midpoints else 2500.0
     else:
-        avg_bounty = 50.0  # conservative fallback when no reward config set
+        avg_bounty = 2500.0  # conservative EGP fallback when no reward config set
 
     down_amount = round(float(len(bugs)) * avg_bounty * DOWN_PAYMENT_RATE, 2)
-    # Enforce a minimum of $10/bug so the invoice is never trivially zero
-    min_down = float(len(bugs)) * 10.0
+    # Enforce a minimum of 500 EGP/bug so the invoice is never trivially zero
+    min_down = float(len(bugs)) * 500.0
     if down_amount < min_down:
         down_amount = min_down
 
@@ -200,7 +227,7 @@ def down_payment(
         accepted_bug_count=len(accepted_bugs),
         total_bounty_amount=down_amount,
         researcher_bounty_amount=down_amount * (1 - settings.PLATFORM_FEE_PERCENT / 100),
-        currency="USD",
+        currency=DEFAULT_CURRENCY_CODE,
         status=InvoiceStatus.SENT,
         issued_at=datetime.now(timezone.utc),
     )
@@ -211,7 +238,7 @@ def down_payment(
         payment_id=generate_uuid_bin(),
         invoice_id=invoice.invoice_id,
         amount=down_amount,
-        currency="USD",
+        currency=DEFAULT_CURRENCY_CODE,
         payment_method=body.payment_method,
         card_type=body.card_type,
         status=PaymentStatus.HELD,
@@ -226,9 +253,11 @@ def down_payment(
     db.commit()
 
     return {
-        "message": "Down payment recorded. Full report details are now accessible.",
+        "message": "Down payment recorded in Egyptian Pounds. Full report details are now accessible.",
         "invoice_id": bin_to_uuid(invoice.invoice_id),
         "amount": down_amount,
+        "currency": DEFAULT_CURRENCY_CODE,
+        "legal_currency_notice": "All Cypher invoices, fees, rewards, escrow holds, receipts, and withdrawals are legally denominated and settled exclusively in Egyptian Pounds (EGP).",
         "status": "HELD",
     }
 
@@ -258,10 +287,7 @@ def _infer_card_type(card_number: str) -> Optional[CardType]:
     return None
 
 
-def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
-    if body.payment_method != PaymentMethod.CREDIT_CARD:
-        raise HTTPException(400, "Escrow funding current supports Credit Card only")
-
+def _validate_card_fields(body: EgyptianPaymentDetails, *, require_global_network: bool) -> str:
     if not all([body.cardholder_name, body.card_number, body.expiry_month, body.expiry_year, body.cvv]):
         raise HTTPException(400, "Cardholder name, number, expiry, and CVV are required")
 
@@ -273,14 +299,12 @@ def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
         raise HTTPException(400, "Card number failed validation")
 
     inferred_card_type = _infer_card_type(card_number)
-    if not inferred_card_type:
-        raise HTTPException(400, "Only Visa and Mastercard are supported for escrow funding")
-    
-    if body.card_type and body.card_type != inferred_card_type:
-        # Fallback to inferred if provided type is wrong or missing
+    if require_global_network:
+        if not inferred_card_type:
+            raise HTTPException(400, "Only Visa and Mastercard are supported for card escrow funding")
+        if body.card_type and body.card_type != inferred_card_type:
+            body.card_type = inferred_card_type
         body.card_type = inferred_card_type
-    
-    body.card_type = inferred_card_type
 
     current_utc = datetime.now(timezone.utc)
     expiry_month = int(body.expiry_month)
@@ -297,19 +321,50 @@ def _validate_escrow_payment_details(body: HoldEscrowRequest) -> str:
     body.card_number = card_number
     body.cvv = cvv
     body.expiry_year = expiry_year
-    return f"{body.card_type.value} ****{card_number[-4:]}"
+    return f"{body.payment_method.value} ****{card_number[-4:]}"
+
+
+def _validate_egyptian_payment_details(body: EgyptianPaymentDetails) -> str:
+    if body.payment_method == PaymentMethod.MEEZA_CARD:
+        return _validate_card_fields(body, require_global_network=False)
+    if body.payment_method == PaymentMethod.CREDIT_CARD:
+        return _validate_card_fields(body, require_global_network=True)
+    if body.payment_method == PaymentMethod.LOCAL_BANK_GATEWAY:
+        if not (body.gateway_reference and body.gateway_reference.strip()):
+            raise HTTPException(400, "Local bank gateway reference is required")
+        return f"LOCAL_GATEWAY {body.gateway_reference.strip()[-8:]}"
+    if body.payment_method == PaymentMethod.BANK_TRANSFER:
+        if not (body.bank_name and body.bank_reference):
+            raise HTTPException(400, "Bank name and transfer reference are required")
+        return f"{body.bank_name.strip()} transfer {body.bank_reference.strip()[-8:]}"
+    raise HTTPException(400, "Unsupported Egyptian payment method")
+
+
+def _payment_details_from_down_payment(body: DownPaymentRequest) -> EgyptianPaymentDetails:
+    return EgyptianPaymentDetails(
+        payment_method=body.payment_method,
+        card_type=body.card_type,
+        cardholder_name=body.cardholder_name,
+        card_number=body.card_number,
+        expiry_month=body.expiry_month,
+        expiry_year=body.expiry_year,
+        cvv=body.cvv,
+        gateway_reference=body.gateway_reference,
+        bank_name=body.bank_name,
+        bank_reference=body.bank_reference,
+    )
 
 
 def _notify_researcher_escrow_funded(email: str, program_title: str, amount: float) -> None:
     try:
         from app.services.email_service import send_email
-        formatted_amount = f"{amount:,.2f}"
+        formatted_amount = format_money(amount)
         send_email(
             to=email,
             subject=f"Escrow Funded: {program_title}",
             body=(
                 f"Your engagement for '{program_title}' has been funded successfully.\n\n"
-                f"The organization has locked ${formatted_amount} into escrow for your work.\n"
+                f"The organization has locked {formatted_amount} into escrow for your work.\n"
                 f"You can now continue inside the Cypher platform and start testing."
             ),
         )
@@ -319,7 +374,7 @@ def _notify_researcher_escrow_funded(email: str, program_title: str, amount: flo
 
 def _mock_bank_authorize_hold(amount: float, payment_method: PaymentMethod, instrument_hint: str) -> bool:
     """Mock bank API for holding funds."""
-    print(f"BANK_API_CALL: Attempting to hold ${amount} via {payment_method.value} on {instrument_hint}")
+    print(f"BANK_API_CALL: Attempting to hold {format_money(amount)} via {payment_method.value} on {instrument_hint}")
     return True
 
 
@@ -374,7 +429,7 @@ def hold_escrow(
 
     try:
         # Atomic Transaction - All or Nothing
-        instrument_hint = _validate_escrow_payment_details(body)
+        instrument_hint = _validate_egyptian_payment_details(body)
         org_wallet = _get_org_wallet(db, org.organization_id)
         
         # 1. Bank Handshake
@@ -389,7 +444,7 @@ def hold_escrow(
             payment_id=generate_uuid_bin(),
             invoice_id=invoice.invoice_id,
             amount=invoice.total_bounty_amount,
-            currency="USD",
+            currency=DEFAULT_CURRENCY_CODE,
             payment_method=body.payment_method,
             card_type=body.card_type,
             status=PaymentStatus.HELD,
@@ -478,6 +533,8 @@ def hold_escrow(
         "message": "Bounty Pool Secured. Engagement Started.",
         "hold_reference": bank_hold_ref,
         "amount": invoice.total_bounty_amount,
+        "currency": DEFAULT_CURRENCY_CODE,
+        "legal_currency_notice": "All Cypher invoices, fees, rewards, escrow holds, receipts, and withdrawals are legally denominated and settled exclusively in Egyptian Pounds (EGP).",
     }
 
 
@@ -517,10 +574,10 @@ def _execute_bounty_payout(
             else:
                 lo, hi = float(reward_config.low_bounty_min), float(reward_config.low_bounty_max)
             return round(lo + (hi - lo) * 0.75, 2)
-        if cvss >= 9.0: return 1000.0
-        elif cvss >= 7.0: return 500.0
-        elif cvss >= 4.0: return 200.0
-        return 100.0
+        if cvss >= 9.0: return 50000.0
+        elif cvss >= 7.0: return 25000.0
+        elif cvss >= 4.0: return 10000.0
+        return 5000.0
 
     total_payout = 0.0
     payouts = []
@@ -536,7 +593,7 @@ def _execute_bounty_payout(
             researcher_id=report.researcher_id,
             researcher_amount=researcher_amount,
             platform_fee=platform_fee,
-            currency="USD",
+            currency=DEFAULT_CURRENCY_CODE,
         )
         db.add(payout)
         total_payout += researcher_amount
@@ -604,6 +661,7 @@ def final_payment(
     return {
         "message": "Final payment processed and bounties credited to researcher wallet",
         "total_researcher_payout": total_payout,
+        "currency": DEFAULT_CURRENCY_CODE,
     }
 
 
@@ -633,6 +691,7 @@ def get_invoice(
         "total_bounty_amount": str(invoice.total_bounty_amount),
         "researcher_bounty_amount": str(invoice.researcher_bounty_amount),
         "currency": invoice.currency,
+        "legal_currency_notice": "All Cypher invoices, fees, rewards, escrow holds, receipts, and withdrawals are legally denominated and settled exclusively in Egyptian Pounds (EGP).",
         "status": invoice.status,
         "issued_at": invoice.issued_at,
         "paid_at": invoice.paid_at,
