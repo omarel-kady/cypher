@@ -91,14 +91,14 @@ export default function AdminUsers() {
     const [debouncedSearch, setDebouncedSearch] = useState('')
     const [page, setPage] = useState(1)
     const [modal, setModal] = useState(null)
+    const [showOnlineOnly, setShowOnlineOnly] = useState(false)
     const qc = useQueryClient()
 
-    // Debounce search input to prevent UI flickering during rapid entry
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search)
-            setPage(1) // Reset to first segment on search change
-        }, 500)
+            setPage(1)
+        }, 200)
         return () => clearTimeout(timer)
     }, [search])
 
@@ -129,6 +129,10 @@ export default function AdminUsers() {
     const users = data?.data?.items ?? []
     const total = data?.data?.total ?? 0
     const pages = data?.data?.pages ?? 1
+
+    const displayUsers = showOnlineOnly
+        ? onlineUsers.map(u => ({ is_active: true, created_at: new Date().toISOString(), abuse_score: 0, logo_url: null, ...u }))
+        : users
 
     const bannedCount = statsData?.banned_users_count ?? 0
     const newLast7 = statsData?.new_users_last_7_days ?? 0
@@ -177,37 +181,13 @@ export default function AdminUsers() {
             </div>
             </ScrollReveal>
 
-            <ScrollReveal once={false} delay={0.15} distance={20}>
-                <PremiumCard title="Online Now" icon={Activity}>
-                    {onlineUsers.length === 0 ? (
-                        <p className="text-sm text-zinc-500">No users currently online</p>
-                    ) : (
-                        <div className="space-y-3">
-                            {onlineUsers.map(u => (
-                                <div key={u.user_id} className="flex items-center gap-3 p-3 bg-black/30 rounded-2xl border border-white/5">
-                                    <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="text-sm font-semibold text-white truncate">{u.full_name || u.username}</div>
-                                        <div className="text-xs text-zinc-500 truncate">{u.email}</div>
-                                    </div>
-                                    <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex-shrink-0">{u.user_type}</span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </PremiumCard>
-            </ScrollReveal>
-
             <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-[24px] w-fit overflow-x-auto no-scrollbar">
+                <div className="flex flex-wrap gap-2 p-2 bg-black/40 border border-white/5 rounded-[24px] w-fit overflow-x-auto no-scrollbar">
                     {STATUS_TABS.map(tab => (
                         <button
                             key={tab.value}
-                            onClick={() => { setActiveTab(tab.value); setPage(1) }}
-                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab.value
+                            onClick={() => { setActiveTab(tab.value); setPage(1); setShowOnlineOnly(false) }}
+                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === tab.value && !showOnlineOnly
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                                     : 'text-zinc-400 hover:text-white'
                                 }`}
@@ -215,6 +195,19 @@ export default function AdminUsers() {
                             {tab.label}
                         </button>
                     ))}
+                    <button
+                        onClick={() => { setShowOnlineOnly(v => !v); setPage(1) }}
+                        className={`flex items-center gap-2 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${showOnlineOnly
+                            ? 'bg-emerald-600 text-white shadow-xl shadow-emerald-600/20'
+                            : 'text-zinc-400 hover:text-white'
+                        }`}
+                    >
+                        <span className="relative flex h-2 w-2 flex-shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                        </span>
+                        {onlineUsers.length} Online
+                    </button>
                 </div>
 
                 <div className="relative group w-full lg:w-96">
@@ -229,11 +222,11 @@ export default function AdminUsers() {
                 </div>
             </div>
 
-            {users.length === 0 ? (
-                <EmptyState icon={Users} title="No users found" description="Adjust your filters to find specific users." />
+            {displayUsers.length === 0 ? (
+                <EmptyState icon={Users} title={showOnlineOnly ? 'No users online' : 'No users found'} description={showOnlineOnly ? 'There are no members currently online.' : 'Adjust your filters to find specific users.'} />
             ) : (
                 <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {users.map((u) => (
+                    {displayUsers.map((u) => (
                         <StaggerChildren.Item key={u.user_id} className="h-full">
                             <PremiumUserCard
                                 user={u}
@@ -245,7 +238,7 @@ export default function AdminUsers() {
                 </StaggerChildren>
             )}
 
-            {pages > 1 && (
+            {!showOnlineOnly && pages > 1 && (
                 <div className="flex items-center justify-center gap-8 pt-10 border-t border-white/5">
                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="p-4 bg-white/5 hover:bg-white/10 disabled:opacity-20 rounded-xl border border-white/10 transition-all"><ArrowRight size={20} className="text-white rotate-180" /></button>
                     <div className="text-xs font-semibold text-gray-500 uppercase tracking-[0.3em]">Page {page} of {pages}</div>
