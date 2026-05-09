@@ -738,7 +738,7 @@
   overflow-x: hidden;
   /* Small breathing room at bottom */
   padding-bottom: 32px;
-  background: var(--bg);
+  background: #111214;
 }
 
 .dash-page {
