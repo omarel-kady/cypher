@@ -382,7 +382,7 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                 <div className="relative z-10 px-8 py-4 border-b border-white/5 flex items-center gap-3">
                     {report.payment_unlocked
                         ? <><Unlock size={13} className="text-emerald-400" /><span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Full report details unlocked</span></>
-                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs font-bold uppercase tracking-widest text-amber-400/70">Approve to unlock full details for the researcher</span></>
+                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs font-bold uppercase tracking-widest text-amber-400/70">Details unlock automatically after triage payout</span></>
                     }
                 </div>
 
@@ -415,11 +415,17 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                     ) : (
                         <div className="flex flex-col gap-4">
                             <div className="flex flex-wrap gap-3">
-                                <EncryptButton onClick={() => onAccept(report.report_id)}
-                                    targetText="Approve & Authorize Payment"
-                                    icon={CheckCircle}
-                                    className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/25"
-                                />
+                                {report.status === 'ACCEPTED' ? (
+                                    <EncryptButton onClick={() => onAccept(report.report_id)}
+                                        targetText="Resolve Accepted Report"
+                                        icon={CheckCircle}
+                                        className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/25"
+                                    />
+                                ) : (
+                                    <div className="flex items-center gap-2 px-6 py-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-2xl text-xs font-black uppercase tracking-widest">
+                                        <CheckCircle size={15} /> Triage confirmed and bounty credited
+                                    </div>
+                                )}
                                 <button onClick={() => setRejectMode(true)}
                                     className="flex items-center gap-2 px-10 py-4 bg-white/5 hover:bg-red-500/10 text-gray-400 hover:text-red-400 border border-white/10 hover:border-red-500/30 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
                                     <XCircle size={15} /> Reject Report
@@ -465,7 +471,7 @@ export default function OrgReportReview() {
     });
 
     const programsList = programsData?.items || [];
-    const reports = (reportsData?.items || []).filter(r => r.status === 'ACCEPTED');
+    const reports = (reportsData?.items || []).filter(r => ['ACCEPTED', 'RESOLVED'].includes(r.status));
 
     const filtered = reports.filter(r => {
         if (search && !r.title?.toLowerCase().includes(search.toLowerCase()) && !r.researcher_alias?.toLowerCase().includes(search.toLowerCase())) return false;
@@ -477,7 +483,7 @@ export default function OrgReportReview() {
     const handleAccept = async (reportId) => {
         try {
             await reportsApi.orgReview(reportId, { decision: 'ACCEPT' });
-            toast.success('Report approved — payment authorized.');
+            toast.success('Report marked resolved.');
             queryClient.invalidateQueries({ queryKey: ['orgReports'] });
             setSelected(null);
         } catch (err) { toast.error(err.userMessage || 'Failed to approve'); }
@@ -540,7 +546,7 @@ export default function OrgReportReview() {
     return (
         <div className="pb-20 space-y-8 leading-none">
             <div className="reveal-up">
-                <PageHeader title="Report Review" subtitle="Review triaged vulnerability reports and authorize payments." variant="premium" />
+                <PageHeader title="Report Review" subtitle="Review triage-confirmed reports. Bounties are credited automatically after triage acceptance." variant="premium" />
             </div>
 
             {/* Stats */}

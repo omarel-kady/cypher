@@ -1,5 +1,15 @@
 # Apply Linear Design System to cypher-frontend
 
+## Document Metadata
+- **Type:** Planning Artifact
+- **Tags:** `documentation`, `designplan`, `cypher`, `planning`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
+> **Historical design artifact:** this document describes a migration plan and not a guaranteed reflection of the current UI code state.
+
 ## Context
 The cypher-frontend uses a dark Tailwind CSS theme with standard Inter (static), a "cyber" color namespace (#6366f1 indigo, gray-* neutrals), and custom component utilities in `index.css`. The goal is to migrate the entire frontend to a Linear-inspired design system: near-black backgrounds, Inter Variable with `"cv01","ss03"` OpenType features, weight 510 as the signature emphasis, semi-transparent white borders, and brand indigo `#5e6ad2 / #7170ff`.
 

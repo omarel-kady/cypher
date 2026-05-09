@@ -1,5 +1,13 @@
 # CLAUDE.md
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `claude`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ---
@@ -449,10 +457,10 @@ The `double-entry ledger` pattern: wallet balance is never stored directly; it i
 
 Researcher identity verification flow:
 1. Frontend KYC wizard (`src/components/kyc/`) captures ID front, ID back, and live selfie.
-2. Images are compressed (`src/utils/imageCompression.js`) and POSTed as base64 to `POST /kyc/submit`.
+2. Images are compressed (`src/utils/imageCompression.js`) and POSTed as base64 to `POST /kyc/verify`.
 3. Router creates a `kyc_verification_report` record in `PROCESSING` state, then enqueues `kyc_tasks.process_kyc_report`.
 4. Celery task calls `ocr_service.py` (EasyOCR; toggled by `KYC_ENABLE_REAL_OCR` setting) and `face_service.py` (face match confidence), then `kyc_service.validate_kyc_data()` for cross-validation against the user's profile.
-5. Report moves to `PENDING_ADMIN_REVIEW`. Admin approves/rejects via the Documents page (`pages/admin/Documents.jsx`), updating `user.kyc_status`.
+5. Report moves to `PENDING_ADMIN_REVIEW`. Admin approves/rejects via the Documents page (`pages/admin/Documents.jsx`), and status is read from the latest `kyc_verification_report`.
 
 Rate-limited: `KYC_MAX_SUBMISSIONS_PER_DAY` (default 3) per user per UTC day.
 

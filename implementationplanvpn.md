@@ -1,5 +1,15 @@
 # VPN Secure Access — Implementation Plan
 
+## Document Metadata
+- **Type:** Planning Artifact
+- **Tags:** `documentation`, `implementationplanvpn`, `cypher`, `planning`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
+> **Historical implementation artifact:** this file records rollout milestones and includes planning assumptions from an earlier phase. For current VPN behavior, refer to `API.md`, `ARCHITECTURE.md`, and `SECURITY.md`.
+
 ## Overview
 
 This plan describes how to implement secure employee remote access to internal organizational systems using a VPN. The work is divided into **5 phases**, each building on the previous, from infrastructure setup through full security hardening and monitoring.

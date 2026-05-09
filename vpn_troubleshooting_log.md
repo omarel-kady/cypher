@@ -1,4 +1,12 @@
 # Cypher VPN – Complete Setup & Troubleshooting Log
+
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `vpn-troubleshooting-log`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
 > **Date:** 2026-05-04  
 > **Session goal:** Get a live WireGuard VPN tunnel working end-to-end between a researcher's Windows machine and the Cypher GCP VPN server.
 

@@ -546,6 +546,28 @@ export default function ResearcherReportDetail() {
                 </div>
             )}
 
+            {report.bounty_payout && (
+                <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-emerald-500/20 bg-emerald-500/[0.03]">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                            <CheckCircle2 className="h-6 w-6" />
+                        </div>
+                        <div className="flex-1">
+                            <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">Bounty Credited</h3>
+                            <p className="text-xs text-emerald-300/70 uppercase tracking-widest font-bold mt-1">
+                                {report.bounty_payout.currency} {report.bounty_payout.researcher_bounty_amount} credited to your wallet
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => navigate('/researcher/wallet')}
+                            className="px-6 py-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/20 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all"
+                        >
+                            View Wallet
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Bugs */}
             {report.bugs?.length > 0 && (
                 <div className="space-y-6">

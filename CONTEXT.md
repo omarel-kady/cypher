@@ -1,5 +1,13 @@
 # CONTEXT.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `context`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [ARCHITECTURE](ARCHITECTURE.md), [DATABASE](DATABASE.md)
+- **Last Updated:** 2026-05-09
+
+
 ## 1. What Does This Platform Do?
 
 Cypher is a full-stack bug bounty and vulnerability disclosure platform. It connects organizations that want security testing with vetted researchers who discover and report vulnerabilities. The platform manages the entire lifecycle: program creation, researcher onboarding (with NDA signing and VPN access), vulnerability submission, AI-assisted triage, bounty payouts, and dispute resolution.
@@ -65,7 +73,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 
 ## 7. Known Gotchas, Constraints, and Non-Obvious Behaviors
 
-- **VPN service uses mock credentials** — `vpn_service.py` generates mock IPs and TOTP seeds. The 5-phase VPN flow (setup → MFA → compliance → session → monitoring) is fully implemented in the frontend and backend; real WireGuard/OpenVPN tunnel integration is deferred.
+- **VPN is hybrid** — org-managed programs use uploaded encrypted credentials (`/vpn/credentials`), while cypher-managed programs use generated access and optional wg-easy peer config. The 5-phase testing/session flow is implemented end-to-end.
 - **python-magic** must be installed (including the native `libmagic` binary) for file type detection on uploads.
 - **Twilio credentials required** for SMS/WhatsApp MFA — without them, OTP delivery falls back to console logging.
 - **SMTP credentials required** for email — without them, email tasks fall back to console logging (no crash).
@@ -158,7 +166,7 @@ Full admin API surface — every endpoint requires ADMIN role except Super Admin
 
 | Migration | Change |
 |-----------|--------|
-| `b2f4a8c91e37` | KYC tables + `user.kyc_status` |
+| `b2f4a8c91e37` | KYC tables (`kyc_verification_report`) |
 | `b8b205da78a7` | Escrow payment fields |
 | `d0e4bdc8a55d` | `verification_document.ai_analysis_score/feedback` |
 | `e1f2a3b4c5d6` | VPN session log + device compliance tables |
@@ -205,7 +213,7 @@ Full admin API surface — every endpoint requires ADMIN role except Super Admin
 - Append-only score ledger (Redis + Audit_Log) enabling reversal when triage decisions change
 - Full admin dashboard: users, documents, disputes, audit logs, VPN session monitoring, report management, org management, financial overview, analytics
 - Super Admin tier: staff creation, NIM global/per-feature AI toggles, AI metrics + DLQ visibility
-- VPN 5-phase testing flow (setup → MFA → compliance → session → monitoring) — session logging, RBAC access matrix, device compliance tracking (mock credentials)
+- VPN 5-phase testing flow (setup → MFA → compliance → session → monitoring) — session logging, RBAC access matrix, device compliance tracking
 - In-app notification center (`/notifications` router — list, mark-read, mark-all-read)
 - Admin bulk notification endpoint (`POST /admin/notify`) — EMAIL or IN_APP to all / role / specific user
 - Researcher scoring and leaderboard (`scoring_service.py` — paginated, absolute rank)
@@ -219,10 +227,9 @@ Full admin API surface — every endpoint requires ADMIN role except Super Admin
 - Railway cloud deployment (backend deployed; Redis SSL enabled; production domain `cypherplatfrom.me`)
 
 **Planned (Not Started):**
-- Real VPN integration (WireGuard/OpenVPN) — `vpn_service.py` still generates mock credentials
 - External payment gateway (Stripe/PayPal)
 - Celery beat schedule wiring for `scoring.apply_decay` monthly task
 
 ---
 
-*Last updated: 2026-04-29*
+*Last updated: 2026-05-09*

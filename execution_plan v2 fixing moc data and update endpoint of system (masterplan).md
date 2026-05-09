@@ -1,5 +1,15 @@
 # Cypher Platform — Execution Plan
 
+## Document Metadata
+- **Type:** Planning Artifact
+- **Tags:** `documentation`, `execution-plan-v2-fixing-moc-data-and-update-endpoint-of-system-masterplan`, `cypher`, `planning`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
+> **Historical execution artifact:** this plan was generated as a gap-closure checklist and may include tasks that are already completed or superseded. Refer to current docs (`README.md`, `API.md`, `CONTEXT.md`) for live behavior.
+
 > **Created:** 2026-04-30 | **Skill:** executing-plans
 > **Scope:** All phases (A → D), excluding Stripe payment gateway (#1)
 

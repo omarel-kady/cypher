@@ -26,12 +26,20 @@ from app.routers import management
 from app.routers import demo
 
 
+import logging as _logging
+_startup_logger = _logging.getLogger("cypher.startup")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "documents"), exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "attachments"), exist_ok=True)
     os.makedirs(os.path.join(settings.UPLOAD_DIR, "kyc"), exist_ok=True)
+    if not settings.VPN_ENCRYPTION_KEY:
+        _startup_logger.warning(
+            "VPN_ENCRYPTION_KEY is not set. VPN credential upload/reveal endpoints will return 500 until this is configured in .env."
+        )
     yield
 
 

@@ -15,6 +15,14 @@ description: >
 
 # MD Sync Skill
 
+## Document Metadata
+- **Type:** Automation Skill Spec
+- **Tags:** `documentation`, `automation`, `skill`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](../../../README.md), [CONTEXT](../../../CONTEXT.md), [ARCHITECTURE](../../../ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 Keep all Markdown documentation files accurate and complete after any change
 to the codebase. Also detect and create missing documentation files.
 

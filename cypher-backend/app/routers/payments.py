@@ -21,6 +21,7 @@ from app.utils.audit import write_audit
 from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.vpn import VPNMode, VPNProvisioningStatus, VPN_ProvisioningRequest
+from app.services.bounty_payout import execute_report_bounty_payout
 from app.services.vpn_service import generate_totp_secret, generate_vpn_credentials
 from app.tasks.email_tasks import send_vpn_ready_email
 
@@ -595,10 +596,9 @@ def final_payment(
     invoice = db.query(Invoice).filter(Invoice.invoice_id == uuid_to_bin(body.invoice_id)).first()
     if not invoice or invoice.organization_id != org.organization_id:
         raise HTTPException(404, "Invoice not found")
-    if invoice.status == InvoiceStatus.PAID:
-        raise HTTPException(400, "Invoice already paid")
-
     report = db.query(Vulnerability_Report).filter(Vulnerability_Report.report_id == invoice.report_id).first()
+    if not report:
+        raise HTTPException(404, "Report not found for invoice")
 
     researcher = db.query(ResearcherModel).filter(
         ResearcherModel.researcher_id == report.researcher_id
@@ -606,20 +606,24 @@ def final_payment(
     if not researcher:
         raise HTTPException(500, "Researcher profile not found — cannot process payout")
 
-    total_payout = _execute_bounty_payout(db, report, invoice, researcher)
-    if total_payout == 0.0:
+    payout = execute_report_bounty_payout(db, report)
+    if payout.total_researcher_payout == 0:
         raise HTTPException(400, "No confirmed bugs to pay bounty for")
 
     db.commit()
 
     write_audit(db, action="FINAL_PAYMENT_COMPLETED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="invoice", target_entity_id=body.invoice_id,
-                new_payload={"total_payout": str(total_payout)})
+                new_payload={
+                    "total_payout": str(payout.total_researcher_payout),
+                    "created_payout_count": payout.created_payout_count,
+                })
     db.commit()
 
     return {
         "message": "Final payment processed and bounties credited to researcher wallet",
-        "total_researcher_payout": total_payout,
+        "total_researcher_payout": str(payout.total_researcher_payout),
+        "created_payout_count": payout.created_payout_count,
     }
 
 

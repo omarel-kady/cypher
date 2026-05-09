@@ -1,5 +1,13 @@
 # ARCHITECTURE.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Architecture & System
+- **Tags:** `documentation`, `architecture`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 ## 1. High-Level System Diagram
 
 ```

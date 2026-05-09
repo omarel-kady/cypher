@@ -16,6 +16,7 @@ from app.models.program import (
 from app.models.vpn import VPNMode
 from app.models.org import Organization, Organization_Member, InvitationStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.services.researcher_readiness import raise_if_researcher_not_ready
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import revoke_access
@@ -866,7 +867,7 @@ def get_hall_of_fame(
         )
         .filter(
             Vulnerability_Report.program_id == prog.program_id,
-            Vulnerability_Report.status == ReportStatus.ACCEPTED,
+            Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
         )
         .group_by(Vulnerability_Report.researcher_id)
         .all()
@@ -919,6 +920,7 @@ def get_scope(
             researcher = db.query(ResearcherModel).filter(ResearcherModel.user_id == current_user.user_id).first()
             if not researcher:
                 raise HTTPException(403, "Researcher profile not found")
+            raise_if_researcher_not_ready(db, current_user, researcher)
             pr = db.query(Program_Researcher).filter(
                 Program_Researcher.program_id == program.program_id,
                 Program_Researcher.researcher_id == researcher.researcher_id,

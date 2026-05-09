@@ -13,6 +13,10 @@ from app.models.application import Application, Program_Researcher, ApplicationS
 from app.models.org import Organization, Organization_Member
 from app.models.report import Vulnerability_Report, Bug, BugStatus
 from app.models.finance import Invoice, InvoiceStatus
+from app.services.researcher_readiness import (
+    raise_if_researcher_not_ready,
+    researcher_missing_readiness_step,
+)
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import generate_vpn_credentials, revoke_access
@@ -93,7 +97,7 @@ def _accepted_reports_pct(db: Session, researcher_id) -> Optional[float]:
         return None
     accepted = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.researcher_id == rid,
-        Vulnerability_Report.status == "ACCEPTED",
+        Vulnerability_Report.status.in_(["ACCEPTED", "RESOLVED"]),
     ).count()
     return round(accepted / total * 100, 1)
 
@@ -125,6 +129,8 @@ def apply_to_program(
         raise HTTPException(403, "Only researchers can apply to programs")
 
     researcher = _get_researcher(db, current_user)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+
     program = db.query(Program).filter(Program.program_id == uuid_to_bin(program_id)).first()
     if not program:
         raise HTTPException(404, "Program not found")
@@ -526,6 +532,8 @@ def accept_selection(
         raise HTTPException(403, "Only researchers can accept selections")
 
     researcher = _get_researcher(db, current_user)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+
     app = db.query(Application).filter(
         Application.application_id == uuid_to_bin(application_id)
     ).first()
@@ -603,6 +611,8 @@ def sign_nda(
         raise HTTPException(400, "You must agree to the NDA to sign it")
 
     researcher = _get_researcher(db, current_user)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+
     app = db.query(Application).filter(
         Application.application_id == uuid_to_bin(application_id)
     ).first()
@@ -696,7 +706,7 @@ def sign_nda(
     # Note: VPN credentials and ACTIVE state are deferred until payment holds
 
     return {
-        "message": "NDA Signed Successfully! Your identity has been revealed to the Organization. We are now waiting for the Organization to secure the bounty escrow funds. Access to the environment will be granted automatically once funds are held.",
+        "message": "NDA signed successfully. Your identity will be revealed and testing access will be granted after the organization secures escrow funds.",
         "invoice_id": bin_to_uuid(invoice.invoice_id),
         "status": "PENDING_ESCROW"
     }
@@ -908,6 +918,10 @@ def my_applications(
             "program_id": bin_to_uuid(a.program_id),
             "program_title": program.title if program else None,
             "status": rendered_status,
+            "missing_step": None if not (missing := researcher_missing_readiness_step(db, current_user, researcher)) else {
+                "code": missing.code,
+                "userMessage": missing.user_message,
+            },
             "cover_letter": a.cover_letter,
             "created_at": a.created_at,
             "reviewed_at": a.reviewed_at,

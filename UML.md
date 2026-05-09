@@ -1,5 +1,13 @@
 # UML Diagrams
 
+## Document Metadata
+- **Type:** Architecture & System
+- **Tags:** `documentation`, `uml`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > Auto-generated — reflects codebase as of `2026-04-26`.  
 > Re-run `md-sync` after structural changes to regenerate.
 
@@ -23,7 +31,6 @@ erDiagram
         bool mfa_enabled
         enum mfa_method
         bool phone_verified
-        string kyc_status
     }
     RESEARCHER {
         uuid researcher_id PK
@@ -383,10 +390,10 @@ sequenceDiagram
     participant W as Celery Worker
     participant Admin as Admin (Browser)
 
-    R->>API: POST /kyc/submit (base64 ID front, ID back, selfie)
+    R->>API: POST /kyc/verify (base64 selfie)
     API->>DB: INSERT kyc_verification_report (status=PROCESSING)
     API->>Q: enqueue process_kyc_report task
-    API-->>R: 202 Accepted
+    API-->>R: 201 Created
 
     Note over Q,W: Async
     W->>W: ocr_service — extract ID fields (EasyOCR)
@@ -394,12 +401,11 @@ sequenceDiagram
     W->>W: kyc_service.validate_kyc_data — cross-validate vs profile
     W->>DB: UPDATE kyc_verification_report (status=PENDING_ADMIN_REVIEW, results)
 
-    R->>API: GET /kyc/status
+    R->>API: GET /kyc/me/status
     API-->>R: {status: "PENDING_ADMIN_REVIEW"}
 
-    Admin->>API: POST /kyc/{report_id}/approve (or /reject)
-    API->>DB: UPDATE kyc_verification_report (status=APPROVED)
-    API->>DB: UPDATE user.kyc_status = APPROVED
+    Admin->>API: PATCH /kyc/admin/{report_id}/review
+    API->>DB: UPDATE kyc_verification_report (status=APPROVED or REJECTED)
     API-->>Admin: 200 OK
 ```
 
@@ -421,7 +427,7 @@ sequenceDiagram
 
     Org->>API: POST /payments/hold-escrow {invoice_id, card details}
     API->>API: Luhn validation + Mastercard check
-    API->>Bank: Authorize hold (mock)
+    API->>Bank: Authorize escrow hold
     Bank-->>API: success + hold reference
     API->>DB: INSERT payment (status=HELD)
     API->>DB: UPDATE invoice (status=SENT)
@@ -672,4 +678,4 @@ stateDiagram-v2
 
 ---
 
-*Last updated: 2026-04-26*
+*Last updated: 2026-05-09*

@@ -10,11 +10,15 @@ from pydantic import BaseModel, Field, field_validator
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
-from app.models.program import Program
+from app.models.program import Program, ProgramStatus, Scope
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.meta import VPN_Session_Log
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
-from app.models.finance import Invoice, InvoiceStatus
+from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus
+from app.services.researcher_readiness import (
+    raise_if_not_active_engagement,
+    raise_if_researcher_not_ready,
+)
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.config import settings
@@ -83,12 +87,58 @@ def _get_researcher(db: Session, user: User) -> ResearcherModel:
 
 
 def _is_active_researcher(db: Session, researcher_id: bytes, program_id: bytes) -> bool:
-    pr = db.query(Program_Researcher).filter(
+    return db.query(Program_Researcher).filter(
         Program_Researcher.program_id == program_id,
         Program_Researcher.researcher_id == researcher_id,
         Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
-    ).first()
-    return pr is not None
+    ).first() is not None
+
+
+def _asset_is_in_scope(db: Session, program_id: str, bug: BugRequest) -> bool:
+    scopes = db.query(Scope).filter(
+        Scope.program_id == program_id,
+        Scope.is_in_scope == True,
+    ).all()
+    if not scopes:
+        return False
+
+    submitted_values = [
+        bug.asset_identifier,
+        bug.asset_domain,
+        bug.endpoint_url,
+    ]
+    submitted_values = [str(v).strip().lower() for v in submitted_values if v]
+    if not submitted_values:
+        return False
+
+    for scope in scopes:
+        allowed = str(scope.asset_identifier or "").strip().lower()
+        if not allowed:
+            continue
+        for value in submitted_values:
+            if value == allowed or value.endswith(allowed) or allowed in value:
+                return True
+    return False
+
+
+def _validate_submission_payload(db: Session, program: Program, body: CreateReportRequest | UpdateReportRequest) -> None:
+    if not body.title or len(body.title) < 5:
+        raise HTTPException(400, "Title must be at least 5 characters for submission")
+    if not body.bugs:
+        raise HTTPException(400, "At least one bug is required for submission")
+    for b in body.bugs:
+        if not b.bug_description or len(b.bug_description) < 20:
+            raise HTTPException(400, "Bug description must be at least 20 characters")
+        if not b.asset_identifier:
+            raise HTTPException(400, "Asset identifier is required")
+        if not _asset_is_in_scope(db, program.program_id, b):
+            raise HTTPException(
+                400,
+                detail={
+                    "code": "ASSET_OUT_OF_SCOPE",
+                    "userMessage": f"Asset '{b.asset_identifier}' is not in scope for this program.",
+                },
+            )
 
 
 def _hacker_alias(researcher_id) -> str:
@@ -136,32 +186,32 @@ def create_report(
         raise HTTPException(403, "Only researchers can submit reports")
 
     researcher = _get_researcher(db, current_user)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+
     program = db.query(Program).filter(Program.program_id == uuid_to_bin(body.program_id)).first()
     if not program:
         raise HTTPException(404, "Program not found")
+    if program.status != ProgramStatus.PUBLISHED:
+        raise HTTPException(400, "Reports can only be submitted to published programs")
 
-    if not _is_active_researcher(db, researcher.researcher_id, program.program_id):
-        raise HTTPException(403, "You must be an active researcher in this program to submit reports")
+    raise_if_not_active_engagement(db, researcher.researcher_id, program.program_id)
 
     is_draft = body.is_draft
     if not is_draft:
         if getattr(program, "vpn_required_for_submission", False):
             cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+            # Join through Program_Researcher to ensure the session belongs to THIS program
+            pr_subq = db.query(Program_Researcher.program_researcher_id).filter(
+                Program_Researcher.researcher_id == researcher.researcher_id,
+                Program_Researcher.program_id == program.program_id,
+            ).scalar_subquery()
             has_recent_session = db.query(VPN_Session_Log).filter(
-                VPN_Session_Log.user_id == current_user.user_id,
+                VPN_Session_Log.program_researcher_id == pr_subq,
                 VPN_Session_Log.connected_at >= cutoff,
             ).first()
             if not has_recent_session:
                 raise HTTPException(403, detail={"code": "VPN_SESSION_REQUIRED", "userMessage": "This program requires an active VPN session within the last 24 hours before submitting a report."})
-        if not body.title or len(body.title) < 5:
-            raise HTTPException(400, "Title must be at least 5 characters for submission")
-        if not body.bugs:
-            raise HTTPException(400, "At least one bug is required for submission")
-        for b in body.bugs:
-            if not b.bug_description or len(b.bug_description) < 20:
-                raise HTTPException(400, "Bug description must be at least 20 characters")
-            if not b.asset_identifier:
-                raise HTTPException(400, "Asset identifier is required")
+        _validate_submission_payload(db, program, body)
 
     report = Vulnerability_Report(
         report_id=generate_uuid_bin(),
@@ -383,6 +433,32 @@ def get_report(
 
     result["bugs"] = bug_list
 
+    payout_invoice = db.query(Invoice).filter(
+        Invoice.report_id == report.report_id,
+        Invoice.status == InvoiceStatus.PAID,
+    ).order_by(Invoice.paid_at.desc()).first()
+    if payout_invoice:
+        result["bounty_payout"] = {
+            "invoice_id": bin_to_uuid(payout_invoice.invoice_id),
+            "total_bounty_amount": str(payout_invoice.total_bounty_amount),
+            "researcher_bounty_amount": str(payout_invoice.researcher_bounty_amount),
+            "currency": payout_invoice.currency,
+            "paid_at": payout_invoice.paid_at,
+            "wallet_url": "/researcher/wallet",
+        }
+        payout_rows = db.query(Bounty_Payout).filter(
+            Bounty_Payout.invoice_id == payout_invoice.invoice_id,
+        ).all()
+        result["bounty_payout"]["payouts"] = [
+            {
+                "bug_id": bin_to_uuid(p.bug_id),
+                "researcher_amount": str(p.researcher_amount),
+                "platform_fee": str(p.platform_fee),
+                "currency": p.currency,
+            }
+            for p in payout_rows
+        ]
+
     # Include PUBLIC triage comments for researchers (and everyone)
     if current_user.user_type == UserType.RESEARCHER:
         comments = db.query(Report_Comment).filter(
@@ -428,7 +504,7 @@ def get_report(
             ).count()
             accepted_sub = db.query(Vulnerability_Report).filter(
                 Vulnerability_Report.researcher_id == report.researcher_id,
-                Vulnerability_Report.status == ReportStatus.ACCEPTED,
+                Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
             ).count()
             result["researcher_profile"] = {
                 "full_name":        r_user.full_name if r_user else "Unknown",
@@ -455,6 +531,8 @@ def update_report(
         raise HTTPException(403, "Only researchers can update reports")
 
     researcher = _get_researcher(db, current_user)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
     ).first()
@@ -469,6 +547,11 @@ def update_report(
 
     was_needs_info = report.status == ReportStatus.NEEDS_INFO
     is_submitting = not getattr(body, "is_draft", True) and report.status == ReportStatus.DRAFT
+    program = db.query(Program).filter(Program.program_id == report.program_id).first()
+    if is_submitting or was_needs_info:
+        if not program or program.status != ProgramStatus.PUBLISHED:
+            raise HTTPException(400, "Reports can only be submitted to published programs")
+        raise_if_not_active_engagement(db, researcher.researcher_id, report.program_id)
 
     if body.title: report.title = body.title
     if body.overview: report.overview = body.overview
@@ -502,11 +585,27 @@ def update_report(
             report.total_bugs_submitted = len(body.bugs)
 
     if was_needs_info or is_submitting:
-        # Validate before submitting
-        if not report.title or len(report.title) < 5:
-            raise HTTPException(400, "Title too short for submission")
-        if report.total_bugs_submitted == 0:
-            raise HTTPException(400, "At least one bug is required for submission")
+        bugs_to_validate = body.bugs
+        if bugs_to_validate is None:
+            existing_bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+            bugs_to_validate = [
+                BugRequest(
+                    bug_title=bug.bug_title,
+                    bug_type=bug.bug_type,
+                    bug_description=bug.bug_description,
+                    asset_domain=bug.asset_domain,
+                    endpoint_url=bug.endpoint_url,
+                    asset_identifier=bug.asset_identifier,
+                )
+                for bug in existing_bugs
+            ]
+        validation_body = UpdateReportRequest(
+            title=report.title,
+            overview=report.overview,
+            bugs=bugs_to_validate,
+            is_draft=False,
+        )
+        _validate_submission_payload(db, program, validation_body)
 
         report.status = ReportStatus.SUBMITTED
         report.is_locked = True

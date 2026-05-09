@@ -1,5 +1,13 @@
 # Black Screen Fix — Cypher Frontend
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `black-screen-fix`, `cypher`, `frontend`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [Frontend README](../cypher-frontend/README.md), [Root README](../README.md), [API](../API.md)
+- **Last Updated:** 2026-05-09
+
+
 ## Root Cause
 
 React has no native fallback when a component throws during render. Without an **Error Boundary**, any JS crash in any component causes React to unmount the entire tree, leaving a completely black/blank screen with zero visible content.

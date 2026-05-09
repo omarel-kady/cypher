@@ -1,5 +1,13 @@
 # 🧭 Cypher Platform Navigation (Exhaustive List)
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `navigation`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 This document provides direct links to **every page** within the Cypher platform. Ensure your local development server is running (`npm run dev`) at **http://localhost:5173**.
 
 ---

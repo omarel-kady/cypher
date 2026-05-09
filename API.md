@@ -1,5 +1,13 @@
 # API.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** API Reference
+- **Tags:** `documentation`, `api`, `backend`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > Human-readable API reference. The authoritative interactive docs are at `http://localhost:8000/docs` (Swagger UI) and `http://localhost:8000/redoc`.
 
 All endpoints are prefixed with `http://localhost:8000` in development. Protected routes require `Authorization: Bearer <access_token>` in the request header.

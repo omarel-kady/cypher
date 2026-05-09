@@ -36,6 +36,7 @@ from app.models.program import Program
 from app.models.org import Organization, Organization_Member
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.services.researcher_readiness import raise_if_researcher_not_ready
 from app.services.vpn_service import (
     generate_vpn_credentials,
     generate_wireguard_config,
@@ -103,16 +104,6 @@ def setup_testing(
     if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN, UserType.RESEARCHER]:
         raise HTTPException(403, "Access denied")
 
-    # G5 — KYC gate: researchers must be identity-verified before VPN is provisioned
-    if current_user.user_type == UserType.RESEARCHER and not current_user.is_verified:
-        raise HTTPException(
-            403,
-            detail={
-                "code": "KYC_REQUIRED",
-                "userMessage": "Identity verification must be approved before accessing the testing environment.",
-            },
-        )
-
     # Collect all already-used IPs in the pool to avoid collisions (Task 1.7)
     used_ips = [
         pr.assigned_ip_address
@@ -127,6 +118,7 @@ def setup_testing(
         ).first()
         if not researcher:
             raise HTTPException(404, "Researcher profile not found")
+        raise_if_researcher_not_ready(db, current_user, researcher)
         active_researchers = db.query(Program_Researcher).filter(
             Program_Researcher.program_id == uuid_to_bin(program_id),
             Program_Researcher.researcher_id == researcher.researcher_id,
@@ -189,21 +181,12 @@ def get_testing_credentials(
     if current_user.user_type != UserType.RESEARCHER:
         raise HTTPException(403, "Only researchers can access testing credentials")
 
-    # G5 — KYC gate: block credential download if identity not yet verified
-    if not current_user.is_verified:
-        raise HTTPException(
-            403,
-            detail={
-                "code": "KYC_REQUIRED",
-                "userMessage": "Identity verification must be approved before accessing the testing environment.",
-            },
-        )
-
     researcher = db.query(ResearcherModel).filter(
         ResearcherModel.user_id == current_user.user_id
     ).first()
     if not researcher:
         raise HTTPException(404, "Researcher profile not found")
+    raise_if_researcher_not_ready(db, current_user, researcher)
 
     pr = db.query(Program_Researcher).filter(
         Program_Researcher.program_id == uuid_to_bin(program_id),
@@ -605,17 +588,19 @@ def log_session_connect(
     )
     now = datetime.now(timezone.utc)
 
-    # Collect known IPs for this user from past sessions
-    past_sessions = db.query(VPN_Session_Log).filter(
+    # Known IPs: all past sessions across programs (for new-IP detection)
+    all_past_sessions = db.query(VPN_Session_Log).filter(
         VPN_Session_Log.user_id == current_user.user_id,
     ).all()
-    known_ips = list({s.source_ip for s in past_sessions if s.source_ip})
+    known_ips = list({s.source_ip for s in all_past_sessions if s.source_ip})
 
-    # Active sessions (for concurrent-session detection)
+    # Active concurrent sessions: scoped to THIS program to avoid false positives
+    # when a researcher legitimately uses VPN on multiple programs simultaneously
     active_sessions = [
         {"source_ip": s.source_ip}
-        for s in past_sessions
+        for s in all_past_sessions
         if s.disconnected_at is None and s.source_ip
+        and s.program_researcher_id == pr.program_researcher_id
     ]
 
     anomalies = detect_anomalies(
@@ -625,10 +610,10 @@ def log_session_connect(
         active_sessions=active_sessions,
     )
 
-    # Zombie Session Cleanup: Close any existing active sessions for this user
-    # that weren't properly disconnected (e.g. browser closed or crash).
+    # Zombie Session Cleanup: close only sessions for THIS program to avoid
+    # interrupting the researcher's valid sessions on other programs
     db.query(VPN_Session_Log).filter(
-        VPN_Session_Log.user_id == current_user.user_id,
+        VPN_Session_Log.program_researcher_id == pr.program_researcher_id,
         VPN_Session_Log.disconnected_at.is_(None)
     ).update({VPN_Session_Log.disconnected_at: now})
     db.commit()

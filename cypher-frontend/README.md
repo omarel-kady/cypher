@@ -1,5 +1,13 @@
 # cypher-frontend
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `readme`, `cypher`, `frontend`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [Root README](../README.md), [API](../API.md), [ARCHITECTURE](../ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 React 19 + Vite single-page application for the Cypher Bug Bounty Platform.
 
 ## Tech Stack
@@ -159,8 +167,8 @@ Researchers submit identity verification via a multi-step wizard at `/settings` 
 1. **ID Front** — upload or capture via `CameraCapture` component
 2. **ID Back** — upload or capture via `CameraCapture` component
 3. **Live Selfie** — in-browser camera capture with `FaceDetectionOverlay` for liveness guidance
-4. Images are compressed client-side (`imageCompression.js`) and sent as base64 to `POST /kyc/submit`.
-5. Processing is async (Celery); status is polled via `GET /kyc/status`.
+4. Images are compressed client-side (`imageCompression.js`) and sent as base64 to `POST /kyc/verify`.
+5. Processing is async (Celery); status is polled via `GET /kyc/me/status`.
 
 ## VPN Testing Environment
 
@@ -171,7 +179,7 @@ The researcher VPN page (`/researcher/vpn`) implements a 5-phase interactive flo
 4. **Session** — active session dashboard with real-time metrics
 5. **Monitoring** — session history, anomaly flags, connection log
 
-Backend generates mock credentials via `vpn_service.py`; real WireGuard/OpenVPN tunnel integration is planned.
+Backend supports hybrid VPN access: org-managed credential upload (`/vpn/credentials`) and cypher-managed provisioning (`/vpn/provision`) with optional wg-easy peer config integration.
 
 ## Development
 
@@ -196,4 +204,4 @@ Set `VITE_API_URL` in Vercel project environment variables to point at the backe
 
 ---
 
-*Last updated: 2026-04-26*
+*Last updated: 2026-05-09*

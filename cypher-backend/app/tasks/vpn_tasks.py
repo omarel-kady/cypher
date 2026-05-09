@@ -100,6 +100,7 @@ def vpn_billing_task():
             .all()
         )
         charged = 0
+        skipped = 0
         for req in active_requests:
             researcher_count = db.query(Program_Researcher).filter(
                 Program_Researcher.program_id == req.program_id,
@@ -107,16 +108,29 @@ def vpn_billing_task():
             ).count()
             if researcher_count <= 0:
                 continue
-            amount = charge_vpn_fee(bin_to_uuid(req.organization_id), bin_to_uuid(req.program_id), researcher_count, db)
-            write_audit(
-                db,
-                "VPN_MONTHLY_FEE_CHARGED",
-                target_entity="program",
-                target_entity_id=bin_to_uuid(req.program_id),
-                new_payload={"amount": str(amount), "researcher_count": researcher_count},
-            )
-            charged += 1
+            try:
+                amount = charge_vpn_fee(bin_to_uuid(req.organization_id), bin_to_uuid(req.program_id), researcher_count, db)
+                write_audit(
+                    db,
+                    "VPN_MONTHLY_FEE_CHARGED",
+                    target_entity="program",
+                    target_entity_id=bin_to_uuid(req.program_id),
+                    new_payload={"amount": str(amount), "researcher_count": researcher_count},
+                )
+                charged += 1
+            except Exception as charge_exc:
+                # Insufficient balance or other error — log and continue to next program
+                logger.warning("VPN billing skipped for program %s: %s", bin_to_uuid(req.program_id), charge_exc)
+                write_audit(
+                    db,
+                    "VPN_MONTHLY_FEE_FAILED",
+                    target_entity="program",
+                    target_entity_id=bin_to_uuid(req.program_id),
+                    new_payload={"error": str(charge_exc)[:200], "researcher_count": researcher_count},
+                )
+                skipped += 1
+                db.rollback()
         db.commit()
-        return {"charged_programs": charged}
+        return {"charged_programs": charged, "skipped_programs": skipped}
     finally:
         db.close()

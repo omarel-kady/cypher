@@ -1,5 +1,13 @@
 # Cypher — Bug Bounty & Vulnerability Disclosure Platform
 
+## Document Metadata
+- **Type:** Project Overview
+- **Tags:** `documentation`, `overview`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [API](API.md), [ARCHITECTURE](ARCHITECTURE.md), [CONTEXT](CONTEXT.md)
+- **Last Updated:** 2026-05-09
+
+
 A full-stack web application connecting organizations running bug bounty programs with security researchers who discover vulnerabilities. Cypher manages the entire workflow: program creation, researcher applications, vulnerability reporting, triage, payments, and dispute resolution.
 
 ---

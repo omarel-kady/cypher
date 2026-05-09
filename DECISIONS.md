@@ -1,5 +1,13 @@
 # DECISIONS.md — Cypher Architecture Decision Records
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `decisions`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 ---
 
 ## UUID Primary Keys
@@ -74,8 +82,8 @@ Trade-offs: Does not scale horizontally (files are node-local); no redundancy or
 
 ---
 
-## VPN as a Stub (Not Production-Ready)
-Date: early 2025
-Decision: VPN credential generation (`vpn_service.py`) generates mock IP addresses and TOTP seeds; no real VPN infrastructure is provisioned.
-Reason: Core workflow (applications, NDA, VPN handshake) needed to be demonstrable end-to-end before investing in WireGuard/OpenVPN infrastructure.
-Trade-offs: Researchers cannot actually connect to isolated testing environments. Real VPN integration is the highest-priority infrastructure gap for production readiness.
+## Hybrid VPN Access Model
+Date: 2026
+Decision: Support both org-managed and cypher-managed VPN flows. Org-managed programs use encrypted credential upload/reveal/download (`/vpn/credentials*`), while cypher-managed programs use generated access data with optional wg-easy peer configuration.
+Reason: Different organizations require different operational models, and the platform needs to support both externally managed tunnels and platform-assisted provisioning.
+Trade-offs: More operational complexity, more endpoint surface area, and stricter security requirements (encryption key management, MFA-gated reveal/download, reveal rate limiting).

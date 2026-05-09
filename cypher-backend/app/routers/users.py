@@ -739,7 +739,7 @@ def get_top_researchers(
             return None
         accepted = db.query(Vulnerability_Report).filter(
             Vulnerability_Report.researcher_id == rid,
-            Vulnerability_Report.status == "ACCEPTED",
+            Vulnerability_Report.status.in_(["ACCEPTED", "RESOLVED"]),
         ).count()
         return round(accepted / count * 100, 1)
 
@@ -823,11 +823,11 @@ def get_my_score(
 
     total = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.researcher_id == researcher.researcher_id,
-        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.REJECTED]),
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED, ReportStatus.REJECTED]),
     ).count()
     accepted = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.researcher_id == researcher.researcher_id,
-        Vulnerability_Report.status == ReportStatus.ACCEPTED,
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
     ).count()
 
     accuracy = round((accepted / total * 100) if total else 0, 1)
@@ -869,7 +869,7 @@ def get_my_researcher_stats(
 
     reports_accepted = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.researcher_id == researcher.researcher_id,
-        Vulnerability_Report.status == ReportStatus.ACCEPTED,
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
     ).count()
 
     reports_rejected = db.query(Vulnerability_Report).filter(

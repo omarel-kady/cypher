@@ -1,5 +1,13 @@
 # Cypher Platform — Architecture Document
 
+## Document Metadata
+- **Type:** Architecture & System
+- **Tags:** `documentation`, `cypher-architecture`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > **Version:** 2.0.0 | **Date:** 2026-04-30 | **Status:** Production
 
 ---

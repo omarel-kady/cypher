@@ -1,8 +1,11 @@
 import base64
 import io
+import logging
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
@@ -28,6 +31,7 @@ from app.services.hybrid_vpn_service import (
     get_vpn_provider,
     validate_upload,
 )
+from app.services.researcher_readiness import raise_if_researcher_not_ready
 from app.services.vpn_service import (
     verify_totp,
     _wg_easy_session,
@@ -275,6 +279,7 @@ def my_vpn_access(program_id: str, current_user: User = Depends(get_current_user
     program, researcher, pr = _researcher_context(db, current_user, program_id)
     if program.vpn_mode == VPNMode.NONE:
         return {"vpn_mode": VPNMode.NONE.value}
+    raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
     result = get_vpn_provider(program.vpn_mode).get_access_info(program_id, researcher, current_user, db)
     db.commit()
@@ -285,6 +290,7 @@ def my_vpn_access(program_id: str, current_user: User = Depends(get_current_user
 def view_credential(credential_id: str, body: ViewCredentialRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.RESEARCHER)
     program, researcher, pr = _researcher_context(db, current_user, body.program_id)
+    raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
     credential = _researcher_credential(db, credential_id, program, researcher)
     check_reveal_rate_limit(credential)
@@ -313,6 +319,7 @@ def download_credential(credential_id: str, body: DownloadCredentialRequest = Do
             raise HTTPException(404, "Credential not found")
         body.program_id = bin_to_uuid(credential.program_id)
     program, researcher, pr = _researcher_context(db, current_user, body.program_id)
+    raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
     credential = _researcher_credential(db, credential_id, program, researcher)
     payload = decrypt_payload(credential.encrypted_payload)
@@ -472,6 +479,7 @@ def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Dep
     if not pr:
         raise HTTPException(403, "You are not an active researcher in this program")
 
+    raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
 
     if not pr.mfa_confirmed:
@@ -487,20 +495,27 @@ def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Dep
     source_ip = body.source_ip or (request.client.host if request.client else "unknown")
     now = datetime.now(timezone.utc)
 
-    past_sessions = db.query(VPN_Session_Log).filter(VPN_Session_Log.user_id == current_user.user_id).all()
-    known_ips = list({s.source_ip for s in past_sessions if s.source_ip})
-    active_sessions = [{"source_ip": s.source_ip} for s in past_sessions if s.disconnected_at is None and s.source_ip]
+    # Known IPs: all previous sessions across all programs (for new-IP detection)
+    all_past_sessions = db.query(VPN_Session_Log).filter(VPN_Session_Log.user_id == current_user.user_id).all()
+    known_ips = list({s.source_ip for s in all_past_sessions if s.source_ip})
+
+    # Active concurrent sessions: scoped to this program only (cross-program VPN is legitimate)
+    program_active_sessions = [
+        {"source_ip": s.source_ip}
+        for s in all_past_sessions
+        if s.disconnected_at is None and s.source_ip and s.program_researcher_id == pr.program_researcher_id
+    ]
 
     anomalies = detect_anomalies(
         current_ip=source_ip,
         current_time=now,
         known_ips=known_ips,
-        active_sessions=active_sessions,
+        active_sessions=program_active_sessions,
     )
 
-    # Close zombie sessions
+    # Close zombie sessions for this program only — do not touch sessions on other programs
     db.query(VPN_Session_Log).filter(
-        VPN_Session_Log.user_id == current_user.user_id,
+        VPN_Session_Log.program_researcher_id == pr.program_researcher_id,
         VPN_Session_Log.disconnected_at.is_(None)
     ).update({VPN_Session_Log.disconnected_at: now})
     db.commit()
@@ -557,9 +572,12 @@ def vpn_disconnect(body: DisconnectRequest, current_user: User = Depends(get_cur
 
     now = datetime.now(timezone.utc)
     session.disconnected_at = now
-    session.bytes_transferred = body.bytes_transferred or 0
-    session.bytes_uploaded = body.bytes_uploaded
-    session.bytes_downloaded = body.bytes_downloaded
+    if body.bytes_transferred is not None:
+        session.bytes_transferred = body.bytes_transferred
+    if body.bytes_uploaded is not None:
+        session.bytes_uploaded = body.bytes_uploaded
+    if body.bytes_downloaded is not None:
+        session.bytes_downloaded = body.bytes_downloaded
     session.last_activity_at = now
     if session.connected_at:
         delta = now - session.connected_at.replace(tzinfo=timezone.utc)
@@ -594,13 +612,13 @@ def vpn_disconnect(body: DisconnectRequest, current_user: User = Depends(get_cur
 def get_credential_qr(credential_id: str, program_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.RESEARCHER)
     program, researcher, pr = _researcher_context(db, current_user, program_id)
+    raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
 
     credential = _researcher_credential(db, credential_id, program, researcher)
     payload = decrypt_payload(credential.encrypted_payload)
 
     import qrcode
-    from PIL import Image
 
     # Determine QR content: WireGuard config if available, otherwise TOTP URI or raw payload
     qr_content = payload.get("file_content") or payload.get("config")
@@ -637,4 +655,3 @@ def admin_revoke_credential(body: AdminRevokeRequest, current_user: User = Depen
         return result
 
     raise HTTPException(400, "Provide credential_id or program_researcher_id")
-

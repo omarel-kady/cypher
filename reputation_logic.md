@@ -1,5 +1,13 @@
 # Cypher Reputation System Documentation
 
+## Document Metadata
+- **Type:** Documentation
+- **Tags:** `documentation`, `reputation-logic`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 This document explains the technical implementation and mathematical logic behind the reputation systems for both Researchers and Organizations on the Cypher platform.
 
 ---

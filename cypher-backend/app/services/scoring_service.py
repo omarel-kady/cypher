@@ -182,11 +182,11 @@ def award_bug_points(db: Session, bug_id, report_id, program_id) -> float:
         from app.models.report import ReportStatus
         total_reports = db.query(Vulnerability_Report).filter(
             Vulnerability_Report.researcher_id == researcher.researcher_id,
-            Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.REJECTED]),
+            Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED, ReportStatus.REJECTED]),
         ).count()
         accepted_reports = db.query(Vulnerability_Report).filter(
             Vulnerability_Report.researcher_id == researcher.researcher_id,
-            Vulnerability_Report.status == ReportStatus.ACCEPTED,
+            Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
         ).count()
 
         acc_mult = _accuracy_multiplier(accepted_reports, total_reports)
@@ -383,7 +383,7 @@ def get_leaderboard(db: Session, limit: int = 50, offset: int = 0, period: str =
         # Count accepted reports for this researcher
         accepted_reports = db.query(Vulnerability_Report).filter(
             Vulnerability_Report.researcher_id == r.researcher_id,
-            Vulnerability_Report.status == ReportStatus.ACCEPTED,
+            Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
         )
         if cutoff is not None:
             accepted_reports = accepted_reports.filter(

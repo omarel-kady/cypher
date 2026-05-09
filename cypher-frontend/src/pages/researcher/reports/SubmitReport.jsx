@@ -513,13 +513,21 @@ export default function SubmitReport() {
         }
     });
 
-    const { data: applications, isLoading: isAppsLoading } = useQuery({
+    const { data: applicationState, isLoading: isAppsLoading } = useQuery({
         queryKey: ['myApplications'],
         queryFn: async () => {
             const res = await applicationsApi.myApplications();
-            return res.data.filter(app => app.status === 'ACTIVE');
+            const all = res.data || [];
+            return {
+                all,
+                active: all.filter(app => app.status === 'ACTIVE'),
+                blocker: all.find(app => app.missing_step)?.missing_step,
+                pendingEscrow: all.some(app => app.status === 'PENDING_ESCROW'),
+                ndaRequired: all.some(app => app.status === 'ACCEPTED' && app.nda_status !== 'SIGNED'),
+            };
         },
     });
+    const applications = applicationState?.active || [];
 
     const selectedProgramId = watch('program_id');
     const { data: scopeData } = useQuery({
@@ -747,11 +755,17 @@ export default function SubmitReport() {
     }
 
     if (!(applications?.length)) {
+        const blockerText = applicationState?.blocker?.userMessage
+            || (applicationState?.ndaRequired
+                ? 'Sign your NDA before testing access can be granted.'
+                : applicationState?.pendingEscrow
+                    ? 'Your NDA is signed. The organization still needs to fund escrow before testing begins.'
+                    : 'You need active program access before submitting a report.');
         return (
             <div className="max-w-xl mx-auto mt-16 p-10 bg-white/[0.02] border border-white/5 rounded-[32px] text-center">
                 <AlertCircle className="h-12 w-12 text-amber-400 mx-auto mb-5" />
                 <h2 className="text-lg font-semibold text-white uppercase tracking-widest mb-2">No Active Authorizations</h2>
-                <p className="text-sm text-gray-500 mb-8">You need an approved application to submit a report.</p>
+                <p className="text-sm text-gray-500 mb-8">{blockerText}</p>
                 <button onClick={() => navigate('/programs')} className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-semibold text-xs uppercase tracking-widest transition-all">
                     Browse Programs
                 </button>

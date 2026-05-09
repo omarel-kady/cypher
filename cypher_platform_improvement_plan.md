@@ -1,5 +1,15 @@
 # Cypher Bug Bounty Platform — Full Improvement & Evolution Plan
 
+## Document Metadata
+- **Type:** Planning Artifact
+- **Tags:** `documentation`, `cypher-platform-improvement-plan`, `cypher`, `planning`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
+> **Historical planning artifact:** this document captures a design snapshot from 2026-04-29 and can include assumptions that are no longer current. Use `README.md`, `API.md`, `ARCHITECTURE.md`, and `CONTEXT.md` for current implementation truth.
+
 > **Brainstorming Mode — Design Only (No Code Yet)**
 > Produced by: `@brainstorming` skill
 > Date: 2026-04-29

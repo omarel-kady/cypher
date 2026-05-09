@@ -1,5 +1,13 @@
 # CONVENTIONS.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Engineering Guide
+- **Tags:** `documentation`, `conventions`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 ## 1. Folder and File Naming
 
 ### Backend (`cypher-backend/`)

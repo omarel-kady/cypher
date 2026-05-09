@@ -67,9 +67,13 @@ class VPN_Session_Log(Base):
     disconnected_at = Column(DateTime, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     bytes_transferred = Column(BigInteger, default=0, nullable=False)
+    bytes_uploaded = Column(BigInteger, default=0, nullable=True)
+    bytes_downloaded = Column(BigInteger, default=0, nullable=True)
+    last_activity_at = Column(DateTime, nullable=True)
 
     # Anomaly detection (Task 5.3)
     anomaly_flags = Column(JSON, nullable=True)            # list of triggered rule dicts
+    anomaly_score = Column(Integer, default=0, nullable=False)
     mfa_verified = Column(Boolean, default=False, nullable=False)
 
     # Compliance at connection time (Task 3.3)

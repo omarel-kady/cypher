@@ -1,5 +1,13 @@
 # TROUBLESHOOTING.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Engineering Guide
+- **Tags:** `documentation`, `troubleshooting`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > Common issues and their fixes. Each section corresponds to a problem that has actually been encountered during development.
 
 ---

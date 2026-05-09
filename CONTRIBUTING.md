@@ -1,5 +1,13 @@
 # CONTRIBUTING.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Engineering Guide
+- **Tags:** `documentation`, `contributing`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > Entry-point guide for contributors. Full naming, error-handling, and code-style rules are in [CONVENTIONS.md](CONVENTIONS.md).
 
 ---

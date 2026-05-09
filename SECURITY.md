@@ -1,5 +1,13 @@
 # SECURITY.md — Cypher Bug Bounty Platform
 
+## Document Metadata
+- **Type:** Architecture & System
+- **Tags:** `documentation`, `security`, `cypher`
+- **Relationships:** Depends on platform context and complements implementation references.
+- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-09
+
+
 > Security implementation reference. Describes how authentication, authorization, encryption, and audit controls are implemented in this codebase.
 
 ---
@@ -263,7 +271,7 @@ The production domain `cypherplatfrom.me` is hardcoded. `FRONTEND_URL` on Railwa
 **Face match threshold:** `KYC_FACE_MATCH_THRESHOLD = 85.0` (minimum confidence to pass automated check; configurable via `.env`)  
 **Storage:** Images stored under `uploads/kyc/{user_id}/` — not publicly accessible without a direct URL  
 **Pipeline:** OCR + face match run asynchronously via Celery; result moves to `PENDING_ADMIN_REVIEW` for human review before approval  
-**Toggle:** `KYC_ENABLE_REAL_OCR = false` by default — set to `true` to use EasyOCR instead of mock data
+**Toggle:** `KYC_ENABLE_REAL_OCR = false` by default — set to `true` to use EasyOCR extraction in production.
 
 Note: the KYC face match threshold (85.0) is intentionally stricter than the Face ID MFA threshold (60.0). See [Face ID MFA](#face-id-mfa) for the distinction.
 
@@ -271,7 +279,11 @@ Note: the KYC face match threshold (85.0) is intentionally stricter than the Fac
 
 ## 10. VPN Session Security
 
-VPN credentials are currently **mock-generated** by `vpn_service.py`. Session monitoring infrastructure is in place:
+VPN access supports two modes:
+- **Org-managed**: encrypted credential upload/reveal/download via `/vpn/credentials*`
+- **Cypher-managed**: generated credentials and optional wg-easy peer config
+
+Session monitoring infrastructure is in place:
 
 **Session logging** (`vpn_session_log` table):
 - Tracks `source_ip`, `assigned_vpn_ip`, `connected_at`, `disconnected_at`, `bytes_transferred`
@@ -315,4 +327,4 @@ When adding features, verify:
 
 ---
 
-*Last updated: 2026-04-26*
+*Last updated: 2026-05-09*

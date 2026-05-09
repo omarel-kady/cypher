@@ -6,7 +6,13 @@
       "Bash(find d:cyphercypher-frontendsrcpages -type f -name *)",
       "Bash(python -m venv venv)",
       "Bash(./venv/Scripts/pip install:*)",
-      "Bash(python3 -c ' *)"
+      "Bash(python3 -c ' *)",
+      "Bash(npm run *)",
+      "Bash(awk '/VPNDashboard|VPNManagement|VPNEnvironment/{found=1} found{print; if\\(/^\\\\s*$/\\) found=0}')",
+      "Bash(awk ' *)",
+      "Bash(systemctl --user status redis)",
+      "Bash(systemctl status *)",
+      "Bash(redis-cli ping *)"
     ]
   }
 }

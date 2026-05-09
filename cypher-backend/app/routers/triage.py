@@ -14,6 +14,7 @@ from app.utils.audit import write_audit
 from app.models.user import Researcher as ResearcherModel
 from app.models.org import Organization_Member
 from app.services import triage_service, ai_vpn_tester
+from app.services.bounty_payout import execute_report_bounty_payout
 import logging
 
 _log = logging.getLogger(__name__)
@@ -331,6 +332,10 @@ def review_report(
 
     report.updated_at = datetime.now(timezone.utc)
 
+    payout_result = None
+    if body.action == TriageDecision.ACCEPTED:
+        payout_result = execute_report_bounty_payout(db, report)
+
     # Release load when report reaches terminal status
     if report.status in terminal_statuses:
         triage_service.release_report_load(db, report)
@@ -347,7 +352,14 @@ def review_report(
 
     write_audit(db, action=f"TRIAGE_{body.action.value}", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="vulnerability_report", target_entity_id=report_id,
-                new_payload={"action": body.action, "comment": body.comment})
+                new_payload={
+                    "action": body.action,
+                    "comment": body.comment,
+                    "automatic_payout": {
+                        "total_researcher_payout": str(payout_result.total_researcher_payout),
+                        "created_payout_count": payout_result.created_payout_count,
+                    } if payout_result else None,
+                })
     db.commit()
 
     # Enqueue scoring task asynchronously
@@ -380,7 +392,14 @@ def review_report(
                 _cfg.DATABASE_URL,
             )
 
-    return {"message": f"Report {body.action.value.lower()}"}
+    response = {"message": f"Report {body.action.value.lower()}", "report_status": report.status.value}
+    if payout_result:
+        response["automatic_payout"] = {
+            "total_researcher_payout": str(payout_result.total_researcher_payout),
+            "created_payout_count": payout_result.created_payout_count,
+            "invoice_id": bin_to_uuid(payout_result.invoice.invoice_id) if payout_result.invoice else None,
+        }
+    return response
 
 
 # ── Severity ─────────────────────────────────────────────────────────────────

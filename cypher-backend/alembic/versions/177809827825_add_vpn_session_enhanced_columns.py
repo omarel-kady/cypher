@@ -19,10 +19,14 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
-    pass
+    op.add_column('vpn_session_log', sa.Column('bytes_uploaded', sa.BigInteger(), nullable=True, server_default='0'))
+    op.add_column('vpn_session_log', sa.Column('bytes_downloaded', sa.BigInteger(), nullable=True, server_default='0'))
+    op.add_column('vpn_session_log', sa.Column('last_activity_at', sa.DateTime(), nullable=True))
+    op.add_column('vpn_session_log', sa.Column('anomaly_score', sa.Integer(), nullable=False, server_default='0'))
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
-    pass
+    op.drop_column('vpn_session_log', 'anomaly_score')
+    op.drop_column('vpn_session_log', 'last_activity_at')
+    op.drop_column('vpn_session_log', 'bytes_downloaded')
+    op.drop_column('vpn_session_log', 'bytes_uploaded')

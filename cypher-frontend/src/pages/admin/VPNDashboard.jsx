@@ -7,7 +7,7 @@ import {
     Users, RefreshCcw, ChevronDown, ChevronRight, Zap, Globe, Lock, ShieldAlert, Cpu, ArrowRight, Trash2
 } from 'lucide-react';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion'; // eslint-disable-line no-unused-vars
 import { ScrollReveal } from '../../components/animation';
 import { toast } from 'react-toastify';
 
@@ -57,7 +57,6 @@ export default function AdminVPN() {
     const totalSessions = sessionsData?.length ?? 0;
     const anomalySessions = sessionsData?.filter(s => s.anomaly_flags?.length > 0).length ?? 0;
     const staleAccounts = reviewData?.stale_count ?? 0;
-    const totalAccounts = reviewData?.total ?? 0;
 
     const revokeMutation = useMutation({
         mutationFn: (id) => adminVpnApi.revokeAccess(id),
@@ -117,7 +116,7 @@ export default function AdminVPN() {
             </ScrollReveal>
 
             <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
-                {tabs.map(({ id, label, icon: Icon }) => (
+                {tabs.map(({ id, label }) => (
                     <button
                         key={id}
                         onClick={() => setActiveTab(id)}
@@ -127,7 +126,6 @@ export default function AdminVPN() {
                                 : 'text-gray-300 hover:text-white'
                         }`}
                     >
-                        <Icon size={16} />
                         {label}
                     </button>
                 ))}
