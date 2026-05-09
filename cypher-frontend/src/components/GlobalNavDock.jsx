@@ -3,9 +3,10 @@ import { Home, LayoutDashboard, Settings, LogOut, Sun, Moon } from 'lucide-react
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
-import { notificationsApi } from '../api';
+import { notificationsApi, authApi } from '../api';
 import Dock from './Dock';
 import { useState, useEffect } from 'react';
+import { authChannel } from '../utils/authChannel';
 
 export default function GlobalNavDock() {
   const { user, clearAuth } = useAuthStore();
@@ -53,8 +54,10 @@ export default function GlobalNavDock() {
     setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await authApi.logout(); } catch (_) {}
     clearAuth();
+    authChannel.postMessage({ type: 'LOGOUT' });
     navigate('/login');
   };
 

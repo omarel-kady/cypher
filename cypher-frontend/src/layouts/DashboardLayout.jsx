@@ -4,6 +4,7 @@ import { PageTransition } from '../components/animation';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
 import { authApi } from '../api';
+import { authChannel } from '../utils/authChannel';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
@@ -192,8 +193,10 @@ function TopHeader({ title }) {
         }
     };
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        try { await authApi.logout(); } catch (_) {}
         clearAuth();
+        authChannel.postMessage({ type: 'LOGOUT' });
         navigate('/login');
     };
 

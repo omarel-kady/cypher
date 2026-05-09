@@ -172,7 +172,7 @@ def _set_tokens(response: Response, user_id: str) -> dict:
     )
     try:
         redis_client = get_redis_client()
-        redis_client.set(f"user:session:{user_id}", session_id)
+        redis_client.set(f"user:session:{user_id}", session_id, ex=60 * 60 * 24 * 7)
         redis_client.set(f"user:online:{user_id}", session_id, ex=60)
     except Exception as e:
         logger.error(f"Redis session error: {e}")
@@ -605,10 +605,25 @@ def heartbeat(current_user: User = Depends(get_current_user)):
         user_id = bin_to_uuid(current_user.user_id)
         session_id = redis_client.get(f"user:session:{user_id}")
         if session_id:
+            redis_client.set(f"user:session:{user_id}", session_id, ex=60 * 60 * 24 * 7)
             redis_client.set(f"user:online:{user_id}", session_id, ex=60)
     except Exception as e:
         logger.error(f"Redis heartbeat error: {e}")
     return {"status": "ok"}
+
+
+@router.post("/session-end")
+def session_end(current_user: Optional[User] = Depends(get_optional_user)):
+    """Tab-close cleanup: clears session and online status but keeps refresh_token cookie intact."""
+    if current_user:
+        try:
+            redis_client = get_redis_client()
+            user_id = bin_to_uuid(current_user.user_id)
+            redis_client.delete(f"user:session:{user_id}")
+            redis_client.delete(f"user:online:{user_id}")
+        except Exception as e:
+            logger.error(f"Redis session-end error: {e}")
+    return {"message": "Session ended"}
 
 
 @router.post("/forgot-password")

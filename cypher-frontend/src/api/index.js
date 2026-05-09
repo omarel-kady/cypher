@@ -24,6 +24,7 @@ export const authApi = {
     getFaceMfaSelfie: (sessionToken) => api.get('/auth/face-mfa/selfie', { params: { session_token: sessionToken } }),
     // login2fa payload: { session_token, otp_code?, firebase_token?, face_image? }
     login2fa: (data) => api.post('/auth/login/2fa', data),
+    sessionEnd: () => api.post('/auth/session-end'),
 };
 
 export const usersApi = {

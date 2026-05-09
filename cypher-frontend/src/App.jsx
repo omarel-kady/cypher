@@ -6,6 +6,7 @@ import { useAuthStore } from './store/authStore';
 import { useThemeStore } from './store/themeStore';
 import { useLanguageStore } from './store/languageStore';
 import { usersApi } from './api';
+import { authChannel } from './utils/authChannel';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTranslation } from 'react-i18next';
@@ -331,65 +332,57 @@ function SessionManager() {
   const { token, clearAuth } = useAuthStore();
   const navigate = useNavigate();
 
+  // Heartbeat — keeps online status alive and detects when this session was kicked out
   useEffect(() => {
     if (!token) return;
-
     const heartbeat = async () => {
       try {
         const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
         const res = await fetch(`${baseUrl}/auth/heartbeat`, {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
         });
         if (res.status === 401) {
           const data = await res.json().catch(() => ({}));
-          if (data?.detail === "Session expired") {
+          if (data?.detail === 'Session expired') {
             clearAuth();
             navigate('/login');
           }
         }
-      } catch (err) {
-        // network error, ignore
-      }
+      } catch (_) {}
     };
-
-    // Run heartbeat every 25 seconds
-    const intervalId = setInterval(heartbeat, 25000);
-    return () => clearInterval(intervalId);
+    const id = setInterval(heartbeat, 25000);
+    return () => clearInterval(id);
   }, [token, clearAuth, navigate]);
 
+  // Tab-close: end the server session without deleting the refresh cookie,
+  // so a page refresh can silently re-authenticate via the cookie.
   useEffect(() => {
     if (!token) return;
+    const handlePageHide = () => {
+      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      // keepalive fetch is the most reliable option for tab-close in modern browsers
+      fetch(`${baseUrl}/auth/session-end`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      }).catch(() => {});
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, [token]);
 
-    // Increment tab count on mount
-    const currentCount = parseInt(localStorage.getItem('cypher_tab_count') || '0', 10);
-    localStorage.setItem('cypher_tab_count', (currentCount + 1).toString());
-
-    const handleBeforeUnload = () => {
-      // Decrement count on tab close/refresh
-      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
-      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
-
-      // Only logout if this was the last tab
-      if (count <= 0) {
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-        fetch(`${baseUrl}/auth/logout`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` },
-          keepalive: true
-        }).catch(() => {});
+  // Cross-tab sync: when another tab explicitly logs out, log out this tab too
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === 'LOGOUT') {
+        clearAuth();
+        navigate('/login');
       }
     };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      // Also decrement on component unmount (rare in App.jsx but good practice)
-      const count = parseInt(localStorage.getItem('cypher_tab_count') || '1', 10) - 1;
-      localStorage.setItem('cypher_tab_count', Math.max(0, count).toString());
-    };
-  }, [token]);
+    authChannel.addEventListener('message', handleMessage);
+    return () => authChannel.removeEventListener('message', handleMessage);
+  }, [clearAuth, navigate]);
 
   return null;
 }

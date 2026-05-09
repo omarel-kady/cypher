@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 export const useAuthStore = create(
     persist(
@@ -18,6 +18,7 @@ export const useAuthStore = create(
         }),
         {
             name: 'cypher-auth',
+            storage: createJSONStorage(() => sessionStorage),
             partialize: (state) => ({ user: state.user, token: state.token }),
         }
     )
