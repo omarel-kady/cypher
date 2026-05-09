@@ -703,7 +703,16 @@ def enable_mfa(current_user: User = Depends(get_current_user), db: Session = Dep
     current_user.totp_secret = secret
     db.commit()
 
-    return {"totp_uri": totp_uri, "secret": secret}
+    try:
+        import qrcode, io, base64 as _b64
+        img = qrcode.make(totp_uri)
+        buf = io.BytesIO()
+        img.save(buf)
+        qr_b64 = _b64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        qr_b64 = None
+
+    return {"totp_uri": totp_uri, "secret": secret, "qr_code_base64": qr_b64}
 
 
 @router.post("/confirm-mfa")

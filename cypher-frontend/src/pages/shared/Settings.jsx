@@ -812,20 +812,23 @@ function SecuritySection({ user }) {
 
     const enableEmailMutation = useMutation({
         mutationFn: () => authApi.enableMfaEmail(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: Email 2FA active'); },
-        onError: (err) => toast.error(err.userMessage || 'Handshake failed'),
+        onMutate: () => setMfaEnabled(true),
+        onSuccess: () => toast.success('Protocol: Email 2FA active'),
+        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || 'Handshake failed'); },
     });
 
     const enableSmsMutation = useMutation({
         mutationFn: () => authApi.enableMfaSms(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: SMS 2FA active'); },
-        onError: (err) => toast.error(err.userMessage || 'Handshake failed'),
+        onMutate: () => setMfaEnabled(true),
+        onSuccess: () => toast.success('Protocol: SMS 2FA active'),
+        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'); },
     });
 
     const enableFaceMutation = useMutation({
         mutationFn: () => authApi.enableMfaFace(),
-        onSuccess: () => { setMfaEnabled(true); toast.success('Protocol: Biometric 2FA active'); },
-        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'),
+        onMutate: () => setMfaEnabled(true),
+        onSuccess: () => toast.success('Protocol: Biometric 2FA active'),
+        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'); },
     });
 
     const confirmTotpMutation = useMutation({
@@ -836,8 +839,9 @@ function SecuritySection({ user }) {
 
     const disableMfaMutation = useMutation({
         mutationFn: () => authApi.disableMfa(),
-        onSuccess: () => { setMfaEnabled(false); setMfaSetup(null); toast.success('Security shield deactivated'); },
-        onError: (err) => toast.error(err.userMessage || 'Deactivation failed'),
+        onMutate: () => { setMfaEnabled(false); setMfaSetup(null); },
+        onSuccess: () => toast.success('Security shield deactivated'),
+        onError: (err) => { setMfaEnabled(true); toast.error(err.userMessage || 'Deactivation failed'); },
     });
 
     const handleEnableMfa = () => {
@@ -891,25 +895,27 @@ function SecuritySection({ user }) {
                                     const Icon = method.value === 'TOTP' ? QrCode : method.value === 'EMAIL' ? MessageCircle : method.value === 'SMS' ? Phone : ScanFace;
                                     const active = selectedMethod === method.value;
                                     const isFaceId = method.value === 'FACE_ID';
+                                    const isSms   = method.value === 'SMS';
                                     const faceIdLocked = isFaceId && !user?.is_verified;
+                                    const smsLocked    = isSms && !user?.phone_verified;
+                                    const locked = faceIdLocked || smsLocked;
                                     return (
                                         <button
                                             key={method.value}
-                                            onClick={() => { if (!faceIdLocked) { setSelectedMethod(method.value); setMfaSetup(null); } }}
-                                            disabled={faceIdLocked}
-                                            title={faceIdLocked ? 'Complete Identity Verification first to enable Face ID' : undefined}
+                                            onClick={() => { if (!locked) { setSelectedMethod(method.value); setMfaSetup(null); } else { setSelectedMethod(method.value); } }}
+                                            title={faceIdLocked ? 'Complete Identity Verification first' : smsLocked ? 'Verify your phone number first' : undefined}
                                             className={`p-6 rounded-[32px] border transition-all text-left flex flex-col gap-4 group relative overflow-hidden ${
-                                                faceIdLocked ? 'opacity-50 cursor-not-allowed bg-white/[0.01] border-white/5'
+                                                locked  ? 'opacity-60 bg-white/[0.01] border-white/5'
                                                 : active ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20'
                                                 : 'bg-white/[0.02] border-white/5 hover:border-white/10'
                                             }`}
                                         >
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${active ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${active && !locked ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
                                                 <Icon size={18} />
                                             </div>
                                             <div>
-                                                <div className={`text-xs font-semibold uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
-                                                <div className={`text-xs font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
+                                                <div className={`text-xs font-semibold uppercase tracking-widest ${active && !locked ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
+                                                <div className={`text-xs font-bold mt-2 leading-relaxed ${active && !locked ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
                                             </div>
                                             {faceIdLocked && (
                                                 <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
@@ -917,24 +923,54 @@ function SecuritySection({ user }) {
                                                     KYC required
                                                 </div>
                                             )}
+                                            {smsLocked && (
+                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                                                    <Lock size={8} />
+                                                    Phone required
+                                                </div>
+                                            )}
                                         </button>
                                     );
                                 })}
                             </div>
 
+                            {/* Phone verification inline — shown when SMS selected and phone not verified */}
+                            {selectedMethod === 'SMS' && !user?.phone_verified && (
+                                <div className="border border-amber-500/20 bg-amber-500/5 rounded-[32px] p-6 space-y-3">
+                                    <p className="text-xs font-semibold text-amber-400 uppercase tracking-widest">Step required — verify your phone number first</p>
+                                    <PhoneVerificationSection user={user} />
+                                </div>
+                            )}
+
                             <div className="pt-4">
                                 {!mfaSetup ? (
-                                    <button onClick={handleEnableMfa} disabled={isEnabling} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
+                                    <button
+                                        onClick={handleEnableMfa}
+                                        disabled={isEnabling || (selectedMethod === 'SMS' && !user?.phone_verified)}
+                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
                                         {isEnabling ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Initialize Protocol</>}
                                     </button>
                                 ) : (
                                     <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="p-10 bg-black/40 border border-white/5 rounded-[48px] flex flex-col items-center gap-10">
-                                        <div className="p-6 bg-white rounded-[32px] shadow-2xl shadow-white/5 mx-auto">
-                                            <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR" className="w-48 h-48" />
-                                        </div>
-                                        <div className="text-center space-y-4 max-w-sm">
+                                        {mfaSetup.qr_code_base64 ? (
+                                            <div className="p-6 bg-white rounded-[32px] shadow-2xl shadow-white/5 mx-auto">
+                                                <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR code" className="w-48 h-48" />
+                                            </div>
+                                        ) : (
+                                            <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-300 text-xs text-center max-w-xs">
+                                                QR image unavailable — use the manual key below.
+                                            </div>
+                                        )}
+                                        <div className="text-center space-y-4 max-w-sm w-full">
                                             <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
-                                            <p className="text-xs text-gray-500 font-medium leading-relaxed">Scan the QR code with your authenticator node and enter the generated 6-digit transmission hash.</p>
+                                            <p className="text-xs text-gray-500 font-medium leading-relaxed">Scan the QR code with your authenticator app and enter the 6-digit code.</p>
+                                            {mfaSetup.secret && (
+                                                <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-left">
+                                                    <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">Manual entry key</p>
+                                                    <p className="font-mono text-sm text-indigo-300 break-all select-all">{mfaSetup.secret}</p>
+                                                </div>
+                                            )}
                                             <div className="flex justify-center pt-4">
                                                 <OtpBoxInput value={mfaForm.watch('otp_code')} onChange={(val) => mfaForm.setValue('otp_code', val)} />
                                             </div>

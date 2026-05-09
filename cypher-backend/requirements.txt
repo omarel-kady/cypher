@@ -38,3 +38,4 @@ pandas>=2.0.0
 # On Windows dev: install cmake + VS Build Tools, then pip install face-recognition manually.
 # face-recognition>=1.3.0; sys_platform != "win32"
 weasyprint>=62.0
+qrcode[pil]>=7.4.2
