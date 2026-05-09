@@ -793,7 +793,7 @@ function SecuritySection({ user }) {
     const [selectedMethod, setSelectedMethod] = useState('TOTP');
 
     const pwForm = useForm({ resolver: zodResolver(passwordSchema) });
-    const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema) });
+    const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema), defaultValues: { otp_code: '' } });
 
     const pwMutation = useMutation({
         mutationFn: (data) => authApi.changePassword({
