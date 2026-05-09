@@ -57,9 +57,6 @@ desktop.ini
 alembic/__pycache__/
 alembic/versions/__pycache__/
 
-# Uploads / media
-cypher-backend/uploads/
-cypher-backend/static/uploads/
 
 # Agent Skills
 .agent/
