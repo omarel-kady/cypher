@@ -108,10 +108,12 @@ async def submit_kyc_verification(
             "Please wait for the admin to review your current submission.",
         )
 
-    # Save selfie to disk
-    selfie_path = decode_and_save_images(
+    # Save all images to disk
+    selfie_path, id_front_path, id_back_path = decode_and_save_images(
         user_id=user_id,
         selfie_b64=body.selfie_b64,
+        id_front_b64=body.id_front_b64,
+        id_back_b64=body.id_back_b64,
     )
 
     # Create report record
@@ -119,8 +121,25 @@ async def submit_kyc_verification(
         db=db,
         user_id=current_user.user_id,
         selfie_path=selfie_path,
+        id_front_path=id_front_path,
+        id_back_path=id_back_path,
+        id_front_b64=body.id_front_b64,
+        id_back_b64=body.id_back_b64,
     )
     report_id = bin_to_uuid(report.report_id)
+
+    # Persist nationality + id_number to researcher profile for cross-validation
+    if body.nationality or body.id_number:
+        from app.models.user import Researcher
+        researcher = db.query(Researcher).filter(
+            Researcher.user_id == current_user.user_id
+        ).first()
+        if researcher:
+            if body.nationality:
+                researcher.nationality = body.nationality
+            if body.id_number:
+                researcher.id_number = body.id_number
+            db.flush()
 
     # Enqueue async processing task
     from app.tasks.kyc_tasks import process_kyc_verification

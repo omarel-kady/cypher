@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StaggerChildren, ScrollReveal } from '../../../components/animation';
+import { formatMoney } from '../../../utils/money';
 
 /* ── Reference type config ─────────────────────────────────────── */
 const REF_TYPE_MAP = {
@@ -26,7 +27,7 @@ const REF_TYPE_MAP = {
 
 /* ── Withdrawal schema ─────────────────────────────────────────── */
 const withdrawSchema = z.object({
-    amount: z.coerce.number().min(0.01, 'Amount must be at least $0.01'),
+    amount: z.coerce.number().min(1, 'Amount must be at least 1 EGP'),
     method: z.enum(['BANK_TRANSFER', 'MOBILE_WALLET']),
     account_name: z.string().min(3, 'Account holder name is required'),
     bank_name: z.string().optional(),
@@ -114,13 +115,13 @@ function TransactionCard({ entry, index }) {
                     <div>
                         <div className="text-[9px] font-bold text-gray-600 uppercase tracking-[0.15em] mb-1">Amount</div>
                         <div className={`text-base font-bold tracking-tighter ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
-                            {isCredit ? '+' : '-'}${Math.abs(entry.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {isCredit ? '+' : '-'}{formatMoney(Math.abs(entry.amount), { minimumFractionDigits: 2 })}
                         </div>
                     </div>
                     <div className="hidden sm:block">
                         <div className="text-[9px] font-bold text-gray-600 uppercase tracking-[0.15em] mb-1">Balance</div>
                         <div className="text-base font-bold text-white tracking-tighter font-mono">
-                            ${entry.running_balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {formatMoney(entry.running_balance, { minimumFractionDigits: 2 })}
                         </div>
                     </div>
                 </div>
@@ -193,7 +194,7 @@ export default function ResearcherWallet() {
             };
 
             await walletApi.withdraw(payload);
-            toast.success(`Withdrawal of $${Number(data.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} initiated successfully`);
+            toast.success(`Capital disbursement initiated: ${formatMoney(data.amount)}`);
             setIsWithdrawModalOpen(false);
             reset();
             queryClient.invalidateQueries({ queryKey: ['wallet'] });
@@ -261,7 +262,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={Wallet}
                         label="Available Balance"
-                        value={`$${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(balance, { minimumFractionDigits: 2 })}
                         color="#6366f1"
                         bgColor="bg-indigo-500/5"
                         borderColor="border-indigo-500/10"
@@ -271,7 +272,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={TrendingUp}
                         label="Lifetime Earnings"
-                        value={`$${totalEarned.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(totalEarned, { minimumFractionDigits: 2 })}
                         color="#10b981"
                         bgColor="bg-emerald-500/5"
                         borderColor="border-emerald-500/10"
@@ -281,7 +282,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={Activity}
                         label="Pending / Held"
-                        value={`$${pendingClearing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(pendingClearing, { minimumFractionDigits: 2 })}
                         color="#f59e0b"
                         bgColor="bg-amber-500/5"
                         borderColor="border-amber-500/10"
@@ -314,7 +315,7 @@ export default function ResearcherWallet() {
                             </div>
                             <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest mb-2">Available to Withdraw</div>
                             <div className="text-4xl sm:text-5xl font-semibold text-white tracking-tighter mb-10">
-                                ${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {formatMoney(balance, { minimumFractionDigits: 2 })}
                             </div>
                             <div className="mt-auto space-y-3">
                                 <button
@@ -339,7 +340,7 @@ export default function ResearcherWallet() {
                     <ScrollReveal>
                         <PremiumStatBox
                             title="Lifetime Earnings"
-                            value={`$${totalEarned.toLocaleString()}`}
+                            value={formatMoney(totalEarned)}
                             icon={Zap}
                             color="green"
                             trend="EARNED"
@@ -348,7 +349,7 @@ export default function ResearcherWallet() {
                     <ScrollReveal>
                         <PremiumStatBox
                             title="Pending Clearing"
-                            value={`$${pendingClearing.toLocaleString()}`}
+                            value={formatMoney(pendingClearing)}
                             icon={History}
                             color="amber"
                             trend="HOLD"
@@ -374,7 +375,7 @@ export default function ResearcherWallet() {
                                 <div className="flex-1 p-5 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
                                     <div>
                                         <div className="text-[10px] font-bold text-gray-600 uppercase tracking-widest leading-none mb-1.5">Currency</div>
-                                        <div className="text-xs font-bold text-white uppercase tracking-tight">{walletData?.currency_code || 'USD'}</div>
+                                        <div className="text-xs font-bold text-white uppercase tracking-tight">{walletData?.currency_code || 'EGP'}</div>
                                     </div>
                                     <DollarSign size={16} className="text-gray-700" />
                                 </div>
@@ -483,7 +484,7 @@ export default function ResearcherWallet() {
                             <div className="px-8 sm:px-10 pt-6 relative z-10">
                                 <div className="p-5 bg-indigo-600/10 border border-indigo-500/20 rounded-3xl flex justify-between items-center">
                                     <span className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">Available</span>
-                                    <span className="text-xl font-semibold text-white font-mono tracking-tighter">${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                    <span className="text-xl font-semibold text-white font-mono tracking-tighter">{formatMoney(balance, { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </div>
 
@@ -492,16 +493,16 @@ export default function ResearcherWallet() {
                                 <div className="space-y-6">
                                     {/* Amount */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 ml-2">Amount (USD)</label>
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 ml-2">Amount (EGP)</label>
                                         <div className="relative">
-                                            <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-lg">$</div>
                                             <input
                                                 {...register('amount')}
                                                 type="number"
                                                 step="0.01"
-                                                className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 pl-10 text-xl text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
+                                                className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 pr-20 text-2xl text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
                                                 placeholder="0.00"
                                             />
+                                            <div className="absolute right-6 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">EGP</div>
                                         </div>
                                         <ErrorMsg message={errors.amount?.message} />
                                     </div>
@@ -543,12 +544,12 @@ export default function ResearcherWallet() {
                                             <input
                                                 {...register('bank_name')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
-                                                placeholder="Bank name"
+                                                placeholder="EGYPTIAN BANK NAME"
                                             />
                                             <input
                                                 {...register('iban')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="IBAN / Account number"
+                                                placeholder="EG IBAN OR LOCAL ACCOUNT NUMBER"
                                             />
                                         </div>
                                     ) : (
@@ -556,12 +557,12 @@ export default function ResearcherWallet() {
                                             <input
                                                 {...register('provider')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
-                                                placeholder="Wallet provider (e.g., Vodafone Cash)"
+                                                placeholder="Vodafone Cash, Orange Cash, Etisalat Cash, or WE Pay"
                                             />
                                             <input
                                                 {...register('mobile_number')}
                                                 className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="Mobile number"
+                                                placeholder="EGYPTIAN MOBILE WALLET NUMBER"
                                             />
                                         </div>
                                     )}

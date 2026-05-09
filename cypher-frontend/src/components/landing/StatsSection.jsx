@@ -6,7 +6,7 @@ import {
 
 const stats = [
   { value: '2,400+', label: 'Registered Researchers', icon: Users,        color: '#00F0FF' },
-  { value: '$4.2M+', label: 'Total Payouts',          icon: DollarSign,   color: '#10b981' },
+  { value: '210M+ EGP', label: 'Total Payouts',       icon: DollarSign,   color: '#10b981' },
   { value: '380+',   label: 'Active Programs',         icon: FileText,     color: '#4F46E5' },
   { value: '98.7%',  label: 'Resolution Rate',         icon: CheckCircle,  color: '#f59e0b' },
 ]

@@ -4,11 +4,23 @@ import { Globe, Check, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguageStore } from '../store/languageStore';
 
+import GB from 'country-flag-icons/react/3x2/GB';
+import SA from 'country-flag-icons/react/3x2/SA';
+import FR from 'country-flag-icons/react/3x2/FR';
+import DE from 'country-flag-icons/react/3x2/DE';
+
+const FLAG_MAP = {
+  en: GB,
+  ar: SA,
+  fr: FR,
+  de: DE,
+};
+
 const LANGUAGES = [
-  { code: 'en', flag: '🇬🇧', nativeName: 'English' },
-  { code: 'ar', flag: '🇸🇦', nativeName: 'العربية' },
-  { code: 'fr', flag: '🇫🇷', nativeName: 'Français' },
-  { code: 'de', flag: '🇩🇪', nativeName: 'Deutsch' },
+  { code: 'en', Flag: GB, nativeName: 'English' },
+  { code: 'ar', Flag: SA, nativeName: 'العربية' },
+  { code: 'fr', Flag: FR, nativeName: 'Français' },
+  { code: 'de', Flag: DE, nativeName: 'Deutsch' },
 ];
 
 export default function LanguageSwitcher({ compact = false }) {
@@ -29,6 +41,7 @@ export default function LanguageSwitcher({ compact = false }) {
   }, []);
 
   const current = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
+  const CurrentFlag = current.Flag;
 
   const handleToggle = (e) => {
     e.stopPropagation(); // prevent parent menus from closing
@@ -63,7 +76,9 @@ export default function LanguageSwitcher({ compact = false }) {
             {current.code.toUpperCase()}
           </span>
         )}
-        <span className="text-base leading-none">{current.flag}</span>
+        <span className="inline-flex items-center justify-center w-[18px] h-[13px] overflow-hidden rounded-sm">
+          <CurrentFlag className="w-full h-full" />
+        </span>
         <ChevronDown
           size={11}
           className="shrink-0 transition-transform duration-200"
@@ -100,6 +115,7 @@ export default function LanguageSwitcher({ compact = false }) {
             <div className="p-1 pt-2">
               {LANGUAGES.map((lang) => {
                 const isActive = lang.code === language;
+                const LangFlag = lang.Flag;
                 return (
                   <button
                     key={lang.code}
@@ -124,7 +140,9 @@ export default function LanguageSwitcher({ compact = false }) {
                       }
                     }}
                   >
-                    <span className="text-lg leading-none">{lang.flag}</span>
+                    <span className="inline-flex items-center justify-center w-[22px] h-[16px] overflow-hidden rounded-sm shrink-0">
+                      <LangFlag className="w-full h-full" />
+                    </span>
                     <span className="flex-1 text-left">{lang.nativeName}</span>
                     {isActive && (
                       <Check size={13} className="shrink-0" style={{ color: '#818cf8' }} />

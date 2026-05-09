@@ -736,8 +736,9 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Extra bottom padding for the floating dock and breathing room */
-  padding-bottom: 140px;
+  /* Small breathing room at bottom */
+  padding-bottom: 32px;
+  background: #111214;
 }
 
 .dash-page {

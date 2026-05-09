@@ -10,14 +10,14 @@ export default function IDBackStep({ onNext }) {
   const [captured, setCaptured] = useState(null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Instruction banner */}
-      <div className="bg-indigo-900/30 border border-indigo-500/30 rounded-xl p-4 flex items-start gap-3">
-        <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
-          <span className="text-white text-sm font-bold">2</span>
+      <div className="bg-indigo-900/30 border border-indigo-500/30 rounded-xl p-3 flex items-start gap-3">
+        <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+          <span className="text-white text-xs font-bold">B</span>
         </div>
         <div>
-          <p className="text-white font-semibold">ID Back</p>
+          <p className="text-white font-semibold text-sm">ID Back</p>
           <p className="text-gray-400 text-sm mt-0.5">
             Now flip your ID and place the <strong className="text-indigo-300">back side</strong> inside the frame.
             Make sure any barcodes or MRZ lines (the two rows of letters at the bottom) are clearly visible.

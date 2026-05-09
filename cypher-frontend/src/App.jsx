@@ -202,13 +202,13 @@ function InitialRouter() {
               <Route path="programs/:id/analytics" element={<ProgramAnalytics />} />
               <Route path="programs/:id/vpn" element={<VPNManagement />} />
               <Route path="applications" element={<OrgApplicationList />} />
-              <Route path="reports"      element={<OrgReportReview />} />
-              <Route path="documents"    element={<OrgDocuments />} />
-              <Route path="wallet"       element={<OrgWallet />} />
-               <Route path="payments"     element={<OrgPayments />} />
-              <Route path="profile"      element={<OrgProfile />} />
-              <Route path="reviews"      element={<ReviewsAndDisputes />} />
-              <Route path="settings"     element={<Settings />} />
+              <Route path="reports" element={<OrgReportReview />} />
+              <Route path="documents" element={<OrgDocuments />} />
+              <Route path="wallet" element={<OrgWallet />} />
+              <Route path="payments" element={<OrgPayments />} />
+              <Route path="profile" element={<OrgProfile />} />
+              <Route path="reviews" element={<ReviewsAndDisputes />} />
+              <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
             </Routes>
           </OrgLayout>
@@ -224,13 +224,13 @@ function InitialRouter() {
         <ProtectedRoute allowedRoles={['STAFF', 'ADMIN']}>
           <TriageLayout>
             <Routes>
-              <Route path="dashboard"   element={<TriageDashboard />} />
-              <Route path="queue"       element={<TriageQueue />} />
+              <Route path="dashboard" element={<TriageDashboard />} />
+              <Route path="queue" element={<TriageQueue />} />
               <Route path="reports/:id" element={<TriageReportDetail />} />
-              <Route path="team"        element={<TriageTeamLoad />} />
+              <Route path="team" element={<TriageTeamLoad />} />
               <Route path="performance" element={<TriageMyPerformance />} />
-              <Route path="ai-logs"     element={<TriageAILogs />} />
-              <Route path="settings"    element={<Settings />} />
+              <Route path="ai-logs" element={<TriageAILogs />} />
+              <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
             </Routes>
           </TriageLayout>
@@ -242,21 +242,21 @@ function InitialRouter() {
         <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminLayout>
             <Routes>
-              <Route path="dashboard"     element={<AdminDashboard />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="command-center" element={<AdminCommandCenter />} />
-              <Route path="reports"       element={<AdminReports />} />
+              <Route path="reports" element={<AdminReports />} />
               <Route path="organizations" element={<AdminOrganizations />} />
-              <Route path="finance"       element={<AdminFinance />} />
-              <Route path="documents"     element={<AdminDocuments />} />
-              <Route path="users"         element={<AdminUsers />} />
-              <Route path="disputes"      element={<AdminDisputes />} />
+              <Route path="finance" element={<AdminFinance />} />
+              <Route path="documents" element={<AdminDocuments />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="disputes" element={<AdminDisputes />} />
               <Route path="notifications" element={<AdminNotifications />} />
-              <Route path="audit-logs"    element={<AdminAuditLogs />} />
-              <Route path="support"       element={<AdminSupport />} />
-              <Route path="management"    element={<AdminManagement />} />
-              <Route path="abuse"         element={<AbuseManagement />} />
-              <Route path="vpn"           element={<AdminVPNDashboard />} />
-              <Route path="settings"      element={<Settings />} />
+              <Route path="audit-logs" element={<AdminAuditLogs />} />
+              <Route path="support" element={<AdminSupport />} />
+              <Route path="management" element={<AdminManagement />} />
+              <Route path="abuse" element={<AbuseManagement />} />
+              <Route path="vpn" element={<AdminVPNDashboard />} />
+              <Route path="settings" element={<Settings />} />
               <Route path="my-notifications" element={<MyNotifications />} />
             </Routes>
           </AdminLayout>
@@ -349,7 +349,7 @@ function SessionManager() {
             navigate('/login');
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     };
     const id = setInterval(heartbeat, 25000);
     return () => clearInterval(id);
@@ -366,7 +366,7 @@ function SessionManager() {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { });
     };
     window.addEventListener('pagehide', handlePageHide);
     return () => window.removeEventListener('pagehide', handlePageHide);
@@ -403,11 +403,11 @@ function App() {
         <InitialRouter />
         <GlobalNavDock />
         {showSpline && (
-          <div 
-            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-right-40 lg:bottom-16" 
+          <div
+            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-right-40 lg:-bottom-5 pointer-events-none"
             style={{ zIndex: 100000 }}
           >
-            <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode"></spline-viewer>
+            <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode" class="pointer-events-auto"></spline-viewer>
           </div>
         )}
         <ToastContainer

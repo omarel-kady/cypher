@@ -322,13 +322,13 @@ def _earnings_range(total_earnings) -> str:
         amount = float(total_earnings or 0)
     except (TypeError, ValueError):
         amount = 0.0
-    if amount < 500:
-        return "$0-500"
-    if amount < 2000:
-        return "$500-2k"
-    if amount < 10000:
-        return "$2k-10k"
-    return "$10k+"
+    if amount < 25000:
+        return "0-25k EGP"
+    if amount < 100000:
+        return "25k-100k EGP"
+    if amount < 500000:
+        return "100k-500k EGP"
+    return "500k+ EGP"
 
 
 def get_leaderboard(db: Session, limit: int = 50, offset: int = 0, period: str = "all_time") -> dict:

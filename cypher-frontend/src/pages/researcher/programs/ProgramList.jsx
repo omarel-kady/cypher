@@ -12,6 +12,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../../components/animation';
+import { formatMoney } from '../../../utils/money';
 
 /* ── Program type config ─────────────────────────────────────── */
 const TYPE_MAP = {
@@ -61,7 +62,6 @@ function FeaturedCard({ prog, index, onTagClick }) {
     const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
-    const rangeMin = prog.bounty_range_min ? Number(prog.bounty_range_min) : null;
     const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
 
     return (
@@ -94,9 +94,9 @@ function FeaturedCard({ prog, index, onTagClick }) {
                 </div>
                 {rangeMax > 0 && (
                     <div className="text-right">
-                        <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Bounty Range</div>
-                        <div className="text-xl tracking-tight" style={{ color: t.color, fontFamily: "'Bebas Neue', sans-serif" }}>
-                            ${rangeMin ? rangeMin.toLocaleString() : '0'} – ${rangeMax.toLocaleString()}
+                        <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Max Reward</div>
+                        <div className="text-xl font-bold tracking-tighter" style={{ color: t.color, fontFamily: "'Space Grotesk', sans-serif" }}>
+                            {formatMoney(rangeMax)}
                         </div>
                     </div>
                 )}
@@ -151,7 +151,6 @@ function ProgramCard({ prog, index, onTagClick }) {
     const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
-    const rangeMin = prog.bounty_range_min ? Number(prog.bounty_range_min) : null;
     const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
     const isPrivate = prog.visibility === 'PRIVATE';
 
@@ -232,11 +231,9 @@ function ProgramCard({ prog, index, onTagClick }) {
                 {/* Bounty Range + CTA */}
                 <div className="border-t border-white/[0.06] pt-4 flex items-center justify-between">
                     <div>
-                        <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Bounty Range</div>
-                        <div className="text-base tracking-tight" style={{ color: rangeMax > 0 ? t.color : '#6366f1', fontFamily: "'Bebas Neue', sans-serif" }}>
-                            {rangeMax > 0 
-                                ? `$${rangeMin ? rangeMin.toLocaleString() : '0'} – $${rangeMax.toLocaleString()}` 
-                                : 'VDP / Points Only'}
+                        <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Max Bounty</div>
+                        <div className="text-base font-bold tracking-tight" style={{ color: rangeMax ? t.color : '#3f3f46', fontFamily: "'Space Grotesk', sans-serif" }}>
+                            {rangeMax ? formatMoney(rangeMax) : 'TBD'}
                         </div>
                     </div>
                     <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-widest transition-all group-hover:border-opacity-60"
@@ -426,24 +423,24 @@ export default function ResearcherProgramList() {
                                     onClick={() => setShowBountyRange(v => !v)}
                                     className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[10px] font-bold text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] transition-all uppercase tracking-widest whitespace-nowrap"
                                 >
-                                    <Zap size={11} /> Bounty {minBounty || maxBounty ? `$${minBounty || '0'}–$${maxBounty || '∞'}` : ''}
-                                    <Filter size={10} />
+                                    <span className="flex items-center gap-2"><Zap size={13} /> Bounty Range {minBounty || maxBounty ? `· ${formatMoney(minBounty || 0)} - ${maxBounty ? formatMoney(maxBounty) : '∞'}` : ''}</span>
+                                    <Filter size={12} />
                                 </button>
+                                <AnimatePresence>
+                                    {showBountyRange && (
+                                        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                                            className="flex gap-2">
+                                            <input type="number" placeholder="Min EGP" value={minBounty}
+                                                onChange={e => { setMinBounty(e.target.value); setPage(1); }}
+                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                            <input type="number" placeholder="Max EGP" value={maxBounty}
+                                                onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
+                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </div>
                         </div>
-                        <AnimatePresence>
-                            {showBountyRange && (
-                                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                                    className="flex gap-2 pt-3 max-w-md ml-auto overflow-hidden">
-                                    <input type="number" placeholder="Min $" value={minBounty}
-                                        onChange={e => { setMinBounty(e.target.value); setPage(1); }}
-                                        className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
-                                    <input type="number" placeholder="Max $" value={maxBounty}
-                                        onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
-                                        className="flex-1 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
                     </div>
                 </div>
             </ScrollReveal>

@@ -12,6 +12,7 @@ import {
     Trophy, Star, Target, Pencil, CheckSquare, Eye, TrendingUp,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { formatMoney } from '../../../utils/money';
 import { useAuthStore } from '../../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -49,7 +50,7 @@ const APP_STATUS_CONFIG = {
     WITHDRAWN:{ color: 'gray',    label: 'Withdrawn',       icon: X,            desc: 'You withdrew your application.' },
 };
 
-function fmt(n) { return n != null ? `$${Number(n).toLocaleString()}` : '—'; }
+function fmt(n) { return n != null ? formatMoney(Number(n)) : '—'; }
 function isNonZero(v) { return v != null && Number(v) > 0; }
 function formatDate(d) {
     if (!d) return null;
@@ -566,7 +567,7 @@ export default function ProgramDetail() {
                                 <span className="text-base tracking-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                                     {isVDP
                                         ? 'VDP / Points Program'
-                                        : `$${lowestNonZeroMin.toLocaleString()} – $${highestMax.toLocaleString()}`
+                                        : `${formatMoney(lowestNonZeroMin)} – ${formatMoney(highestMax)}`
                                     }
                                 </span>
                             </div>
@@ -602,7 +603,7 @@ export default function ProgramDetail() {
                         <div className="rounded-2xl p-6 sm:p-7"
                             style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
-                                <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (USD)
+                                <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (EGP)
                             </h2>
 
                             {!hasRewards ? (

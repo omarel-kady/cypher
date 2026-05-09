@@ -7,6 +7,7 @@ import {
     Globe, Lock, Code2, Smartphone, Wifi, Cloud, Database, Bug, Tag, Shield, Calendar
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { formatMoney } from '../../../utils/money';
 
 
 /* ─── Style tokens (match CreateProgram) ─────────────────────────────────────── */
@@ -710,7 +711,7 @@ export default function EditProgram() {
                                     <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                     <span className="text-lg font-bold text-white font-mono">
                                         {bounty[`${key}_min`] && bounty[`${key}_max`]
-                                            ? `$${Number(bounty[`${key}_min`]).toLocaleString()} – $${Number(bounty[`${key}_max`]).toLocaleString()}`
+                                            ? `${formatMoney(Number(bounty[`${key}_min`]))} – ${formatMoney(Number(bounty[`${key}_max`]))}`
                                             : <span className="text-gray-600 text-sm">Not set</span>}
                                     </span>
                                 </div>
@@ -729,7 +730,7 @@ export default function EditProgram() {
                     <div>
                         <label className={LBL}>Bounty Summary (shown on listing)</label>
                         <input className={`${F} ${!isDraft ? 'opacity-40 cursor-not-allowed' : ''}`}
-                            placeholder="e.g. Up to $25,000 per vulnerability"
+                            placeholder="e.g. Up to 250,000 EGP per vulnerability"
                             disabled={!isDraft}
                             value={bounty.reward_range}
                             onChange={e => merge(setBounty)({ reward_range: e.target.value })} />
@@ -743,18 +744,18 @@ export default function EditProgram() {
                                 </div>
                                 <div className="flex-1 flex items-center gap-3">
                                     <div className="relative flex-1">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-bold">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-bold">EGP</span>
                                         <input type="number" min="0"
-                                            className={`${F} pl-8 ${!isDraft ? 'opacity-40 cursor-not-allowed' : ''}`}
+                                            className={`${F} pl-12 ${!isDraft ? 'opacity-40 cursor-not-allowed' : ''}`}
                                             placeholder="Min" disabled={!isDraft}
                                             value={bounty[`${key}_min`]}
                                             onChange={e => merge(setBounty)({ [`${key}_min`]: e.target.value })} />
                                     </div>
                                     <span className="text-gray-600 font-semibold shrink-0">—</span>
                                     <div className="relative flex-1">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-bold">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-bold">EGP</span>
                                         <input type="number" min="0"
-                                            className={`${F} pl-8 ${!isDraft ? 'opacity-40 cursor-not-allowed' : ''}`}
+                                            className={`${F} pl-12 ${!isDraft ? 'opacity-40 cursor-not-allowed' : ''}`}
                                             placeholder="Max" disabled={!isDraft}
                                             value={bounty[`${key}_max`]}
                                             onChange={e => merge(setBounty)({ [`${key}_max`]: e.target.value })} />

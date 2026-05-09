@@ -1,10 +1,13 @@
 /**
- * KYCWizard — Face ID biometric enrollment wizard.
+ * KYCWizard — Full identity verification wizard.
  *
  * Steps:
- *   1. Introduction  — explains what Face ID is and how it's used
- *   2. Face Capture  — liveness check + selfie via LivenessSelfieStep
- *   3. Confirm       — preview the captured face and submit
+ *   0. Introduction
+ *   1. Personal Info   — nationality + ID number (dynamic per country)
+ *   2. ID Front        — photo of front of ID / license
+ *   3. ID Back         — photo of back of ID / license
+ *   4. Face Liveness   — real-time liveness check + selfie
+ *   5. Confirm         — review everything, then submit
  *
  * Props:
  *   onComplete() — called after successful submission
@@ -14,27 +17,33 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
   Shield, ScanFace, CheckCircle, Loader2, RotateCcw,
-  ArrowRight, Lock, Zap, Eye, UserCheck,
+  ArrowRight, ArrowLeft, Lock, Eye, CreditCard, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import LivenessSelfieStep from './steps/LivenessSelfieStep';
-import { kycApi } from '../../api';
+import IDFrontStep       from './steps/IDFrontStep';
+import IDBackStep        from './steps/IDBackStep';
+import PersonalInfoStep  from './steps/PersonalInfoStep';
+import { kycApi }        from '../../api';
+import { NATIONALITY_LIST } from './nationalityConfig';
 
-/* ── Step indicator ──────────────────────────────────────────────────── */
-function StepDots({ current, total }) {
+const TOTAL_STEPS = 6;
+
+/* ── Step indicator dots ─────────────────────────────────────────────── */
+function StepDots({ current }) {
   return (
-    <div className="flex items-center justify-center gap-2 mb-6">
-      {Array.from({ length: total }, (_, i) => (
+    <div className="flex items-center justify-center gap-2 mb-5">
+      {Array.from({ length: TOTAL_STEPS }, (_, i) => (
         <div
           key={i}
           style={{
-            width:  i === current ? 24 : 8,
-            height: 8,
+            width:  i === current ? 20 : 7,
+            height: 7,
             borderRadius: 4,
             background: i === current
               ? '#6366f1'
               : i < current
-                ? 'rgba(99,102,241,0.4)'
+                ? 'rgba(99,102,241,0.45)'
                 : 'rgba(255,255,255,0.1)',
             transition: 'width 0.3s, background 0.3s',
           }}
@@ -44,84 +53,85 @@ function StepDots({ current, total }) {
   );
 }
 
-/* ── Step 1: Introduction ────────────────────────────────────────────── */
+/* ── Back button ─────────────────────────────────────────────────────── */
+function BackBtn({ onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors mb-3"
+    >
+      <ArrowLeft size={13} />
+      Back
+    </button>
+  );
+}
+
+/* ── Step 0: Introduction ────────────────────────────────────────────── */
 function IntroStep({ onNext, onCancel }) {
   const features = [
-    { icon: Lock,      text: 'Secure biometric login — no password needed' },
-    { icon: Eye,       text: 'Real-time liveness detection prevents spoofing' },
-    { icon: Zap,       text: 'One-time setup, instant future access'         },
-    { icon: UserCheck, text: 'Your face data stays encrypted on our servers' },
+    { icon: CreditCard, text: 'Upload front & back of your national ID or license' },
+    { icon: Eye,        text: 'Real-time liveness selfie — prevents spoofing'      },
+    { icon: Lock,       text: 'Your data is encrypted end-to-end'                 },
+    { icon: ScanFace,   text: 'One-time setup — takes about 2 minutes'            },
   ];
 
   return (
-    <div className="flex flex-col gap-5">
-
-      {/* Icon */}
+    <div className="flex flex-col gap-4">
       <div className="flex justify-center">
-        <div
-          style={{
-            width: 72, height: 72, borderRadius: 20,
-            background: 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.3))',
-            border: '1px solid rgba(99,102,241,0.35)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 32px rgba(99,102,241,0.25)',
-          }}
-        >
-          <ScanFace size={32} color="#818cf8" />
+        <div style={{
+          width: 64, height: 64, borderRadius: 18,
+          background: 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.3))',
+          border: '1px solid rgba(99,102,241,0.35)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: '0 0 28px rgba(99,102,241,0.25)',
+        }}>
+          <ScanFace size={28} color="#818cf8" />
         </div>
       </div>
 
-      {/* Heading */}
       <div className="text-center">
-        <h2 className="text-white text-xl font-bold mb-1">Set Up Face ID</h2>
-        <p className="text-gray-400 text-sm leading-relaxed">
-          Enable biometric authentication using your face. Takes about 30 seconds.
+        <h2 className="text-white text-lg font-bold mb-1">Identity Verification</h2>
+        <p className="text-gray-400 text-xs leading-relaxed">
+          Verify your identity to unlock paid bug bounty programs.
         </p>
       </div>
 
-      {/* Feature list */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         {features.map(({ icon: Icon, text }) => (
           <div
             key={text}
-            className="flex items-center gap-3 px-4 py-3 rounded-xl"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
           >
-            <div
-              style={{
-                width: 32, height: 32, borderRadius: 9, flexShrink: 0,
-                background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.28)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <Icon size={15} color="#818cf8" />
+            <div style={{
+              width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+              background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.28)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Icon size={13} color="#818cf8" />
             </div>
-            <span className="text-sm text-gray-300">{text}</span>
+            <span className="text-xs text-gray-300">{text}</span>
           </div>
         ))}
       </div>
 
-      {/* CTA */}
       <button
         onClick={onNext}
-        className="flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white"
+        className="flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-sm text-white"
         style={{
           background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-          boxShadow: '0 4px 20px rgba(99,102,241,0.35)',
+          boxShadow: '0 4px 16px rgba(99,102,241,0.35)',
         }}
       >
-        <ScanFace size={16} />
-        Start Face Enrollment
-        <ArrowRight size={15} />
+        <ScanFace size={15} />
+        Start Verification
+        <ArrowRight size={14} />
       </button>
 
       {onCancel && (
         <button
           onClick={onCancel}
-          className="text-sm text-center transition-colors"
-          style={{ color: 'rgba(255,255,255,0.3)' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.55)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}
+          className="text-xs text-center text-gray-600 hover:text-gray-400 transition-colors"
         >
           Maybe later
         </button>
@@ -130,27 +140,77 @@ function IntroStep({ onNext, onCancel }) {
   );
 }
 
-/* ── Step 3: Confirm & Enroll ────────────────────────────────────────── */
-function ConfirmStep({ selfie, peakScore, onRetake, onSubmit, isPending }) {
-  const pct   = Math.round((peakScore ?? 0) * 100);
-  const good  = pct >= 70;
+/* ── Step 5: Confirm & Submit ────────────────────────────────────────── */
+function ConfirmStep({ personalInfo, idFront, idBack, selfie, peakScore, onRetake, onSubmit, isPending }) {
+  const pct  = Math.round((peakScore ?? 0) * 100);
+  const good = pct >= 70;
+
+  const countryLabel = NATIONALITY_LIST.find(n => n.code === personalInfo?.nationality)?.label ?? personalInfo?.nationality;
+  const maskedId = personalInfo?.id_number
+    ? personalInfo.id_number.slice(0, -4).replace(/./g, '•') + personalInfo.id_number.slice(-4)
+    : '—';
 
   return (
-    <div className="flex flex-col gap-5">
-
-      {/* Header */}
+    <div className="flex flex-col gap-4">
+      {/* Liveness passed */}
       <div
-        className="flex items-center gap-3 rounded-xl px-4 py-3"
+        className="flex items-center gap-3 rounded-xl px-3 py-2.5"
         style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)' }}
       >
-        <CheckCircle size={18} color="#34d399" />
+        <CheckCircle size={16} color="#34d399" />
         <div>
-          <p className="text-sm font-semibold text-white">Liveness check passed</p>
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
-            Review your photo before enrolling
-          </p>
+          <p className="text-xs font-semibold text-white">All steps complete</p>
+          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>Review your details before submitting</p>
         </div>
       </div>
+
+      {/* Personal info summary */}
+      <div
+        className="rounded-xl px-4 py-3 space-y-1.5"
+        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+      >
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Identity</p>
+        <div className="flex justify-between text-xs">
+          <span className="text-gray-400">Nationality</span>
+          <span className="text-white font-medium">{countryLabel}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span className="text-gray-400">Document type</span>
+          <span className="text-white font-medium">{personalInfo?.id_type?.replace('_', ' ')}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span className="text-gray-400">ID number</span>
+          <span className="text-white font-medium font-mono">{maskedId}</span>
+        </div>
+      </div>
+
+      {/* ID document thumbnails */}
+      {(idFront || idBack) && (
+        <div className="grid grid-cols-2 gap-2">
+          {idFront && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs text-gray-500 text-center">Front</p>
+              <div className="relative rounded-xl overflow-hidden bg-black" style={{ aspectRatio: '4/3' }}>
+                <img src={`data:image/jpeg;base64,${idFront}`} alt="ID front" className="w-full h-full object-contain" />
+                <div className="absolute top-1.5 right-1.5 bg-emerald-600 rounded-full p-0.5">
+                  <CheckCircle size={12} color="#fff" />
+                </div>
+              </div>
+            </div>
+          )}
+          {idBack && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs text-gray-500 text-center">Back</p>
+              <div className="relative rounded-xl overflow-hidden bg-black" style={{ aspectRatio: '4/3' }}>
+                <img src={`data:image/jpeg;base64,${idBack}`} alt="ID back" className="w-full h-full object-contain" />
+                <div className="absolute top-1.5 right-1.5 bg-emerald-600 rounded-full p-0.5">
+                  <CheckCircle size={12} color="#fff" />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Selfie preview */}
       <div
@@ -159,69 +219,62 @@ function ConfirmStep({ selfie, peakScore, onRetake, onSubmit, isPending }) {
       >
         <img
           src={`data:image/jpeg;base64,${selfie}`}
-          alt="Your Face ID photo"
+          alt="Selfie"
           className="w-full h-full object-contain"
           style={{ transform: 'scaleX(-1)' }}
         />
-
-        {/* Score badge */}
         {pct > 0 && (
           <div
-            className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+            className="absolute bottom-2 right-2 flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold"
             style={{
               background: good ? 'rgba(16,185,129,0.85)' : 'rgba(245,158,11,0.85)',
-              backdropFilter: 'blur(8px)',
-              color: '#fff',
+              backdropFilter: 'blur(8px)', color: '#fff',
             }}
           >
-            <ScanFace size={12} />
-            {pct}% confidence
+            <ScanFace size={11} />
+            {pct}%
           </div>
         )}
       </div>
 
-      {/* Low confidence warning */}
       {!good && pct > 0 && (
         <div
-          className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm"
+          className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs"
           style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', color: '#fbbf24' }}
         >
-          <Shield size={15} className="shrink-0" />
+          <Shield size={13} className="shrink-0" />
           Low confidence ({pct}%). Consider retaking in better lighting.
         </div>
       )}
 
-      {/* Consent */}
-      <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.3)' }}>
-        By enrolling, you consent to storing your facial biometric data for secure
-        authentication. Your data is encrypted and never shared.
+      <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.28)' }}>
+        By submitting, you consent to storing your identity data for verification.
+        Your data is encrypted and never shared.
       </p>
 
-      {/* Actions */}
       <div className="flex gap-3">
         <button
           onClick={onRetake}
           disabled={isPending}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors disabled:opacity-40"
+          className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors disabled:opacity-40"
           style={{ border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.04)' }}
         >
-          <RotateCcw size={14} />
-          Retake
+          <RotateCcw size={13} />
+          Retake selfie
         </button>
-
         <button
           onClick={onSubmit}
           disabled={isPending}
           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50"
           style={{
             background: isPending ? 'rgba(99,102,241,0.45)' : 'linear-gradient(135deg, #6366f1, #4f46e5)',
-            boxShadow: isPending ? 'none' : '0 4px 20px rgba(99,102,241,0.3)',
+            boxShadow: isPending ? 'none' : '0 4px 16px rgba(99,102,241,0.3)',
           }}
         >
           {isPending ? (
-            <><Loader2 size={15} className="animate-spin" /> Enrolling…</>
+            <><Loader2 size={14} className="animate-spin" /> Submitting…</>
           ) : (
-            <><UserCheck size={15} /> Enroll Face ID</>
+            <><CheckCircle size={14} /> Submit Verification</>
           )}
         </button>
       </div>
@@ -232,28 +285,26 @@ function ConfirmStep({ selfie, peakScore, onRetake, onSubmit, isPending }) {
 /* ── Success screen ──────────────────────────────────────────────────── */
 function SuccessScreen({ onComplete }) {
   return (
-    <div className="flex flex-col items-center gap-6 py-8 text-center px-4">
-      <div
-        style={{
-          width: 72, height: 72, borderRadius: '50%',
-          background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.35)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: '0 0 32px rgba(16,185,129,0.2)',
-        }}
-      >
-        <CheckCircle size={32} color="#34d399" />
+    <div className="flex flex-col items-center gap-5 py-6 text-center px-4">
+      <div style={{
+        width: 64, height: 64, borderRadius: '50%',
+        background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.35)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: '0 0 28px rgba(16,185,129,0.2)',
+      }}>
+        <CheckCircle size={28} color="#34d399" />
       </div>
       <div>
-        <h3 className="text-white text-xl font-bold mb-2">Face ID Submitted!</h3>
-        <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
-          Your biometric data is being processed. An admin will review and activate
-          your Face ID shortly. You'll be notified once approved.
+        <h3 className="text-white text-lg font-bold mb-1.5">Verification Submitted!</h3>
+        <p className="text-gray-400 text-xs leading-relaxed max-w-xs">
+          Your documents and biometric data are being processed. An admin will review and
+          activate your account shortly. You'll be notified once approved.
         </p>
       </div>
       <button
         onClick={onComplete}
-        className="px-8 py-2.5 rounded-xl text-sm font-semibold text-white"
-        style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)', boxShadow: '0 4px 20px rgba(99,102,241,0.3)' }}
+        className="px-7 py-2.5 rounded-xl text-sm font-semibold text-white"
+        style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)', boxShadow: '0 4px 16px rgba(99,102,241,0.3)' }}
       >
         Done
       </button>
@@ -263,14 +314,24 @@ function SuccessScreen({ onComplete }) {
 
 /* ── Main component ──────────────────────────────────────────────────── */
 export default function KYCWizard({ onComplete, onCancel }) {
-  const [step,      setStep]      = useState(0);   // 0=intro 1=face 2=confirm
-  const [selfie,    setSelfie]    = useState(null);
-  const [peakScore, setPeakScore] = useState(0);
+  const [step,         setStep]         = useState(0);
+  const [personalInfo, setPersonalInfo] = useState(null);  // { nationality, id_number, id_type }
+  const [idFront,      setIdFront]      = useState(null);  // base64
+  const [idBack,       setIdBack]       = useState(null);  // base64
+  const [selfie,       setSelfie]       = useState(null);  // base64
+  const [peakScore,    setPeakScore]    = useState(0);
 
   const { mutate: submitKYC, isPending, isSuccess } = useMutation({
-    mutationFn: () => kycApi.submit({ selfie_b64: selfie }),
+    mutationFn: () => kycApi.submit({
+      selfie_b64:   selfie,
+      id_front_b64: idFront,
+      id_back_b64:  idBack,
+      nationality:  personalInfo?.nationality,
+      id_number:    personalInfo?.id_number,
+      id_type:      personalInfo?.id_type,
+    }),
     onSuccess: () => {
-      toast.success('Face ID submitted! You will be notified after admin review.');
+      toast.success('Verification submitted! You will be notified after admin review.');
       onComplete?.();
     },
     onError: (err) => {
@@ -282,33 +343,66 @@ export default function KYCWizard({ onComplete, onCancel }) {
   const handleFaceCaptured = (b64, score) => {
     setSelfie(b64);
     setPeakScore(score ?? 0);
-    setStep(2);
+    setStep(5);
   };
 
-  const handleRetake = () => {
+  const handleRetakeSelfie = () => {
     setSelfie(null);
     setPeakScore(0);
-    setStep(1);
+    setStep(4);
   };
 
   if (isSuccess) return <SuccessScreen onComplete={onComplete} />;
 
   return (
-    <div>
-      <StepDots current={step} total={3} />
+    <div className="max-h-[85vh] overflow-y-auto p-4">
+      <StepDots current={step} />
 
+      {/* ── Step 0: Intro ── */}
       {step === 0 && (
         <IntroStep onNext={() => setStep(1)} onCancel={onCancel} />
       )}
 
+      {/* ── Step 1: Personal Info ── */}
       {step === 1 && (
+        <>
+          <BackBtn onClick={() => setStep(0)} />
+          <PersonalInfoStep
+            onNext={(info) => { setPersonalInfo(info); setStep(2); }}
+          />
+        </>
+      )}
+
+      {/* ── Step 2: ID Front ── */}
+      {step === 2 && (
+        <>
+          <BackBtn onClick={() => setStep(1)} />
+          <IDFrontStep
+            onNext={(b64) => { setIdFront(b64); setStep(3); }}
+          />
+        </>
+      )}
+
+      {/* ── Step 3: ID Back ── */}
+      {step === 3 && (
+        <>
+          <BackBtn onClick={() => setStep(2)} />
+          <IDBackStep
+            onNext={(b64) => { setIdBack(b64); setStep(4); }}
+          />
+        </>
+      )}
+
+      {/* ── Step 4: Face Liveness ── */}
+      {step === 4 && (
         <div className="flex flex-col gap-3">
+          <BackBtn onClick={() => setStep(3)} />
           <div className="mb-1">
-            <h3 className="text-white font-semibold text-base flex items-center gap-2">
-              <ScanFace size={18} color="#818cf8" />
+            <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+              <ScanFace size={16} color="#818cf8" />
               Face Scan
             </h3>
-            <p className="text-gray-400 text-sm mt-0.5">
+            <p className="text-gray-400 text-xs mt-0.5">
               Follow the on-screen prompts. Make sure your face is well-lit and centred.
             </p>
           </div>
@@ -316,14 +410,21 @@ export default function KYCWizard({ onComplete, onCancel }) {
         </div>
       )}
 
-      {step === 2 && selfie && (
-        <ConfirmStep
-          selfie={selfie}
-          peakScore={peakScore}
-          onRetake={handleRetake}
-          onSubmit={() => submitKYC()}
-          isPending={isPending}
-        />
+      {/* ── Step 5: Confirm & Submit ── */}
+      {step === 5 && selfie && (
+        <>
+          <BackBtn onClick={handleRetakeSelfie} />
+          <ConfirmStep
+            personalInfo={personalInfo}
+            idFront={idFront}
+            idBack={idBack}
+            selfie={selfie}
+            peakScore={peakScore}
+            onRetake={handleRetakeSelfie}
+            onSubmit={() => submitKYC()}
+            isPending={isPending}
+          />
+        </>
       )}
     </div>
   );

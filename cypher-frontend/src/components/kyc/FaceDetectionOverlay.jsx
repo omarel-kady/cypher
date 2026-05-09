@@ -19,6 +19,7 @@
  */
 
 import { useRef, useEffect, useCallback, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { loadModels, detectFace, areModelsLoaded } from '../../utils/faceDetection';
 
 const DETECT_INTERVAL_MS = 100; // throttle to ~10 detections/sec
@@ -36,13 +37,17 @@ export default function FaceDetectionOverlay({
   const activeRef   = useRef(active);
 
   const [modelsReady, setModelsReady] = useState(areModelsLoaded());
+  const [modelError,  setModelError]  = useState(false);
 
   // ── Load models once ────────────────────────────────────────────────────
   useEffect(() => {
     if (modelsReady) return;
     loadModels()
       .then(() => setModelsReady(true))
-      .catch((err) => console.error('[FaceDetection] model load error', err));
+      .catch((err) => {
+        console.error('[FaceDetection] model load error', err);
+        setModelError(true);
+      });
   }, [modelsReady]);
 
   // Keep activeRef in sync so the rAF loop can read it without stale closure
@@ -229,11 +234,33 @@ export default function FaceDetectionOverlay({
   }, [active, modelsReady, videoRef, drawDetection, onFaceDetected, onFaceLost]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      style={{ zIndex: 10 }}
-      aria-hidden="true"
-    />
+    <>
+      {/* Model loading indicator */}
+      {!modelsReady && !modelError && (
+        <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/40 backdrop-blur-sm pointer-events-none">
+          <div className="flex flex-col items-center gap-2">
+            <div className="animate-spin h-6 w-6 border-2 border-indigo-400 border-t-transparent rounded-full" />
+            <span className="text-xs text-gray-300">Loading face detection…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Model error banner */}
+      {modelError && (
+        <div className="absolute bottom-20 left-4 right-4 z-20 flex items-center gap-2
+                        px-3 py-2 rounded-xl bg-red-900/70 border border-red-500/40
+                        text-red-300 text-xs pointer-events-none">
+          <AlertTriangle size={13} className="shrink-0" />
+          Face detection unavailable — models failed to load. Camera still works.
+        </div>
+      )}
+
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        style={{ zIndex: 10 }}
+        aria-hidden="true"
+      />
+    </>
   );
 }

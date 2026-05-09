@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { StaggerChildren, ScrollReveal } from '../../components/animation';
+import { formatMoney } from '../../utils/money';
 
 export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('overview'); 
@@ -106,7 +107,7 @@ export default function AdminDashboard() {
                         <StaggerChildren.Item><PremiumStatBox title="Users" value={stats.total_users || 0} icon={Users} color="indigo" trend="TRUSTED" /></StaggerChildren.Item>
                         <StaggerChildren.Item><PremiumStatBox title="Active Programs" value={stats.active_programs || 0} icon={Globe} color="emerald" trend="OPTIMIZED" /></StaggerChildren.Item>
                         <StaggerChildren.Item><PremiumStatBox title="Reports" value={stats.total_reports || 0} icon={Zap} color="blue" trend="+12" /></StaggerChildren.Item>
-                        <StaggerChildren.Item><PremiumStatBox title="Paid Bounties" value={`$${(stats.total_bounties_paid || 0).toLocaleString()}`} icon={ShieldCheck} color="green" trend="SECURE" /></StaggerChildren.Item>
+                        <StaggerChildren.Item><PremiumStatBox title="Paid Bounties" value={formatMoney(stats.total_bounties_paid || 0)} icon={ShieldCheck} color="green" trend="SECURE" /></StaggerChildren.Item>
                     </StaggerChildren>
 
                     <ScrollReveal once={false} delay={0.1} distance={20}>

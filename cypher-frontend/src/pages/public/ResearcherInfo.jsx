@@ -140,10 +140,10 @@ const journey = [
 ];
 
 const severityLevels = [
-  { level: 'Critical', range: '$5,000 – $20,000+', color: '#ef4444', bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.25)' },
-  { level: 'High',     range: '$1,000 – $5,000',   color: '#f97316', bg: 'rgba(249,115,22,0.08)', border: 'rgba(249,115,22,0.25)' },
-  { level: 'Medium',   range: '$200 – $1,000',      color: '#eab308', bg: 'rgba(234,179,8,0.08)',  border: 'rgba(234,179,8,0.25)'  },
-  { level: 'Low',      range: '$50 – $200',          color: '#22c55e', bg: 'rgba(34,197,94,0.08)',  border: 'rgba(34,197,94,0.25)'  },
+  { level: 'Critical', range: '250,000 – 1,000,000+ EGP', color: '#ef4444', bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.25)' },
+  { level: 'High',     range: '50,000 – 250,000 EGP',     color: '#f97316', bg: 'rgba(249,115,22,0.08)', border: 'rgba(249,115,22,0.25)' },
+  { level: 'Medium',   range: '10,000 – 50,000 EGP',      color: '#eab308', bg: 'rgba(234,179,8,0.08)',  border: 'rgba(234,179,8,0.25)'  },
+  { level: 'Low',      range: '2,500 – 10,000 EGP',       color: '#22c55e', bg: 'rgba(34,197,94,0.08)',  border: 'rgba(34,197,94,0.25)'  },
 ];
 
 export default function ResearcherInfo() {
@@ -220,7 +220,7 @@ export default function ResearcherInfo() {
                   <div className="w-8 h-8 rounded-lg bg-indigo-900/50 border border-indigo-800/40 flex items-center justify-center">
                     <DollarSign size={15} className="text-indigo-400" />
                   </div>
-                  $4.2M+ paid out
+                  210M+ EGP paid out
                 </div>
               </div>
               </ScrollReveal>
@@ -235,7 +235,7 @@ export default function ResearcherInfo() {
                   { text: '[ PROFILE STATS ]', type: 'highlight' },
                   { text: '  Reports Submitted:    47', type: 'output' },
                   { text: '  Confirmed Findings:   31', type: 'success' },
-                  { text: '  Total Earned:         $12,450', type: 'success' },
+                  { text: '  Total Earned:         622,500 EGP', type: 'success' },
                   { text: '  Reputation Score:     94 / 100', type: 'success' },
                   { text: '', type: 'output' },
                   { text: '[ ACTIVE PROGRAMS: 3 ]', type: 'highlight' },
@@ -278,7 +278,7 @@ export default function ResearcherInfo() {
 
             <div className="grid grid-cols-2 gap-4">
               {[
-                { label: 'Avg. Critical Bounty', value: '$8,200', icon: DollarSign, color: '#ef4444' },
+                { label: 'Avg. Critical Bounty', value: '410K EGP', icon: DollarSign, color: '#ef4444' },
                 { label: 'Programs Available',   value: '380+',   icon: FileText,   color: '#7170ff' },
                 { label: 'Community Size',        value: '2,400+', icon: Users,      color: '#10b981' },
                 { label: 'Avg. Triage Time',      value: '36hrs',  icon: Zap,        color: '#f59e0b' },

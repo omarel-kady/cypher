@@ -7,6 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { StaggerChildren, ScrollReveal } from '../../components/animation';
+import { formatMoney } from '../../utils/money';
 
 export default function ResearcherDashboard() {
     const currentUser = useAuthStore((s) => s.user);
@@ -91,7 +92,7 @@ export default function ResearcherDashboard() {
                   <PremiumStatBox title="Reports Accepted" value={researcherStats?.reports_accepted ?? 0} icon={CheckCircle} color="green" trend="ACCEPTED" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
-                  <PremiumStatBox title="Total Earnings" value={researcherStats ? '$' + Number(researcherStats.total_earnings || 0).toFixed(0) : '—'} icon={Wallet} color="blue" trend="PAID" />
+                  <PremiumStatBox title="Total Earnings" value={researcherStats ? formatMoney(researcherStats.total_earnings || 0) : '—'} icon={Wallet} color="blue" trend="PAID" />
                 </StaggerChildren.Item>
                 <StaggerChildren.Item>
                   <PremiumStatBox title="Active Programs" value={researcherStats?.active_programs ?? 0} icon={Activity} color="amber" trend="ENROLLED" />

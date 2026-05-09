@@ -18,14 +18,14 @@ export default function IDFrontStep({ onNext }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Instruction banner */}
-      <div className="bg-indigo-900/30 border border-indigo-500/30 rounded-xl p-4 flex items-start gap-3">
-        <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
-          <span className="text-white text-sm font-bold">1</span>
+      <div className="bg-indigo-900/30 border border-indigo-500/30 rounded-xl p-3 flex items-start gap-3">
+        <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+          <span className="text-white text-xs font-bold">F</span>
         </div>
         <div>
-          <p className="text-white font-semibold">ID Front</p>
+          <p className="text-white font-semibold text-sm">ID Front</p>
           <p className="text-gray-400 text-sm mt-0.5">
             Place the <strong className="text-indigo-300">front side</strong> of your National ID, Passport,
             or Driver's License inside the frame. Ensure it's well-lit and fully visible.

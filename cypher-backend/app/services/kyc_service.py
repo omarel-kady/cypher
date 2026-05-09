@@ -34,23 +34,38 @@ def _strip_data_url(b64: str) -> str:
 def decode_and_save_images(
     user_id: str,
     selfie_b64: str,
-) -> str:
+    id_front_b64: Optional[str] = None,
+    id_back_b64: Optional[str] = None,
+) -> tuple:
     """
-    Decode selfie base64 and persist it to disk.
+    Decode and persist selfie + optional ID front/back images to disk.
 
     Returns:
-        selfie_path — absolute path to the saved selfie JPEG.
+        (selfie_path, id_front_path, id_back_path) — paths to saved JPEGs; front/back may be None.
     """
     kyc_dir = os.path.join(settings.UPLOAD_DIR, "kyc", user_id)
     os.makedirs(kyc_dir, exist_ok=True)
 
-    clean = _strip_data_url(selfie_b64)
-    raw = base64.b64decode(clean)
+    # Selfie (always required)
     selfie_path = os.path.join(kyc_dir, "selfie.jpg")
     with open(selfie_path, "wb") as f:
-        f.write(raw)
+        f.write(base64.b64decode(_strip_data_url(selfie_b64)))
 
-    return selfie_path
+    # ID front (optional)
+    id_front_path = None
+    if id_front_b64:
+        id_front_path = os.path.join(kyc_dir, "id_front.jpg")
+        with open(id_front_path, "wb") as f:
+            f.write(base64.b64decode(_strip_data_url(id_front_b64)))
+
+    # ID back (optional)
+    id_back_path = None
+    if id_back_b64:
+        id_back_path = os.path.join(kyc_dir, "id_back.jpg")
+        with open(id_back_path, "wb") as f:
+            f.write(base64.b64decode(_strip_data_url(id_back_b64)))
+
+    return selfie_path, id_front_path, id_back_path
 
 
 # ---------------------------------------------------------------------------
@@ -61,12 +76,20 @@ def create_initial_report(
     db: Session,
     user_id: str,
     selfie_path: str,
+    id_front_path: Optional[str] = None,
+    id_back_path: Optional[str] = None,
+    id_front_b64: Optional[str] = None,
+    id_back_b64: Optional[str] = None,
 ) -> KYCVerificationReport:
-    """Create a KYCVerificationReport in PROCESSING state and flush to DB."""
+    """Create a KYCVerificationReport in PROCESSING state and persist to DB."""
     report = KYCVerificationReport(
         report_id=generate_uuid_bin(),
         user_id=user_id,
         selfie_path=selfie_path,
+        id_front_path=id_front_path,
+        id_back_path=id_back_path,
+        id_front_b64=id_front_b64,
+        id_back_b64=id_back_b64,
         overall_status=KYCStatus.PROCESSING,
         submitted_at=datetime.now(timezone.utc),
     )

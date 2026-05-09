@@ -193,11 +193,11 @@ function TopHeader({ title }) {
         }
     };
 
-    const handleLogout = async () => {
-        try { await authApi.logout(); } catch (_) {}
+    const handleLogout = () => {
         clearAuth();
         authChannel.postMessage({ type: 'LOGOUT' });
         navigate('/login');
+        authApi.logout().catch(() => {});
     };
 
     // Build breadcrumb from pathname

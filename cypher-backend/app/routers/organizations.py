@@ -14,6 +14,7 @@ from app.models.user import User, UserType
 from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus, OrgVerifiedStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.constants.currency import DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_NAME, DEFAULT_CURRENCY_SYMBOL
 
 router = APIRouter(prefix="/organizations", tags=["Organizations"])
 
@@ -156,18 +157,22 @@ def create_organization(
     )
     db.add(member)
 
-    # Create org wallet
-    usd = db.query(Currency).filter(Currency.currency_code == "USD").first()
-    if not usd:
-        usd = Currency(currency_code="USD", name="US Dollar", symbol="$")
-        db.add(usd)
+    # Create org wallet in the platform settlement currency.
+    currency = db.query(Currency).filter(Currency.currency_code == DEFAULT_CURRENCY_CODE).first()
+    if not currency:
+        currency = Currency(
+            currency_code=DEFAULT_CURRENCY_CODE,
+            name=DEFAULT_CURRENCY_NAME,
+            symbol=DEFAULT_CURRENCY_SYMBOL,
+        )
+        db.add(currency)
         db.flush()
 
     wallet = Wallet(
         wallet_id=generate_uuid_bin(),
         organization_id=org.organization_id,
         current_balance=0.00,
-        currency_code="USD",
+        currency_code=DEFAULT_CURRENCY_CODE,
         last_updated_at=datetime.now(timezone.utc),
         is_active=True,
     )
@@ -945,8 +950,8 @@ def get_org_benchmark(
             Invoice.program_id.in_(program_ids),
             Invoice.status == InvoiceStatus.PAID,
         ).scalar() or 0
-        # Score: $0 = 0, $10k+ = 25
-        bounty_pool_score = min(float(total_paid) / 400.0, 25.0)
+        # Score: 0 EGP = 0, 500k EGP+ = 25
+        bounty_pool_score = min(float(total_paid) / 20000.0, 25.0)
 
     # Factor 4: researcher satisfaction (0-25) from reviews
     satisfaction_score = 0.0

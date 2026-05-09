@@ -39,19 +39,22 @@ class ValidationResult(BaseModel):
 # ---------------------------------------------------------------------------
 
 class KYCVerificationCreate(BaseModel):
-    """Selfie image sent from the Face ID enrollment wizard.
-    id_front_b64 / id_back_b64 are kept as optional for backwards-compat but ignored."""
-    selfie_b64: str
+    """Full KYC submission: selfie + ID front/back + personal identity fields."""
+    selfie_b64:   str
     id_front_b64: Optional[str] = None
-    id_back_b64: Optional[str] = None
+    id_back_b64:  Optional[str] = None
+    nationality:  Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
+    id_number:    Optional[str] = None   # raw user-entered value
+    id_type:      Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
 
-    @field_validator("selfie_b64")
+    @field_validator("selfie_b64", "id_front_b64", "id_back_b64", mode="before")
     @classmethod
-    def validate_base64_size(cls, v: str) -> str:
+    def validate_base64_size(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
         # Strip data URL prefix if present (data:image/jpeg;base64,...)
         if "," in v:
             v = v.split(",", 1)[1]
-        # Decode to check size; ~1MB base64 = ~750KB raw
         try:
             raw = base64.b64decode(v)
         except Exception:
