@@ -38,4 +38,10 @@ celery_app.conf.update(
         "retrain_ml_model":      {"queue": "ml_ops"},
         "append_to_ml_training": {"queue": "ml_ops"},
     },
+    # Reduce Redis request count (~30x fewer reads vs defaults)
+    broker_heartbeat=60,
+    broker_transport_options={"visibility_timeout": 3600, "socket_keepalive": True},
+    worker_prefetch_multiplier=1,
+    result_expires=3600,
+    task_acks_late=True,
 )
