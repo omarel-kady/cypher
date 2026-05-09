@@ -129,8 +129,9 @@ async def submit_kyc_verification(
     report_id = bin_to_uuid(report.report_id)
 
     # Persist nationality + id_number to researcher profile for cross-validation
-    if body.nationality or body.id_number:
+    if body.nationality or body.id_number or body.date_of_birth:
         from app.models.user import Researcher
+        from datetime import date as _date
         researcher = db.query(Researcher).filter(
             Researcher.user_id == current_user.user_id
         ).first()
@@ -139,6 +140,11 @@ async def submit_kyc_verification(
                 researcher.nationality = body.nationality
             if body.id_number:
                 researcher.id_number = body.id_number
+            if body.date_of_birth:
+                try:
+                    researcher.date_of_birth = _date.fromisoformat(body.date_of_birth)
+                except ValueError:
+                    pass
             db.flush()
 
     # Enqueue async processing task

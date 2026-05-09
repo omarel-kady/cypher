@@ -43,9 +43,10 @@ class KYCVerificationCreate(BaseModel):
     selfie_b64:   str
     id_front_b64: Optional[str] = None
     id_back_b64:  Optional[str] = None
-    nationality:  Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
-    id_number:    Optional[str] = None   # raw user-entered value
-    id_type:      Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
+    nationality:    Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
+    id_number:      Optional[str] = None   # raw user-entered value
+    id_type:        Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
+    date_of_birth:  Optional[str] = None   # YYYY-MM-DD
 
     @field_validator("selfie_b64", "id_front_b64", "id_back_b64", mode="before")
     @classmethod

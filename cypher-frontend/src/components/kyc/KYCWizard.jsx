@@ -175,6 +175,10 @@ function ConfirmStep({ personalInfo, idFront, idBack, selfie, peakScore, onRetak
           <span className="text-white font-medium">{countryLabel}</span>
         </div>
         <div className="flex justify-between text-xs">
+          <span className="text-gray-400">Date of birth</span>
+          <span className="text-white font-medium">{personalInfo?.date_of_birth || '—'}</span>
+        </div>
+        <div className="flex justify-between text-xs">
           <span className="text-gray-400">Document type</span>
           <span className="text-white font-medium">{personalInfo?.id_type?.replace('_', ' ')}</span>
         </div>
@@ -323,12 +327,13 @@ export default function KYCWizard({ onComplete, onCancel }) {
 
   const { mutate: submitKYC, isPending, isSuccess } = useMutation({
     mutationFn: () => kycApi.submit({
-      selfie_b64:   selfie,
-      id_front_b64: idFront,
-      id_back_b64:  idBack,
-      nationality:  personalInfo?.nationality,
-      id_number:    personalInfo?.id_number,
-      id_type:      personalInfo?.id_type,
+      selfie_b64:     selfie,
+      id_front_b64:   idFront,
+      id_back_b64:    idBack,
+      nationality:    personalInfo?.nationality,
+      id_number:      personalInfo?.id_number,
+      id_type:        personalInfo?.id_type,
+      date_of_birth:  personalInfo?.date_of_birth,
     }),
     onSuccess: () => {
       toast.success('Verification submitted! You will be notified after admin review.');

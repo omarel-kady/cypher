@@ -4,7 +4,7 @@
  * For countries without a national ID, a Passport / Driver's License toggle appears.
  */
 import { useState, useMemo } from 'react';
-import { ChevronRight, Search, Globe, CreditCard, FileText, Car } from 'lucide-react';
+import { ChevronRight, Search, Globe, CreditCard, FileText, Car, Calendar } from 'lucide-react';
 import {
   NATIONALITY_LIST,
   getNationalityConfig,
@@ -18,7 +18,15 @@ export default function PersonalInfoStep({ onNext }) {
   const [nationality, setNationality] = useState(null);   // { code, label }
   const [subType,     setSubType]     = useState('PASSPORT'); // only when MULTI
   const [idNumber,    setIdNumber]    = useState('');
+  const [dob,         setDob]         = useState('');     // YYYY-MM-DD
   const [error,       setError]       = useState(null);
+
+  // Max date = 18 years ago (minimum age)
+  const maxDob = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return d.toISOString().split('T')[0];
+  }, []);
 
   const idConfig = nationality ? getNationalityConfig(nationality.code) : null;
 
@@ -61,10 +69,11 @@ export default function PersonalInfoStep({ onNext }) {
 
   const handleContinue = () => {
     if (!nationality) { setError('Please select your nationality.'); return; }
+    if (!dob) { setError('Please enter your date of birth.'); return; }
     if (!idNumber.trim()) { setError('Please enter your ID number.'); return; }
     const validationError = fieldConfig?.validate(idNumber);
     if (validationError) { setError(validationError); return; }
-    onNext({ nationality: nationality.code, id_number: idNumber, id_type: resolvedIdType });
+    onNext({ nationality: nationality.code, id_number: idNumber, id_type: resolvedIdType, date_of_birth: dob });
   };
 
   return (
@@ -179,6 +188,24 @@ export default function PersonalInfoStep({ onNext }) {
           </div>
         </div>
       )}
+
+      {/* ── Date of birth ───────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          Date of Birth
+        </label>
+        <div className="relative">
+          <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+          <input
+            type="date"
+            className="input pl-9"
+            value={dob}
+            max={maxDob}
+            onChange={e => { setDob(e.target.value); setError(null); }}
+          />
+        </div>
+        <p className="text-xs text-gray-500">Must be 18 or older</p>
+      </div>
 
       {/* ── ID number input ──────────────────────────────────────────────── */}
       {fieldConfig && (

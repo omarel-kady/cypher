@@ -29,7 +29,12 @@ class DocumentDecisionRequest(BaseModel):
 
 
 @router.get("/stats")
-def admin_stats(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def admin_stats(
+    organization_id: Optional[str] = Query(None),
+    researcher_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     _require_admin(current_user)
     from app.models.user import User as UserModel, Researcher
     from app.models.org import Organization
@@ -41,10 +46,38 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
     seven_days_ago = now - timedelta(days=7)
     fourteen_days_ago = now - timedelta(days=14)
 
+    # Build base report query with optional org/researcher filters
+    report_q = db.query(Vulnerability_Report)
+    if organization_id:
+        report_q = report_q.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        report_q = report_q.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+
     total_users = db.query(UserModel).filter(UserModel.deleted_at == None).count()
-    total_researchers = db.query(UserModel).filter(
-        UserModel.user_type == UserType.RESEARCHER, UserModel.deleted_at == None
-    ).count()
+
+    if researcher_id:
+        target_user = db.query(UserModel).filter(
+            UserModel.user_id == uuid_to_bin(researcher_id),
+            UserModel.user_type == UserType.RESEARCHER,
+            UserModel.deleted_at == None,
+        ).first()
+        total_researchers = 1 if target_user else 0
+    else:
+        total_researchers = db.query(UserModel).filter(
+            UserModel.user_type == UserType.RESEARCHER, UserModel.deleted_at == None
+        ).count()
+        if organization_id:
+            # Count distinct researchers who submitted to this org's programs
+            total_researchers = (
+                db.query(Vulnerability_Report.researcher_id)
+                .join(Program, Vulnerability_Report.program_id == Program.program_id)
+                .filter(Program.organization_id == uuid_to_bin(organization_id))
+                .distinct()
+                .count()
+            )
+
     total_orgs = db.query(UserModel).filter(
         UserModel.user_type == UserType.ORG_MEMBER, UserModel.deleted_at == None
     ).count()
@@ -52,27 +85,38 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
         UserModel.user_type == UserType.STAFF, UserModel.deleted_at == None
     ).count()
 
-    active_programs = db.query(Program).filter(Program.status == "PUBLISHED").count()
-    total_programs = db.query(Program).count()
-    total_reports = db.query(Vulnerability_Report).count()
-    reports_in_triage = db.query(Vulnerability_Report).filter(
+    prog_q = db.query(Program)
+    if organization_id:
+        prog_q = prog_q.filter(Program.organization_id == uuid_to_bin(organization_id))
+    active_programs = prog_q.filter(Program.status == "PUBLISHED").count()
+    total_programs = prog_q.count()
+
+    total_reports = report_q.count()
+    reports_in_triage = report_q.filter(
         Vulnerability_Report.status.in_([ReportStatus.SUBMITTED, ReportStatus.IN_REVIEW, ReportStatus.NEEDS_INFO])
     ).count()
 
     # Reports by status
     from sqlalchemy import func as _func
     status_rows = (
-        db.query(Vulnerability_Report.status, _func.count().label("cnt"))
+        report_q.with_entities(Vulnerability_Report.status, _func.count().label("cnt"))
         .group_by(Vulnerability_Report.status)
         .all()
     )
     reports_by_status = {str(row.status): row.cnt for row in status_rows}
 
-    # Bugs by severity
+    # Bugs by severity (through reports)
     from app.models.report import Bug as BugModel
-    total_bugs = db.query(BugModel).count()
+    bug_q = db.query(BugModel).join(Vulnerability_Report, BugModel.report_id == Vulnerability_Report.report_id)
+    if organization_id:
+        bug_q = bug_q.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        bug_q = bug_q.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+    total_bugs = bug_q.count()
     severity_rows = (
-        db.query(BugModel.final_severity, _func.count().label("cnt"))
+        bug_q.with_entities(BugModel.final_severity, _func.count().label("cnt"))
         .filter(BugModel.final_severity != None)
         .group_by(BugModel.final_severity)
         .all()
@@ -83,10 +127,17 @@ def admin_stats(current_user: User = Depends(get_current_user), db: Session = De
         Verification_Document.verification_status == VerificationStatus.PENDING
     ).count()
     high_abuse = db.query(Abuse_Score).filter(Abuse_Score.score > 70).count()
+    if researcher_id:
+        user_abuse = db.query(Abuse_Score).filter(Abuse_Score.user_id == uuid_to_bin(researcher_id)).first()
+        high_abuse = 1 if (user_abuse and user_abuse.score > 70) else 0
     pending_disputes_count = db.query(Dispute).filter(Dispute.status == DisputeStatus.PENDING).count()
-    total_bounties_paid = db.query(func.sum(Invoice.total_bounty_amount)).filter(
-        Invoice.status == InvoiceStatus.PAID
-    ).scalar() or 0
+
+    inv_q = db.query(func.sum(Invoice.total_bounty_amount)).filter(Invoice.status == InvoiceStatus.PAID)
+    if organization_id:
+        inv_q = inv_q.filter(Invoice.organization_id == uuid_to_bin(organization_id))
+    if researcher_id:
+        inv_q = inv_q.filter(Invoice.researcher_id == uuid_to_bin(researcher_id))
+    total_bounties_paid = inv_q.scalar() or 0
 
     banned_users_count = db.query(UserModel).filter(
         UserModel.is_active == False,
@@ -407,6 +458,8 @@ def list_disputes(
 @router.get("/analytics")
 def admin_analytics(
     period: int = Query(30, ge=7, le=365),
+    organization_id: Optional[str] = Query(None),
+    researcher_id: Optional[str] = Query(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -417,9 +470,34 @@ def admin_analytics(
 
     since = datetime.now(timezone.utc) - timedelta(days=period)
 
+    # Base report query with filters
+    report_base = db.query(Vulnerability_Report)
+    if organization_id:
+        report_base = report_base.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        report_base = report_base.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+
+    # Base bug query with filters
+    bug_base = db.query(Bug).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+    if organization_id:
+        bug_base = bug_base.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        bug_base = bug_base.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+
+    # Base invoice query with filters
+    inv_base = db.query(Invoice).filter(Invoice.status == InvoiceStatus.PAID)
+    if organization_id:
+        inv_base = inv_base.filter(Invoice.organization_id == uuid_to_bin(organization_id))
+    if researcher_id:
+        inv_base = inv_base.filter(Invoice.researcher_id == uuid_to_bin(researcher_id))
+
     # ── Time-series: reports submitted ──────────────────────────────────
     reports_over_time = (
-        db.query(
+        report_base.with_entities(
             cast(Vulnerability_Report.created_at, Date).label("date"),
             func.count().label("count"),
         )
@@ -431,7 +509,7 @@ def admin_analytics(
 
     # ── Bug severity distribution ─────────────────────────────────────
     severity_dist = (
-        db.query(
+        bug_base.with_entities(
             Bug.final_severity.label("severity"),
             func.count().label("count"),
         )
@@ -454,11 +532,11 @@ def admin_analytics(
 
     # ── Time-series: bounty payouts ───────────────────────────────────
     bounty_trend = (
-        db.query(
+        inv_base.with_entities(
             cast(Invoice.issued_at, Date).label("date"),
             func.sum(Invoice.total_bounty_amount).label("amount"),
         )
-        .filter(Invoice.status == InvoiceStatus.PAID, Invoice.issued_at >= since)
+        .filter(Invoice.issued_at >= since)
         .group_by(cast(Invoice.issued_at, Date))
         .order_by(cast(Invoice.issued_at, Date))
         .all()
@@ -473,8 +551,11 @@ def admin_analytics(
     )
 
     # ── Program status distribution ───────────────────────────────────
+    prog_q = db.query(Program)
+    if organization_id:
+        prog_q = prog_q.filter(Program.organization_id == uuid_to_bin(organization_id))
     prog_status_dist = (
-        db.query(Program.status.label("status"), func.count().label("count"))
+        prog_q.with_entities(Program.status.label("status"), func.count().label("count"))
         .group_by(Program.status)
         .all()
     )
@@ -488,7 +569,7 @@ def admin_analytics(
         .group_by(Audit_Log.user_id)
         .subquery()
     )
-    active_users_q = (
+    active_users_q_base = (
         db.query(User, Audit_Log.action, Audit_Log.timestamp)
         .outerjoin(latest_log_sub, latest_log_sub.c.user_id == User.user_id)
         .outerjoin(
@@ -497,17 +578,13 @@ def admin_analytics(
             & (Audit_Log.timestamp == latest_log_sub.c.latest_ts),
         )
         .filter(User.last_login >= since, User.deleted_at == None)
-        .order_by(User.last_login.desc())
-        .limit(50)
-        .all()
     )
+    if researcher_id:
+        active_users_q_base = active_users_q_base.filter(User.user_id == uuid_to_bin(researcher_id))
+    active_users_q = active_users_q_base.order_by(User.last_login.desc()).limit(50).all()
 
     # ── Financial summary ─────────────────────────────────────────────
-    total_paid = (
-        db.query(func.sum(Invoice.total_bounty_amount))
-        .filter(Invoice.status == InvoiceStatus.PAID)
-        .scalar() or 0
-    )
+    total_paid = inv_base.with_entities(func.sum(Invoice.total_bounty_amount)).scalar() or 0
     platform_fees = (
         db.query(func.sum(Ledger_Entry.amount))
         .filter(Ledger_Entry.reference_type == "PLATFORM_FEE")
@@ -558,21 +635,30 @@ def admin_analytics(
             "platform_fees_collected": float(platform_fees),
             "pending_withdrawals_count": pending_w,
         },
-        "triage_performance": _get_triage_performance(db, since),
+        "triage_performance": _get_triage_performance(db, since, organization_id, researcher_id),
         "kyc_analytics": _get_kyc_analytics(db),
-        "program_health": _get_program_health(db),
+        "program_health": _get_program_health(db, organization_id),
     }
 
 
 # ── Analytics helpers ──────────────────────────────────────────────────────
 
-def _get_triage_performance(db: Session, since):
+def _get_triage_performance(db: Session, since, organization_id=None, researcher_id=None):
     from app.models.triage import Triage, TriageDecision, TriageReviewStatus
+    from app.models.program import Program
 
-    completed = db.query(Triage).filter(Triage.review_status == TriageReviewStatus.COMPLETED).all()
-    pending_q = db.query(func.count()).select_from(Triage).filter(
-        Triage.review_status == TriageReviewStatus.PENDING
-    ).scalar() or 0
+    triage_q = db.query(Triage).join(Bug, Triage.bug_id == Bug.bug_id).join(
+        Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id
+    )
+    if organization_id:
+        triage_q = triage_q.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        triage_q = triage_q.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+
+    completed = triage_q.filter(Triage.review_status == TriageReviewStatus.COMPLETED).all()
+    pending_q = triage_q.filter(Triage.review_status == TriageReviewStatus.PENDING).count()
     resolved = [t for t in completed if t.reviewed_at and t.created_at and t.reviewed_at >= since]
     avg_hours = 0.0
     if resolved:
@@ -583,7 +669,7 @@ def _get_triage_performance(db: Session, since):
     return {
         "avg_resolution_hours": avg_hours,
         "acceptance_rate": acceptance_rate,
-        "ai_accuracy_rate": 0.0,  # placeholder — needs labelled ground truth
+        "ai_accuracy_rate": 0.0,
         "pending_queue_size": pending_q,
         "resolved_last_period": len(resolved),
     }
@@ -610,14 +696,17 @@ def _get_kyc_analytics(db: Session):
     }
 
 
-def _get_program_health(db: Session):
+def _get_program_health(db: Session, organization_id=None):
     from app.models.program import Program, ProgramStatus
     from datetime import date, timedelta
     today = datetime.now(timezone.utc).date()
     cutoff_30d = datetime.utcnow() - timedelta(days=30)
     cutoff_7d = today + timedelta(days=7)
 
-    published = db.query(Program).filter(Program.status == ProgramStatus.PUBLISHED).all()
+    prog_q = db.query(Program).filter(Program.status == ProgramStatus.PUBLISHED)
+    if organization_id:
+        prog_q = prog_q.filter(Program.organization_id == uuid_to_bin(organization_id))
+    published = prog_q.all()
 
     stale = []
     for p in published:
@@ -824,6 +913,8 @@ def admin_finance_overview(
     page_size: int = Query(20, ge=1, le=100),
     period: int = Query(30, ge=1, le=365),
     status: Optional[str] = None,
+    organization_id: Optional[str] = Query(None),
+    researcher_id: Optional[str] = Query(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -836,10 +927,15 @@ def admin_finance_overview(
 
     since = datetime.now(timezone.utc) - timedelta(days=period)
 
+    # Base invoice query with filters
+    inv_base = db.query(Invoice).filter(Invoice.status == InvoiceStatus.PAID)
+    if organization_id:
+        inv_base = inv_base.filter(Invoice.organization_id == uuid_to_bin(organization_id))
+    if researcher_id:
+        inv_base = inv_base.filter(Invoice.researcher_id == uuid_to_bin(researcher_id))
+
     # Summary
-    total_revenue = db.query(func.sum(Invoice.total_bounty_amount)).filter(
-        Invoice.status == InvoiceStatus.PAID
-    ).scalar() or 0
+    total_revenue = inv_base.with_entities(func.sum(Invoice.total_bounty_amount)).scalar() or 0
     platform_fees = db.query(func.sum(Ledger_Entry.amount)).filter(
         Ledger_Entry.reference_type == "PLATFORM_FEE"
     ).scalar() or 0
@@ -859,6 +955,10 @@ def admin_finance_overview(
     )
     if status:
         inv_q = inv_q.filter(Invoice.status == status)
+    if organization_id:
+        inv_q = inv_q.filter(Invoice.organization_id == uuid_to_bin(organization_id))
+    if researcher_id:
+        inv_q = inv_q.filter(Invoice.researcher_id == uuid_to_bin(researcher_id))
     total_inv = inv_q.count()
     invoices = inv_q.order_by(Invoice.issued_at.desc()).offset(
         (page - 1) * page_size
@@ -874,22 +974,30 @@ def admin_finance_overview(
     ).limit(page_size).all()
 
     # Top orgs by bounty
-    top_orgs = (
+    top_orgs_q = (
         db.query(Organization.name, func.sum(Invoice.total_bounty_amount).label("total"))
         .join(Invoice, Invoice.organization_id == Organization.organization_id)
         .filter(Invoice.status == InvoiceStatus.PAID)
-        .group_by(Organization.organization_id, Organization.name)
+    )
+    if researcher_id:
+        top_orgs_q = top_orgs_q.filter(Invoice.researcher_id == uuid_to_bin(researcher_id))
+    top_orgs = (
+        top_orgs_q.group_by(Organization.organization_id, Organization.name)
         .order_by(func.sum(Invoice.total_bounty_amount).desc())
         .limit(5).all()
     )
 
     # Top researchers by earned
-    top_researchers = (
+    top_res_q = (
         db.query(User.username, func.sum(Invoice.researcher_bounty_amount).label("total"))
         .join(Researcher, Researcher.user_id == User.user_id)
         .join(Invoice, Invoice.researcher_id == Researcher.researcher_id)
         .filter(Invoice.status == InvoiceStatus.PAID)
-        .group_by(User.username)
+    )
+    if organization_id:
+        top_res_q = top_res_q.filter(Invoice.organization_id == uuid_to_bin(organization_id))
+    top_researchers = (
+        top_res_q.group_by(User.username)
         .order_by(func.sum(Invoice.researcher_bounty_amount).desc())
         .limit(5).all()
     )

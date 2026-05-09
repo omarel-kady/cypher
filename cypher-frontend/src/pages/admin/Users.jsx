@@ -102,7 +102,7 @@ export default function AdminUsers() {
         return () => clearTimeout(timer)
     }, [search])
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isFetching } = useQuery({
         queryKey: ['admin-users', activeTab, debouncedSearch, page],
         queryFn: () => adminApi.getUsers({
             page,
@@ -110,8 +110,11 @@ export default function AdminUsers() {
             search: debouncedSearch || undefined,
             is_active: activeTab === 'All' ? undefined : (activeTab === 'ACTIVE'),
         }),
-        placeholderData: (prev) => prev, // Keep previous data during segment transitions
+        placeholderData: (prev) => prev,
     })
+
+    // True while debounce is pending OR while the API call is in flight
+    const isSearching = (search !== debouncedSearch) || (isFetching && !isLoading)
 
     const { data: statsData } = useQuery({
         queryKey: ['adminStats'],
@@ -214,18 +217,21 @@ export default function AdminUsers() {
                     <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
                     <input
                         type="text"
-                        placeholder="SEARCH USERS..." 
+                        placeholder="Search users..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-10 py-4 text-xs font-semibold outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
                     />
+                    {isSearching && (
+                        <Loader2 size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 animate-spin" />
+                    )}
                 </div>
             </div>
 
-            {displayUsers.length === 0 ? (
+            {displayUsers.length === 0 && !isSearching ? (
                 <EmptyState icon={Users} title={showOnlineOnly ? 'No users online' : 'No users found'} description={showOnlineOnly ? 'There are no members currently online.' : 'Adjust your filters to find specific users.'} />
             ) : (
-                <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <StaggerChildren className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 transition-opacity duration-150 ${isSearching ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
                     {displayUsers.map((u) => (
                         <StaggerChildren.Item key={u.user_id} className="h-full">
                             <PremiumUserCard

@@ -233,7 +233,7 @@ export const disputesApi = {
 
 export const adminApi = {
     getOnlineUsers: () => api.get('/users/online'),
-    getStats: () => api.get('/admin/stats'),
+    getStats: (params) => api.get('/admin/stats', { params }),
     getDocuments: (params) => api.get('/admin/documents', { params }),
     listDocuments: (params) => api.get('/admin/documents', { params }),
     reviewDocument: (docId, data) => api.patch(`/admin/documents/${docId}`, data),
@@ -247,7 +247,7 @@ export const adminApi = {
     getKYCQueue: (params) => api.get('/kyc/admin/queue', { params }),
     getKYCReport: (reportId) => api.get(`/kyc/admin/${reportId}`),
     reviewKYCReport: (reportId, data) => api.patch(`/kyc/admin/${reportId}/review`, data),
-    getAnalytics: (period = 30) => api.get('/admin/analytics', { params: { period } }),
+    getAnalytics: (params) => api.get('/admin/analytics', { params }),
     // A1
     getReports: (params) => api.get('/admin/reports', { params }),
     setReportStatus: (id, data) => api.patch(`/admin/reports/${id}/status`, data),

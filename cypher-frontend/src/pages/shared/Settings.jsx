@@ -269,7 +269,7 @@ function ProfileSection({ user }) {
     const avatarRef = useRef(null);
     const [avatarUrl, setAvatarUrl] = useState(user?.researcher?.profile_pic_url || null);
 
-    const { register, handleSubmit, formState: { errors } } = useForm({
+    const { register, handleSubmit, formState: { errors }, getValues } = useForm({
         resolver: zodResolver(profileSchema),
         defaultValues: {
             full_name: user?.full_name || '',
@@ -383,7 +383,7 @@ function ProfileSection({ user }) {
                                 <button
                                     key={opt}
                                     type="button"
-                                    onClick={() => mutation.mutate({ ...mutation.variables, notification_preference: opt })}
+                                    onClick={() => mutation.mutate({ ...getValues(), notification_preference: opt })}
                                     className={`p-4 rounded-2xl border transition-all text-xs font-semibold uppercase tracking-widest ${register('notification_preference').value === opt ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}
                                 >
                                     {opt}
@@ -946,7 +946,9 @@ function SecuritySection({ user }) {
                                 {!mfaSetup ? (
                                     <button
                                         onClick={handleEnableMfa}
-                                        disabled={isEnabling || (selectedMethod === 'SMS' && !user?.phone_verified)}
+                                        disabled={isEnabling
+                                            || (selectedMethod === 'SMS'     && !user?.phone_verified)
+                                            || (selectedMethod === 'FACE_ID' && !user?.is_verified)}
                                         className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                         {isEnabling ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Initialize Protocol</>}
@@ -2100,9 +2102,12 @@ export default function Settings() {
     const { user } = useAuthStore();
     const [tab, setTab] = useState('Profile');
 
-    const TABS = user?.user_type === 'RESEARCHER'
-        ? ALL_TABS
-        : ALL_TABS.filter(t => t !== 'Skills & Interests');
+    const TABS = (() => {
+        if (user?.user_type === 'RESEARCHER') return ALL_TABS;
+        const base = ALL_TABS.filter(t => t !== 'Skills & Interests');
+        if (user?.user_type === 'ORG_MEMBER') return [...base, 'Organization'];
+        return base;
+    })();
 
     useEffect(() => {
         if (user?.user_type !== 'RESEARCHER' && tab === 'Skills & Interests') {
@@ -2116,6 +2121,7 @@ export default function Settings() {
         'Verification': FileText,
         'Skills & Interests': Zap,
         'Appearance': Moon,
+        'Organization': Building2,
     };
 
     return (
@@ -2123,10 +2129,10 @@ export default function Settings() {
             <PageHeader
                 title={
                     tab === 'Profile' ? 'Profile Settings' :
-                    tab === 'Security' ? 'Security' :
-                    tab === 'Verification' ? 'Verification' :
+                    tab === 'Security'          ? 'Security' :
+                    tab === 'Verification'      ? 'Verification' :
                     tab === 'Skills & Interests' ? 'Skills & Interests' :
-                    tab === 'Organization' ? 'Organization Settings' :
+                    tab === 'Organization'      ? 'Organization Settings' :
                     'Appearance'
                 }
                 subtitle={
@@ -2162,11 +2168,12 @@ export default function Settings() {
                 key={tab}
                 className="relative z-10"
             >
-                {tab === 'Profile'      && <ProfileSection user={user} />}
-                {tab === 'Security'     && <SecuritySection user={user} />}
-                {tab === 'Verification' && <KYCSection user={user} />}
+                {tab === 'Profile'           && <ProfileSection user={user} />}
+                {tab === 'Security'          && <SecuritySection user={user} />}
+                {tab === 'Verification'      && <KYCSection user={user} />}
                 {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
-                {tab === 'Appearance'   && <AppearanceSection />}
+                {tab === 'Appearance'        && <AppearanceSection />}
+                {tab === 'Organization'      && <OrgSettingsSection />}
             </motion.div>
         </div>
     );
