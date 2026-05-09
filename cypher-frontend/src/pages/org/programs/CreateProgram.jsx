@@ -101,7 +101,7 @@ function VPNSettings({ data, onChange }) {
     const modes = [
         { value: 'NONE', title: 'No VPN', description: 'Public or internet-facing targets', icon: Globe },
         { value: 'ORG_MANAGED', title: 'Organization VPN', description: 'Upload your own credentials and configs', icon: Wifi },
-        { value: 'CYPHER_MANAGED', title: 'Cypher VPN', description: '$15 per active researcher per month', icon: ShieldCheck, badge: 'Premium' },
+        { value: 'CYPHER_MANAGED', title: 'Cypher VPN', description: '750 EGP per active researcher per month', icon: ShieldCheck, badge: 'Premium' },
     ];
     return (
         <div className="pt-6 border-t border-white/5">

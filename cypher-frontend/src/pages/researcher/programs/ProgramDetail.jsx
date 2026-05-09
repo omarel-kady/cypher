@@ -567,7 +567,7 @@ export default function ProgramDetail() {
                                 <span className="text-base tracking-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                                     {isVDP
                                         ? 'VDP / Points Program'
-                                        : `$${lowestNonZeroMin.toLocaleString()} – $${highestMax.toLocaleString()}`
+                                        : `${formatMoney(lowestNonZeroMin)} – ${formatMoney(highestMax)}`
                                     }
                                 </span>
                             </div>

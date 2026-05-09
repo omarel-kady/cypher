@@ -262,7 +262,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={Wallet}
                         label="Available Balance"
-                        value={`$${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(balance, { minimumFractionDigits: 2 })}
                         color="#6366f1"
                         bgColor="bg-indigo-500/5"
                         borderColor="border-indigo-500/10"
@@ -272,7 +272,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={TrendingUp}
                         label="Lifetime Earnings"
-                        value={`$${totalEarned.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(totalEarned, { minimumFractionDigits: 2 })}
                         color="#10b981"
                         bgColor="bg-emerald-500/5"
                         borderColor="border-emerald-500/10"
@@ -282,7 +282,7 @@ export default function ResearcherWallet() {
                     <ActionBox
                         icon={Activity}
                         label="Pending / Held"
-                        value={`$${pendingClearing.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                        value={formatMoney(pendingClearing, { minimumFractionDigits: 2 })}
                         color="#f59e0b"
                         bgColor="bg-amber-500/5"
                         borderColor="border-amber-500/10"

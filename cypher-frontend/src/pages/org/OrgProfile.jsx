@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatMoney } from '../../utils/money';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { orgsApi } from '../../api';
 import { PageHeader, EncryptButton } from '../../components/common';
@@ -333,7 +334,7 @@ export default function OrgProfile() {
               <StatRow icon={Shield}     label="Security Programs" value={stats?.active_programs ?? 0}                                        color="indigo"  />
               <StatRow icon={Users}      label="Active Researchers" value={stats?.active_researchers ?? 0}                                    color="blue"    />
               <StatRow icon={FileText}   label="Open Reports"      value={`${stats?.open_reports ?? 0}`}                                     color="emerald" />
-              <StatRow icon={DollarSign} label="Total Bounties"     value={`$${(stats?.total_payouts ?? 0).toLocaleString()}`}                color="amber"   />
+              <StatRow icon={DollarSign} label="Total Bounties"     value={formatMoney(stats?.total_payouts ?? 0)}                           color="amber"   />
             </div>
           </div>
 
