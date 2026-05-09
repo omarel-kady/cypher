@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import json
+import re
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
@@ -13,6 +15,7 @@ from app.models.withdrawal import Withdrawal, Currency, WithdrawalStatus, Withdr
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.config import settings
+from app.constants.currency import DEFAULT_CURRENCY_CODE
 
 router = APIRouter(prefix="/wallet", tags=["Wallet"])
 
@@ -21,6 +24,58 @@ class WithdrawalRequest(BaseModel):
     amount: float = Field(..., gt=0, description="Amount must be positive")
     method: WithdrawalMethod
     account_details: str = Field(..., min_length=5, description="Full account credentialing string required")
+
+
+SUPPORTED_MOBILE_WALLETS = {
+    "vodafone cash",
+    "orange cash",
+    "etisalat cash",
+    "we pay",
+}
+
+
+def _validate_egyptian_withdrawal_details(method: WithdrawalMethod, raw_details: str) -> str:
+    try:
+        details = json.loads(raw_details)
+    except json.JSONDecodeError:
+        raise HTTPException(400, "Withdrawal account details must be valid JSON")
+
+    account_name = str(details.get("account_name") or "").strip()
+    if len(account_name) < 3:
+        raise HTTPException(400, "Account holder name is required")
+
+    if method == WithdrawalMethod.BANK_TRANSFER:
+        bank_name = str(details.get("bank_name") or "").strip()
+        iban = str(details.get("iban") or "").replace(" ", "").upper()
+        account_number = str(details.get("account_number") or "").strip()
+        if not bank_name:
+            raise HTTPException(400, "Egyptian bank name is required")
+        if not iban and not account_number:
+            raise HTTPException(400, "Egyptian IBAN or local account number is required")
+        if iban and not re.match(r"^EG\d{27}$", iban):
+            if account_number:
+                raise HTTPException(400, "Egyptian IBAN must start with EG and contain 29 characters")
+            account_number = iban
+            iban = ""
+        return json.dumps({
+            "account_name": account_name,
+            "bank_name": bank_name,
+            "iban": iban or None,
+            "account_number": account_number or None,
+        })
+
+    provider = str(details.get("provider") or "").strip()
+    provider_key = provider.lower()
+    mobile_number = str(details.get("mobile_number") or "").strip()
+    if provider_key not in SUPPORTED_MOBILE_WALLETS:
+        raise HTTPException(400, "Supported mobile wallets are Vodafone Cash, Orange Cash, Etisalat Cash, and WE Pay")
+    if not re.match(r"^(\+?20|0)1[0125]\d{8}$", mobile_number):
+        raise HTTPException(400, "A valid Egyptian mobile wallet number is required")
+    return json.dumps({
+        "account_name": account_name,
+        "provider": provider,
+        "mobile_number": mobile_number,
+    })
 
 
 def _get_active_org_membership(db: Session, user_id: str) -> Organization_Member:
@@ -241,6 +296,8 @@ def request_withdrawal(
     ).first()
     if not wallet:
         raise HTTPException(404, "Wallet not found")
+    if wallet.currency_code != DEFAULT_CURRENCY_CODE:
+        raise HTTPException(400, "Wallet must be migrated to EGP before withdrawal")
 
     if body.amount <= 0:
         raise HTTPException(400, "Withdrawal amount must be positive")
@@ -248,6 +305,8 @@ def request_withdrawal(
         raise HTTPException(400, "Insufficient wallet balance")
 
     # Create withdrawal record first so we have its ID for the ledger reference
+    account_details = _validate_egyptian_withdrawal_details(body.method, body.account_details)
+
     withdrawal = Withdrawal(
         withdrawal_id=generate_uuid_bin(),
         wallet_id=wallet.wallet_id,
@@ -255,7 +314,7 @@ def request_withdrawal(
         currency=wallet.currency_code,
         status=WithdrawalStatus.PENDING,
         method=body.method,
-        account_details=body.account_details,
+        account_details=account_details,
     )
     db.add(withdrawal)
     db.flush()

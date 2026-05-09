@@ -13,7 +13,7 @@ function DashboardMockup() {
   const stats = [
     { label: 'Open Reports',    value: '12',     delta: '+3 today',       color: '#7170ff' },
     { label: 'Resolved',        value: '48',     delta: '98% rate',       color: '#10b981' },
-    { label: 'Pending Payout',  value: '$4,200', delta: '7 reports',      color: '#f59e0b' },
+    { label: 'Pending Payout',  value: '210K EGP', delta: '7 reports',    color: '#f59e0b' },
     { label: 'Active Hunters',  value: '134',    delta: 'this week',      color: '#06b6d4' },
   ];
 

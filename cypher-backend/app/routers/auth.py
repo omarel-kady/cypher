@@ -27,6 +27,7 @@ from app.utils.audit import write_audit
 from app.dependencies import get_current_user, get_optional_user
 from app.utils.phone import normalize_phone, compare_phones
 from app.database import get_redis_client
+from app.constants.currency import DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_NAME, DEFAULT_CURRENCY_SYMBOL
 import uuid
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -181,10 +182,14 @@ def _set_tokens(response: Response, user_id: str) -> dict:
 
 
 def _create_wallet(db: Session, user_id=None, org_id=None) -> None:
-    usd = db.query(Currency).filter(Currency.currency_code == "USD").first()
-    if not usd:
-        usd = Currency(currency_code="USD", name="US Dollar", symbol="$")
-        db.add(usd)
+    currency = db.query(Currency).filter(Currency.currency_code == DEFAULT_CURRENCY_CODE).first()
+    if not currency:
+        currency = Currency(
+            currency_code=DEFAULT_CURRENCY_CODE,
+            name=DEFAULT_CURRENCY_NAME,
+            symbol=DEFAULT_CURRENCY_SYMBOL,
+        )
+        db.add(currency)
         db.flush()
 
     wallet = Wallet(
@@ -192,7 +197,7 @@ def _create_wallet(db: Session, user_id=None, org_id=None) -> None:
         user_id=user_id,
         organization_id=org_id,
         current_balance=0.00,
-        currency_code="USD",
+        currency_code=DEFAULT_CURRENCY_CODE,
         last_updated_at=datetime.now(timezone.utc),
         is_active=True,
     )

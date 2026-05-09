@@ -12,6 +12,7 @@ import {
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
+import { formatMoney } from '../../../utils/money';
 
 // ── Severity helpers ──────────────────────────────────────────────────────────
 const SEV_RING = {
@@ -556,7 +557,7 @@ export default function OrgReportReview() {
                 <PremiumStatBox title="Critical Reports" value={criticalCount} icon={Shield} color="red" trend="Critical"
                     onClick={() => setFilterSeverity(filterSeverity === 'CRITICAL' ? '' : 'CRITICAL')} />
                 <PremiumStatBox title="Total Bugs" value={totalBugs} icon={Zap} color="amber" trend="BUGS" />
-                <PremiumStatBox title="Security Wallet" value="$42,500" icon={Database} color="indigo" trend="STABLE"
+                <PremiumStatBox title="Security Wallet" value={formatMoney(2125000)} icon={Database} color="indigo" trend="STABLE"
                     onClick={() => window.location.href = '/org/wallet'} />
             </div>
 

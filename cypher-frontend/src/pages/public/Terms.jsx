@@ -49,7 +49,7 @@ export default function Terms() {
 
                     <div>
                         <h2 className="text-xl font-semibold text-white mb-3">6. Payments and Fees</h2>
-                        <p>Bounty payments are processed through the Platform's escrow system. Cypher may charge a service fee on transactions. All payments are subject to identity verification (KYC) requirements.</p>
+                        <p>Bounty payments are processed through the Platform's escrow system. Cypher may charge a service fee on transactions. All rewards, escrow holds, invoices, withdrawals, fees, and receipts are legally denominated and settled exclusively in Egyptian Pounds (EGP). All payments are subject to identity verification (KYC) requirements.</p>
                     </div>
 
                     <div>

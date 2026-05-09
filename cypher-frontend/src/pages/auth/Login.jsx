@@ -140,7 +140,7 @@ function StatCards() {
     { value: '2,400+',  label: t('auth.login.researchers'),  icon: Users,        color: '#7170ff' },
     { value: '380+',    label: t('auth.login.orgSecured'),   icon: Building2,    color: '#10b981' },
     { value: '98.7%',   label: t('auth.login.resolvedRate'), icon: CheckCircle,  color: '#34d399' },
-    { value: '$4.2M+',  label: t('auth.login.paidOut'),      icon: TrendingUp,   color: '#fbbf24' },
+    { value: '210M+ EGP', label: t('auth.login.paidOut'),    icon: TrendingUp,   color: '#fbbf24' },
   ];
 
   return (

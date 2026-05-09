@@ -17,6 +17,7 @@ import {
 import { adminApi, reportsApi, programsApi } from '../../api';
 import { PageHeader, LoadingSpinner, StatusBadge, SeverityBadge } from '../../components/common.jsx';
 import { ScrollReveal, StaggerChildren } from '../../components/animation';
+import { formatMoney } from '../../utils/money';
 
 // ── Constants & Styles ──────────────────────────────────────────────────
 const SEVERITY_COLORS = { CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#eab308', LOW: '#3b82f6', NONE: '#6b7280' };
@@ -188,7 +189,7 @@ function UsersSection({ analytics }) {
                 <h3 className="text-gray-500 text-xs uppercase tracking-widest mb-8 border-b border-white/5 pb-4">User Activity</h3>
                 <div className="space-y-4 flex-1">
                      {[
-                         { label: 'Total Paid Out', val: '$440,210', icon: DollarSign, color: 'text-emerald-400' },
+                         { label: 'Total Paid Out', val: formatMoney(22010500), icon: DollarSign, color: 'text-emerald-400' },
                          { label: 'Platform Growth', val: '+4.2', icon: TrendingUp, color: 'text-indigo-400' },
                          { label: 'Report Accuracy', val: '98.5%', icon: Target, color: 'text-blue-400' },
                          { label: 'Verification Success', val: '92%', icon: ShieldCheck, color: 'text-amber-400' },
@@ -218,8 +219,8 @@ function FinanceSection({ analytics }) {
         <div className="space-y-8 animate-fadeIn">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Total Paid', val: `$${Number(fin?.total_bounties_paid || 57000).toLocaleString()}`, color: 'emerald', icon: DollarSign },
-                    { label: 'Platform Fees', val: `$${Number(fin?.platform_fees_collected || 12400).toLocaleString()}`, color: 'indigo', icon: Search },
+                    { label: 'Total Paid', val: formatMoney(fin?.total_bounties_paid || 2850000), color: 'emerald', icon: DollarSign },
+                    { label: 'Platform Fees', val: formatMoney(fin?.platform_fees_collected || 620000), color: 'indigo', icon: Search },
                     { label: 'Pending Payments', val: fin?.pending_withdrawals_count || 12, color: 'amber', icon: Clock }
                 ].map(x => (
                     <div key={x.label} className={`p-10 bg-${x.color}-500/5 border border-${x.color}-500/20 rounded-[40px] text-center group hover:bg-${x.color}-500/10 transition-all`}>
@@ -402,7 +403,7 @@ function OverviewGrid({ stats, setView }) {
     const categories = [
         { id: 'USERS',     title: 'Researchers', value: stats?.total_users ?? 0,          icon: Users,         color: 'indigo',  trend: '+12%', subtitle: 'Total Users', sparkData: dummySpark },
         { id: 'REPORTS',   title: 'Reports',     value: stats?.total_reports ?? 0,        icon: Zap,           color: 'blue',    trend: '+8%',  subtitle: 'Total Submissions', sparkData: dummySpark },
-        { id: 'FINANCE',   title: 'Payouts',     value: `$${(stats?.total_bounties_paid ?? 0).toLocaleString()}`, icon: DollarSign, color: 'green',   trend: '+24%', subtitle: 'Total Paid', sparkData: dummySpark },
+        { id: 'FINANCE',   title: 'Payouts',     value: formatMoney(stats?.total_bounties_paid ?? 0), icon: DollarSign, color: 'green',   trend: '+24%', subtitle: 'Total Paid', sparkData: dummySpark },
         { id: 'PROGRAMS',  title: 'Programs',    value: stats?.active_programs ?? 0,      icon: Globe,         color: 'purple',  trend: 'ACTIVE', subtitle: 'Active Programs', sparkData: dummySpark },
         { id: 'KYC',       title: 'Verification', value: stats?.pending_verifications ?? 0, icon: ShieldCheck,   color: 'amber',   trend: 'QUEUE',  subtitle: 'Pending Verification', sparkData: dummySpark },
         { id: 'TRIAGE',    title: 'Triage',      value: stats?.reports_in_triage ?? 0,     icon: Activity,      color: 'red',     trend: 'URGENT', subtitle: 'Reports in Triage', sparkData: dummySpark },

@@ -5,6 +5,7 @@ import { orgsApi, applicationsApi, programsApi } from '../../api';
 import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
 import { ScrollReveal } from '../../components/animation';
+import { formatMoney } from '../../utils/money';
 
 // ── Status dot colors ─────────────────────────────────────────────────────────
 const STATUS_DOT = {
@@ -106,7 +107,7 @@ export default function OrgDashboard() {
 
     const recentApplications = stats?.recent_applications || [];
     const recentReports = stats?.recent_reports || [];
-    const totalPayouts = `$${(stats?.total_payouts || 0).toLocaleString()}`;
+    const totalPayouts = formatMoney(stats?.total_payouts || 0);
 
     return (
         <div className="pb-20 space-y-10">
