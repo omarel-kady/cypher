@@ -714,8 +714,10 @@ function PhoneDigitInput({ count, value, onChange }) {
                     type="text" inputMode="numeric" maxLength={1}
                     value={value[idx] || ''}
                     onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
-                    onFocus={e => e.target.select()}
-                    className={['w-9 h-10 text-center text-white font-mono text-base rounded-lg border outline-none transition-all bg-[var(--surface-2)] focus:bg-[var(--surface-2)]',
+                    onFocus={e => { e.target.style.backgroundColor = '#28282c'; e.target.select(); }}
+                    onBlur={e => { e.target.style.backgroundColor = '#28282c'; }}
+                    style={{ backgroundColor: '#28282c', color: '#fff' }}
+                    className={['w-9 h-10 text-center font-mono text-base rounded-lg border outline-none transition-all',
                         value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.3)]'
                                    : 'border-white/10 focus:border-indigo-500 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
                 />
@@ -754,8 +756,10 @@ function OtpBoxInput({ value, onChange }) {
                     type="text" inputMode="numeric" maxLength={1}
                     value={value[idx] || ''}
                     onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
-                    onFocus={e => e.target.select()}
-                    className={['w-10 h-12 text-center font-mono text-lg rounded-xl border outline-none transition-all bg-[var(--surface-2)] focus:bg-[var(--surface-2)] text-[var(--text)]',
+                    onFocus={e => { e.target.style.backgroundColor = '#28282c'; e.target.select(); }}
+                    onBlur={e => { e.target.style.backgroundColor = '#28282c'; }}
+                    style={{ backgroundColor: '#28282c', color: 'var(--text)' }}
+                    className={['w-10 h-12 text-center font-mono text-lg rounded-xl border outline-none transition-all',
                         value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.4)]'
                                    : 'border-[var(--border)] focus:border-indigo-400 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
                 />

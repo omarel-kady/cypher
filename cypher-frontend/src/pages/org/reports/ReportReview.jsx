@@ -383,7 +383,7 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                 <div className="relative z-10 px-8 py-4 border-b border-white/5 flex items-center gap-3">
                     {report.payment_unlocked
                         ? <><Unlock size={13} className="text-emerald-400" /><span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Full report details unlocked</span></>
-                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs font-bold uppercase tracking-widest text-amber-400/70">Details unlock automatically after triage payout</span></>
+                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs font-bold uppercase tracking-widest text-amber-400/70">Details unlock automatically after triage validation</span></>
                     }
                 </div>
 

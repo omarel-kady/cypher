@@ -1313,7 +1313,7 @@ export default function CreateProgram() {
                 setBounty(draft.bounty);
                 setSettings(draft.settings);
                 setHasResumed(true);
-                toast.info('Progress resumed from draft', { position: 'bottom-right', autoClose: 2000 });
+                toast.info('Progress resumed from draft', { position: 'bottom-left', autoClose: 2000 });
             } catch (e) {
                 console.warn('Failed to resume draft', e);
             }

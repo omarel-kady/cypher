@@ -92,6 +92,7 @@ import AdminDocuments from './pages/admin/Documents';
 import AdminDisputes from './pages/admin/Disputes';
 import AdminVPNDashboard from './pages/admin/VPNDashboard';
 import AdminReports from './pages/admin/Reports';
+import AdminReportDetail from './pages/admin/ReportDetail';
 import AdminOrganizations from './pages/admin/Organizations';
 import AdminFinance from './pages/admin/Finance';
 import AdminNotifications from './pages/admin/Notifications';
@@ -245,6 +246,7 @@ function InitialRouter() {
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="command-center" element={<AdminCommandCenter />} />
               <Route path="reports" element={<AdminReports />} />
+              <Route path="reports/:id" element={<AdminReportDetail />} />
               <Route path="organizations" element={<AdminOrganizations />} />
               <Route path="finance" element={<AdminFinance />} />
               <Route path="documents" element={<AdminDocuments />} />
@@ -412,7 +414,7 @@ function App() {
         )}
         <ToastContainer
           theme="dark"
-          position="bottom-right"
+          position="bottom-left"
           toastStyle={{
             background: '#191a1b',
             border: '1px solid rgba(255,255,255,0.08)',

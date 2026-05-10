@@ -36,7 +36,7 @@ export function NotificationBell() {
             try {
                 const data = JSON.parse(event.data);
                 queryClient.invalidateQueries(['notifications']);
-                toast.info(data.title || data.message || 'New notification', { position: 'bottom-right' });
+                toast.info(data.title || data.message || 'New notification', { position: 'bottom-left' });
             } catch {
                 // ignore parse errors
             }
