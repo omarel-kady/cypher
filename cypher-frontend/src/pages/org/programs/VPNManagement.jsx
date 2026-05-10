@@ -8,7 +8,7 @@ import { hybridVpnApi, programsApi, testingApi } from '../../../api';
 import { EmptyState, LoadingSpinner, PageHeader } from '../../../components/common';
 import { PremiumCard } from '../../../components/PremiumUI';
 
-const inputClass = 'w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-indigo-500/60';
+const inputClass = 'input w-full';
 
 export default function VPNManagement() {
     const { id: programId } = useParams();
@@ -113,7 +113,7 @@ export default function VPNManagement() {
             <PageHeader title="VPN Access Management" subtitle="Secure credential vault, provisioning, and session monitoring" />
             <div className="flex flex-wrap gap-2">
                 {tabs.map(([id, label]) => (
-                    <button key={id} onClick={() => setTab(id)} className={`px-5 py-3 rounded-2xl text-xs font-semibold uppercase tracking-widest border ${tab === id ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white/[0.03] text-gray-400 border-white/10'}`}>
+                    <button key={id} onClick={() => setTab(id)} className={`px-4 py-2 rounded-lg text-xs font-semibold border ${tab === id ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white/[0.03] text-gray-400 border-white/10'}`}>
                         {label}
                     </button>
                 ))}
@@ -189,12 +189,12 @@ export default function VPNManagement() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <PremiumCard title="Total Effort" icon={Activity}>
                             <div className="text-4xl font-bold text-white">{activity?.total_hours_last_14_days || 0}<span className="text-sm text-gray-500 ml-1">hrs</span></div>
-                            <p className="text-xs text-gray-500 mt-1 uppercase tracking-widest font-semibold">Logged in last 14 days</p>
+                            <p className="text-xs text-gray-500 mt-1">Logged in last 14 days</p>
                         </PremiumCard>
                     </div>
 
                     <PremiumCard title="Researcher Activity Heatmap" icon={Activity}>
-                        <p className="text-xs text-gray-500 mb-6 uppercase tracking-widest font-semibold">Anonymized daily active hours (Last 14 Days)</p>
+                        <p className="text-xs text-gray-500 mb-6">Anonymized daily active hours (Last 14 Days)</p>
                         {!activity?.days?.length ? (
                             <EmptyState icon={Activity} title="No activity recorded" description="Researcher work hours will be plotted here." />
                         ) : (

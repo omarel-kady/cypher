@@ -35,26 +35,26 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
-            <div className="w-full max-w-md rounded-[32px] p-8 space-y-6" style={{ background: 'rgba(12,13,15,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h3 className="text-white font-semibold text-lg uppercase tracking-tight">Reassign Report</h3>
+            <div className="w-full max-w-md rounded-2xl p-5 space-y-6" style={{ background: 'rgba(12,13,15,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <h3 className="text-sm font-semibold text-white">Reassign Report</h3>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2 block">Report ID</label>
+                        <label className="text-xs text-gray-500 mb-2 block ml-1">Report ID</label>
                         <input
                             value={selectedReport}
                             onChange={e => setSelectedReport(e.target.value)}
                             placeholder="Paste report UUID..."
-                            className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white font-mono outline-none focus:border-indigo-500/50 transition-colors"
+                            className="input w-full font-mono"
                         />
                     </div>
                     <div>
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2 block">Assign To</label>
+                        <label className="text-xs text-gray-500 mb-2 block ml-1">Assign To</label>
                         <div className="relative">
                             <select
                                 value={selectedStaff}
                                 onChange={e => setSelectedStaff(e.target.value)}
-                                className="w-full appearance-none bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-indigo-500/50 transition-colors cursor-pointer"
+                                className="input w-full appearance-none cursor-pointer"
                             >
                                 <option value="">Select team member...</option>
                                 {members.filter(m => m.is_active).map(m => (
@@ -72,14 +72,13 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
                     <button
                         onClick={handleSubmit}
                         disabled={!selectedReport || !selectedStaff}
-                        className="flex-1 py-3 rounded-2xl font-semibold text-xs uppercase tracking-widest text-white disabled:opacity-40 transition-all"
-                        style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)' }}
+                        className="btn btn-primary flex items-center gap-2 text-xs flex-1 disabled:opacity-40"
                     >
                         Reassign
                     </button>
                     <button
                         onClick={onClose}
-                        className="px-6 py-3 rounded-2xl font-semibold text-xs uppercase tracking-widest text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 transition-all"
+                        className="btn btn-secondary flex items-center gap-2 text-xs"
                     >
                         Cancel
                     </button>
@@ -113,10 +112,10 @@ export default function TeamLoad() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-52 rounded-[32px]" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-52 rounded-2xl" />)}
                 </div>
             </div>
         );
@@ -127,7 +126,7 @@ export default function TeamLoad() {
     const activeCount   = members.filter(m => m.is_active).length;
 
     return (
-        <div className="pb-20 space-y-10">
+        <div className="pb-20 space-y-6">
             <PageHeader
                 title="Team Load"
                 subtitle="Monitor analyst capacity, workload distribution, and reassign reports in real time."
@@ -135,8 +134,7 @@ export default function TeamLoad() {
                     isAdmin && (
                         <button
                             onClick={() => setShowModal(true)}
-                            className="flex items-center gap-2 px-6 py-3 rounded-[24px] font-semibold text-xs uppercase tracking-widest text-white transition-all hover:scale-105"
-                            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 0 20px rgba(99,102,241,0.25)' }}
+                            className="btn btn-primary flex items-center gap-2 text-xs"
                         >
                             <RotateCcw size={14} /> Reassign Report
                         </button>
@@ -151,13 +149,13 @@ export default function TeamLoad() {
                     { label: 'Active Reports', value: totalLoad, icon: Activity, color: 'amber' },
                     { label: 'Total Reviewed', value: totalReviewed, icon: CheckCircle, color: 'emerald' },
                 ].map(({ label, value, icon: Icon, color }) => (
-                    <div key={label} className="flex items-center gap-4 p-6 rounded-[32px] border border-white/5 bg-white/[0.02]">
+                    <div key={label} className="flex items-center gap-4 p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${color}-900/30 border border-${color}-800/30`}>
                             <Icon size={20} className={`text-${color}-400`} />
                         </div>
                         <div>
                             <div className="text-2xl font-semibold text-white">{value}</div>
-                            <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">{label}</div>
+                            <div className="text-xs text-gray-500 ml-1">{label}</div>
                         </div>
                     </div>
                 ))}
@@ -172,7 +170,7 @@ export default function TeamLoad() {
                         {members.map((member) => (
                             <div
                                 key={member.staff_id}
-                                className="p-6 rounded-[28px] border transition-all hover:border-indigo-500/20"
+                                className="p-5 rounded-2xl border transition-all hover:border-indigo-500/20"
                                 style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
                             >
                                 {/* Header */}
@@ -183,7 +181,7 @@ export default function TeamLoad() {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="text-sm font-semibold text-white tracking-tight truncate">{member.full_name}</div>
-                                        <div className="text-xs text-gray-600 font-extrabold uppercase tracking-widest">@{member.username}</div>
+                                        <div className="text-xs text-gray-500 ml-1">@{member.username}</div>
                                     </div>
                                     <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-widest ${
                                         member.is_active
@@ -198,8 +196,8 @@ export default function TeamLoad() {
                                 {/* Load bar */}
                                 <div className="mb-4">
                                     <div className="flex justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Current Load</span>
-                                        <span className="text-xs font-semibold text-gray-500">{member.current_load} active</span>
+                                        <span className="text-xs text-gray-500 ml-1">Current Load</span>
+                                        <span className="text-xs text-gray-500">{member.current_load} active</span>
                                     </div>
                                     <LoadBar value={member.current_load} />
                                 </div>
@@ -208,7 +206,7 @@ export default function TeamLoad() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
                                         <div className="text-lg font-semibold text-white">{member.total_reviewed}</div>
-                                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Total Reviewed</div>
+                                        <div className="text-xs text-gray-500 ml-1">Total Reviewed</div>
                                     </div>
                                     <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
                                         <div className="text-lg font-semibold text-white">
@@ -216,13 +214,13 @@ export default function TeamLoad() {
                                                 ? `${Math.round((member.total_reviewed / (member.total_reviewed + member.current_load)) * 100)}%`
                                                 : '—'}
                                         </div>
-                                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Completion</div>
+                                        <div className="text-xs text-gray-500 ml-1">Completion</div>
                                     </div>
                                 </div>
 
                                 {/* Hire date */}
                                 {member.hire_date && (
-                                    <div className="mt-3 text-xs font-semibold text-gray-700 uppercase tracking-widest text-center">
+                                    <div className="mt-3 text-xs text-gray-500 text-center ml-1">
                                         Joined {new Date(member.hire_date).toLocaleDateString()}
                                     </div>
                                 )}

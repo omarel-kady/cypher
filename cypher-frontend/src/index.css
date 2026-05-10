@@ -1366,3 +1366,10 @@ select.select-ghost:hover {
 .animate-fade-in-up {
   animation: fade-in-up 0.2s ease-out both;
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SPLINE VIEWER — hide the "Built with Spline" watermark
+   ═══════════════════════════════════════════════════════════ */
+spline-viewer::part(logo) {
+  display: none !important;
+}

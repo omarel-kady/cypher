@@ -44,8 +44,7 @@ function DocCard({ doc }) {
   }[doc.verification_status] || 'bg-white/[0.02] border-white/5';
 
   return (
-    <div className={`group relative ${bgTint} border p-5 sm:p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full`}>
-      <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
+    <div className={`group relative ${bgTint} border p-5 sm:p-6 rounded-2xl overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full`}>
 
       {/* Top row: Icon + status badge */}
       <div className="flex justify-between items-start mb-5 relative z-10">
@@ -61,7 +60,7 @@ function DocCard({ doc }) {
 
       {/* Info */}
       <div className="mb-6 relative z-10 flex-1">
-        <h3 className="text-sm sm:text-base font-bold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-tight mb-2 line-clamp-2">
+        <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors leading-tight mb-2 line-clamp-2">
           {label}
         </h3>
         <div className="text-[10px] text-indigo-400/60 font-bold uppercase tracking-widest flex items-center gap-1.5">
@@ -188,14 +187,14 @@ export default function OrgDocuments() {
       <div className="space-y-6">
         <PremiumShimmer className="h-10 w-48 rounded-full" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-           {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-64 rounded-[32px]" />)}
+           {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-64 rounded-2xl" />)}
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="pb-20 space-y-10 leading-none">
+    <div className="pb-20 space-y-6 leading-none">
       <div className="animate-fadeIn">
         <PageHeader
           title="Secure Documents"
@@ -221,12 +220,10 @@ export default function OrgDocuments() {
 
       {showUpload && createPortal(
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl transition-all duration-300">
-          <div className="animate-fade-in-up w-full max-w-2xl bg-[#111214] border border-white/5 rounded-[40px] p-8 sm:p-10 space-y-8 shadow-2xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
-            
-            <button 
+          <div className="animate-fade-in-up w-full max-w-2xl bg-[#111214] border border-white/5 rounded-2xl p-5 space-y-6 shadow-2xl relative overflow-hidden">
+            <button
               onClick={() => setShowUpload(false)}
-              className="absolute top-8 right-8 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all z-20"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all z-20"
             >
               <X size={20} />
             </button>
@@ -237,8 +234,8 @@ export default function OrgDocuments() {
                 <UploadCloud size={20} />
               </div>
               <div>
-                <span className="block text-sm font-black uppercase tracking-[0.2em] text-white">Upload New Document</span>
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-indigo-400/60 mt-0.5">Secure Encryption Enabled</span>
+                <span className="block text-sm font-semibold text-white">Upload New Document</span>
+                <span className="block text-xs text-gray-500 mt-0.5">Secure encryption enabled</span>
               </div>
             </div>
 
@@ -246,10 +243,10 @@ export default function OrgDocuments() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {/* Doc type */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400/70 mb-3 ml-1">Document Type</label>
+                  <label className="block text-xs text-gray-500 mb-2 ml-1">Document Type</label>
                   <div className="relative group">
                     <select value={docType} onChange={e => setDocType(e.target.value)}
-                      className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all appearance-none cursor-pointer uppercase tracking-tight">
+                      className="input w-full appearance-none cursor-pointer">
                       {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} className="bg-[#111214]">{t.label}</option>)}
                     </select>
                     <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-white/20 pointer-events-none group-hover:text-indigo-400/50 transition-colors" size={16} />
@@ -258,10 +255,10 @@ export default function OrgDocuments() {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400/70 mb-3 ml-1">Reference/Name</label>
+                  <label className="block text-xs text-gray-500 mb-2 ml-1">Reference/Name</label>
                   <input type="text" value={description} onChange={e => setDesc(e.target.value)}
-                    placeholder="e.g. 2024 Q2 TAX"
-                    className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all placeholder-white/10 uppercase tracking-tight" />
+                    placeholder="e.g. 2024 Q2 Tax"
+                    className="input w-full" />
                 </div>
               </div>
 
@@ -271,7 +268,7 @@ export default function OrgDocuments() {
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative border-2 border-dashed rounded-[32px] flex flex-col items-center justify-center gap-4 cursor-pointer transition-all min-h-[200px] overflow-hidden
+                className={`relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer transition-all min-h-[200px] overflow-hidden
                   ${dragOver ? 'border-indigo-400 bg-indigo-500/10 scale-[0.99]' :
                     file ? 'border-emerald-500/50 bg-emerald-500/5' :
                       'border-white/10 bg-white/[0.02] hover:border-indigo-500/30 hover:bg-indigo-500/5'}`}
@@ -304,16 +301,16 @@ export default function OrgDocuments() {
                 )}
               </div>
 
-              <div className="pt-4 flex flex-col sm:flex-row gap-4">
+              <div className="pt-4 flex flex-col sm:flex-row gap-3">
                  <button type="button" onClick={() => setShowUpload(false)}
-                   className="flex-1 py-4 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all">
-                   Cancel Operation
+                   className="btn btn-secondary flex-1 text-xs">
+                   Cancel
                  </button>
                  <button type="submit" disabled={isPending || !file}
-                   className="flex-[2] py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-3 disabled:opacity-40 active:scale-[0.98]">
+                   className="btn btn-primary flex-[2] flex items-center justify-center gap-2 text-xs disabled:opacity-40">
                    {isPending
-                     ? <><Loader2 size={18} className="animate-spin" /> Securing Payload…</>
-                     : <><Shield size={18} /> Encrypt & Upload Document</>
+                     ? <><Loader2 size={16} className="animate-spin" /> Uploading…</>
+                     : <><Shield size={16} /> Encrypt & Upload</>
                    }
                  </button>
               </div>
@@ -323,20 +320,20 @@ export default function OrgDocuments() {
       , document.body)}
 
       {/* ── In Progress — always visible ── */}
-      <div className="space-y-8">
+      <div className="space-y-6">
         <div className="flex items-center gap-4 px-4">
-          <div className="w-10 h-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/20 rounded-[18px] text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+          <div className="w-10 h-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-400">
             <Clock size={18} />
           </div>
           <div>
-            <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-white">In Progress</span>
-            <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-500/60 mt-0.5">Awaiting Verification</span>
+            <span className="block text-sm font-semibold text-white">In Progress</span>
+            <span className="block text-xs text-gray-500 mt-0.5">Awaiting verification</span>
           </div>
           <div className="h-px flex-1 bg-gradient-to-r from-amber-500/20 to-transparent ml-4" />
         </div>
 
         {pendingDocs.length === 0 ? (
-          <div className="bg-[#111214]/30 border border-white/5 rounded-[40px] py-16 flex flex-col items-center justify-center opacity-20 text-center px-6">
+          <div className="bg-[#111214]/30 border border-white/5 rounded-2xl py-16 flex flex-col items-center justify-center opacity-20 text-center px-6">
             <RefreshCw size={24} className="mb-4 text-amber-400/50" />
             <div className="text-xs font-black uppercase tracking-[0.2em]">Queue Clear</div>
           </div>
@@ -348,7 +345,7 @@ export default function OrgDocuments() {
       </div>
 
       {/* ── Tab switcher: Approved / Rejected ── */}
-      <div className="space-y-8">
+      <div className="space-y-6">
         {/* Tab bar */}
         <div className="flex items-center gap-3 px-2">
           <button
@@ -397,17 +394,17 @@ export default function OrgDocuments() {
         {docTab === 'approved' && (
           <div className="space-y-6 animate-fade-in-up">
             <div className="flex items-center gap-3 px-4">
-              <div className="w-9 h-9 flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 rounded-[16px] text-emerald-400">
+              <div className="w-9 h-9 flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
                 <Shield size={16} />
               </div>
               <div>
-                <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Verified Repository</span>
-                <span className="block text-[8px] font-bold uppercase tracking-widest text-emerald-500/40 mt-0.5">Authentic & Validated</span>
+                <span className="block text-sm font-semibold text-white">Verified Repository</span>
+                <span className="block text-xs text-gray-500 mt-0.5">Authentic & validated</span>
               </div>
             </div>
 
             {approvedDocs.length === 0 ? (
-              <div className="bg-[#111214]/30 border border-emerald-500/5 rounded-[40px] py-20 flex flex-col items-center justify-center text-center px-6">
+              <div className="bg-[#111214]/30 border border-emerald-500/5 rounded-2xl py-20 flex flex-col items-center justify-center text-center px-6">
                 <div className="w-16 h-16 rounded-[24px] bg-emerald-500/5 flex items-center justify-center mb-6">
                   <FileText size={32} className="text-emerald-500/20" />
                 </div>
@@ -426,17 +423,17 @@ export default function OrgDocuments() {
         {docTab === 'rejected' && (
           <div className="space-y-6 animate-fade-in-up">
             <div className="flex items-center gap-3 px-4">
-              <div className="w-9 h-9 flex items-center justify-center bg-red-500/10 border border-red-500/20 rounded-[16px] text-red-400">
+              <div className="w-9 h-9 flex items-center justify-center bg-red-500/10 border border-red-500/20 rounded-xl text-red-400">
                 <AlertTriangle size={16} />
               </div>
               <div>
-                <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Needs Revision</span>
-                <span className="block text-[8px] font-bold uppercase tracking-widest text-red-500/40 mt-0.5">Rejected Submissions</span>
+                <span className="block text-sm font-semibold text-white">Needs Revision</span>
+                <span className="block text-xs text-gray-500 mt-0.5">Rejected submissions</span>
               </div>
             </div>
 
             {rejectedDocs.length === 0 ? (
-              <div className="bg-[#111214]/30 border border-red-500/5 rounded-[40px] py-20 flex flex-col items-center justify-center text-center px-6">
+              <div className="bg-[#111214]/30 border border-red-500/5 rounded-2xl py-20 flex flex-col items-center justify-center text-center px-6">
                 <div className="w-16 h-16 rounded-[24px] bg-red-500/5 flex items-center justify-center mb-6">
                   <XCircle size={32} className="text-red-500/20" />
                 </div>

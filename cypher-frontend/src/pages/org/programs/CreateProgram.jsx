@@ -19,8 +19,8 @@ import { formatMoney } from '../../../utils/money';
 /* ── Style tokens ────────────────────────────────────────────── */
 const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-400 font-medium break-words';
 const SEL = F + ' appearance-none cursor-pointer';
-const LBL = 'block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2';
-const CARD = 'bg-white/[0.02] border border-white/5 rounded-[32px] p-8 relative overflow-hidden group/card';
+const LBL = 'block text-xs text-gray-500 mb-1.5';
+const CARD = 'bg-white/[0.02] border border-white/5 rounded-2xl p-5 relative overflow-hidden group/card';
 
 const STEPS = [
     { label: 'Basics',   icon: FileText   },
@@ -142,10 +142,10 @@ function VPNSettings({ data, onChange }) {
                 <div className="mt-4 space-y-4">
                     <textarea rows={3} className={F + ' leading-relaxed resize-none'} placeholder="VPN access notes, allowed assets, or researcher instructions"
                         value={data.vpn_notes || ''} onChange={e => onChange({ vpn_notes: e.target.value })} />
-                    <div className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
+                    <div className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/8 rounded-2xl gap-4">
                         <div>
-                            <div className="text-sm font-semibold text-white uppercase tracking-widest">Require VPN for report submission</div>
-                            <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">Researchers need a VPN session within the last 24 hours</div>
+                            <div className="text-sm font-semibold text-white">Require VPN for report submission</div>
+                            <div className="text-xs text-gray-500 mt-0.5 leading-relaxed">Researchers need a VPN session within the last 24 hours</div>
                         </div>
                         <Toggle checked={!!data.vpn_required_for_submission} onChange={v => onChange({ vpn_required_for_submission: v })} labelOn="On" labelOff="Off" />
                     </div>
@@ -332,9 +332,6 @@ function StepBasics({ data, onChange, onNext }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal-up">
             {/* ── Left: form ── */}
             <div className={`${CARD} lg:col-span-7`}>
-                {/* ambient glow */}
-                <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/6 blur-[100px] pointer-events-none rounded-full transition-all duration-1000 group-hover/card:bg-indigo-600/10" />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-600/4 blur-[80px] pointer-events-none rounded-full" />
 
                 <TemplateSelector onSelect={tpl => {
                     if (tpl) {
@@ -347,11 +344,11 @@ function StepBasics({ data, onChange, onNext }) {
                 }} />
 
                 {/* section header */}
-                <div className="flex items-center gap-3 mb-8 relative z-10">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-400 text-xs font-black">
+                <div className="flex items-center gap-3 mb-5 relative z-10">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-400 text-xs font-semibold">
                         01
                     </div>
-                    <h3 className="text-sm font-bold text-white uppercase tracking-[0.18em]">Basic Information</h3>
+                    <h3 className="text-sm font-semibold text-white">Basic Information</h3>
                 </div>
 
                 <div className="space-y-7 relative z-10">
@@ -382,7 +379,7 @@ function StepBasics({ data, onChange, onNext }) {
                             value={data.title}
                             onChange={e => update({ title: e.target.value })}
                         />
-                        {errors.title && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.title}</p>}
+                        {errors.title && <p className="mt-1.5 text-xs text-red-400 ml-1">{errors.title}</p>}
                     </div>
 
                     {/* Description */}
@@ -393,7 +390,7 @@ function StepBasics({ data, onChange, onNext }) {
                             value={data.description}
                             onChange={e => update({ description: e.target.value })}
                         />
-                        {errors.description && <p className="mt-1.5 text-xs font-semibold text-red-400 uppercase tracking-widest ml-1">{errors.description}</p>}
+                        {errors.description && <p className="mt-1.5 text-xs text-red-400 ml-1">{errors.description}</p>}
                     </div>
 
                     {/* Tags */}
@@ -446,7 +443,7 @@ function StepBasics({ data, onChange, onNext }) {
                                 <Calendar size={11} className="text-indigo-400/35 shrink-0" />
                                 <p className="text-[10px] font-bold text-gray-700 uppercase tracking-widest">Leave end date blank for an ongoing program</p>
                             </div>
-                            {errors.end_date && <p className="text-xs font-semibold text-red-400 uppercase tracking-widest">{errors.end_date}</p>}
+                            {errors.end_date && <p className="text-xs text-red-400">{errors.end_date}</p>}
                         </div>
                     </div>
                 </div>
@@ -635,12 +632,11 @@ function StepScope({ programId, scopes, onScopesChange, onNext, onBack }) {
 
     return (
         <div className={CARD + ' min-h-[480px] flex flex-col reveal-up'}>
-            <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/5 blur-[80px] pointer-events-none" />
-            <div className="mb-6">
-                <h3 className="text-sm font-semibold text-white uppercase tracking-widest flex items-center gap-2">
+            <div className="mb-5">
+                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <span className="text-emerald-400">02</span> Scope Definition
                 </h3>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-1">
+                <p className="text-xs text-gray-500 mt-1">
                     Define exactly what researchers are authorized to test
                 </p>
             </div>
@@ -867,13 +863,12 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal-up">
             {/* Left: Configuration */}
             <div className={`${CARD} lg:col-span-7`}>
-                <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/5 blur-[80px] pointer-events-none" />
                 
-                <div className="mb-6 relative z-10">
-                    <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+                <div className="mb-5 relative z-10">
+                    <h3 className="text-sm font-semibold text-white mb-1 flex items-center gap-2">
                         <span className="text-amber-400">03</span> Bounty Configuration
                     </h3>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest leading-relaxed">Set reward ranges per severity level (EGP)</p>
+                    <p className="text-xs text-gray-500 leading-relaxed">Set reward ranges per severity level (EGP)</p>
                 </div>
 
                 <div className="space-y-6 relative z-10">
@@ -897,7 +892,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                         <div className={`w-1.5 h-1.5 rounded-full bg-current ${color}`} />
                                         <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{label}</span>
                                     </div>
-                                    {errors[key + '_max'] && <span className="text-xs font-semibold text-red-400 uppercase tracking-widest">{errors[key + '_max']}</span>}
+                                    {errors[key + '_max'] && <span className="text-xs text-red-400">{errors[key + '_max']}</span>}
                                 </div>
                                 
                                 <div className="flex-1 flex flex-col gap-1">
@@ -932,7 +927,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                                 </button>
                             )}
                         </div>
-                        <p className="mt-1.5 text-xs font-semibold text-gray-400 uppercase tracking-widest">Click Auto to generate from the critical max amount</p>
+                        <p className="mt-1.5 text-xs text-gray-500">Click Auto to generate from the critical max amount</p>
                     </div>
                 </div>
 
@@ -943,18 +938,18 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
 
             {/* Right: Structure Preview */}
             <div className="lg:col-span-5 sticky top-8">
-                <div className="p-8 rounded-[32px] bg-amber-500/5 border border-amber-500/10 backdrop-blur-sm">
+                <div className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/10 backdrop-blur-sm">
                     <div className="flex items-center gap-3 mb-6">
                         <div className="w-10 h-10 rounded-2xl bg-amber-600 flex items-center justify-center text-white shadow-lg shadow-amber-600/20">
                             <TrendingUp size={20} />
                         </div>
                         <div>
-                            <h4 className="text-sm font-semibold text-white uppercase tracking-widest leading-none">Reward Preview</h4>
-                            <p className="text-xs font-semibold text-amber-400/60 uppercase tracking-widest mt-1">Summary of your financial commitment</p>
+                            <h4 className="text-sm font-semibold text-white leading-none">Reward Preview</h4>
+                            <p className="text-xs text-gray-500 mt-1">Summary of your financial commitment</p>
                         </div>
                     </div>
 
-                    <div className="p-5 bg-[#0f1011] border border-white/5 rounded-[24px] space-y-6 shadow-2xl">
+                    <div className="p-5 bg-[#0f1011] border border-white/5 rounded-[24px] space-y-4 shadow-2xl">
                         <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Reward Distribution</div>
                         <div className="space-y-4">
                             {TIERS.map(({ key, label, color }) => {
@@ -990,7 +985,7 @@ function StepBounty({ programId, data, onChange, onNext, onBack }) {
                         </div>
                     </div>
 
-                    <div className="mt-8 space-y-4">
+                    <div className="mt-4 space-y-3">
                         <div className="flex items-start gap-3">
                             <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
                             <p className="text-xs text-gray-400 font-medium leading-relaxed">Competitive bounties attract higher-quality researchers and more critical findings.</p>
@@ -1042,12 +1037,10 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
 
     return (
         <div className={CARD}>
-            <div className="absolute top-0 right-0 w-72 h-72 bg-violet-500/5 blur-[80px] pointer-events-none group-hover/card:bg-violet-500/10 transition-all duration-700" />
-            <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-1 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-white mb-1 flex items-center gap-2">
                 <span className="text-violet-400">04</span> Program Settings
             </h3>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-6"
-            >Dates were set in Step 1 — configure policies and rules here.</p>
+            <p className="text-xs text-gray-500 mb-5">Dates were set in Step 1 — configure policies and rules here.</p>
 
             <div className="space-y-6 relative z-10">
                 {/* Policies */}
@@ -1059,10 +1052,10 @@ function StepSettings({ programId, bountyData, data, onChange, onNext, onBack })
                             { key: 'allow_public_disclosure', label: 'Allow Public Disclosure',    sub: 'Researchers may publish findings after remediation confirmation' },
                             { key: 'safe_harbor',             label: 'Safe Harbor Guarantee',     sub: 'Legal protection for researchers acting in good faith within scope' },
                         ].map(({ key, label, sub }) => (
-                            <div key={key} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/8 rounded-2xl gap-4 hover:border-white/15 transition-colors">
+                            <div key={key} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/8 rounded-2xl gap-4 hover:border-white/15 transition-colors">
                                 <div>
-                                    <div className="text-sm font-semibold text-white uppercase tracking-widest">{label}</div>
-                                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mt-0.5 leading-relaxed">{sub}</div>
+                                    <div className="text-sm font-semibold text-white">{label}</div>
+                                    <div className="text-xs text-gray-500 mt-0.5 leading-relaxed">{sub}</div>
                                 </div>
                                 <Toggle checked={!!data[key]} onChange={v => onChange({ [key]: v })} labelOn="On" labelOff="Off" />
                             </div>
@@ -1157,8 +1150,7 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
     return (
         <div className="space-y-4 pb-10">
             <div className={CARD}>
-                <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-500/4 blur-[80px] pointer-events-none" />
-                <h3 className="text-sm font-semibold text-white uppercase tracking-widest mb-6 flex items-center gap-2 pb-5 border-b border-white/5">
+                <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2 pb-4 border-b border-white/5">
                     <span className="text-emerald-400">05</span> Review & Publish
                 </h3>
 

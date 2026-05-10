@@ -93,11 +93,11 @@ export default function Support() {
               }}
             />
           </div>
-          <button 
+          <button
             onClick={() => setSearchParams({ search: search })}
-            className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold uppercase tracking-widest rounded-lg transition-all shadow-lg shadow-indigo-600/20"
+            className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs"
           >
-            EXECUTE_SEARCH
+            Search
           </button>
           <div className="space-y-2 overflow-y-auto max-h-[600px] pr-1 custom-scrollbar">
             {usersLoading && <div className="flex justify-center py-4"><LoadingSpinner /></div>}
@@ -138,7 +138,7 @@ export default function Support() {
             <div className="space-y-6 animate-fadeIn">
               {/* Profile Card */}
               <div className="card overflow-hidden bg-[#111214] border-white/10">
-                <div className="p-8 bg-gradient-to-r from-indigo-500/20 to-transparent border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="p-5 bg-gradient-to-r from-indigo-500/20 to-transparent border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="flex items-center gap-6">
                     <div className="h-20 w-20 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-3xl font-semibold shadow-2xl shadow-indigo-500/40">
                       {detail.full_name?.charAt(0) || detail.username?.charAt(0)}
@@ -161,7 +161,7 @@ export default function Support() {
                   </div>
                 </div>
 
-                <div className="p-8">
+                <div className="p-5">
                   <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
                     {[
                       { label: 'Email Status', val: detail.is_verified ? 'Verified' : 'Unverified', ok: detail.is_verified, icon: Mail },
@@ -192,12 +192,12 @@ export default function Support() {
                         ) : (
                           <div className={`text-sm font-semibold truncate w-full ${color || (ok ? 'text-white' : 'text-zinc-500')}`}>{val}</div>
                         )}
-                        <div className="text-xs text-zinc-500 mt-2 uppercase font-semibold tracking-widest">{label}</div>
+                        <div className="text-xs text-gray-500 mt-2">{label}</div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap gap-3 mt-10 pt-8 border-t border-white/5">
+                  <div className="flex flex-wrap gap-3 mt-6 pt-5 border-t border-white/5">
                     <button onClick={() => setModal('reset-pw')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 border-white/10 hover:bg-white/5"><RefreshCw className="h-4 w-4" /> Send Password Reset</button>
                     {!detail.is_verified && <button onClick={() => setModal('verify-email')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 hover:bg-emerald-500/10 hover:text-emerald-400 border-white/10 hover:border-emerald-500/30"><Mail className="h-4 w-4" /> Verify Email</button>}
                     <button onClick={() => setModal('change-email')} className="btn-secondary text-xs font-bold px-4 py-2 flex items-center gap-2 border-white/10 hover:bg-white/5"><Mail className="h-4 w-4" /> Change Email</button>
@@ -210,10 +210,10 @@ export default function Support() {
 
               {/* Activity Card */}
               <div className="card overflow-hidden bg-[#111214] border-white/10">
-                <div className="px-8 py-5 bg-white/[0.02] border-b border-white/5 flex items-center justify-between">
-                  <h4 className="text-white font-semibold text-sm tracking-widest uppercase flex items-center gap-2">Protocol History</h4>
+                <div className="px-5 py-4 bg-white/[0.02] border-b border-white/5 flex items-center justify-between">
+                  <h4 className="text-sm font-semibold text-white flex items-center gap-2">Protocol History</h4>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-zinc-500 font-bold">REALTIME MONITOR</span>
+                    <span className="text-xs text-gray-500">Realtime monitor</span>
                     <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
                   </div>
                 </div>
@@ -223,7 +223,7 @@ export default function Support() {
                   ) : (
                     <div className="space-y-1">
                       {detail.recent_activity.map((a, i) => (
-                        <div key={i} className="flex items-center gap-6 py-4 px-6 rounded-2xl hover:bg-white/[0.03] transition-colors group">
+                        <div key={i} className="flex items-center gap-6 py-3 px-4 rounded-xl hover:bg-white/[0.03] transition-colors group">
                           <div className="text-xs text-zinc-500 font-semibold w-40 shrink-0">{new Date(a.timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
                           <div className="shrink-0">
                             <code className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-widest">{a.action}</code>
@@ -247,7 +247,7 @@ export default function Support() {
       {/* Modals - Same logic but with slightly cleaner card styling */}
       {modal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className="card max-w-sm w-full space-y-5 p-8 border-indigo-500/30 shadow-2xl shadow-black">
+          <div className="card max-w-sm w-full space-y-5 p-5 border-indigo-500/30 shadow-2xl shadow-black">
             {modal === 'reset-pw' && (
               <>
                 <div className="h-12 w-12 rounded-full bg-indigo-500/10 flex items-center justify-center mx-auto mb-2"><RefreshCw className="h-6 w-6 text-indigo-400" /></div>
@@ -284,11 +284,11 @@ export default function Support() {
                 <h3 className="text-white font-bold text-lg text-center">Change Email</h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-gray-500 uppercase font-bold ml-1">New Address</label>
+                    <label className="text-xs text-gray-500 ml-1">New Address</label>
                     <input className="input w-full mt-1" placeholder="support@target.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase font-bold ml-1">Internal Reason</label>
+                    <label className="text-xs text-gray-500 ml-1">Internal Reason</label>
                     <input className="input w-full mt-1" placeholder="User request / domain change" value={emailReason} onChange={e => setEmailReason(e.target.value)} />
                   </div>
                 </div>

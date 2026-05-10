@@ -19,17 +19,17 @@ function StatCard({ label, value, icon: Icon, color = 'indigo', sub, to }) {
     };
     const c = palette[color];
     const inner = (
-        <div className="p-6 rounded-[32px] border group hover:opacity-90 transition-opacity"
+        <div className="p-6 rounded-2xl border group hover:opacity-90 transition-opacity"
             style={{ background: c.bg, borderColor: c.border }}>
             <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: c.text }}>{label}</span>
+                <span className="text-xs text-gray-500" style={{ color: c.text }}>{label}</span>
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center"
                     style={{ background: c.bg, border: `1px solid ${c.border}` }}>
                     <Icon size={16} style={{ color: c.text }} />
                 </div>
             </div>
             <div className="text-3xl font-semibold text-white mb-1">{value ?? '—'}</div>
-            {sub && <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">{sub}</div>}
+            {sub && <div className="text-xs text-gray-500">{sub}</div>}
             {to && <ArrowRight size={12} className="mt-3 opacity-30 group-hover:opacity-70 transition-opacity" style={{ color: c.text }} />}
         </div>
     );
@@ -41,7 +41,7 @@ function ProgressBar({ label, value, total, color }) {
     return (
         <div>
             <div className="flex justify-between mb-1.5">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</span>
+                <span className="text-xs text-gray-500">{label}</span>
                 <span className="text-xs font-semibold text-white tabular-nums">{value}</span>
             </div>
             <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
@@ -76,41 +76,41 @@ export default function TriageDashboard() {
 
     if (statsLoading || queueLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-[32px]" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-2xl" />)}
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <PremiumShimmer className="lg:col-span-2 h-64 rounded-[40px]" />
-                    <PremiumShimmer className="h-64 rounded-[40px]" />
+                    <PremiumShimmer className="lg:col-span-2 h-64 rounded-2xl" />
+                    <PremiumShimmer className="h-64 rounded-2xl" />
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="pb-20 space-y-10">
+        <div className="pb-20 space-y-6">
             <PageHeader
                 title="Triage Dashboard"
                 subtitle={`Welcome back, ${stats?.full_name ?? user?.full_name ?? 'Analyst'}. Here's your current status.`}
                 actions={
                     <Link to="/triage/queue"
-                        className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] font-semibold text-xs transition-all shadow-xl shadow-indigo-600/20">
+                        className="btn btn-primary flex items-center gap-2 text-xs">
                         <Inbox size={14} /> OPEN QUEUE
                     </Link>
                 }
             />
 
             {/* Identity strip */}
-            <div className="flex items-center gap-5 p-5 rounded-[28px] border border-white/5 bg-white/[0.02]">
+            <div className="flex items-center gap-5 p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
                 <div className="w-12 h-12 rounded-2xl flex items-center justify-center font-semibold text-xl shrink-0"
                     style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}>
                     {(stats?.full_name ?? user?.full_name ?? '?').charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="text-white font-semibold text-sm tracking-tight truncate">{stats?.full_name ?? user?.full_name}</div>
-                    <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">
+                    <div className="text-xs text-gray-500">
                         @{stats?.username ?? user?.username} · {stats?.staff_type ?? 'TRIAGE'}
                     </div>
                 </div>
@@ -143,7 +143,7 @@ export default function TriageDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Recent queue items */}
                 <PremiumCard title="Recent Reports" icon={ShieldAlert} className="lg:col-span-2"
-                    actions={<Link to="/triage/queue" className="text-xs font-semibold text-indigo-400 tracking-widest hover:text-white transition-colors">VIEW ALL</Link>}>
+                    actions={<Link to="/triage/queue" className="text-xs text-gray-500 hover:text-white transition-colors">VIEW ALL</Link>}>
                     {recentReports.length === 0 ? (
                         <div className="py-16 text-center opacity-10">
                             <ShieldAlert size={40} className="mx-auto mb-4" />
@@ -157,10 +157,10 @@ export default function TriageDashboard() {
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse shrink-0" />
                                         <div className="min-w-0">
-                                            <div className="text-white text-xs font-semibold truncate uppercase tracking-tight group-hover:text-indigo-400 transition-colors">
+                                            <div className="text-white text-xs font-semibold truncate group-hover:text-indigo-400 transition-colors">
                                                 {r.title}
                                             </div>
-                                            <div className="text-xs text-gray-600 font-semibold uppercase tracking-widest mt-0.5">
+                                            <div className="text-xs text-gray-500 mt-0.5">
                                                 {new Date(r.submitted_at || r.created_at).toLocaleDateString()} · {r.program_title || 'Unknown Program'}
                                             </div>
                                         </div>
@@ -181,7 +181,7 @@ export default function TriageDashboard() {
                             <ProgressBar label="Active Load"  value={stats.current_load}   total={stats.total_assigned} color="#f59e0b" />
                         </div>
                         <div className="mt-8 pt-5 border-t border-white/5 flex items-center justify-between">
-                            <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest">All-time reviewed</span>
+                            <span className="text-xs text-gray-500">All-time reviewed</span>
                             <span className="text-2xl font-semibold text-white">{stats.total_reviewed}</span>
                         </div>
                     </PremiumCard>
@@ -196,14 +196,14 @@ export default function TriageDashboard() {
                     { to: '/triage/ai-logs',      icon: BrainCircuit, label: 'AI Logs',         sub: 'AI verification status',      color: 'emerald' },
                 ].map(({ to, icon: Icon, label, sub, color }) => (
                     <Link key={to} to={to}
-                        className={`flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[28px] hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
+                        className={`flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-2xl hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
                         <div className="flex items-center gap-4">
                             <div className={`w-10 h-10 rounded-xl bg-${color}-500/10 flex items-center justify-center text-${color}-400 group-hover:scale-110 transition-transform`}>
                                 <Icon size={16} />
                             </div>
                             <div>
-                                <div className="text-white text-xs font-semibold uppercase tracking-tight">{label}</div>
-                                <div className="text-xs text-gray-600 font-semibold uppercase tracking-widest mt-0.5">{sub}</div>
+                                <div className="text-white text-xs font-semibold">{label}</div>
+                                <div className="text-xs text-gray-500 mt-0.5">{sub}</div>
                             </div>
                         </div>
                         <ArrowRight size={16} className="text-gray-700 group-hover:text-white group-hover:translate-x-1 transition-all" />

@@ -80,7 +80,7 @@ export default function AdminManagement() {
   }
 
   return (
-    <div className="pb-20 space-y-10">
+    <div className="pb-20 space-y-6">
       <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader 
         title="Personnel Command Center" 
@@ -88,7 +88,7 @@ export default function AdminManagement() {
         actions={
           <button 
             onClick={() => setModalOpen(true)}
-            className="flex items-center justify-center gap-3 px-8 py-4 bg-indigo-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 hover:bg-indigo-500 transition-all group w-full sm:w-auto"
+            className="btn btn-primary flex items-center gap-2 text-xs w-full sm:w-auto"
           >
             <UserPlus size={18} className="group-hover:scale-110 transition-transform" /> 
             APPEND_STAFF_NODE
@@ -190,7 +190,7 @@ export default function AdminManagement() {
       </ScrollReveal>
 
       <ScrollReveal once={false} delay={0.1} distance={20}>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Administrators */}
         <PremiumCard title="ADMIN_ORCHESTRATORS" icon={ShieldCheck}>
           {isLoading ? (
@@ -258,29 +258,27 @@ export default function AdminManagement() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-[#0f1113] border border-white/10 rounded-[40px] p-8 sm:p-12 max-w-lg w-full shadow-2xl relative overflow-hidden"
+            className="bg-[#0f1113] border border-white/10 rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
-            
-            <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-2 relative z-10">APPEND_STAFF_NODE</h3>
-            <p className="text-xs text-gray-500 font-extrabold uppercase tracking-widest mb-10 relative z-10 italic">Initialize a new operative node into the platform matrix.</p>
+            <h3 className="text-sm font-semibold text-white mb-1 relative z-10">Append Staff Node</h3>
+            <p className="text-xs text-gray-500 mb-4 relative z-10">Initialize a new operative node into the platform matrix.</p>
             
             <form onSubmit={handleCreate} className="space-y-6 relative z-10">
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-indigo-400/60 uppercase tracking-widest px-1">Tactical Name</label>
-                <input required className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800" value={formData.full_name} onChange={e => setFormData({ ...formData, full_name: e.target.value })} />
+                <label className="block text-xs text-gray-500 ml-1">Tactical Name</label>
+                <input required className="input w-full" value={formData.full_name} onChange={e => setFormData({ ...formData, full_name: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-indigo-400/60 uppercase tracking-widest px-1">Comms Email</label>
-                <input required type="email" className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} />
+                <label className="block text-xs text-gray-500 ml-1">Comms Email</label>
+                <input required type="email" className="input w-full" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-indigo-400/60 uppercase tracking-widest px-1">Access Cipher</label>
-                <input required type="password" minLength={8} className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder:text-gray-800" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} />
+                <label className="block text-xs text-gray-500 ml-1">Access Cipher</label>
+                <input required type="password" minLength={8} className="input w-full" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-indigo-400/60 uppercase tracking-widest px-1">Clearance Protocol</label>
-                <select className="w-full bg-black/40 border border-white/5 rounded-2xl px-6 py-4 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all appearance-none" value={formData.staff_type} onChange={e => setFormData({ ...formData, staff_type: e.target.value })}>
+                <label className="block text-xs text-gray-500 ml-1">Clearance Protocol</label>
+                <select className="input w-full" value={formData.staff_type} onChange={e => setFormData({ ...formData, staff_type: e.target.value })}>
                   <option value="TRIAGE" className="bg-black">TRIAGE_TEAM (TRIGGER)</option>
                   <option value="SUPPORT" className="bg-black">SUPPORT_TEAM</option>
                 </select>
@@ -289,14 +287,14 @@ export default function AdminManagement() {
                 <button 
                     type="submit" 
                     disabled={createStaffMutation.isPending}
-                    className="flex-1 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/20 transition-all flex items-center justify-center gap-3 order-1 sm:order-2"
+                    className="btn btn-primary flex-1 flex items-center justify-center gap-2 text-xs order-1 sm:order-2"
                 >
                   {createStaffMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : 'INITIALIZE_NODE'}
                 </button>
                 <button 
                     type="button" 
                     onClick={() => setModalOpen(false)}
-                    className="flex-1 py-5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-2xl text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all text-center order-2 sm:order-1"
+                    className="btn btn-secondary flex-1 text-xs text-center order-2 sm:order-1"
                 >
                     ABORT
                 </button>

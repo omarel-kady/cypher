@@ -154,7 +154,7 @@ function ScopeValidator({ inScope, outScope }) {
 
     return (
         <div className="mt-6 p-4 rounded-xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <h3 className="text-xs font-semibold text-white flex items-center gap-2 uppercase tracking-widest">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Search size={14} className="text-violet-400" /> Test an Asset
             </h3>
             <div className="flex gap-2">
@@ -220,11 +220,10 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     if (myApp?.status === 'ACTIVE') {
         return (
             <motion.div variants={slideRight} initial="hidden" animate="visible"
-                className="relative rounded-2xl p-5 overflow-hidden"
-                style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.25)', boxShadow: '0 0 40px rgba(16,185,129,0.05)' }}
+                className="rounded-2xl p-5"
+                style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.25)' }}
             >
-                <div className="absolute top-0 right-0 w-40 h-40 bg-emerald-500/8 blur-[70px] pointer-events-none" />
-                <div className="relative z-10 text-center py-3 space-y-3">
+                <div className="text-center py-3 space-y-3">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
                         <ShieldCheck size={22} className="text-emerald-400" />
                     </div>
@@ -253,10 +252,10 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     if (myApp?.status === 'SELECTED') {
         return (
             <motion.div variants={slideRight} initial="hidden" animate="visible"
-                className="relative rounded-2xl p-5 overflow-hidden"
-                style={{ background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.28)', boxShadow: '0 0 40px rgba(99,102,241,0.05)' }}
+                className="rounded-2xl p-5"
+                style={{ background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.28)' }}
             >
-                <div className="relative z-10 text-center py-3 space-y-3">
+                <div className="text-center py-3 space-y-3">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center">
                         <Star size={22} className="text-indigo-400" />
                     </div>
@@ -281,10 +280,10 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     if (myApp?.status === 'PENDING') {
         return (
             <motion.div variants={slideRight} initial="hidden" animate="visible"
-                className="relative rounded-2xl p-5 overflow-hidden"
+                className="rounded-2xl p-5"
                 style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.22)' }}
             >
-                <div className="relative z-10 text-center py-3 space-y-3">
+                <div className="text-center py-3 space-y-3">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center">
                         <Clock size={22} className="text-amber-400" />
                     </div>
@@ -332,11 +331,10 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     /* ── Default: not yet applied ── */
     return (
         <motion.div variants={slideRight} initial="hidden" animate="visible"
-            className="relative rounded-2xl p-5 sticky top-6 overflow-hidden"
-            style={{ background: '#0b0d14', border: '1px solid rgba(99,102,241,0.22)', boxShadow: '0 0 40px rgba(99,102,241,0.04)' }}
+            className="rounded-2xl p-5 sticky top-6"
+            style={{ background: '#0b0d14', border: '1px solid rgba(99,102,241,0.22)' }}
         >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 blur-[70px] pointer-events-none" />
-            <div className="relative z-10">
+            <div>
                 <div className="flex items-center gap-3 mb-4">
                     <div className="h-10 w-10 rounded-xl bg-indigo-500/12 border border-indigo-500/22 flex items-center justify-center text-indigo-400">
                         <Shield size={18} />
@@ -427,7 +425,7 @@ export default function ProgramDetail() {
         return (
             <div className="space-y-6 max-w-5xl mx-auto pb-16">
                 <PremiumShimmer className="h-8 w-48 rounded-xl" />
-                <PremiumShimmer className="h-72 rounded-[32px]" />
+                <PremiumShimmer className="h-72 rounded-2xl" />
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     <div className="lg:col-span-2 space-y-5">
                         <PremiumShimmer className="h-56 rounded-2xl" />
@@ -487,14 +485,9 @@ export default function ProgramDetail() {
             {/* ── Hero ─────────────────────────────────────────────────── */}
             <motion.div
                 variants={fadeUp} initial="hidden" animate="visible"
-                className="relative rounded-[28px] p-7 sm:p-10 overflow-hidden"
+                className="relative rounded-[24px] p-6 sm:p-7 overflow-hidden"
                 style={{ background: '#0b0d14', border: `1px solid rgba(255,255,255,0.08)` }}
             >
-                {/* Ambient glows */}
-                <div className="absolute top-0 right-0 w-96 h-96 pointer-events-none blur-[120px] opacity-60"
-                    style={{ background: `radial-gradient(ellipse, ${typeInfo.glow}, transparent 70%)` }} />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/6 blur-[100px] pointer-events-none" />
-
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-start gap-6">
                     {/* Type icon */}
                     <div className={`h-16 w-16 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-xl ${typeInfo.bg} ${typeInfo.border}`}>
@@ -583,7 +576,7 @@ export default function ProgramDetail() {
 
                 {/* Description */}
                 {program.description && (
-                    <div className="relative z-10 mt-8 pt-7 border-t border-white/8">
+                    <div className="mt-6 pt-5 border-t border-white/8">
                         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                             <BookOpen size={13} /> Program Overview
                         </p>

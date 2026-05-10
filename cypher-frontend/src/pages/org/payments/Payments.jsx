@@ -155,12 +155,12 @@ export default function OrgPayments() {
 
     if (isProgramsLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <PremiumShimmer h="80px" className="rounded-2xl" />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} h="160px" className="rounded-[32px]" />)}
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} h="160px" className="rounded-2xl" />)}
                 </div>
-                <PremiumShimmer h="400px" className="rounded-[48px]" />
+                <PremiumShimmer h="400px" className="rounded-2xl" />
             </div>
         );
     }
@@ -210,19 +210,19 @@ export default function OrgPayments() {
             </div>
 
             {/* ── Program Budgets ── */}
-            <div className="reveal-up bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+            <div className="reveal-up bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
                 <div className="flex items-center gap-3 px-7 py-5 border-b border-white/5">
                     <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                         <Wallet size={15} className="text-indigo-400" />
                     </div>
-                    <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Program Budgets</span>
+                    <span className="text-sm font-semibold text-white">Program Budgets</span>
                 </div>
 
                 {/* Table header */}
                 <div className="hidden lg:grid grid-cols-12 px-7 py-3 border-b border-white/5">
-                    <div className="col-span-5 text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400">Program</div>
-                    <div className="col-span-3 text-center text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400">Status</div>
-                    <div className="col-span-4 text-right text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400">Payment Status</div>
+                    <div className="col-span-5 text-xs text-gray-500">Program</div>
+                    <div className="col-span-3 text-center text-xs text-gray-500">Status</div>
+                    <div className="col-span-4 text-right text-xs text-gray-500">Payment Status</div>
                 </div>
 
                 <div className="divide-y divide-white/5">
@@ -263,8 +263,8 @@ export default function OrgPayments() {
                         <Clock size={18} className="text-amber-400" />
                     </div>
                     <div>
-                        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-white">Pending Authorizations</h3>
-                        <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">Immediate funding required for researchers to proceed</p>
+                        <h3 className="text-sm font-semibold text-white">Pending Authorizations</h3>
+                        <p className="text-xs text-gray-500">Immediate funding required for researchers to proceed</p>
                     </div>
                     {pendingEscrows?.length > 0 && (
                         <span className="ml-auto flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full text-[10px] font-black uppercase tracking-[0.1em] text-red-400 animate-pulse">
@@ -275,10 +275,10 @@ export default function OrgPayments() {
 
                 {isEscrowsLoading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-48 rounded-[32px]" />)}
+                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-48 rounded-2xl" />)}
                     </div>
                 ) : isEscrowsError ? (
-                    <div className="flex items-center gap-4 p-6 bg-red-500/5 border border-red-500/15 rounded-[32px]">
+                    <div className="flex items-center gap-4 p-6 bg-red-500/5 border border-red-500/15 rounded-2xl">
                         <AlertCircle size={20} className="text-red-400 shrink-0" />
                         <div>
                             <div className="text-xs font-bold uppercase tracking-widest text-red-400 mb-0.5">Connection Error</div>
@@ -286,7 +286,7 @@ export default function OrgPayments() {
                         </div>
                     </div>
                 ) : (!pendingEscrows || pendingEscrows.length === 0) ? (
-                    <div className="py-16 text-center bg-[#111214] border border-white/5 rounded-[32px]">
+                    <div className="py-16 text-center bg-[#111214] border border-white/5 rounded-2xl">
                         <CheckCircle size={32} className="text-emerald-400/30 mx-auto mb-4" />
                         <div className="text-xs font-bold uppercase tracking-widest text-white/30 italic">All pending payments cleared</div>
                     </div>
@@ -294,9 +294,7 @@ export default function OrgPayments() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                         {pendingEscrows.map((escrow) => (
                             <div key={escrow.invoice_id}
-                                className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full">
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 blur-[40px] group-hover:bg-amber-500/10 transition-all pointer-events-none" />
-                                
+                                className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-2xl overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full">
                                 <div className="flex justify-between items-start mb-6 relative z-10">
                                     <div className="w-12 h-12 rounded-[20px] bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
                                         <CreditCard size={20} className="text-amber-400" />
@@ -308,7 +306,7 @@ export default function OrgPayments() {
                                 </div>
 
                                 <div className="mb-6 relative z-10 flex-1">
-                                    <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-amber-400 transition-colors leading-none mb-2 truncate">
+                                    <h3 className="text-sm font-semibold text-white group-hover:text-amber-400 transition-colors leading-none mb-2 truncate">
                                         {escrow.program_title}
                                     </h3>
                                     <div className="flex items-center gap-2">
@@ -319,7 +317,7 @@ export default function OrgPayments() {
                                 </div>
 
                                 <div className="py-4 border-y border-white/5 mb-6 relative z-10">
-                                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1">Invoice Amount</div>
+                                    <div className="text-xs text-gray-500 mb-1">Invoice Amount</div>
                                     <div className="text-3xl font-black text-white font-mono tracking-tighter italic">
                                         {formatMoney(escrow.amount, { minimumFractionDigits: 2 })}
                                     </div>
@@ -345,15 +343,15 @@ export default function OrgPayments() {
                         <Shield size={18} className="text-indigo-400" />
                     </div>
                     <div>
-                        <h3 className="text-sm font-black uppercase tracking-[0.15em] text-white">Program Budgets</h3>
-                        <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">Financial health and funding status of your active bug bounties</p>
+                        <h3 className="text-sm font-semibold text-white">Program Budgets</h3>
+                        <p className="text-xs text-gray-500">Financial health and funding status of your active bug bounties</p>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {programs.map((prog) => (
                         <div key={prog.program_id}
-                            className="group relative bg-[#111214] border border-white/5 p-5 rounded-[28px] hover:border-indigo-500/30 transition-all overflow-hidden flex flex-col h-full">
+                            className="group relative bg-[#111214] border border-white/5 p-5 rounded-2xl hover:border-indigo-500/30 transition-all overflow-hidden flex flex-col h-full">
                             <div className="flex items-center justify-between mb-4">
                                 <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
                                     <Shield size={15} className="text-indigo-400" />
@@ -365,7 +363,7 @@ export default function OrgPayments() {
                                 <h4 className="text-xs font-bold text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors line-clamp-1 mb-1">
                                     {prog.title}
                                 </h4>
-                                <p className="text-[10px] text-gray-500 uppercase font-semibold tracking-widest">Active Program</p>
+                                <p className="text-xs text-gray-500">Active Program</p>
                             </div>
 
                             <div className="pt-4 border-t border-white/5">
@@ -386,36 +384,34 @@ export default function OrgPayments() {
 
             {showFundModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                    <div className="bg-[#0a0a0c] border border-white/10 rounded-[40px] p-8 max-w-lg w-full shadow-2xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
-
+                    <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-5 max-w-lg w-full shadow-2xl relative overflow-hidden">
                         <div className="relative z-10">
-                            <div className="flex items-center justify-between mb-8">
+                            <div className="flex items-center justify-between mb-6">
                                 <div>
-                                    <h3 className="text-2xl font-black text-white tracking-tighter uppercase italic mb-1">Authorize Escrow</h3>
-                                    <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">End-to-end encrypted transaction </p>
+                                    <h3 className="text-sm font-semibold text-white mb-1">Authorize Escrow</h3>
+                                    <p className="text-xs text-gray-500">End-to-end encrypted transaction</p>
                                 </div>
                                 <button onClick={() => setShowFundModal(false)} className="p-3 hover:bg-white/5 rounded-2xl text-gray-500 hover:text-white transition-all">
                                     <X size={20} />
                                 </button>
                             </div>
 
-                            <form onSubmit={handleFundPool} className="space-y-8">
-                                <div className="p-6 bg-indigo-600/10 border border-indigo-500/30 rounded-3xl flex items-center justify-between shadow-inner">
+                            <form onSubmit={handleFundPool} className="space-y-6">
+                                <div className="p-4 bg-indigo-600/10 border border-indigo-500/30 rounded-xl flex items-center justify-between shadow-inner">
                                     <div>
-                                        <div className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Transaction Value</div>
+                                        <div className="text-xs text-gray-500 mb-1">Transaction Value</div>
                                         <div className="text-3xl font-black text-white font-mono italic tracking-widest">{formatMoney(fundingEscrow?.amount || 0, { minimumFractionDigits: 2 })}</div>
                                     </div>
                                     <div className="text-right">
-                                        <div className="text-[9px] font-bold text-gray-600 uppercase tracking-widest mb-1">Payable To</div>
+                                        <div className="text-xs text-gray-500 mb-1">Payable To</div>
                                         <div className="text-xs font-mono font-bold text-indigo-300">@{fundingEscrow?.researcher_username}</div>
                                     </div>
                                 </div>
 
-                                <div className="space-y-6">
-                                    <div className="flex items-center justify-between px-2">
-                                        <label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2 italic">
-                                            <ShieldCheck size={14} /> SECURE CHANNEL
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between px-1">
+                                        <label className="text-xs text-gray-500 flex items-center gap-1.5 ml-1">
+                                            <ShieldCheck size={13} /> Secure Channel
                                         </label>
                                         {import.meta.env.DEV && (
                                             <button
@@ -456,41 +452,41 @@ export default function OrgPayments() {
                                     </div>
 
                                     {fundingForm.payment_method === 'MEEZA_CARD' && (
-                                        <div className="space-y-4">
-                                            <div className="group relative">
+                                        <div className="space-y-3">
+                                            <div className="relative">
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
-                                                    placeholder="MEEZA CARDHOLDER NAME"
+                                                    className="input w-full"
+                                                    placeholder="Meeza cardholder name"
                                                     value={fundingForm.cardholder_name}
                                                     onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
                                                 />
                                             </div>
-                                            <div className="group relative">
+                                            <div className="relative">
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono tracking-widest outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                                                    className="input w-full font-mono"
                                                     placeholder="0000 0000 0000 0000"
                                                     value={fundingForm.card_number}
                                                     onChange={(e) => updateFundingForm('card_number', e.target.value)}
                                                 />
-                                                <CreditCard className="absolute right-5 top-1/2 -translate-y-1/2 text-zinc-700" size={18} />
+                                                <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-700" size={16} />
                                             </div>
-                                            <div className="grid grid-cols-3 gap-4">
+                                            <div className="grid grid-cols-3 gap-3">
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                                                    className="input w-full text-center"
                                                     placeholder="MM"
                                                     maxLength={2}
                                                     value={fundingForm.expiry_month}
                                                     onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
                                                 />
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                                                    className="input w-full text-center"
                                                     placeholder="YYYY"
                                                     maxLength={4}
                                                     value={fundingForm.expiry_year}
                                                     onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
                                                 />
                                                 <input
-                                                    className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono font-semibold text-center outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
+                                                    className="input w-full font-mono text-center"
                                                     placeholder="CVV"
                                                     maxLength={4}
                                                     value={fundingForm.cvv}
@@ -502,24 +498,24 @@ export default function OrgPayments() {
 
                                     {fundingForm.payment_method === 'LOCAL_BANK_GATEWAY' && (
                                         <input
-                                            className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono tracking-widest outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
-                                            placeholder="LOCAL GATEWAY REFERENCE"
+                                            className="input w-full font-mono"
+                                            placeholder="Local gateway reference"
                                             value={fundingForm.gateway_reference}
                                             onChange={(e) => updateFundingForm('gateway_reference', e.target.value)}
                                         />
                                     )}
 
                                     {fundingForm.payment_method === 'BANK_TRANSFER' && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             <input
-                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
-                                                placeholder="EGYPTIAN BANK NAME"
+                                                className="input w-full"
+                                                placeholder="Egyptian bank name"
                                                 value={fundingForm.bank_name}
                                                 onChange={(e) => updateFundingForm('bank_name', e.target.value)}
                                             />
                                             <input
-                                                className="w-full bg-black/60 border border-white/5 rounded-2xl p-5 text-sm text-white font-mono tracking-widest outline-none focus:border-indigo-500/50 transition-all placeholder-zinc-700"
-                                                placeholder="TRANSFER REFERENCE"
+                                                className="input w-full font-mono"
+                                                placeholder="Transfer reference"
                                                 value={fundingForm.bank_reference}
                                                 onChange={(e) => updateFundingForm('bank_reference', e.target.value)}
                                             />
@@ -527,27 +523,27 @@ export default function OrgPayments() {
                                     )}
                                 </div>
 
-                                <div className="flex flex-col gap-4 mt-8 pt-8 border-t border-white/5">
+                                <div className="flex flex-col gap-3 mt-6 pt-6 border-t border-white/5">
                                     <button
                                         type="submit"
                                         disabled={isProcessing}
-                                        className="w-full py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[24px] text-xs font-black uppercase tracking-[0.2em] shadow-2xl shadow-indigo-600/40 transition-all flex items-center justify-center gap-4 group relative overflow-hidden"
+                                        className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs"
                                     >
                                         {isProcessing ? (
-                                            <Loader2 className="animate-spin" size={20} />
+                                            <Loader2 className="animate-spin" size={16} />
                                         ) : (
                                             <>
-                                                <ShieldCheck size={20} className="group-hover:scale-110 transition-transform" />
-                                                <span>AUTHORIZE ESCROW</span>
+                                                <ShieldCheck size={16} />
+                                                <span>Authorize Escrow</span>
                                             </>
                                         )}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowFundModal(false)}
-                                        className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-red-400 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] border border-white/5 transition-all"
+                                        className="btn btn-secondary w-full text-xs"
                                     >
-                                        ABORT TRANSACTION
+                                        Cancel
                                     </button>
                                 </div>
                             </form>

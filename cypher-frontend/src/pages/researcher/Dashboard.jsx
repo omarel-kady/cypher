@@ -73,7 +73,7 @@ export default function ResearcherDashboard() {
     const actionRequired = [...selectedApps, ...acceptedApps];
 
     return (
-        <div className="pb-20 space-y-10">
+        <div className="pb-20 space-y-6">
             <PageHeader
                 title="Researcher Dashboard"
                 subtitle={`Welcome back, ${currentUser?.username}. Monitor your reports and rewards.`}
@@ -104,9 +104,8 @@ export default function ResearcherDashboard() {
 
             <AnimatePresence>
                 {actionRequired.length > 0 && (
-                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="bg-red-500/5 border border-red-500/20 rounded-[48px] p-10 overflow-hidden relative">
-                        <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] -mr-40 -mt-40" />
-                        <h3 className="text-red-400 font-semibold text-2xl mb-8 flex items-center gap-4 relative z-10 uppercase tracking-tighter">
+                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="bg-red-500/5 border border-red-500/20 rounded-2xl p-5 overflow-hidden relative">
+                        <h3 className="text-red-400 font-semibold text-sm mb-4 flex items-center gap-4 relative z-10">
                             <ShieldAlert size={28} /> Action Required
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 relative z-10">
@@ -159,19 +158,19 @@ export default function ResearcherDashboard() {
             )}
 
             <ScrollReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <PremiumCard title="Recent Reports" icon={Target} actions={<Link to="/researcher/reports" className="text-xs font-semibold text-indigo-400 tracking-widest hover:text-white transition-colors">HISTORY</Link>}>
                     {reportsList.length === 0 ? (
                         <div className="py-24 text-center opacity-10"><Zap size={60} className="mx-auto mb-4" /><div className="font-semibold text-xs uppercase tracking-widest">No Reports Yet</div></div>
                     ) : (
                         <div className="space-y-4">
                             {reportsList.map((report) => (
-                                <Link key={report.report_id} to={`/researcher/reports/${report.report_id}`} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                                <Link key={report.report_id} to={`/researcher/reports/${report.report_id}`} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
                                     <div className="flex items-center gap-5">
                                         <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:rotate-12 transition-transform"><Zap size={20} /></div>
                                         <div>
                                             <div className="text-white text-sm font-semibold truncate max-w-[240px] tracking-tight">{report.title}</div>
-                                            <div className="text-xs text-gray-400 font-extrabold mt-1 uppercase tracking-widest">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
+                                            <div className="text-xs text-gray-400 mt-1">{new Date(report.submitted_at || report.created_at).toLocaleDateString()}</div>
                                         </div>
                                     </div>
                                     <StatusBadge status={report.status} />
@@ -187,12 +186,12 @@ export default function ResearcherDashboard() {
                     ) : (
                         <div className="space-y-4">
                             {appsList.slice(0, 5).map((app) => (
-                                <div key={app.application_id} className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[32px] transition-all">
+                                <div key={app.application_id} className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl transition-all">
                                     <div className="flex items-center gap-5">
                                          <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]" />
                                          <div>
                                             <div className="text-white text-sm font-semibold tracking-tight">{app.program_title || 'Classified Asset'}</div>
-                                            <div className="text-xs text-gray-600 font-extrabold mt-1 uppercase tracking-widest">{new Date(app.created_at).toLocaleDateString()}</div>
+                                            <div className="text-xs text-gray-500 mt-1">{new Date(app.created_at).toLocaleDateString()}</div>
                                          </div>
                                     </div>
                                     <StatusBadge status={app.status} />

@@ -25,7 +25,7 @@ function InfoField({ icon: Icon, label, value, color = 'indigo' }) {
         <Icon size={14} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/30 mb-1">{label}</div>
+        <div className="text-xs text-gray-500 mb-1">{label}</div>
         <div className="text-sm font-semibold text-white/90 break-words leading-relaxed">
           {value || <span className="text-white/15 italic text-xs">Not set</span>}
         </div>
@@ -48,9 +48,9 @@ function StatRow({ icon: Icon, label, value, color }) {
         <div className={`w-8 h-8 rounded-xl border flex items-center justify-center ${cls}`}>
           <Icon size={13} />
         </div>
-        <span className="text-xs font-bold uppercase tracking-[0.1em] text-white/70">{label}</span>
+        <span className="text-xs text-gray-500">{label}</span>
       </div>
-      <span className="text-sm font-black text-white">{value}</span>
+      <span className="text-sm font-semibold text-white">{value}</span>
     </div>
   );
 }
@@ -121,19 +121,19 @@ export default function OrgProfile() {
 
   /* ── error: show a nicer error with retry ── */
   if (isError) return (
-    <div className="pb-20 space-y-10">
+    <div className="pb-20 space-y-6">
       <PageHeader title="Organization Profile" subtitle="Manage your organization's identity." variant="premium" />
-      <div className="bg-[#111214] border border-red-500/20 rounded-[32px] p-10 text-center max-w-lg mx-auto">
+      <div className="bg-[#111214] border border-red-500/20 rounded-2xl p-5 text-center max-w-lg mx-auto">
         <div className="w-16 h-16 mx-auto mb-6 rounded-[20px] bg-red-500/10 border border-red-500/20 flex items-center justify-center">
           <AlertTriangle size={28} className="text-red-400" />
         </div>
-        <div className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-2">Could Not Load Profile</div>
-        <p className="text-xs text-white/40 font-medium uppercase tracking-widest mb-8 leading-relaxed">
+        <div className="text-sm font-semibold text-red-400 mb-2">Could Not Load Profile</div>
+        <p className="text-xs text-gray-500 mb-6 leading-relaxed">
           {error?.response?.data?.detail || 'Your organization data could not be fetched. You may need to create one first.'}
         </p>
         <button
           onClick={() => queryClient.invalidateQueries({ queryKey: ['my-org'] })}
-          className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-xl shadow-indigo-600/20"
+          className="btn btn-primary text-xs"
         >
           Retry
         </button>
@@ -152,7 +152,7 @@ export default function OrgProfile() {
   const VerIcon = verConfig.icon;
 
   return (
-    <div className="pb-20 space-y-10 leading-none">
+    <div className="pb-20 space-y-6 leading-none">
       {/* Header */}
       <div className="animate-fadeIn">
         <PageHeader
@@ -162,7 +162,7 @@ export default function OrgProfile() {
           actions={
             editing ? (
               <div className="flex items-center gap-3">
-                <button onClick={cancelEdit} className="px-6 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2">
+                <button onClick={cancelEdit} className="btn btn-secondary flex items-center gap-2 text-xs">
                   <X size={14} /> Cancel
                 </button>
                 <EncryptButton
@@ -170,7 +170,7 @@ export default function OrgProfile() {
                   disabled={mutation.isPending}
                   targetText={mutation.isPending ? "Saving..." : "Save Changes"}
                   icon={mutation.isPending ? Loader2 : Save}
-                  className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all"
+                  className="btn btn-primary flex items-center gap-2 text-xs"
                 />
               </div>
             ) : (
@@ -178,7 +178,7 @@ export default function OrgProfile() {
                 onClick={() => startEdit(org)}
                 targetText="Edit Profile"
                 icon={Pencil}
-                className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-indigo-600/30 transition-all"
+                className="btn btn-primary flex items-center gap-2 text-xs"
               />
             )
           }
@@ -190,12 +190,12 @@ export default function OrgProfile() {
         <div className="lg:col-span-2 space-y-6">
 
           {/* ── Organization Identity ── */}
-          <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+          <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                 <Building2 size={15} className="text-indigo-400" />
               </div>
-              <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Organization Identity</span>
+              <span className="text-sm font-semibold text-white">Organization Identity</span>
             </div>
 
             {editing ? (
@@ -203,45 +203,45 @@ export default function OrgProfile() {
               <div className="p-6 sm:p-7 space-y-6 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400/70 ml-1">Organization Name *</label>
+                    <label className="block text-xs text-gray-500 ml-1">Organization Name *</label>
                     <div className="relative">
                       <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500/40" size={16} />
                       <input value={form.name} onChange={e => setField('name', e.target.value)}
-                        className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 pl-12 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/15"
+                        className="input w-full pl-12"
                         placeholder="Organization name" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400/70 ml-1">Website</label>
+                    <label className="block text-xs text-gray-500 ml-1">Website</label>
                     <div className="relative">
                       <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500/40" size={16} />
                       <input value={form.website} onChange={e => setField('website', e.target.value)}
-                        className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 pl-12 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/15"
+                        className="input w-full pl-12"
                         placeholder="https://example.com" />
                     </div>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400/70 ml-1">Description</label>
+                  <label className="block text-xs text-gray-500 ml-1">Description</label>
                   <div className="relative">
                     <FileText className="absolute left-4 top-5 text-indigo-500/40" size={16} />
                     <textarea value={form.description} onChange={e => setField('description', e.target.value)} rows={4}
-                      className="w-full bg-black/40 border border-white/10 rounded-[24px] p-5 pl-12 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-white/15 resize-none"
+                      className="input w-full pl-12 resize-none"
                       placeholder="Describe your organization..." />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400/70 ml-1">Industry</label>
+                    <label className="block text-xs text-gray-500 ml-1">Industry</label>
                     <div className="relative">
                       <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500/40" size={16} />
                       <input value={form.industry} onChange={e => setField('industry', e.target.value)}
-                        className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 pl-12 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-white/15"
+                        className="input w-full pl-12"
                         placeholder="Fintech / Crypto" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400/70 ml-1">Country</label>
+                    <label className="block text-xs text-gray-500 ml-1">Country</label>
                     <CountryDropdown value={form.country} onChange={v => setField('country', v)} />
                   </div>
                 </div>
@@ -259,12 +259,12 @@ export default function OrgProfile() {
           </div>
 
           {/* ── Legal & Compliance (read-only) ── */}
-          <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+          <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
               <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
                 <Scale size={15} className="text-amber-400" />
               </div>
-              <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Legal & Compliance</span>
+              <span className="text-sm font-semibold text-white">Legal & Compliance</span>
             </div>
             <div className="p-5 sm:p-6">
               <InfoField icon={Building2} label="Legal Company Name"       value={org?.legal_company_name}        color="amber" />
@@ -281,12 +281,12 @@ export default function OrgProfile() {
         <div className="space-y-6">
 
           {/* ── Verification Status ── */}
-          <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+          <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                 <ShieldCheck size={15} className="text-indigo-400" />
               </div>
-              <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Verification</span>
+              <span className="text-sm font-semibold text-white">Verification</span>
             </div>
             <div className="p-5 space-y-5">
               <div className={`p-5 rounded-2xl border ${verConfig.bg}`}>
@@ -295,8 +295,8 @@ export default function OrgProfile() {
                     <VerIcon size={18} />
                   </div>
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30 mb-0.5">Status</div>
-                    <div className={`text-xs font-black uppercase tracking-widest ${verConfig.text}`}>{verConfig.label}</div>
+                    <div className="text-xs text-gray-500 mb-0.5">Status</div>
+                    <div className={`text-xs font-semibold ${verConfig.text}`}>{verConfig.label}</div>
                   </div>
                 </div>
                 <p className="text-[11px] font-medium text-white/50 leading-relaxed">
@@ -312,7 +312,7 @@ export default function OrgProfile() {
 
               {/* Reputation Score */}
               <div className="p-5 bg-indigo-500/5 border border-indigo-500/15 rounded-2xl">
-                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-indigo-400 mb-2">Reputation Score</div>
+                <div className="text-xs text-gray-500 mb-2">Reputation Score</div>
                 <div className="text-3xl font-black text-white tracking-tighter mb-3">{Number(org?.reputation_score || 0).toFixed(2)}</div>
                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
                   <div className="h-full bg-gradient-to-r from-indigo-600 to-purple-500 transition-all duration-700 rounded-full"
@@ -323,12 +323,12 @@ export default function OrgProfile() {
           </div>
 
           {/* ── Activity Overview ── */}
-          <div className="bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
+          <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
               <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                 <TrendingUp size={15} className="text-indigo-400" />
               </div>
-              <span className="text-xs font-black uppercase tracking-[0.15em] text-white">Activity</span>
+              <span className="text-sm font-semibold text-white">Activity</span>
             </div>
             <div className="divide-y divide-white/5">
               <StatRow icon={Shield}     label="Security Programs" value={stats?.active_programs ?? 0}                                        color="indigo"  />
@@ -339,7 +339,7 @@ export default function OrgProfile() {
           </div>
 
           {/* ── Meta ── */}
-          <div className="bg-[#111214] border border-white/5 rounded-[32px] p-5">
+          <div className="bg-[#111214] border border-white/5 rounded-2xl p-5">
             <div className="space-y-3">
               <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
                 <span className="text-white/25">Organization ID</span>

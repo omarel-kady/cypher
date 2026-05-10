@@ -18,34 +18,34 @@ function StarRating({ rating }) {
                     className={`${n <= rating ? 'text-amber-400 fill-amber-400' : 'text-gray-700'}`}
                 />
             ))}
-            <span className="text-xs font-semibold text-zinc-400 ml-2 uppercase tracking-widest">{rating}/5 PROTOCOL RATING</span>
+            <span className="text-xs text-gray-500 ml-1">{rating}/5 protocol rating</span>
         </div>
     );
 }
 
 function ActionButtons({ disputeId, onResolve, isProcessing }) {
     return (
-        <div className="flex gap-4 flex-wrap mt-8 pt-8 border-t border-white/5">
+        <div className="flex gap-3 flex-wrap mt-4 pt-4 border-t border-white/5">
             <button
                 onClick={() => onResolve(disputeId, 'RESOLVED_RESEARCHER')}
                 disabled={isProcessing}
-                className="px-6 py-3 bg-emerald-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-emerald-500 transition-all shadow-xl shadow-emerald-600/20 flex items-center gap-2 group"
+                className="btn flex items-center gap-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
             >
-                <Zap size={14} className="group-hover:scale-110 transition-transform" /> RULE FOR RESEARCHER
+                <Zap size={14} /> Rule for Researcher
             </button>
             <button
                 onClick={() => onResolve(disputeId, 'RESOLVED_ORGANIZATION')}
                 disabled={isProcessing}
-                className="px-6 py-3 bg-amber-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-amber-500 transition-all shadow-xl shadow-amber-600/20 flex items-center gap-2 group"
+                className="btn flex items-center gap-2 text-xs bg-amber-600 hover:bg-amber-500 text-white"
             >
-                <ShieldAlert size={14} className="group-hover:scale-110 transition-transform" /> RULE FOR ORGANIZATION
+                <ShieldAlert size={14} /> Rule for Organization
             </button>
             <button
                 onClick={() => onResolve(disputeId, 'CLOSED')}
                 disabled={isProcessing}
-                className="px-6 py-3 bg-white/5 text-gray-400 border border-white/10 rounded-2xl text-xs font-semibold uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-2"
+                className="btn btn-secondary flex items-center gap-2 text-xs"
             >
-                <ArrowRight size={14} /> DISMISS CASE
+                <ArrowRight size={14} /> Dismiss Case
             </button>
         </div>
     );
@@ -83,19 +83,19 @@ export default function Disputes() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-2xl" />)}
                 </div>
-                <div className="h-[600px] w-full bg-white/5 rounded-[48px] animate-pulse" />
+                <div className="h-[600px] w-full bg-white/5 rounded-2xl animate-pulse" />
             </div>
         );
     }
 
     if (isError) {
         return (
-            <div className="pb-20 space-y-10">
+            <div className="pb-20 space-y-6">
                 <PageHeader title="Adjudication Sync Offline" subtitle="Could not synchronize with the dispute transmission log." />
                 <EmptyState 
                     icon={ShieldAlert} 
@@ -113,7 +113,7 @@ export default function Disputes() {
     const activeDisputes = activeTab === 'report' ? reportDisputes : reviewDisputes;
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader
                 title="Protocol Adjudication"
@@ -131,16 +131,16 @@ export default function Disputes() {
             </ScrollReveal>
 
             {/* Premium Tabs */}
-            <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
+            <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-2xl w-fit">
                 <button
                     onClick={() => setActiveTab('report')}
-                    className={`flex items-center gap-3 px-8 py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all ${
+                    className={`flex items-center gap-3 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                         activeTab === 'report'
                             ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                             : 'text-gray-500 hover:text-white'
                     }`}
                 >
-                    <FileText size={16} />
+                    <FileText size={14} />
                     Report Escalations
                     {reportDisputes.length > 0 && (
                         <span className="bg-white/10 text-white text-xs px-2 py-0.5 rounded-full border border-white/10 font-semibold">
@@ -150,13 +150,13 @@ export default function Disputes() {
                 </button>
                 <button
                     onClick={() => setActiveTab('review')}
-                    className={`flex items-center gap-3 px-8 py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all ${
+                    className={`flex items-center gap-3 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                         activeTab === 'review'
                             ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                             : 'text-gray-500 hover:text-white'
                     }`}
                 >
-                    <Star size={16} />
+                    <Star size={14} />
                     Review Contests
                     {reviewDisputes.length > 0 && (
                         <span className="bg-white/10 text-white text-xs px-2 py-0.5 rounded-full border border-white/10 font-semibold">
@@ -187,45 +187,43 @@ export default function Disputes() {
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: idx * 0.1 }}
-                                    key={dispute.dispute_id} 
-                                    className="p-10 bg-black/40 border border-white/5 rounded-[48px] hover:border-white/10 transition-all group relative overflow-hidden"
+                                    key={dispute.dispute_id}
+                                    className="p-5 bg-black/40 border border-white/5 rounded-2xl hover:border-white/10 transition-all group relative overflow-hidden"
                                 >
-                                    <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/[0.02] blur-[100px] pointer-events-none" />
-                                    
-                                    <div className="flex items-center justify-between mb-10">
+                                    <div className="flex items-center justify-between mb-4">
                                         <div className="flex items-center gap-4">
                                             <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-white border border-white/10 group-hover:rotate-12 transition-all">
                                                 <Flag size={20} className="text-red-500" />
                                             </div>
                                             <div>
-                                                <div className="text-lg font-semibold text-white tracking-tighter uppercase">Dispute Protocol #{dispute.dispute_id.substring(0, 8)}</div>
-                                                <div className="text-xs text-zinc-500 font-semibold mt-1 uppercase tracking-widest leading-none">Transmission initiated: {new Date(dispute.created_at).toLocaleString()}</div>
+                                                <div className="text-sm font-semibold text-white">Dispute Protocol #{dispute.dispute_id.substring(0, 8)}</div>
+                                                <div className="text-xs text-gray-500 mt-1">Initiated: {new Date(dispute.created_at).toLocaleString()}</div>
                                             </div>
                                         </div>
                                         <div className="px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-semibold uppercase tracking-widest rounded-full">Manual Adjudication Required</div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                         {/* Left Side: The contested content */}
                                         <div className="space-y-6">
-                                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest border-l-2 border-indigo-500 pl-4">Protocol Artifact (Evidence)</label>
+                                            <label className="block text-xs text-gray-500 border-l-2 border-indigo-500 pl-2">Protocol Artifact (Evidence)</label>
                                             {activeTab === 'report' && dispute.report_detail ? (
-                                                <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[32px] space-y-4">
-                                                    <h4 className="text-xl font-semibold text-white tracking-tight">{dispute.report_detail.title}</h4>
+                                                <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-4">
+                                                    <h4 className="text-sm font-semibold text-white">{dispute.report_detail.title}</h4>
                                                     <p className="text-sm text-zinc-300 leading-relaxed font-medium">{dispute.report_detail.overview}</p>
                                                     <div className="flex items-center gap-6 pt-4 mt-4 border-t border-white/5">
                                                         <div className="flex flex-col gap-1">
-                                                            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">Triage CVSS</span>
+                                                            <span className="text-xs text-gray-500">Triage CVSS</span>
                                                             <span className="text-xs font-semibold text-indigo-400 font-mono tracking-widest bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">{dispute.report_detail.ai_cvss || 'PENDING'}</span>
                                                         </div>
                                                         <span className="text-xs font-semibold text-emerald-400 tracking-tighter">AUTHENTICATED</span>
                                                     </div>
                                                 </div>
                                             ) : activeTab === 'review' ? (
-                                                <div className="p-8 bg-white/[0.02] border border-white/5 rounded-[32px] space-y-6">
+                                                <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-4">
                                                     <StarRating rating={dispute.review_detail?.rating || 0} />
-                                                    <p className="text-lg font-semibold text-white italic tracking-tight">"{dispute.review_detail?.comment || 'Null Comment Transmission'}"</p>
-                                                    <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest flex items-center gap-2">
+                                                    <p className="text-sm font-semibold text-white italic">"{dispute.review_detail?.comment || 'Null Comment Transmission'}"</p>
+                                                    <div className="text-xs text-gray-500 flex items-center gap-2">
                                                         <Users size={12} /> AGENT HASH: {dispute.review_detail?.reviewer_user_id?.substring(0, 16)}
                                                     </div>
                                                 </div>
@@ -234,10 +232,10 @@ export default function Disputes() {
 
                                         {/* Right Side: The Reason for Dispute */}
                                         <div className="space-y-6">
-                                            <label className="block text-xs font-semibold text-red-400 uppercase tracking-widest border-l-2 border-red-500 pl-4">Contention Log</label>
-                                            <div className="p-8 bg-red-500/5 border border-red-500/10 rounded-[32px] relative overflow-hidden group/audit">
+                                            <label className="block text-xs text-gray-500 border-l-2 border-red-500 pl-2">Contention Log</label>
+                                            <div className="p-4 bg-red-500/5 border border-red-500/10 rounded-2xl relative overflow-hidden group/audit">
                                                 <div className="absolute top-0 left-0 w-1 h-full bg-red-500" />
-                                                <h5 className="text-xs font-semibold text-red-400 uppercase tracking-widest mb-4">Escalation Rationale</h5>
+                                                <h5 className="text-xs text-gray-500 mb-3">Escalation Rationale</h5>
                                                 <p className="text-base text-gray-200 font-medium leading-relaxed whitespace-pre-wrap">
                                                     {activeTab === 'report' ? dispute.report_detail?.rejection_reason : dispute.reason}
                                                 </p>

@@ -11,17 +11,15 @@ import { ScrollReveal } from '../../../components/animation';
 function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-            <div 
-                className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden text-center"
+            <div
+                className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden text-center"
             >
-                <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/5 blur-[80px] pointer-events-none" />
-                
                 <div className="relative z-10">
                     <div className="w-20 h-20 bg-red-500/10 rounded-[24px] flex items-center justify-center mx-auto mb-8 border border-red-500/20 shadow-2xl shadow-red-500/5">
                         <Shield className="text-red-500 w-10 h-10" />
                     </div>
                     
-                    <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-3 text-center">Delete Program?</h3>
+                    <h3 className="text-sm font-semibold text-white mb-3 text-center">Delete Program?</h3>
                     <p className="text-xs text-gray-400 font-medium leading-relaxed mb-10 max-w-xs mx-auto uppercase">
                         Permanent removal of <span className="text-white font-semibold">"{program.title}"</span> program.
                     </p>
@@ -30,11 +28,11 @@ function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
                         <button
                             onClick={onConfirm}
                             disabled={loading}
-                            className="w-full py-5 bg-red-600 hover:bg-red-500 text-white rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-2xl shadow-red-600/40 transition-all flex items-center justify-center gap-4"
+                            className="btn btn-danger w-full flex items-center justify-center gap-2 text-xs"
                         >
                             {loading ? <Loader2 className="animate-spin" size={18} /> : <><Trash2 size={18} /> CONFIRM DELETE</>}
                         </button>
-                        <button onClick={onCancel} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all">CANCEL</button>
+                        <button onClick={onCancel} className="btn btn-secondary w-full text-xs">CANCEL</button>
                     </div>
                 </div>
             </div>
@@ -48,9 +46,8 @@ function PremiumProgramCard({ prog, onDelete }) {
     return (
         <div
             onClick={() => navigate(`/org/programs/${prog.program_id}/activity`)}
-            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-[400px] cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
+            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-[400px] cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
         >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
             <div className="flex justify-between items-start mb-6 relative z-10">
                 <div className={`w-12 h-12 rounded-[20px] flex items-center justify-center border transition-all shadow-lg ${prog.status === 'PUBLISHED' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 shadow-indigo-500/5' : 'bg-zinc-500/10 text-zinc-500 border-white/10'}`}>
@@ -72,7 +69,7 @@ function PremiumProgramCard({ prog, onDelete }) {
             </div>
 
             <div className="relative z-10 mb-4 min-h-[3.5rem]">
-                <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-tight mb-1 line-clamp-2">{prog.title}</h3>
+                <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors leading-tight mb-1 line-clamp-2">{prog.title}</h3>
                 <div className="text-xs text-indigo-400/60 font-semibold uppercase tracking-widest truncate">ID: {prog.program_id.substring(0, 8)}</div>
             </div>
 
@@ -92,13 +89,13 @@ function PremiumProgramCard({ prog, onDelete }) {
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Users size={12} /> Researchers</span>
+                    <span className="text-xs text-gray-500 flex items-center gap-2"><Users size={12} /> Researchers</span>
                     <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tight font-mono">
                         {prog.researcher_count != null ? prog.researcher_count : '—'}
                     </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/5">
-                    <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest flex items-center gap-2"><Clock size={12} /> Cycle Start</span>
+                    <span className="text-xs text-gray-500 flex items-center gap-2"><Clock size={12} /> Cycle Start</span>
                     <span className="text-xs font-semibold text-zinc-300 uppercase font-mono">{new Date(prog.created_at).toLocaleDateString()}</span>
                 </div>
             </div>
@@ -159,12 +156,12 @@ export default function OrgProgramList() {
 
     if (isLoading) {
         return (
-            <div className="space-y-6 sm:space-y-10">
+            <div className="space-y-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-48 rounded-[24px] sm:rounded-3xl" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-48 rounded-[24px]" />)}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-80 rounded-[32px]" />)}
+                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-80 rounded-2xl" />)}
                 </div>
             </div>
         );
@@ -188,7 +185,7 @@ export default function OrgProgramList() {
     });
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             {deleteTarget && (
                     <DeleteConfirmModal
                         program={deleteTarget}
@@ -205,10 +202,10 @@ export default function OrgProgramList() {
                     variant="premium"
                     actions={
                         <Link to="/org/programs/create">
-                            <EncryptButton 
+                            <EncryptButton
                                 targetText="CREATE PROGRAM"
                                 icon={Plus}
-                                className="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 group"
+                                className="btn btn-primary flex items-center gap-2 text-xs"
                             />
                         </Link>
                     }
@@ -253,7 +250,7 @@ export default function OrgProgramList() {
 
             <div className="reveal-up flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div className="flex items-center gap-4">
-                    <div className="text-[12px] font-semibold text-indigo-400/60 uppercase tracking-[0.3em]">
+                    <div className="text-xs text-gray-500 ml-1">
                         {categoryFilter === 'all' ? 'All Programs' : `${categoryFilter} Programs`}
                     </div>
                     {categoryFilter !== 'all' && (
@@ -266,13 +263,13 @@ export default function OrgProgramList() {
                     )}
                 </div>
                 <div className="relative group w-full lg:w-96">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={18} />
-                    <input 
-                        type="text" 
-                        placeholder="SEARCH PROGRAMS..." 
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={16} />
+                    <input
+                        type="text"
+                        placeholder="Search programs..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                        className="input pl-9 pr-8 w-full"
                     />
                 </div>
             </div>
@@ -284,9 +281,9 @@ export default function OrgProgramList() {
                     description={categoryFilter === 'all' ? "Create a new program to start receiving reports." : "Try clearing your filters to see all programs."}
                     action={
                         categoryFilter === 'all' ? (
-                            <Link to="/org/programs/create" className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest mt-6 shadow-xl shadow-indigo-600/30 transition-all inline-block">CREATE</Link>
+                            <Link to="/org/programs/create" className="btn btn-primary flex items-center gap-2 text-xs mt-6"><Plus size={14} /> Create Program</Link>
                         ) : (
-                            <button onClick={() => setCategoryFilter('all')} className="px-10 py-4 bg-white/5 text-white border border-white/10 rounded-2xl text-xs font-semibold uppercase tracking-widest mt-6 transition-all">CLEAR FILTERS</button>
+                            <button onClick={() => setCategoryFilter('all')} className="btn btn-secondary flex items-center gap-2 text-xs mt-6"><X size={14} /> Clear Filters</button>
                         )
                     }
                 />

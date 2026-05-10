@@ -16,7 +16,7 @@ function StatCard({ label, value, icon: Icon, color = 'indigo', sub }) {
     };
     const c = colors[color];
     return (
-        <div className="p-6 rounded-[32px] border" style={{ background: c.bg, borderColor: c.border }}>
+        <div className="p-6 rounded-2xl border" style={{ background: c.bg, borderColor: c.border }}>
             <div className="flex items-center justify-between mb-4">
                 <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: c.text }}>{label}</span>
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: c.bg, border: `1px solid ${c.border}` }}>
@@ -58,12 +58,12 @@ export default function MyPerformance() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-[32px]" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-2xl" />)}
                 </div>
-                <PremiumShimmer className="h-64 rounded-[48px]" />
+                <PremiumShimmer className="h-64 rounded-2xl" />
             </div>
         );
     }
@@ -82,7 +82,7 @@ export default function MyPerformance() {
         : 0;
 
     return (
-        <div className="pb-20 space-y-10">
+        <div className="pb-20 space-y-6">
             <PageHeader
                 title="My Performance"
                 subtitle={`Analyst dashboard for ${stats.full_name ?? user?.full_name ?? 'you'}. Track your triage throughput and resolution metrics.`}
@@ -96,7 +96,7 @@ export default function MyPerformance() {
                     { to: '/triage/queue',      icon: ArrowRight,  label: 'Report Queue', sub: 'Review incoming reports',    color: 'emerald' },
                 ].map(({ to, icon: Icon, label, sub, color }) => (
                     <Link key={to} to={to}
-                        className={`flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-[28px] hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
+                        className={`flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-2xl hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
                         <div className="flex items-center gap-4">
                             <div className={`w-10 h-10 rounded-xl bg-${color}-500/10 flex items-center justify-center text-${color}-400 group-hover:scale-110 transition-transform`}>
                                 <Icon size={16} />
@@ -112,7 +112,7 @@ export default function MyPerformance() {
             </div>
 
             {/* Identity strip */}
-            <div className="flex items-center gap-5 p-6 rounded-[32px] border border-white/5 bg-white/[0.02]">
+            <div className="flex items-center gap-5 p-6 rounded-2xl border border-white/5 bg-white/[0.02]">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-semibold text-2xl"
                     style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}>
                     {(stats.full_name ?? user?.full_name ?? '?').charAt(0)}
@@ -140,7 +140,7 @@ export default function MyPerformance() {
             {/* Completion ring + throughput */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Completion rate */}
-                <div className="p-8 rounded-[40px] border border-white/5 bg-white/[0.02] flex flex-col items-center gap-6">
+                <div className="p-5 rounded-2xl border border-white/5 bg-white/[0.02] flex flex-col items-center gap-6">
                     <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest self-start">Completion Rate</div>
                     <div className="relative">
                         <ProgressRing pct={completionRate} size={160} stroke={12} color="#6366f1" />
@@ -155,7 +155,7 @@ export default function MyPerformance() {
                 </div>
 
                 {/* Throughput breakdown */}
-                <div className="p-8 rounded-[40px] border border-white/5 bg-white/[0.02]">
+                <div className="p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
                     <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-6">Throughput Breakdown</div>
                     <div className="space-y-5">
                         {[
@@ -182,7 +182,7 @@ export default function MyPerformance() {
             </div>
 
             {/* All-time review count */}
-            <div className="p-6 rounded-[32px] border border-white/5 bg-white/[0.02] flex items-center justify-between">
+            <div className="p-6 rounded-2xl border border-white/5 bg-white/[0.02] flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
                         <TrendingUp size={20} className="text-indigo-400" />

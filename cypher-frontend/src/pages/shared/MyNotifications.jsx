@@ -91,13 +91,13 @@ export default function MyNotifications() {
 
     if (isError) {
         return (
-            <div className="pb-20 space-y-10">
+            <div className="pb-20 space-y-6">
                 <PageHeader title="Notification Stream Offline" subtitle="Could not synchronize with the alert dispatcher." />
                 <EmptyState 
                     icon={ShieldAlert} 
                     title="Handshake Failed" 
                     description="The server returned an error while retrieving your alerts. Please verify your connection."
-                    action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">Retry Connection</button>}
+                    action={<button onClick={() => refetch()} className="btn btn-primary flex items-center gap-2 text-xs">Retry Connection</button>}
                 />
             </div>
         );
@@ -129,7 +129,7 @@ export default function MyNotifications() {
                     <h4 className={`text-sm tracking-tight truncate ${!n.is_read ? 'text-white font-semibold' : 'text-gray-400 font-semibold'}`}>
                         {n.title}
                     </h4>
-                    <span className="text-xs font-semibold text-gray-600 uppercase tracking-widest shrink-0 mt-1">
+                    <span className="text-xs text-gray-500 shrink-0 mt-1">
                         {new Date(n.created_at).toLocaleDateString()}
                     </span>
                 </div>
@@ -141,7 +141,7 @@ export default function MyNotifications() {
     );
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <PageHeader 
                 title="Mission Intelligence" 
                 subtitle={`Global alert dispatcher reports ${unreadCount} pending transmissions.`}
@@ -162,10 +162,10 @@ export default function MyNotifications() {
             {isLoading ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <div className="space-y-4">
-                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[32px]" />)}
+                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-2xl" />)}
                     </div>
                     <div className="space-y-4">
-                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[32px]" />)}
+                        {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-2xl" />)}
                     </div>
                 </div>
             ) : (
@@ -173,7 +173,7 @@ export default function MyNotifications() {
                     {/* Column 1: Need Action */}
                     <div className="space-y-6">
                         <div className="flex items-center justify-between px-4">
-                            <h3 className="text-xs font-semibold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                            <h3 className="text-xs text-gray-500 flex items-center gap-2">
                                 <Zap size={12} fill="currentColor" /> Need Immediate Action
                             </h3>
                             <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
@@ -183,8 +183,8 @@ export default function MyNotifications() {
                         
                         <div className="space-y-4">
                             {unreadNotifs.length === 0 ? (
-                                <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
-                                    <div className="font-semibold text-xs uppercase tracking-widest text-gray-500">No pending directives</div>
+                                <div className="p-5 border border-dashed border-white/5 rounded-2xl text-center opacity-30">
+                                    <div className="text-xs text-gray-500">No pending directives</div>
                                 </div>
                             ) : (
                                 <AnimatePresence mode="popLayout">
@@ -199,7 +199,7 @@ export default function MyNotifications() {
                     {/* Column 2: History */}
                     <div className="space-y-6">
                         <div className="flex items-center justify-between px-4">
-                            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                            <h3 className="text-xs text-gray-500 flex items-center gap-2">
                                 <Clock size={12} /> Intelligence History
                             </h3>
                             <span className="px-2 py-0.5 rounded bg-white/5 text-gray-500 text-xs font-semibold border border-white/10">
@@ -209,8 +209,8 @@ export default function MyNotifications() {
 
                         <div className="space-y-4">
                             {readNotifs.length === 0 ? (
-                                <div className="p-12 border border-dashed border-white/5 rounded-[32px] text-center opacity-30">
-                                    <div className="font-semibold text-xs uppercase tracking-widest text-gray-500">History empty</div>
+                                <div className="p-5 border border-dashed border-white/5 rounded-2xl text-center opacity-30">
+                                    <div className="text-xs text-gray-500">History empty</div>
                                 </div>
                             ) : (
                                 <AnimatePresence mode="popLayout">

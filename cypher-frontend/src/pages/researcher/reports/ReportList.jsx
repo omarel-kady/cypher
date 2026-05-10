@@ -44,7 +44,7 @@ export default function ReportList() {
     const totalPages = data?.pages || 1;
 
     return (
-        <div className="space-y-10 pb-20">
+        <div className="space-y-6 pb-20">
             <PageHeader
                 title="My Reports"
                 subtitle="View and manage all your submitted reports and their status."
@@ -63,17 +63,17 @@ export default function ReportList() {
             )}
 
             {isError && (
-                <div className="card p-10 text-center border-red-500/20 text-red-500 font-semibold uppercase tracking-widest text-xs">
+                <div className="card p-5 text-center border-red-500/20 text-red-500 font-semibold text-xs">
                     ERROR: Failed to retrieve report data
                 </div>
             )}
 
             {!isLoading && !isError && reports.length === 0 && (
-                <div className="card p-20 text-center space-y-6 rounded-[48px] border border-white/5">
+                <div className="card p-5 text-center space-y-6 rounded-2xl border border-white/5">
                     <FileText className="h-16 w-16 text-gray-800 mx-auto" />
                     <div>
-                        <p className="text-gray-600 font-semibold uppercase tracking-widest text-xs">No Reports Found</p>
-                        <p className="text-xs text-gray-700 font-semibold uppercase tracking-widest mt-2 italic">You haven't submitted any reports yet.</p>
+                        <p className="text-gray-500 text-xs">No Reports Found</p>
+                        <p className="text-xs text-gray-500 mt-2 italic">You haven't submitted any reports yet.</p>
                     </div>
                     <Link to="/researcher/reports/new" className="inline-block text-indigo-400 hover:text-white transition-all text-xs font-semibold uppercase tracking-[0.3em] border-b border-indigo-400/30 pb-1">
                         CREATE YOUR FIRST REPORT
@@ -103,7 +103,7 @@ export default function ReportList() {
                         ))}
                     </div>
 
-                    <div className="hidden lg:grid grid-cols-12 px-10 py-5 text-xs font-semibold text-indigo-400/60 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
+                    <div className="hidden lg:grid grid-cols-12 px-6 py-3 text-xs text-gray-500 border-b border-white/5 mb-4">
                         <div className="col-span-5">Report Title</div>
                         <div className="col-span-2 text-center">Bugs</div>
                         <div className="col-span-2 text-center">Status</div>
@@ -118,9 +118,8 @@ export default function ReportList() {
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 onClick={() => navigate(report.status === 'DRAFT' ? `/researcher/reports/edit/${report.report_id}` : `/researcher/reports/${report.report_id}`)}
-                                className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-10 py-6 sm:py-8 bg-[#111214] border border-white/5 hover:border-indigo-500/30 rounded-[28px] sm:rounded-[40px] transition-all cursor-pointer group relative overflow-hidden gap-6"
+                                className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 py-4 bg-[#111214] border border-white/5 hover:border-indigo-500/30 rounded-2xl transition-all cursor-pointer group relative overflow-hidden gap-6"
                             >
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.02] blur-[80px] group-hover:bg-indigo-500/5 transition-all" />
                                 
                                 {/* Title */}
                                 <div className="lg:col-span-5 flex items-center gap-5 relative z-10">
@@ -168,7 +167,7 @@ export default function ReportList() {
                     </div>
 
                     {totalPages > 1 && (
-                        <div className="flex justify-between items-center px-10 py-6 bg-black/20 border border-white/5 rounded-[32px] mt-10">
+                        <div className="flex justify-between items-center px-6 py-4 bg-black/20 border border-white/5 rounded-2xl mt-10">
                             <button
                                 onClick={(e) => { e.stopPropagation(); setPage((p) => Math.max(1, p - 1)); }}
                                 disabled={page === 1}

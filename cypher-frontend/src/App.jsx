@@ -395,6 +395,27 @@ function App() {
   // Only show the Spline viewer for Researcher or Organization members when logged in.
   const showSpline = token && user && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
 
+  // Hide the "Built with Spline" watermark inside the shadow DOM
+  useEffect(() => {
+    if (!showSpline) return;
+    const hideWatermark = () => {
+      const viewer = document.querySelector('spline-viewer');
+      if (!viewer?.shadowRoot) return;
+      const selectors = ['#logo', '.logo', 'a[href*="spline.design"]', '.watermark'];
+      selectors.forEach((sel) => {
+        const el = viewer.shadowRoot.querySelector(sel);
+        if (el) el.style.display = 'none';
+      });
+    };
+    hideWatermark();
+    const t1 = setTimeout(hideWatermark, 1000);
+    const t2 = setTimeout(hideWatermark, 3000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [showSpline]);
+
   return (
     <ErrorBoundary>
       <AnimationProvider>
@@ -406,7 +427,7 @@ function App() {
         <GlobalNavDock />
         {showSpline && (
           <div
-            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-right-40 lg:-bottom-5 pointer-events-none"
+            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-left-[109px] lg:-bottom-12 pointer-events-none"
             style={{ zIndex: 100000 }}
           >
             <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode" class="pointer-events-auto"></spline-viewer>
@@ -414,7 +435,7 @@ function App() {
         )}
         <ToastContainer
           theme="dark"
-          position="bottom-left"
+          position="bottom-right"
           toastStyle={{
             background: '#191a1b',
             border: '1px solid rgba(255,255,255,0.08)',

@@ -52,7 +52,7 @@ function ActionBox({ icon: Icon, label, value, color, bgColor, borderColor }) {
                 <Icon size={18} style={{ color }} />
             </div>
             <div className="text-2xl font-semibold text-white mb-1 tracking-tighter">{value}</div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest">{label}</div>
+            <div className="text-xs text-gray-500">{label}</div>
         </div>
     );
 }
@@ -92,7 +92,7 @@ function TransactionCard({ entry, index }) {
                             {entry.description}
                         </div>
                         <div className="flex items-center gap-3 mt-1.5">
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest border"
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border"
                                 style={{
                                     color: isCredit ? '#34d399' : '#f87171',
                                     background: isCredit ? 'rgba(52,211,153,0.08)' : 'rgba(248,113,113,0.08)',
@@ -100,10 +100,10 @@ function TransactionCard({ entry, index }) {
                                 }}>
                                 {isCredit ? 'Credit' : 'Debit'}
                             </span>
-                            <span className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">
+                            <span className="text-xs text-gray-500">
                                 {refType.label}
                             </span>
-                            <span className="text-[10px] font-bold text-gray-700 uppercase tracking-widest hidden sm:inline">
+                            <span className="text-xs text-gray-600 hidden sm:inline">
                                 {date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                             </span>
                         </div>
@@ -113,13 +113,13 @@ function TransactionCard({ entry, index }) {
                 {/* Amount + Balance */}
                 <div className="flex items-center gap-6 sm:gap-10 text-right flex-shrink-0">
                     <div>
-                        <div className="text-[9px] font-bold text-gray-600 uppercase tracking-[0.15em] mb-1">Amount</div>
+                        <div className="text-xs text-gray-500 mb-1">Amount</div>
                         <div className={`text-base font-bold tracking-tighter ${isCredit ? 'text-emerald-400' : 'text-red-400'}`}>
                             {isCredit ? '+' : '-'}{formatMoney(Math.abs(entry.amount), { minimumFractionDigits: 2 })}
                         </div>
                     </div>
                     <div className="hidden sm:block">
-                        <div className="text-[9px] font-bold text-gray-600 uppercase tracking-[0.15em] mb-1">Balance</div>
+                        <div className="text-xs text-gray-500 mb-1">Balance</div>
                         <div className="text-base font-bold text-white tracking-tighter font-mono">
                             {formatMoney(entry.running_balance, { minimumFractionDigits: 2 })}
                         </div>
@@ -208,22 +208,22 @@ export default function ResearcherWallet() {
 
     if (isWalletLoading) {
         return (
-            <div className="pb-20 space-y-10">
+            <div className="pb-20 space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl h-32" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-2xl h-32" />)}
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-64">
-                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-2xl" />)}
                 </div>
-                <div className="h-[400px] bg-white/5 rounded-[48px] animate-pulse" />
+                <div className="h-[400px] bg-white/5 rounded-2xl animate-pulse" />
             </div>
         );
     }
 
     if (isWalletError) {
         return (
-            <div className="pb-20 space-y-10">
+            <div className="pb-20 space-y-6">
                 <PageHeader title="Wallet Unavailable" subtitle="Could not synchronize with the financial ledger." />
                 <EmptyState
                     icon={ShieldCheck}
@@ -241,7 +241,7 @@ export default function ResearcherWallet() {
     }
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <PageHeader
                 title="Wallet"
                 subtitle="Manage your earnings, track transactions, and withdraw your bounty rewards."
@@ -304,26 +304,25 @@ export default function ResearcherWallet() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Main Balance Card */}
                 <ScrollReveal className="lg:col-span-1">
-                    <div className="p-8 sm:p-10 bg-gradient-to-br from-indigo-600 via-indigo-700 to-indigo-900 rounded-[48px] shadow-2xl shadow-indigo-600/20 relative overflow-hidden group h-full flex flex-col">
-                        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 blur-[100px] -mr-40 -mt-40 group-hover:-mr-20 group-hover:-mt-20 transition-all duration-700" />
+                    <div className="p-5 bg-gradient-to-br from-indigo-600 via-indigo-700 to-indigo-900 rounded-[24px] shadow-2xl shadow-indigo-600/20 relative overflow-hidden group h-full flex flex-col">
                         <div className="relative z-10 flex-1 flex flex-col">
-                            <div className="flex items-center justify-between mb-10">
+                            <div className="flex items-center justify-between mb-4">
                                 <div className="p-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20">
                                     <Wallet className="text-white" size={24} />
                                 </div>
-                                <div className="text-xs font-semibold text-indigo-200 uppercase tracking-widest">Active Balance</div>
+                                <div className="text-xs text-indigo-200">Active Balance</div>
                             </div>
-                            <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest mb-2">Available to Withdraw</div>
-                            <div className="text-4xl sm:text-5xl font-semibold text-white tracking-tighter mb-10">
+                            <div className="text-xs text-indigo-300 mb-2">Available to Withdraw</div>
+                            <div className="text-3xl font-semibold text-white tracking-tighter mb-6">
                                 {formatMoney(balance, { minimumFractionDigits: 2 })}
                             </div>
                             <div className="mt-auto space-y-3">
                                 <button
                                     onClick={() => setIsWithdrawModalOpen(true)}
                                     disabled={!canWithdraw || balance <= 0}
-                                    className="w-full bg-white text-indigo-700 py-4 rounded-3xl font-semibold text-xs uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 disabled:opacity-30 shadow-xl shadow-black/20"
+                                    className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs disabled:opacity-30"
                                 >
-                                    <ArrowUpRight size={18} /> Initiate Withdrawal
+                                    <ArrowUpRight size={16} /> Initiate Withdrawal
                                 </button>
                                 {!canWithdraw && (
                                     <p className="text-[10px] text-indigo-300/70 text-center uppercase tracking-widest font-semibold">
@@ -358,23 +357,23 @@ export default function ResearcherWallet() {
                     <ScrollReveal className="md:col-span-2">
                         <PremiumCard title="Withdrawal Status" icon={ShieldCheck}>
                             <div className="flex items-center gap-4 sm:gap-6">
-                                <div className="flex-1 p-5 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
+                                <div className="flex-1 p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center justify-between">
                                     <div>
-                                        <div className="text-[10px] font-bold text-gray-600 uppercase tracking-widest leading-none mb-1.5">State</div>
+                                        <div className="text-xs text-gray-500 mb-1">State</div>
                                         <div className="text-xs font-bold text-emerald-400 uppercase tracking-tight">Active</div>
                                     </div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse" />
                                 </div>
-                                <div className="flex-1 p-5 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
+                                <div className="flex-1 p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center justify-between">
                                     <div>
-                                        <div className="text-[10px] font-bold text-gray-600 uppercase tracking-widest leading-none mb-1.5">Method</div>
+                                        <div className="text-xs text-gray-500 mb-1">Method</div>
                                         <div className="text-xs font-bold text-indigo-400 uppercase tracking-tight">Direct Disbursement</div>
                                     </div>
                                     <ArrowRight size={16} className="text-gray-700" />
                                 </div>
-                                <div className="flex-1 p-5 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
+                                <div className="flex-1 p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center justify-between">
                                     <div>
-                                        <div className="text-[10px] font-bold text-gray-600 uppercase tracking-widest leading-none mb-1.5">Currency</div>
+                                        <div className="text-xs text-gray-500 mb-1">Currency</div>
                                         <div className="text-xs font-bold text-white uppercase tracking-tight">{walletData?.currency_code || 'EGP'}</div>
                                     </div>
                                     <DollarSign size={16} className="text-gray-700" />
@@ -392,7 +391,7 @@ export default function ResearcherWallet() {
                     icon={Receipt}
                     actions={
                         <div className="flex items-center gap-3">
-                            <div className="text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-4 py-2 rounded-full border border-indigo-500/20 uppercase tracking-widest">
+                            <div className="text-xs text-gray-500 px-3 py-1 rounded-full border border-white/10 bg-white/5">
                                 {totalItems} Entries
                             </div>
                         </div>
@@ -401,7 +400,7 @@ export default function ResearcherWallet() {
                     {isHistoryLoading ? (
                         <div className="space-y-3">
                             {Array(5).fill(0).map((_, i) => (
-                                <PremiumShimmer key={i} className="rounded-3xl h-20" />
+                                <PremiumShimmer key={i} className="rounded-2xl h-20" />
                             ))}
                         </div>
                     ) : ledgerEntries.length === 0 ? (
@@ -423,7 +422,7 @@ export default function ResearcherWallet() {
                     {/* Pagination */}
                     {totalPages > 1 && (
                         <div className="flex items-center justify-between pt-8 mt-4 border-t border-white/5">
-                            <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">
+                            <div className="text-xs text-gray-500">
                                 Page {page} of {totalPages}
                             </div>
                             <div className="flex items-center gap-3">
@@ -462,15 +461,14 @@ export default function ResearcherWallet() {
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                            className="bg-[#0f1012] border border-white/10 rounded-[40px] max-w-lg w-full overflow-hidden shadow-2xl relative max-h-[90vh] flex flex-col"
+                            className="bg-[#0f1012] border border-white/10 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl relative max-h-[90vh] flex flex-col"
                         >
-                            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
 
                             {/* Header */}
-                            <div className="p-8 sm:p-10 border-b border-white/5 bg-white/[0.02] flex items-start justify-between relative z-10">
+                            <div className="p-5 border-b border-white/5 bg-white/[0.02] flex items-start justify-between relative z-10">
                                 <div>
-                                    <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tighter uppercase">Request Withdrawal</h3>
-                                    <p className="text-xs text-gray-500 font-semibold uppercase tracking-widest mt-2">Secure disbursement to your account</p>
+                                    <h3 className="text-sm font-semibold text-white">Request Withdrawal</h3>
+                                    <p className="text-xs text-gray-500 mt-1">Secure disbursement to your account</p>
                                 </div>
                                 <button
                                     onClick={() => setIsWithdrawModalOpen(false)}
@@ -481,35 +479,35 @@ export default function ResearcherWallet() {
                             </div>
 
                             {/* Balance preview */}
-                            <div className="px-8 sm:px-10 pt-6 relative z-10">
-                                <div className="p-5 bg-indigo-600/10 border border-indigo-500/20 rounded-3xl flex justify-between items-center">
-                                    <span className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">Available</span>
-                                    <span className="text-xl font-semibold text-white font-mono tracking-tighter">{formatMoney(balance, { minimumFractionDigits: 2 })}</span>
+                            <div className="px-5 pt-4 relative z-10">
+                                <div className="p-4 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl flex justify-between items-center">
+                                    <span className="text-xs text-gray-500">Available</span>
+                                    <span className="text-sm font-semibold text-white font-mono">{formatMoney(balance, { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </div>
 
                             {/* Form */}
-                            <form onSubmit={handleSubmit(onWithdrawSubmit)} className="p-8 sm:p-10 space-y-6 overflow-y-auto custom-scrollbar relative z-10">
+                            <form onSubmit={handleSubmit(onWithdrawSubmit)} className="p-5 space-y-6 overflow-y-auto custom-scrollbar relative z-10">
                                 <div className="space-y-6">
                                     {/* Amount */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 ml-2">Amount (EGP)</label>
+                                        <label className="block text-xs text-gray-500 mb-2 ml-1">Amount (EGP)</label>
                                         <div className="relative">
                                             <input
                                                 {...register('amount')}
                                                 type="number"
                                                 step="0.01"
-                                                className="w-full bg-black/40 border border-white/5 rounded-3xl p-6 pr-20 text-2xl text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors font-mono tracking-tighter placeholder-gray-800"
+                                                className="input w-full pr-14"
                                                 placeholder="0.00"
                                             />
-                                            <div className="absolute right-6 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">EGP</div>
+                                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-xs">EGP</div>
                                         </div>
                                         <ErrorMsg message={errors.amount?.message} />
                                     </div>
 
                                     {/* Method toggle */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3 ml-2">Channel</label>
+                                        <label className="block text-xs text-gray-500 mb-2 ml-1">Channel</label>
                                         <div className="grid grid-cols-2 gap-3">
                                             <button
                                                 type="button"
@@ -531,10 +529,10 @@ export default function ResearcherWallet() {
 
                                 {/* Account details */}
                                 <div className="space-y-4 pt-4 border-t border-white/5">
-                                    <label className="block text-xs font-semibold text-gray-600 uppercase tracking-widest mb-1 ml-2">Account Details</label>
+                                    <label className="block text-xs text-gray-500 mb-1 ml-1">Account Details</label>
                                     <input
                                         {...register('account_name')}
-                                        className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
+                                        className="input w-full"
                                         placeholder="Account holder full name"
                                     />
                                     <ErrorMsg message={errors.account_name?.message} />
@@ -543,26 +541,26 @@ export default function ResearcherWallet() {
                                         <div className="space-y-4">
                                             <input
                                                 {...register('bank_name')}
-                                                className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
-                                                placeholder="EGYPTIAN BANK NAME"
+                                                className="input w-full"
+                                                placeholder="Egyptian bank name"
                                             />
                                             <input
                                                 {...register('iban')}
-                                                className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="EG IBAN OR LOCAL ACCOUNT NUMBER"
+                                                className="input w-full"
+                                                placeholder="EG IBAN or local account number"
                                             />
                                         </div>
                                     ) : (
                                         <div className="space-y-4">
                                             <input
                                                 {...register('provider')}
-                                                className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800"
+                                                className="input w-full"
                                                 placeholder="Vodafone Cash, Orange Cash, Etisalat Cash, or WE Pay"
                                             />
                                             <input
                                                 {...register('mobile_number')}
-                                                className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-semibold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-800 font-mono tracking-widest"
-                                                placeholder="EGYPTIAN MOBILE WALLET NUMBER"
+                                                className="input w-full"
+                                                placeholder="Egyptian mobile wallet number"
                                             />
                                         </div>
                                     )}
@@ -573,16 +571,16 @@ export default function ResearcherWallet() {
                                     <button
                                         type="button"
                                         onClick={() => setIsWithdrawModalOpen(false)}
-                                        className="flex-1 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-xs font-semibold text-gray-500 uppercase tracking-widest transition-all"
+                                        className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 rounded-2xl text-xs font-semibold text-gray-500 transition-all"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={isWithdrawing}
-                                        className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-2"
+                                        className="btn btn-primary flex-1 flex items-center justify-center gap-2 text-xs"
                                     >
-                                        {isWithdrawing ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Confirm</>}
+                                        {isWithdrawing ? <Loader2 className="animate-spin" size={16} /> : <><ShieldCheck size={16} /> Confirm</>}
                                     </button>
                                 </div>
                             </form>

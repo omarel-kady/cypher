@@ -18,7 +18,7 @@ import { formatMoney } from '../../../utils/money';
 
 /* ── Style constants ─────────────────────────────────────────── */
 const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white font-mono outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500';
-const LBL = 'block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2';
+const LBL = 'block text-xs text-gray-500 mb-1.5 ml-1';
 
 /* ── Vulnerability Types ──────────────────────────────────────── */
 const VULNERABILITY_TYPES = [
@@ -213,7 +213,7 @@ function Card({ icon: Icon, title, accent = 'indigo', children }) {
         emerald: 'border-emerald-500/20 text-emerald-400',
     };
     return (
-        <div className={`border ${a[accent].split(' ')[0]} rounded-[28px] bg-white/[0.02] overflow-hidden`}>
+        <div className={`border ${a[accent].split(' ')[0]} rounded-2xl bg-white/[0.02] overflow-hidden`}>
             <div className={`flex items-center gap-3 px-6 py-4 border-b ${a[accent].split(' ')[0]} bg-white/[0.015]`}>
                 <Icon size={14} className={a[accent].split(' ')[1]} />
                 <span className="text-xs font-semibold text-white uppercase tracking-widest">{title}</span>
@@ -279,7 +279,7 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
             </button>
 
             {open && (
-                <div className="px-6 pb-8 pt-6 space-y-10 bg-black/10">
+                <div className="px-6 pb-5 pt-5 space-y-6 bg-black/10">
                     <div className="space-y-6">
                         <div className="flex items-center gap-2 mb-2">
                             <span className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/20 rounded text-xs font-semibold text-indigo-400 uppercase tracking-widest">Section 1</span>
@@ -719,11 +719,11 @@ export default function SubmitReport() {
 
     if (submittedReportId) {
         return (
-            <div className="max-w-xl mx-auto mt-16 p-10 bg-[#0b0d14] border border-white/5 rounded-[32px] text-center space-y-6">
+            <div className="max-w-xl mx-auto mt-16 p-6 bg-[#0b0d14] border border-white/5 rounded-2xl text-center space-y-6">
                 {!duplicateResults ? (
                     <div className="flex flex-col items-center py-10 space-y-4">
                         <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
-                        <h2 className="text-lg font-semibold text-white uppercase tracking-widest">Analyzing Report</h2>
+                        <h2 className="text-sm font-semibold text-white">Analyzing Report</h2>
                         <p className="text-xs text-gray-500">Cypher AI is scanning for duplicates and assessing severity...</p>
                     </div>
                 ) : (
@@ -731,7 +731,7 @@ export default function SubmitReport() {
                         <div className="h-16 w-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-400">
                             <ShieldAlert className="h-8 w-8" />
                         </div>
-                        <h2 className="text-xl font-semibold text-white uppercase tracking-widest text-amber-400">Duplicate Detected</h2>
+                        <h2 className="text-sm font-semibold text-amber-400">Duplicate Detected</h2>
                         <p className="text-sm text-gray-300 leading-relaxed max-w-md mx-auto">
                             Cypher AI found a very similar report already submitted to this program. Your report has been flagged for manual triage.
                         </p>
@@ -746,7 +746,7 @@ export default function SubmitReport() {
                             ))}
                         </div>
 
-                        <button onClick={() => navigate('/researcher/reports')} className="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold text-xs uppercase tracking-widest transition-all mt-4">
+                        <button onClick={() => navigate('/researcher/reports')} className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs mt-4">
                             View My Reports
                         </button>
                     </div>
@@ -763,11 +763,11 @@ export default function SubmitReport() {
                     ? 'Your NDA is signed. The organization still needs to fund escrow before testing begins.'
                     : 'You need active program access before submitting a report.');
         return (
-            <div className="max-w-xl mx-auto mt-16 p-10 bg-white/[0.02] border border-white/5 rounded-[32px] text-center">
+            <div className="max-w-xl mx-auto mt-16 p-6 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
                 <AlertCircle className="h-12 w-12 text-amber-400 mx-auto mb-5" />
-                <h2 className="text-lg font-semibold text-white uppercase tracking-widest mb-2">No Active Authorizations</h2>
+                <h2 className="text-sm font-semibold text-white mb-2">No Active Authorizations</h2>
                 <p className="text-sm text-gray-500 mb-8">{blockerText}</p>
-                <button onClick={() => navigate('/programs')} className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-semibold text-xs uppercase tracking-widest transition-all">
+                <button onClick={() => navigate('/programs')} className="btn btn-primary flex items-center gap-2 text-xs mx-auto">
                     Browse Programs
                 </button>
             </div>
@@ -808,13 +808,13 @@ export default function SubmitReport() {
                         exit={{ height: 0, opacity: 0, marginBottom: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="p-6 bg-amber-500/10 border border-amber-500/20 rounded-[32px] flex items-start gap-5">
+                        <div className="p-5 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-4">
                             <div className="h-10 w-10 bg-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 shrink-0">
                                 <AlertCircle size={20} />
                             </div>
                             <div className="flex-1">
                                 <h4 className="text-sm font-semibold text-amber-400 uppercase tracking-tight">Potential Duplicates Detected</h4>
-                                <p className="text-xs text-amber-200/50 mt-1 font-bold uppercase tracking-widest">We found similar bugs in this program. Check if your finding is truly unique.</p>
+                                <p className="text-xs text-amber-200/50 mt-1">We found similar bugs in this program. Check if your finding is truly unique.</p>
                                 <div className="mt-4 space-y-2">
                                     {duplicates.map(d => (
                                         <div key={d.bug_id} className="flex items-center justify-between p-3 bg-black/40 rounded-2xl border border-white/5">
@@ -904,18 +904,18 @@ export default function SubmitReport() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 mt-8 pt-6 border-t border-white/5">
-                    <button type="submit" disabled={isLoading} className="flex-1 py-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-2xl text-sm font-semibold uppercase tracking-widest shadow-2xl shadow-emerald-600/20 transition-all flex items-center justify-center gap-3">
-                        {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : <ShieldAlert size={16} />}
+                    <button type="submit" disabled={isLoading} className="btn btn-primary flex-1 flex items-center justify-center gap-2 text-xs disabled:opacity-50">
+                        {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : <ShieldAlert size={14} />}
                         {editReportId ? 'Submit Final Report' : 'Submit Report'}
                     </button>
-                    
-                    <button type="button" onClick={onSaveDraft} disabled={isDraftSaving} className="sm:w-52 py-4 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-2xl text-sm font-semibold uppercase tracking-widest transition-all border border-indigo-500/20 flex items-center justify-center gap-2">
-                        {isDraftSaving ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={16} />}
+
+                    <button type="button" onClick={onSaveDraft} disabled={isDraftSaving} className="btn btn-secondary sm:w-44 flex items-center justify-center gap-2 text-xs text-indigo-400">
+                        {isDraftSaving ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={14} />}
                         Save Draft
                     </button>
 
-                    <button type="button" onClick={onDeleteDraft} disabled={isLoading} className="sm:w-52 py-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-2xl text-sm font-semibold uppercase tracking-widest transition-all border border-red-500/20 flex items-center justify-center gap-2">
-                        <Trash2 size={16} />
+                    <button type="button" onClick={onDeleteDraft} disabled={isLoading} className="btn btn-danger sm:w-44 flex items-center justify-center gap-2 text-xs">
+                        <Trash2 size={14} />
                         {editReportId ? 'Delete Draft' : 'Clear Form'}
                     </button>
                 </div>

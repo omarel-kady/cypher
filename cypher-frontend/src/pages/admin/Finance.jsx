@@ -39,20 +39,20 @@ export default function Finance() {
 
   if (isError) {
     return (
-      <div className="pb-20 space-y-10">
+      <div className="pb-20 space-y-6">
         <PageHeader title="Treasury Sync Offline" subtitle="The platform financial registry could not be synchronized." />
-        <EmptyState 
-          icon={Wallet} 
-          title="Handshake failure" 
+        <EmptyState
+          icon={Wallet}
+          title="Handshake failure"
           description="The decentralized ledger is currently unreachable. Please verify administrative clearance."
-          action={<button onClick={() => refetch()} className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">Retry Connection</button>}
+          action={<button onClick={() => refetch()} className="btn btn-primary flex items-center gap-2 text-xs">Retry Connection</button>}
         />
       </div>
     );
   }
 
   return (
-    <div className="pb-20 space-y-10 leading-none">
+    <div className="pb-20 space-y-6 leading-none">
       <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader
         title="Protocol Treasury"
@@ -72,13 +72,13 @@ export default function Finance() {
       </ScrollReveal>
 
       {isLoading ? (
-        <div className="space-y-10">
+        <div className="space-y-6">
             <div className="grid grid-cols-4 gap-6 h-48">
-                {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-2xl" />)}
             </div>
             <div className="grid grid-cols-4 gap-6 h-[500px]">
-                <div className="col-span-3"><PremiumShimmer className="rounded-[48px]" /></div>
-                <div><PremiumShimmer className="rounded-[48px]" /></div>
+                <div className="col-span-3"><PremiumShimmer className="rounded-2xl" /></div>
+                <div><PremiumShimmer className="rounded-2xl" /></div>
             </div>
         </div>
       ) : (
@@ -92,20 +92,20 @@ export default function Finance() {
           </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Main content */}
-            <div className="lg:col-span-3 space-y-10">
-              <div className="flex gap-4 p-2 bg-black/40 border border-white/5 rounded-[32px] w-fit">
+            <div className="lg:col-span-3 space-y-6">
+              <div className="flex gap-2 p-2 bg-black/40 border border-white/5 rounded-2xl w-fit">
                 {['invoices', 'withdrawals'].map(t => (
                   <button
                     key={t}
                     onClick={() => { setTab(t); setPage(1) }}
-                    className={`flex items-center gap-3 px-8 py-4 rounded-full text-xs font-semibold uppercase tracking-widest transition-all ${
-                        tab === t ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                        tab === t ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'
                     }`}
                   >
-                    {t === 'invoices' ? <Globe size={16} /> : <ArrowDownLeft size={16} />}
-                    {t === 'invoices' ? 'INCOMING SIGNALS' : 'OUTGOING TRANSFERS'}
+                    {t === 'invoices' ? <Globe size={13} /> : <ArrowDownLeft size={13} />}
+                    {t === 'invoices' ? 'Incoming' : 'Outgoing'}
                   </button>
                 ))}
               </div>
@@ -118,18 +118,18 @@ export default function Finance() {
                     ) : (
                       <div className="space-y-4">
                         {invoices.map(inv => (
-                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={inv.invoice_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-emerald-500/20 transition-all flex items-center justify-between group">
-                            <div className="flex items-center gap-6">
-                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-semibold text-xs group-hover:rotate-12 transition-all">INV</div>
+                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={inv.invoice_id} className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:border-emerald-500/20 transition-all flex items-center justify-between group">
+                            <div className="flex items-center gap-4">
+                                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-semibold text-xs group-hover:rotate-12 transition-all">INV</div>
                                 <div>
-                                    <div className="text-sm font-semibold text-white tracking-tight uppercase leading-none mb-1">{inv.org_name}</div>
-                                    <div className="text-xs text-indigo-400/80 font-semibold uppercase tracking-widest">{inv.program_title}</div>
+                                    <div className="text-sm font-semibold text-white">{inv.org_name}</div>
+                                    <div className="text-xs text-gray-500">{inv.program_title}</div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-10">
+                            <div className="flex items-center gap-6">
                                 <div className="text-right">
-                                    <div className="text-base font-semibold text-emerald-400 tracking-tighter">{formatMoney(inv.amount)}</div>
-                                    <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(inv.issued_at).toLocaleDateString()}</div>
+                                    <div className="text-sm font-semibold text-emerald-400">{formatMoney(inv.amount)}</div>
+                                    <div className="text-xs text-gray-500">{new Date(inv.issued_at).toLocaleDateString()}</div>
                                 </div>
                                 <StatusBadge status={inv.status} />
                             </div>
@@ -143,18 +143,18 @@ export default function Finance() {
                     ) : (
                       <div className="space-y-4">
                         {withdrawals.map(w => (
-                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={w.withdrawal_id} className="p-6 bg-white/[0.02] border border-white/5 rounded-[32px] hover:border-amber-500/20 transition-all flex items-center justify-between group">
-                            <div className="flex items-center gap-6">
-                                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-semibold text-xs group-hover:rotate-12 transition-transform">WDR</div>
+                          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={w.withdrawal_id} className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:border-amber-500/20 transition-all flex items-center justify-between group">
+                            <div className="flex items-center gap-4">
+                                <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500 font-semibold text-xs group-hover:rotate-12 transition-transform">WDR</div>
                                 <div>
-                                    <div className="text-sm font-semibold text-white tracking-tight uppercase leading-none mb-1">{w.researcher_name ?? 'NODE AGENT'}</div>
-                                    <div className="text-xs text-indigo-400/80 font-semibold uppercase tracking-widest">{w.method} Handshake</div>
+                                    <div className="text-sm font-semibold text-white">{w.researcher_name ?? 'Node Agent'}</div>
+                                    <div className="text-xs text-gray-500">{w.method} transfer</div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-10">
+                            <div className="flex items-center gap-6">
                                 <div className="text-right">
-                                    <div className="text-base font-semibold text-amber-500 tracking-tighter">{formatMoney(w.amount)}</div>
-                                    <div className="text-xs text-zinc-500 font-bold uppercase">{new Date(w.created_at).toLocaleDateString()}</div>
+                                    <div className="text-sm font-semibold text-amber-500">{formatMoney(w.amount)}</div>
+                                    <div className="text-xs text-gray-500">{new Date(w.created_at).toLocaleDateString()}</div>
                                 </div>
                                 {w.status === 'PENDING' ? (
                                     <div className="flex gap-2">
@@ -173,7 +173,7 @@ export default function Finance() {
             </div>
 
             {/* Leaderboard sidebar */}
-            <div className="space-y-10">
+            <div className="space-y-6">
               <PremiumCard title="Top Organizations" icon={TrendingUp}>
                 <div className="space-y-6">
                   {topOrgs.length === 0 ? (

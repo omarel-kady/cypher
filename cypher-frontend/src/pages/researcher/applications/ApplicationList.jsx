@@ -44,7 +44,7 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div className="bg-[#0f1623] border border-indigo-900/40 rounded-2xl shadow-2xl w-full max-w-md p-8 space-y-6">
+            <div className="bg-[#0f1623] border border-indigo-900/40 rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-6">
                 <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-indigo-500/20 flex items-center justify-center">
                         <AlertCircle className="h-5 w-5 text-indigo-400" />
@@ -473,7 +473,7 @@ export default function ResearcherApplicationList() {
                         )}
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#111214] text-xs font-semibold text-gray-400 uppercase tracking-widest">
+                                <thead className="bg-[#111214] text-xs text-gray-500">
                                     <tr>
                                         <th className="px-6 py-4">Program</th>
                                         <th className="px-6 py-4">Status</th>

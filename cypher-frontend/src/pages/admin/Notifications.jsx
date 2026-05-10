@@ -75,19 +75,19 @@ export default function Notifications() {
   const canSend = subject.trim() && message.trim() && (target === 'SPECIFIC_USER' ? !!selectedUser : true)
 
   return (
-    <div className="pb-20 space-y-10 leading-none">
+    <div className="pb-20 space-y-6 leading-none">
       <ScrollReveal once={false} delay={0.05} distance={20}>
       <PageHeader title="Protocol Broadcast Hub" subtitle="Initiate global transmissions across the administrative network." />
       </ScrollReveal>
 
       <ScrollReveal once={false} delay={0.1} distance={20}>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        <div className="lg:col-span-2 space-y-10">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
           <PremiumCard title="Signal Composition" icon={Send}>
-            <div className="space-y-10">
+            <div className="space-y-6">
               {/* Audience Grid */}
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-6 border-l-2 border-indigo-500 pl-4">Audience Classification</label>
+                <label className="block text-xs text-gray-500 mb-4 border-l-2 border-indigo-500 pl-2">Audience Classification</label>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {TARGETS.map(t => (
                     <button
@@ -108,7 +108,7 @@ export default function Notifications() {
                   ))}
                 </div>
 
-                <div className="mt-8 flex items-center gap-3 p-4 bg-indigo-500/5 border border-indigo-500/10 rounded-2xl">
+                <div className="mt-4 flex items-center gap-3 p-3 bg-indigo-500/5 border border-indigo-500/10 rounded-xl">
                     <History size={16} className="text-indigo-400" />
                     <span className="text-xs font-semibold text-indigo-300 uppercase tracking-tighter">
                         {target === 'SPECIFIC_USER' ? 'Point-to-Point Protocol Engaged' : `APPROXIMATELY ${recipientCount} NODES TARGETED`}
@@ -119,13 +119,13 @@ export default function Notifications() {
               {/* Specific User Search */}
               {target === 'SPECIFIC_USER' && (
                 <div className="animate-fadeIn">
-                  <label className="block text-xs font-semibold text-gray-600 uppercase tracking-widest mb-4">Identify Destination Agent</label>
+                  <label className="block text-xs text-gray-500 mb-3">Identify Destination Agent</label>
                   {!selectedUser ? (
                     <div className="relative flex items-center bg-black/40 border border-white/5 rounded-2xl p-4 focus-within:border-indigo-500/50 transition-colors">
                       <Search size={16} className="text-gray-600 mr-4" />
                       <input
-                        className="bg-transparent border-none outline-none text-xs text-white placeholder-gray-700 w-full font-bold uppercase tracking-tight"
-                        placeholder="ENTER AGENT HASH OR IDENTIFIER (MIN 2 CHARS)..."
+                        className="bg-transparent border-none outline-none text-xs text-white placeholder-gray-700 w-full"
+                        placeholder="Enter agent email or name (min 2 chars)..."
                         value={userSearch}
                         onChange={e => setUserSearch(e.target.value)}
                       />
@@ -134,7 +134,7 @@ export default function Notifications() {
                           {usersLoading ? (
                              <div className="p-4"><PremiumShimmer className="h-4 rounded" /></div>
                           ) : searchedUsers.length === 0 ? (
-                            <div className="p-4 text-center text-xs text-gray-600 font-semibold uppercase tracking-widest">No Matches Found</div>
+                            <div className="p-4 text-center text-xs text-gray-500">No matches found</div>
                           ) : (
                             searchedUsers.map(u => (
                               <button
@@ -145,7 +145,7 @@ export default function Notifications() {
                                 <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-semibold text-xs">{u.full_name[0]}</div>
                                 <div>
                                   <div className="text-xs text-white font-semibold tracking-tight">{u.full_name}</div>
-                                  <div className="text-xs text-gray-600 font-bold uppercase">{u.email}</div>
+                                  <div className="text-xs text-gray-500">{u.email}</div>
                                 </div>
                               </button>
                             ))
@@ -158,20 +158,20 @@ export default function Notifications() {
                         <div className="flex items-center gap-4">
                             <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-semibold text-xs">{selectedUser.full_name[0]}</div>
                             <div>
-                                <div className="text-xs text-white font-semibold tracking-tight uppercase">{selectedUser.full_name}</div>
+                                <div className="text-xs text-white font-semibold">{selectedUser.full_name}</div>
                                 <div className="text-xs text-gray-500 font-bold">{selectedUser.email}</div>
                             </div>
                         </div>
-                        <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs font-semibold text-indigo-400 uppercase tracking-widest" onClick={() => setSelectedUser(null)}>Reset</button>
+                        <button className="btn btn-ghost text-xs text-indigo-400" onClick={() => setSelectedUser(null)}>Reset</button>
                     </div>
                   )}
                 </div>
               )}
 
               {/* Channel & Input */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Channel</label>
+                   <label className="block text-xs text-gray-500 mb-3 border-l-2 border-indigo-500 pl-2">Signal Channel</label>
                    <div className="flex gap-4">
                      {CHANNELS.map(c => (
                        <button
@@ -188,10 +188,10 @@ export default function Notifications() {
                    </div>
                 </div>
                 <div>
-                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Subject</label>
+                   <label className="block text-xs text-gray-500 mb-3 border-l-2 border-indigo-500 pl-2">Signal Subject</label>
                    <input
-                    className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors placeholder-gray-600"
-                    placeholder="ENTER PROTOCOL SUBJECT..."
+                    className="input w-full text-xs"
+                    placeholder="Enter protocol subject..."
                     value={subject}
                     onChange={e => setSubject(e.target.value)}
                   />
@@ -199,22 +199,22 @@ export default function Notifications() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4 border-l-2 border-indigo-500 pl-4">Signal Content</label>
+                <label className="block text-xs text-gray-500 mb-3 border-l-2 border-indigo-500 pl-2">Signal Content</label>
                 <textarea
-                  className="w-full bg-black/40 border border-white/5 rounded-2xl p-6 text-xs text-white font-bold outline-none focus:border-indigo-500/50 transition-colors h-48 resize-none leading-relaxed placeholder-gray-600"
-                  placeholder="COMPOSE BROADCAST MESSAGE..."
+                  className="input w-full text-xs h-48 resize-none leading-relaxed"
+                  placeholder="Compose broadcast message..."
                   value={message}
                   onChange={e => setMessage(e.target.value)}
                 />
               </div>
 
-              <div className="flex justify-end border-t border-white/5 pt-10">
+              <div className="flex justify-end border-t border-white/5 pt-4">
                 <button
-                  className="px-10 py-4 bg-indigo-600 text-white rounded-[24px] font-semibold text-xs uppercase tracking-widest shadow-xl shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-20 flex items-center gap-3 group"
+                  className="btn btn-primary flex items-center gap-2 text-xs"
                   disabled={!canSend}
                   onClick={() => setConfirmOpen(true)}
                 >
-                  <Send size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> 
+                  <Send size={14} />
                   Initiate Broadcast
                 </button>
               </div>
@@ -222,7 +222,7 @@ export default function Notifications() {
           </PremiumCard>
         </div>
 
-        <div className="space-y-10">
+        <div className="space-y-6">
           <PremiumCard title="Broadcast Logs" icon={History}>
             {logsLoading ? (
                <div className="space-y-4">
@@ -234,14 +234,14 @@ export default function Notifications() {
               <div className="space-y-4 overflow-y-auto max-h-[600px] pr-2 custom-scrollbar">
                 {recentNotifications.map(log => (
                   <div key={log.log_id} className="p-5 bg-black/40 border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
-                    <div className="flex justify-between items-start mb-3">
-                       <div className="text-xs font-semibold text-indigo-300 uppercase tracking-widest bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/20">{log.new_payload?.target}</div>
-                       <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest leading-none">{new Date(log.timestamp).toLocaleDateString()}</div>
+                    <div className="flex justify-between items-start mb-2">
+                       <div className="text-xs text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">{log.new_payload?.target}</div>
+                       <div className="text-xs text-gray-500">{new Date(log.timestamp).toLocaleDateString()}</div>
                     </div>
-                    <div className="text-xs font-semibold text-gray-100 tracking-tight mb-2 truncate group-hover:text-indigo-400 transition-colors uppercase">{log.new_payload?.subject}</div>
-                    <div className="text-xs text-gray-400 font-semibold uppercase tracking-widest flex items-center gap-2">
+                    <div className="text-xs font-semibold text-gray-100 mb-1.5 truncate group-hover:text-indigo-400 transition-colors">{log.new_payload?.subject}</div>
+                    <div className="text-xs text-gray-400 flex items-center gap-2">
                         <span className="w-1 h-1 rounded-full bg-indigo-500" />
-                        {log.new_payload?.recipient_count} NODES · {log.new_payload?.channel}
+                        {log.new_payload?.recipient_count} nodes · {log.new_payload?.channel}
                     </div>
                   </div>
                 ))}
@@ -255,20 +255,19 @@ export default function Notifications() {
       <AnimatePresence>
         {confirmOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-6 leading-none">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-[#0f1012] border border-white/10 p-12 rounded-[48px] max-w-lg w-full shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-80 h-80 bg-red-500/5 blur-[100px] pointer-events-none" />
-              <h3 className="text-white font-semibold text-3xl mb-4 tracking-tighter uppercase">Confirm Broadcast</h3>
-              <p className="text-gray-400 text-sm leading-relaxed mb-10 font-bold">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-[#0f1012] border border-white/10 p-6 rounded-2xl max-w-lg w-full shadow-2xl relative overflow-hidden">
+              <h3 className="text-sm font-semibold text-white mb-3">Confirm Broadcast</h3>
+              <p className="text-gray-400 text-sm leading-relaxed mb-6">
                 You are about to synchronize <span className="text-white font-semibold">"{subject}"</span> to <span className="text-indigo-400 font-semibold">~{recipientCount} nodes</span> across the <span className="text-white">{channel}</span> channel. This operation cannot be reversed.
               </p>
               <div className="flex gap-4">
-                <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-xs font-semibold text-gray-400 uppercase tracking-widest transition-all" onClick={() => setConfirmOpen(false)}>Abort Command</button>
+                <button className="btn btn-secondary flex-1 text-xs" onClick={() => setConfirmOpen(false)}>Abort</button>
                 <button
-                  className="flex-1 py-4 bg-red-600 hover:bg-red-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-lg shadow-red-600/20 transition-all flex items-center justify-center gap-2"
+                  className="btn btn-danger flex-1 flex items-center justify-center gap-2 text-xs"
                   disabled={sendMutation.isPending}
                   onClick={() => sendMutation.mutate()}
                 >
-                  {sendMutation.isPending ? 'TRANSMITTING...' : <><CheckCircle2 size={16} /> CONFIRM SIGNAL</>}
+                  {sendMutation.isPending ? 'Transmitting...' : <><CheckCircle2 size={14} /> Confirm Signal</>}
                 </button>
               </div>
             </motion.div>

@@ -110,12 +110,12 @@ function ChartCard({ title, subtitle, icon: Icon, children, className = '', link
                 <div>
                     <div className="flex items-center gap-2">
                         {Icon && <Icon size={14} className="text-indigo-400 flex-shrink-0" />}
-                        <span className="text-xs font-semibold uppercase tracking-widest text-white">{title}</span>
+                        <span className="text-sm font-semibold text-white">{title}</span>
                     </div>
                     {subtitle && <p className="text-[10px] text-gray-600 mt-0.5">{subtitle}</p>}
                 </div>
                 {linkTo && (
-                    <Link to={linkTo} className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-indigo-400 hover:text-indigo-300 transition-colors">
+                    <Link to={linkTo} className="flex items-center gap-1 text-[10px] text-gray-500 hover:text-indigo-300 transition-colors">
                         {linkLabel || 'View all'} <ArrowRight size={10} />
                     </Link>
                 )}
@@ -402,20 +402,20 @@ function PlatformTab({ stats, analytics, auditData, isAnalyticsLoading, period }
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <ChartCard title="Disputes" icon={ShieldAlert} linkTo="/admin/disputes" linkLabel="Disputes">
                     <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
-                        <div className="text-5xl font-bold text-red-400">{stats?.pending_disputes_count ?? 0}</div>
+                        <div className="text-3xl font-bold text-red-400">{stats?.pending_disputes_count ?? 0}</div>
                         <div className="text-[10px] text-gray-600 uppercase tracking-widest">Open Disputes</div>
                     </div>
                 </ChartCard>
                 <ChartCard title="KYC Queue" icon={ShieldCheck} linkTo="/admin/documents" linkLabel="Documents">
                     <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
-                        <div className="text-5xl font-bold text-amber-400">{stats?.pending_kyc_count ?? 0}</div>
+                        <div className="text-3xl font-bold text-amber-400">{stats?.pending_kyc_count ?? 0}</div>
                         <div className="text-[10px] text-gray-600 uppercase tracking-widest">Pending Review</div>
                         <div className="text-xs text-gray-500">{stats?.pending_verifications ?? 0} docs pending</div>
                     </div>
                 </ChartCard>
                 <ChartCard title="High Risk Users" icon={AlertTriangle} linkTo="/admin/users" linkLabel="Users">
                     <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
-                        <div className="text-5xl font-bold text-orange-400">{stats?.high_abuse_users ?? 0}</div>
+                        <div className="text-3xl font-bold text-orange-400">{stats?.high_abuse_users ?? 0}</div>
                         <div className="text-[10px] text-gray-600 uppercase tracking-widest">Abuse Score {'>'} 70</div>
                         <div className="text-xs text-gray-500">{stats?.banned_users_count ?? 0} accounts banned</div>
                     </div>
@@ -447,7 +447,7 @@ function ResearchersTab({ stats, analytics, researcherOptions, researcherId, set
         <div className="space-y-4">
             {/* Researcher filter */}
             <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Filter researcher:</span>
+                <span className="text-xs text-gray-500">Filter researcher:</span>
                 <SearchSelect
                     options={researcherOptions}
                     value={researcherId}
@@ -602,7 +602,7 @@ function OrganizationsTab({ stats, analytics, orgOptions, orgId, setOrgId, isAna
         <div className="space-y-4">
             {/* Org filter */}
             <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Filter organization:</span>
+                <span className="text-xs text-gray-500">Filter organization:</span>
                 <SearchSelect
                     options={orgOptions}
                     value={orgId}
@@ -917,7 +917,7 @@ export default function CommandCenter() {
             <EmptyState icon={AlertTriangle} title="Connection Error" description="Could not retrieve analytics data."
                 action={
                     <button onClick={() => qc.invalidateQueries({ queryKey: ['ccStats'] })}
-                        className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">
+                        className="btn btn-primary text-xs">
                         Retry
                     </button>
                 }

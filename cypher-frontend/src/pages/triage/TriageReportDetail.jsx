@@ -54,7 +54,7 @@ function ResearcherProfilePanel({ profile }) {
 
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
-            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs text-gray-500 flex items-center gap-2">
                 <User className="h-4 w-4 text-indigo-400" /> Researcher Profile
             </h3>
             <div className="flex items-center gap-4">
@@ -97,7 +97,7 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-6">
             <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs text-gray-500 flex items-center gap-2">
                     <ShieldAlert className="h-4 w-4 text-indigo-400" /> Bug Details
                 </h3>
                 {bugs.length > 1 && (
@@ -118,7 +118,7 @@ function BugDetailsPanel({ bugs, activeBug, setActiveBug, report }) {
                         <ShieldAlert className="h-5 w-5 text-red-400" />
                     </div>
                     <div>
-                        <div className="text-white font-semibold text-base uppercase tracking-tight">{currentBug.bug_title || currentBug.bug_type}</div>
+                        <div className="text-sm font-semibold text-white">{currentBug.bug_title || currentBug.bug_type}</div>
                         <div className="text-xs font-semibold font-mono text-indigo-400/50 uppercase tracking-widest">{currentBug.bug_type}</div>
                     </div>
                 </div>
@@ -343,7 +343,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
         <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest flex items-center gap-2">
+                <h3 className="text-xs text-gray-500 flex items-center gap-2">
                     <BrainCircuit className="h-4 w-4 text-indigo-400" /> Multi-Engine AI Consensus
                 </h3>
                 {sevConflict && (
@@ -355,7 +355,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 
             {/* AI Quality Score */}
             {report && report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
-                <div className="p-5 bg-indigo-500/[0.03] border border-indigo-500/20 rounded-[20px] space-y-4">
+                <div className="p-4 bg-indigo-500/[0.03] border border-indigo-500/20 rounded-2xl space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Zap className="h-4 w-4 text-indigo-400" />
@@ -419,9 +419,6 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                         )}
                     </div>
                 </div>
-                <div className="absolute top-0 right-0 p-1 opacity-20">
-                    <ShieldCheck className="h-16 w-16 text-indigo-500 -mr-4 -mt-4 rotate-12" />
-                </div>
             </div>
 
             {/* Section B — Dual-Engine Analysis */}
@@ -434,7 +431,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* ML Engine column */}
-                <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <Cpu className="h-3.5 w-3.5 text-indigo-400" />
                         <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">ML Engine</span>
@@ -466,7 +463,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 </div>
 
                 {/* NIM column */}
-                <div className={`p-5 rounded-[20px] border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
                         <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">NVIDIA NIM</span>
@@ -564,11 +561,11 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 }
 
 function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
-    if (isVpnLoading) return <div className="bg-[#111214] border border-white/5 rounded-[24px] p-12 flex justify-center"><LoadingSpinner size="sm" /></div>;
+    if (isVpnLoading) return <div className="bg-[#111214] border border-white/5 rounded-[24px] p-5 flex justify-center"><LoadingSpinner size="sm" /></div>;
 
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
-            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs text-gray-500 flex items-center gap-2">
                 <Activity className="h-4 w-4 text-cyan-400" /> VPN Activity (Submission Window)
             </h3>
             {vpnActivity?.sessions?.length > 0 ? (
@@ -608,7 +605,7 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
 function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
-            <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest flex items-center gap-2"><MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication</h3>
+            <h3 className="text-xs text-gray-500 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication</h3>
             <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1">
                 {messages.length === 0 ? (
                     <div className="text-center py-12 text-zinc-700 font-semibold text-xs uppercase">No messages yet.</div>
@@ -659,8 +656,8 @@ function BugValidationPanel({
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest">Bug Validation</h3>
-                    <div className="text-sm font-semibold text-white uppercase tracking-tight mt-2">Bug #{bugIndex + 1}</div>
+                    <h3 className="text-xs text-gray-500">Bug Validation</h3>
+                    <div className="text-sm font-semibold text-white mt-2">Bug #{bugIndex + 1}</div>
                 </div>
                 <StatusBadge status={bug.status} />
             </div>
@@ -710,7 +707,7 @@ function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
             <div className="flex items-center justify-between gap-4">
-                <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest">Report Finalization</h3>
+                <h3 className="text-xs text-gray-500">Report Finalization</h3>
                 <span className={`text-xs font-semibold uppercase tracking-widest ${progress.complete ? 'text-emerald-400' : 'text-amber-400'}`}>{progress.reviewed}/{progress.total} Bugs</span>
             </div>
             <div className="h-2 rounded-full bg-white/5 overflow-hidden">
@@ -972,9 +969,8 @@ export default function TriageReportDetail() {
                     />
 
                     {/* AI Verifier Mini */}
-                    <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4 overflow-hidden relative">
-                        <div className="absolute -right-4 -top-4 opacity-[0.03]"><Bot size={120} /></div>
-                        <h3 className="text-xs font-semibold text-purple-400 uppercase tracking-widest flex items-center gap-2"><Bot className="h-4 w-4" /> AI Verifier</h3>
+                    <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
+                        <h3 className="text-xs text-gray-500 flex items-center gap-2"><Bot className="h-4 w-4 text-purple-400" /> AI Verifier</h3>
                         {!currentBug.endpoint_url ? <div className="text-center py-4 text-zinc-700 font-semibold text-xs uppercase">No endpoint provided for verification.</div> : (
                            <div className="space-y-3">
                                <div className="text-xs font-mono text-cyan-400/80 break-all bg-black/40 p-2 rounded-lg border border-white/5">{currentBug.endpoint_url}</div>

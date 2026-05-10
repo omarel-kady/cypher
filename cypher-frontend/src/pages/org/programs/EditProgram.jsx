@@ -13,7 +13,7 @@ import { formatMoney } from '../../../utils/money';
 /* ─── Style tokens (match CreateProgram) ─────────────────────────────────────── */
 const F  = 'w-full bg-black/50 border border-white/15 rounded-2xl px-5 py-3.5 text-sm text-white outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500 font-medium';
 const TA = F + ' leading-relaxed resize-none';
-const LBL = 'block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2';
+const LBL = 'block text-xs text-gray-500 mb-1.5';
 
 /* ─── Constants ─────────────────────────────────────────────────────────────── */
 const PROGRAM_TYPES = [
@@ -142,7 +142,7 @@ function Section({ title, onSave, saving, children, viewContent }) {
                     </div>
                 )}
             </div>
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-5">
                 {editing ? children : viewContent}
             </div>
         </div>
@@ -387,8 +387,7 @@ export default function EditProgram() {
             />
 
             {/* ── Status bar ─────────────────────────────────────────────── */}
-            <div className="bg-[#0b0d14] border border-white/10 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 relative overflow-hidden shadow-xl">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/[0.04] blur-[60px] pointer-events-none" />
+            <div className="bg-[#0b0d14] border border-white/10 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-5 relative overflow-hidden shadow-xl">
                 <div className="flex items-center gap-4 w-full sm:w-auto">
                     <div className="flex flex-col gap-1">
                         <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Status</span>
@@ -424,7 +423,7 @@ export default function EditProgram() {
                         <ViewRow label="End Date"   value={basics.end_date   || 'No expiry'} />
                         {basics.description && (
                             <div className="pt-3">
-                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Description</p>
+                                <p className="text-xs text-gray-500 mb-2">Description</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-4">{basics.description}</p>
                             </div>
                         )}
@@ -479,7 +478,7 @@ export default function EditProgram() {
                     <div>
                         <label className={LBL}>Tags / Keywords</label>
                         <TagInput tags={basics.tags || []} onChange={v => merge(setBasics)({ tags: v })} />
-                        <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">Up to 10 tags · letters, numbers, hyphens only</p>
+                        <p className="mt-1.5 text-xs text-gray-500">Up to 10 tags · letters, numbers, hyphens only</p>
                     </div>
 
                     {/* Visibility */}
@@ -516,7 +515,7 @@ export default function EditProgram() {
                                     <input type="date" className={F + ' pl-10'} value={basics.start_date}
                                         onChange={e => merge(setBasics)({ start_date: e.target.value })} />
                                 </div>
-                                <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">Start date — blank = immediate</p>
+                                <p className="mt-1.5 text-xs text-gray-500">Start date — blank = immediate</p>
                             </div>
                             <div>
                                 <div className="relative">
@@ -524,7 +523,7 @@ export default function EditProgram() {
                                     <input type="date" className={F + ' pl-10'} value={basics.end_date}
                                         onChange={e => merge(setBasics)({ end_date: e.target.value })} />
                                 </div>
-                                <p className="mt-1.5 text-xs font-semibold text-gray-600 uppercase tracking-widest">End date — blank = no expiry</p>
+                                <p className="mt-1.5 text-xs text-gray-500">End date — blank = no expiry</p>
                             </div>
                         </div>
                     </div>
@@ -547,7 +546,7 @@ export default function EditProgram() {
                     </button>
                 </div>
 
-                <div className="p-6 sm:p-8 space-y-4">
+                <div className="p-4 sm:p-5 space-y-4">
                     {/* In-scope */}
                     {scopes.filter(s => s.is_in_scope).length > 0 && (
                         <div className="space-y-2">
@@ -610,7 +609,7 @@ export default function EditProgram() {
                     {scopes.length === 0 && !showScopeForm && (
                         <div className="py-10 text-center border-2 border-dashed border-white/8 rounded-2xl">
                             <p className="text-sm text-gray-600">No scope targets defined yet</p>
-                            <p className="text-xs text-gray-700 mt-1 uppercase tracking-widest font-semibold">Click "Add Target" to get started</p>
+                            <p className="text-xs text-gray-500 mt-1">Click "Add Target" to get started</p>
                         </div>
                     )}
 
@@ -699,7 +698,7 @@ export default function EditProgram() {
                         {bounty.reward_range && (
                             <div className="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-between">
                                 <div>
-                                    <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Listing Summary</p>
+                                    <p className="text-xs text-indigo-400 mb-1">Listing Summary</p>
                                     <p className="text-sm font-medium text-white">{bounty.reward_range}</p>
                                 </div>
                                 <Zap size={18} className="text-indigo-400/30" />
@@ -782,13 +781,13 @@ export default function EditProgram() {
                         {settings.vpn_mode !== 'NONE' && <ViewRow label="VPN Required" value={settings.vpn_required_for_submission ? 'Required for reports' : 'Optional for reports'} />}
                         {settings.disclosure_policy && (
                             <div className="pt-3 p-4 bg-white/[0.02] border border-white/8 rounded-2xl mt-3">
-                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Disclosure Policy</p>
+                                <p className="text-xs text-gray-500 mb-2">Disclosure Policy</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.disclosure_policy}</p>
                             </div>
                         )}
                         {settings.testing_limitation && (
                             <div className="p-4 bg-white/[0.02] border border-white/8 rounded-2xl mt-2">
-                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Testing Limitations</p>
+                                <p className="text-xs text-gray-500 mb-2">Testing Limitations</p>
                                 <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">{settings.testing_limitation}</p>
                             </div>
                         )}

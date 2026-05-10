@@ -113,8 +113,7 @@ function ReportCard({ report, onClick }) {
 
     return (
         <button onClick={onClick}
-            className="reveal-up group w-full text-left relative bg-[#111214] border border-white/5 p-6 rounded-[28px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)] hover:-translate-y-0.5">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
+            className="reveal-up group w-full text-left relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)] hover:-translate-y-0.5">
 
             <div className="flex items-start justify-between gap-4 relative z-10">
                 {/* Icon + title + meta */}
@@ -123,21 +122,21 @@ function ReportCard({ report, onClick }) {
                         <FileText size={16} className={sev ? SEV_TEXT[sev] : 'text-indigo-400'} />
                     </div>
                     <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-tight leading-snug mb-2 group-hover:text-indigo-400 transition-colors line-clamp-2">
+                        <h3 className="text-sm font-semibold text-white leading-snug mb-2 group-hover:text-indigo-400 transition-colors line-clamp-2">
                             {report.title}
                         </h3>
                         {/* Researcher · Date · Program */}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
-                            <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-indigo-400">
+                            <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                 <Fingerprint size={9} /> {report.researcher_alias || '—'}
                             </span>
                             <span className="text-gray-500">·</span>
-                            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.1em] text-gray-300">
+                            <span className="flex items-center gap-1 text-xs text-gray-400">
                                 <Calendar size={9} className="text-gray-500" />
                                 {report.submitted_at ? format(new Date(report.submitted_at), 'MMM d, yyyy') : '—'}
                             </span>
                             <span className="text-gray-500">·</span>
-                            <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-300 truncate max-w-[180px]">
+                            <span className="text-xs text-gray-400 truncate max-w-[180px]">
                                 {report.program_title || '—'}
                             </span>
                         </div>
@@ -150,7 +149,7 @@ function ReportCard({ report, onClick }) {
                 <div className="flex flex-col items-end gap-2 shrink-0">
                     <StatusBadge status={report.status} />
                     <SeverityBar bugs={report.bugs} compact />
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-400 flex items-center gap-1">
+                    <span className="text-xs text-gray-400 flex items-center gap-1">
                         <Bug size={9} /> {bugCount} bug{bugCount !== 1 ? 's' : ''}
                     </span>
                 </div>
@@ -174,10 +173,10 @@ function BugCard({ bug, index }) {
                     {index + 1}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white uppercase tracking-tight leading-none mb-1 truncate group-hover:text-indigo-400 transition-colors">
+                    <div className="text-sm font-semibold text-white leading-none mb-1 truncate group-hover:text-indigo-400 transition-colors">
                         {bug.bug_title}
                     </div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-500">
+                    <div className="text-xs text-gray-500">
                         {bug.bug_type}{bug.cwe_type ? ` · ${bug.cwe_type}` : ''}
                     </div>
                 </div>
@@ -201,12 +200,12 @@ function BugCard({ bug, index }) {
                         <div className="flex items-start gap-3 p-4 bg-emerald-500/5 border border-emerald-500/15 rounded-xl">
                             <Brain size={14} className="text-emerald-400 shrink-0 mt-0.5" />
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-emerald-400/70 mb-1">AI Analysis</div>
+                                <div className="text-xs text-gray-500 text-emerald-400/70 mb-1">AI Analysis</div>
                                 <p className="text-xs font-medium text-emerald-300/80 leading-relaxed">{t.ai_summary}</p>
                                 {t.ai_similarity != null && (
                                     <div className="mt-2 flex items-center gap-2">
                                         <TrendingUp size={10} className="text-emerald-400/50" />
-                                        <span className="text-[10px] font-bold text-emerald-400/50 uppercase tracking-widest">
+                                        <span className="text-xs text-emerald-400/50">
                                             Similarity Score: {(t.ai_similarity * 100).toFixed(0)}%
                                         </span>
                                     </div>
@@ -217,7 +216,7 @@ function BugCard({ bug, index }) {
 
                     {bug.bug_summary && (
                         <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Zap size={9} /> Summary</div>
+                            <div className="text-xs text-gray-500 text-gray-500 mb-1.5 flex items-center gap-1.5"><Zap size={9} /> Summary</div>
                             <p className="text-xs font-medium text-gray-300 leading-relaxed">{bug.bug_summary}</p>
                         </div>
                     )}
@@ -225,19 +224,19 @@ function BugCard({ bug, index }) {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {bug.asset_domain && (
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Target size={9} /> Asset</div>
+                                <div className="text-xs text-gray-500 text-gray-500 mb-1.5 flex items-center gap-1.5"><Target size={9} /> Asset</div>
                                 <code className="text-xs font-mono text-indigo-400">{bug.asset_domain}</code>
                             </div>
                         )}
                         {bug.affected_component && (
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Code2 size={9} /> Endpoint</div>
+                                <div className="text-xs text-gray-500 text-gray-500 mb-1.5 flex items-center gap-1.5"><Code2 size={9} /> Endpoint</div>
                                 <code className="text-xs font-mono text-indigo-400 break-all">{bug.affected_component}</code>
                             </div>
                         )}
                         {bug.vulnerable_parameter && (
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Layers size={9} /> Parameter</div>
+                                <div className="text-xs text-gray-500 text-gray-500 mb-1.5 flex items-center gap-1.5"><Layers size={9} /> Parameter</div>
                                 <code className="text-xs font-mono text-yellow-400/80">{bug.vulnerable_parameter}</code>
                             </div>
                         )}
@@ -245,7 +244,7 @@ function BugCard({ bug, index }) {
 
                     {bug.reproduction_steps && (
                         <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><FlaskConical size={9} /> Reproduction Steps</div>
+                            <div className="text-xs text-gray-500 text-gray-500 mb-1.5 flex items-center gap-1.5"><FlaskConical size={9} /> Reproduction Steps</div>
                             <pre className="text-xs font-mono text-gray-300 whitespace-pre-wrap bg-black/40 border border-white/5 rounded-xl p-4 leading-relaxed">{bug.reproduction_steps}</pre>
                         </div>
                     )}
@@ -253,13 +252,13 @@ function BugCard({ bug, index }) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {bug.impact && (
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-red-400/60 mb-1.5 flex items-center gap-1.5"><AlertTriangle size={9} /> Impact</div>
+                                <div className="text-xs text-gray-500 text-red-400/60 mb-1.5 flex items-center gap-1.5"><AlertTriangle size={9} /> Impact</div>
                                 <p className="text-xs font-medium text-red-300/80 leading-relaxed">{bug.impact}</p>
                             </div>
                         )}
                         {bug.recommendation && (
                             <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-emerald-400/60 mb-1.5 flex items-center gap-1.5"><Lightbulb size={9} /> Fix</div>
+                                <div className="text-xs text-gray-500 text-emerald-400/60 mb-1.5 flex items-center gap-1.5"><Lightbulb size={9} /> Fix</div>
                                 <p className="text-xs font-medium text-emerald-300/80 leading-relaxed">{bug.recommendation}</p>
                             </div>
                         )}
@@ -289,40 +288,39 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
             {/* Nav bar */}
             <div className="flex items-center gap-3">
                 <button onClick={onBack}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest text-gray-400 hover:text-white transition-all">
+                    className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-semibold text-gray-400 hover:text-white transition-all">
                     <ChevronLeft size={14} /> Reports
                 </button>
                 <div className="h-px flex-1 bg-white/5" />
                 <button onClick={() => onExportPdf(report.report_id)} disabled={exportingId === report.report_id}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest text-gray-400 hover:text-white transition-all disabled:opacity-40">
+                    className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-semibold text-gray-400 hover:text-white transition-all disabled:opacity-40">
                     {exportingId === report.report_id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                     PDF
                 </button>
             </div>
 
-            <div className="relative bg-[#111214] border border-white/5 rounded-[32px] overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
+            <div className="relative bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
 
                 {/* Header */}
-                <div className="relative z-10 p-8 border-b border-white/5">
+                <div className="relative z-10 p-5 border-b border-white/5">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
                         <div className="flex items-start gap-4">
                             <div className={`w-12 h-12 rounded-[18px] flex items-center justify-center border shrink-0 ${sev ? SEV_RING[sev] : 'bg-indigo-500/10 border-indigo-500/20'}`}>
                                 <Shield size={22} className={sev ? SEV_TEXT[sev] : 'text-indigo-400'} />
                             </div>
                             <div>
-                                <h2 className="text-xl font-semibold text-white uppercase tracking-tighter leading-tight mb-2">{report.title}</h2>
+                                <h2 className="text-sm font-semibold text-white leading-tight mb-2">{report.title}</h2>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-indigo-400">
+                                    <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                         <Fingerprint size={10} /> {report.researcher_alias || '—'}
                                     </span>
                                     <span className="text-gray-500">·</span>
-                                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-300">
+                                    <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                         <Clock size={10} className="text-gray-500" />
                                         {report.submitted_at ? format(new Date(report.submitted_at), 'MMM d, yyyy') : '—'}
                                     </span>
                                     <span className="text-gray-500">·</span>
-                                    <span className="text-xs font-bold uppercase tracking-widest text-gray-300">{report.program_title}</span>
+                                    <span className="text-xs text-gray-400">{report.program_title}</span>
                                 </div>
                             </div>
                         </div>
@@ -343,7 +341,7 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                             { label: 'Clarity', value: report.quality_score_clarity },
                         ].map(({ label, value }) => (
                             <div key={label} className="px-6 py-4 text-center">
-                                <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1">{label}</div>
+                                <div className="text-xs text-gray-500 mb-1">{label}</div>
                                 <div className={`text-lg font-black ${(value ?? 0) >= 85 ? 'text-emerald-400' : (value ?? 0) >= 65 ? 'text-yellow-400' : 'text-red-400'}`}>
                                     {value ?? '—'}<span className="text-xs font-bold text-gray-600">/100</span>
                                 </div>
@@ -354,8 +352,8 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
 
                 {/* Overview */}
                 {report.overview && (
-                    <div className="relative z-10 p-8 border-b border-white/5">
-                        <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-3 flex items-center gap-1.5">
+                    <div className="relative z-10 p-5 border-b border-white/5">
+                        <div className="text-xs text-gray-500 mb-3 flex items-center gap-1.5">
                             <FileText size={9} /> Overview
                         </div>
                         <p className="text-sm font-medium text-gray-300 leading-relaxed">{report.overview}</p>
@@ -364,12 +362,12 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
 
                 {/* Bugs */}
                 {report.bugs?.length > 0 && (
-                    <div className="relative z-10 p-8 border-b border-white/5">
+                    <div className="relative z-10 p-5 border-b border-white/5">
                         <div className="flex items-center justify-between mb-5">
-                            <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 flex items-center gap-1.5">
+                            <div className="text-xs text-gray-500 flex items-center gap-1.5">
                                 <Bug size={9} /> {report.bugs.length} Bug{report.bugs.length !== 1 ? 's' : ''} Found
                             </div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-400">
+                            <div className="text-xs text-gray-400">
                                 Click a bug to expand full details
                             </div>
                         </div>
@@ -380,18 +378,18 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                 )}
 
                 {/* Lock status */}
-                <div className="relative z-10 px-8 py-4 border-b border-white/5 flex items-center gap-3">
+                <div className="relative z-10 px-5 py-4 border-b border-white/5 flex items-center gap-3">
                     {report.payment_unlocked
-                        ? <><Unlock size={13} className="text-emerald-400" /><span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Full report details unlocked</span></>
-                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs font-bold uppercase tracking-widest text-amber-400/70">Details unlock automatically after triage validation</span></>
+                        ? <><Unlock size={13} className="text-emerald-400" /><span className="text-xs text-emerald-400">Full report details unlocked</span></>
+                        : <><Lock size={13} className="text-amber-400/70" /><span className="text-xs text-amber-400/70">Details unlock automatically after triage validation</span></>
                     }
                 </div>
 
                 {/* Actions */}
-                <div className="relative z-10 p-8">
+                <div className="relative z-10 p-5">
                     {rejectMode ? (
-                        <div className="space-y-4 bg-red-500/5 border border-red-500/15 rounded-[24px] p-6">
-                            <div className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-red-400">
+                        <div className="space-y-4 bg-red-500/5 border border-red-500/15 rounded-2xl p-4">
+                            <div className="flex items-center gap-3 text-xs text-red-400">
                                 <XCircle size={14} /> State your rejection reason
                             </div>
                             <textarea
@@ -399,16 +397,16 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                                 onChange={e => setRejectionReason(e.target.value)}
                                 placeholder="Explain why you are rejecting this report…"
                                 rows={3}
-                                className="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-white outline-none focus:border-red-500/40 transition-all placeholder:text-gray-600 resize-none"
+                                className="input w-full text-sm focus:border-red-500/40 placeholder:text-gray-600 resize-none"
                             />
                             <div className="flex gap-3">
                                 <button onClick={submitReject} disabled={rejecting}
-                                    className="flex items-center gap-2 px-8 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg shadow-red-600/30 disabled:opacity-50">
+                                    className="btn btn-danger flex items-center gap-2 disabled:opacity-50">
                                     {rejecting ? <Loader2 size={13} className="animate-spin" /> : <XCircle size={13} />}
                                     Confirm Rejection
                                 </button>
                                 <button onClick={() => { setRejectMode(false); setRejectionReason(''); }}
-                                    className="px-8 py-3 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                    className="btn btn-secondary">
                                     Cancel
                                 </button>
                             </div>
@@ -420,28 +418,28 @@ function ReportDetail({ report, onBack, onAccept, onReject, onExportPdf, exporti
                                     <EncryptButton onClick={() => onAccept(report.report_id)}
                                         targetText="Resolve Accepted Report"
                                         icon={CheckCircle}
-                                        className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-600/25"
+                                        className="btn btn-primary flex items-center gap-2 text-xs"
                                     />
                                 ) : (
-                                    <div className="flex items-center gap-2 px-6 py-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-2xl text-xs font-black uppercase tracking-widest">
-                                        <CheckCircle size={15} /> Triage confirmed and bounty credited
+                                    <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-xl text-xs">
+                                        <CheckCircle size={14} /> Triage confirmed and bounty credited
                                     </div>
                                 )}
                                 <button onClick={() => setRejectMode(true)}
-                                    className="flex items-center gap-2 px-10 py-4 bg-white/5 hover:bg-red-500/10 text-gray-400 hover:text-red-400 border border-white/10 hover:border-red-500/30 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
-                                    <XCircle size={15} /> Reject Report
+                                    className="btn btn-ghost flex items-center gap-2 text-xs hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30">
+                                    <XCircle size={14} /> Reject Report
                                 </button>
                             </div>
                             {report.disclosure_requested_at && !report.disclosure_approved_at && (
-                                <div className="flex items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
+                                <div className="flex items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
                                     <AlertTriangle size={14} className="text-amber-400 shrink-0" />
-                                    <span className="text-xs font-bold uppercase tracking-widest text-amber-400 flex-1">Researcher requested public disclosure</span>
+                                    <span className="text-xs text-amber-400 flex-1">Researcher requested public disclosure</span>
                                 </div>
                             )}
                             {report.disclosure_approved_at && (
                                 <div className="flex items-center gap-2 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
                                     <CheckCircle size={13} className="text-emerald-400" />
-                                    <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Public disclosure approved</span>
+                                    <span className="text-xs text-emerald-400">Public disclosure approved</span>
                                 </div>
                             )}
                         </div>
@@ -545,7 +543,7 @@ export default function OrgReportReview() {
     const criticalCount = reports.filter(r => r.bugs?.some(b => (b.final_severity || b.reported_severity) === 'CRITICAL')).length;
 
     return (
-        <div className="pb-20 space-y-8 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <div className="reveal-up">
                 <PageHeader title="Report Review" subtitle="Review triage-confirmed reports. Bounties are credited automatically after triage acceptance." variant="premium" />
             </div>
@@ -602,7 +600,7 @@ export default function OrgReportReview() {
                 </div>
             ) : (
                 <div className="reveal-up space-y-3">
-                    <div className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-600 px-1 mb-2">
+                    <div className="text-xs text-gray-500 px-1 mb-2">
                         {filtered.length} report{filtered.length !== 1 ? 's' : ''} — click to open full details
                     </div>
                     {filtered.map(r => <ReportCard key={r.report_id} report={r} onClick={() => setSelected(r)} />)}

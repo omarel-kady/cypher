@@ -24,12 +24,12 @@ export default function TriageQueue() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-3xl" />)}
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-2xl" />)}
                 </div>
-                <PremiumShimmer className="h-[600px] rounded-[48px]" />
+                <PremiumShimmer className="h-[600px] rounded-2xl" />
             </div>
         );
     }
@@ -40,7 +40,7 @@ export default function TriageQueue() {
     const readyCount = reports.filter(r => r.review_complete).length;
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <PageHeader
                 title="Report Queue"
                 subtitle="Review submitted reports, assign priorities, and manage the disclosure process."
@@ -61,10 +61,10 @@ export default function TriageQueue() {
                         {/* My Queue toggle */}
                         <button
                             onClick={() => setMyQueue(v => !v)}
-                            className={`flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-xs sm:text-xs font-semibold uppercase tracking-widest border transition-all ${
+                            className={`btn flex items-center gap-2 text-xs border transition-all ${
                                 myQueue
-                                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20'
-                                    : 'bg-black/40 border-white/5 text-gray-500 hover:text-white'
+                                    ? 'btn-primary border-indigo-500'
+                                    : 'btn-secondary text-gray-500 hover:text-white'
                             }`}
                         >
                             <User size={12} />
@@ -96,7 +96,7 @@ export default function TriageQueue() {
                     />
                 ) : (
                     <div className="space-y-4">
-                        <div className="hidden lg:grid grid-cols-12 px-8 py-4 text-xs font-semibold text-indigo-400/80 uppercase tracking-widest border-b border-white/5 mb-4 leading-none">
+                        <div className="hidden lg:grid grid-cols-12 px-4 py-3 text-xs text-gray-500 border-b border-white/5 mb-4 leading-none">
                             <div className="col-span-3">Report Details</div>
                             <div className="col-span-2 text-center">Assigned To</div>
                             <div className="col-span-2 text-center">Validation</div>
@@ -112,7 +112,7 @@ export default function TriageQueue() {
                                     initial={{ opacity: 0, scale: 0.98 }}
                                     whileInView={{ opacity: 1, scale: 1 }}
                                     viewport={{ once: true }}
-                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-8 py-5 sm:py-6 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] sm:rounded-[32px] transition-all group gap-4 sm:gap-6"
+                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-4 py-4 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all group gap-4 sm:gap-6"
                                 >
                                     {/* Title */}
                                     <div className="lg:col-span-3 flex items-center gap-4">
@@ -120,10 +120,10 @@ export default function TriageQueue() {
                                             <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
-                                            <div className="text-sm font-semibold text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-tight mb-1 truncate" title={report.title}>
+                                            <div className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors leading-tight mb-1 truncate" title={report.title}>
                                                 {report.title}
                                             </div>
-                                            <div className="text-xs font-semibold text-indigo-400/40 uppercase tracking-widest leading-none">
+                                            <div className="text-xs text-gray-500 leading-none">
                                                 ID: {report.report_id.substring(0, 12)}
                                             </div>
                                         </div>
@@ -145,14 +145,14 @@ export default function TriageQueue() {
                                                     : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
                                             return (
                                                 <div className="lg:col-span-2 min-w-[150px]">
-                                                    <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest mb-1.5">
-                                                        <span className="text-zinc-500">{reviewed}/{total} Bugs</span>
+                                                    <div className="flex items-center justify-between text-xs mb-1.5">
+                                                        <span className="text-gray-500">{reviewed}/{total} Bugs</span>
                                                         <span className={`px-2 py-0.5 rounded-md border ${riskCls}`}>{riskLabel}</span>
                                                     </div>
                                                     {report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
-                                                        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest mb-2 text-indigo-400">
+                                                        <div className="flex items-center justify-between text-xs mb-2 text-gray-500">
                                                             <span>Quality Score:</span>
-                                                            <span className="text-white">{report.quality_score_overall}/100</span>
+                                                            <span className="text-white font-semibold">{report.quality_score_overall}/100</span>
                                                         </div>
                                                     )}
                                                     <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
@@ -169,12 +169,12 @@ export default function TriageQueue() {
                                                     <div className="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-xs font-semibold text-indigo-400">
                                                         {report.assigned_to.full_name?.charAt(0) ?? '?'}
                                                     </div>
-                                                    <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest truncate max-w-[80px]">
+                                                    <span className="text-xs text-gray-500 truncate max-w-[80px]">
                                                         {report.assigned_to.username}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span className="text-xs font-semibold text-gray-700 uppercase tracking-widest italic">UNASSIGNED</span>
+                                                <span className="text-xs text-gray-500 italic">Unassigned</span>
                                             )}
                                         </div>
 
@@ -192,10 +192,10 @@ export default function TriageQueue() {
                                         <div className="lg:col-span-1 flex justify-end">
                                             <Link
                                                 to={`/triage/reports/${report.report_id}`}
-                                                className="w-full lg:w-auto flex items-center justify-center gap-3 px-5 py-3 lg:p-3 bg-white/5 hover:bg-indigo-600 hover:text-white rounded-xl text-xs font-semibold uppercase tracking-widest lg:text-transparent lg:group-hover:text-indigo-400 transition-all border border-white/5 lg:border-none"
+                                                className="btn btn-secondary flex items-center gap-2 text-xs w-full lg:w-auto justify-center"
                                             >
-                                                <span className="lg:hidden">VIEW DETAILS</span>
-                                                <ChevronRight size={18} />
+                                                <span className="lg:hidden">View Details</span>
+                                                <ChevronRight size={14} />
                                             </Link>
                                         </div>
                                     </div>

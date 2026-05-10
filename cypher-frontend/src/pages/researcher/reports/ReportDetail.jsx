@@ -216,9 +216,9 @@ function RequestEditModal({ reportId, onClose }) {
 
 function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef }) {
     return (
-        <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden">
-            <h3 className="font-semibold text-white flex items-center gap-4 border-b border-white/5 pb-6 mb-8 uppercase tracking-tighter text-lg sm:text-xl">
-                <MessageSquare className="h-6 w-6 text-indigo-400" />
+        <div className="card p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-4 border-b border-white/5 pb-4 mb-6">
+                <MessageSquare className="h-5 w-5 text-indigo-400" />
                 Discussion
             </h3>
             <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
@@ -229,7 +229,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
                 ) : (
                     messages.map((m) => (
                         <div key={m.message_id} className={`flex flex-col gap-2 ${!m.is_from_triage ? 'items-end' : 'items-start'}`}>
-                            <div className="flex items-center gap-2 text-xs text-gray-500 font-semibold uppercase tracking-widest">
+                            <div className="flex items-center gap-2 text-xs text-gray-500">
                                 <span>{m.is_from_triage ? `Triage · ${m.sender_name}` : `You · ${m.sender_name}`}</span>
                                 <span className="opacity-40">{new Date(m.created_at).toLocaleTimeString()}</span>
                             </div>
@@ -241,7 +241,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
                 )}
                 <div ref={endRef} />
             </div>
-            <div className="mt-8 flex gap-3 pt-8 border-t border-white/5">
+            <div className="mt-4 flex gap-3 pt-4 border-t border-white/5">
                 <input 
                     value={input} 
                     onChange={(e) => setInput(e.target.value)} 
@@ -249,10 +249,10 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
                     placeholder="Type your message... (@mention triage if needed)" 
                     className="input flex-1 bg-white/[0.02] border-white/10 focus:border-indigo-500/50" 
                 />
-                <button 
-                    onClick={onSend} 
-                    disabled={isSending || !input.trim()} 
-                    className="btn-primary px-6 py-2.5 rounded-2xl flex items-center gap-2 disabled:opacity-40 transition-all"
+                <button
+                    onClick={onSend}
+                    disabled={isSending || !input.trim()}
+                    className="btn btn-primary flex items-center gap-2 text-xs disabled:opacity-40"
                 >
                     {isSending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
                     <span className="hidden sm:inline">Send</span>
@@ -420,20 +420,20 @@ export default function ResearcherReportDetail() {
                             <Users className="h-6 w-6" />
                         </div>
                         <div>
-                            <h3 className="font-semibold text-white uppercase tracking-tighter">Collaboration Invite</h3>
-                            <p className="text-xs text-indigo-400/60 uppercase tracking-widest font-bold">You've been invited to collaborate on this report</p>
+                            <h3 className="text-sm font-semibold text-white">Collaboration Invite</h3>
+                            <p className="text-xs text-indigo-400/60">You've been invited to collaborate on this report</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button 
+                        <button
                             onClick={() => respondMutation.mutate('REJECT')}
-                            className="btn-secondary px-6 py-2 text-xs font-semibold uppercase tracking-widest"
+                            className="btn btn-secondary text-xs"
                         >
                             Decline
                         </button>
-                        <button 
+                        <button
                             onClick={() => respondMutation.mutate('ACCEPT')}
-                            className="btn-primary px-8 py-2 text-xs font-semibold uppercase tracking-widest flex items-center gap-2"
+                            className="btn btn-primary flex items-center gap-2 text-xs"
                         >
                             {respondMutation.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                             Accept Invitation
@@ -456,7 +456,7 @@ export default function ResearcherReportDetail() {
                         <ArrowLeft className="h-5 w-5" />
                     </button>
                     <div className="min-w-0">
-                        <h1 className="text-xl sm:text-2xl font-semibold text-white uppercase tracking-tight truncate leading-tight">{report.title}</h1>
+                        <h1 className="text-xl sm:text-2xl font-semibold text-white truncate leading-tight">{report.title}</h1>
                         <div className="flex items-center gap-3 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-1.5">
                             <span className="text-indigo-400/50 italic">REPORT_ID_{report.report_id.substring(0, 10).toUpperCase()}</span>
                             <span>•</span>
@@ -498,23 +498,21 @@ export default function ResearcherReportDetail() {
             </div>
 
             {/* Overview */}
-            <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/[0.03] blur-[100px] pointer-events-none group-hover:bg-indigo-500/5 transition-all" />
-                <h3 className="text-xs font-semibold text-indigo-400/60 uppercase tracking-widest mb-6 px-2">Report Summary</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap relative z-10">{report.overview}</p>
+            <div className="card p-5 rounded-2xl border border-white/5 relative overflow-hidden">
+                <h3 className="text-xs text-gray-500 mb-4 ml-1">Report Summary</h3>
+                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">{report.overview}</p>
             </div>
 
             {/* AI Quality Score */}
             {report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
-                <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-indigo-500/20 relative overflow-hidden group bg-indigo-500/[0.02]">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 blur-[100px] pointer-events-none" />
-                    <div className="flex items-center gap-4 mb-8">
+                <div className="card p-5 rounded-2xl border border-indigo-500/20 relative overflow-hidden bg-indigo-500/[0.02]">
+                    <div className="flex items-center gap-4 mb-6">
                         <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
                             <Zap className="h-5 w-5" />
                         </div>
                         <div>
-                            <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">AI Quality Score</h3>
-                            <p className="text-xs text-indigo-400/60 uppercase tracking-widest font-bold">Assessed by Cypher AI</p>
+                            <h3 className="text-sm font-semibold text-white">AI Quality Score</h3>
+                            <p className="text-xs text-gray-500">Assessed by Cypher AI</p>
                         </div>
                         <div className="ml-auto text-3xl font-semibold text-white">
                             {report.quality_score_overall}<span className="text-sm text-gray-500">/100</span>
@@ -547,20 +545,20 @@ export default function ResearcherReportDetail() {
             )}
 
             {report.bounty_payout && (
-                <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-emerald-500/20 bg-emerald-500/[0.03]">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                        <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                            <CheckCircle2 className="h-6 w-6" />
+                <div className="card p-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.03]">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                            <CheckCircle2 className="h-5 w-5" />
                         </div>
                         <div className="flex-1">
-                            <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">Bounty Credited</h3>
-                            <p className="text-xs text-emerald-300/70 uppercase tracking-widest font-bold mt-1">
+                            <h3 className="text-sm font-semibold text-white">Bounty Credited</h3>
+                            <p className="text-xs text-gray-500 mt-0.5">
                                 {report.bounty_payout.currency} {report.bounty_payout.researcher_bounty_amount} credited to your wallet
                             </p>
                         </div>
                         <button
                             onClick={() => navigate('/researcher/wallet')}
-                            className="px-6 py-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/20 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all"
+                            className="btn btn-secondary flex items-center gap-2 text-xs text-emerald-300 border-emerald-500/20"
                         >
                             View Wallet
                         </button>
@@ -571,12 +569,12 @@ export default function ResearcherReportDetail() {
             {/* Bugs */}
             {report.bugs?.length > 0 && (
                 <div className="space-y-6">
-                    <div className="flex items-center gap-4 px-2">
-                        <Box size={18} className="text-indigo-400" />
-                        <h3 className="font-semibold text-white uppercase tracking-tighter text-lg sm:text-xl">Reported Bugs ({report.bugs.length})</h3>
+                    <div className="flex items-center gap-3 px-1">
+                        <Box size={16} className="text-indigo-400" />
+                        <h3 className="text-sm font-semibold text-white">Reported Bugs ({report.bugs.length})</h3>
                     </div>
 
-                    <div className="hidden lg:grid grid-cols-12 px-10 py-5 text-xs font-semibold text-indigo-400/60 uppercase tracking-widest border-b border-white/5 mb-2 leading-none">
+                    <div className="hidden lg:grid grid-cols-12 px-5 py-3 text-xs text-gray-500 border-b border-white/5 mb-2 leading-none">
                         <div className="col-span-4">Bug Title</div>
                         <div className="col-span-2 text-center">Severity</div>
                         <div className="col-span-2 text-center">Status</div>
@@ -593,7 +591,7 @@ export default function ResearcherReportDetail() {
                             return (
                                 <motion.div
                                     key={bug.bug_id}
-                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-6 sm:px-10 py-6 sm:py-8 bg-[#111214] border border-white/5 rounded-[28px] sm:rounded-[40px] gap-6 relative overflow-hidden group"
+                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-5 py-4 bg-[#111214] border border-white/5 rounded-2xl gap-4 relative overflow-hidden group"
                                 >
                                     <div className="lg:col-span-4 flex items-center gap-4">
                                         <div className="h-10 w-10 bg-white/[0.03] rounded-2xl flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-all shrink-0">
@@ -655,15 +653,15 @@ export default function ResearcherReportDetail() {
             <CollaboratorPanel reportId={id} isOwner={isOwner} />
 
             {timelineItems.length > 0 && (
-                <div className="card p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden">
-                    <h3 className="font-semibold text-white uppercase tracking-tighter text-lg sm:text-xl mb-6">Activity Timeline</h3>
+                <div className="card p-5 rounded-2xl border border-white/5 relative overflow-hidden">
+                    <h3 className="text-sm font-semibold text-white mb-4">Activity Timeline</h3>
                     <div className="space-y-4">
                         {timelineItems.map((item) => (
                             <div key={item.key} className="flex items-start gap-4">
                                 <div className="mt-1.5 h-3 w-3 rounded-full bg-indigo-500/80 shrink-0" />
                                 <div className="min-w-0">
-                                    <div className="text-sm font-semibold text-white uppercase tracking-tight">{item.label}</div>
-                                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest mt-1">
+                                    <div className="text-sm font-semibold text-white">{item.label}</div>
+                                    <div className="text-xs text-gray-500 mt-0.5">
                                         {item.at ? new Date(item.at).toLocaleString() : 'Unknown time'}
                                     </div>
                                 </div>

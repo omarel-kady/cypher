@@ -189,19 +189,19 @@ export default function ResearcherVPN() {
             )}
 
             {activePrograms.length === 0 ? (
-                <div className="card p-8 text-center mt-8">
+                <div className="card p-5 text-center mt-8">
                     <Shield className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-                    <h2 className="text-xl font-bold text-white mb-2">No Active Authorizations</h2>
+                    <h2 className="text-sm font-semibold text-white mb-2">No Active Authorizations</h2>
                     <p className="text-gray-400">You need an active program authorization (NDA signed) to access VPN environments.</p>
                 </div>
             ) : (
                 <div className="space-y-6">
                     {/* Program Selector */}
-                    <div className="card p-8 border-l-4 border-l-indigo-500 bg-gradient-to-r from-white/[0.03] to-transparent">
+                    <div className="card p-5 border-l-4 border-l-indigo-500 bg-gradient-to-r from-white/[0.03] to-transparent">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="space-y-1">
-                                <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Operational Scope</label>
-                                <h3 className="text-xl font-bold text-white tracking-tight">Select Target Program</h3>
+                                <label className="block text-xs text-gray-500 mb-2">Operational Scope</label>
+                                <h3 className="text-sm font-semibold text-white">Select Target Program</h3>
                                 <p className="text-xs text-gray-500 italic">Select an authorized infrastructure node to begin secure testing protocols.</p>
                             </div>
                             <PremiumDropdown
@@ -225,9 +225,9 @@ export default function ResearcherVPN() {
                         isVpnLoading ? (
                             <div className="py-8 flex justify-center"><LoadingSpinner /></div>
                         ) : vpnError ? (
-                            <div className="card p-8 text-center border border-red-900/40">
+                            <div className="card p-5 text-center border border-red-900/40">
                                 <Lock className="h-8 w-8 text-red-500 mx-auto mb-3" />
-                                <h3 className="text-lg font-medium text-white mb-2">Access Restricted</h3>
+                                <h3 className="text-sm font-semibold text-white mb-2">Access Restricted</h3>
                                 <p className="text-sm text-gray-400 mb-6 max-w-md mx-auto">
                                     {vpnError.response?.data?.detail?.userMessage || vpnError.response?.data?.detail || 'An error occurred while checking your VPN eligibility.'}
                                 </p>
@@ -246,18 +246,18 @@ export default function ResearcherVPN() {
                                 )}
                             </div>
                         ) : vpnData?.vpn_mode === 'NONE' ? (
-                            <div className="card p-8 text-center border border-white/10">
+                            <div className="card p-5 text-center border border-white/10">
                                 <Shield className="h-10 w-10 text-indigo-400 mx-auto mb-3" />
-                                <h3 className="text-lg font-medium text-white mb-2">No VPN Required</h3>
+                                <h3 className="text-sm font-semibold text-white mb-2">No VPN Required</h3>
                                 <p className="text-sm text-gray-400">This program targets public infrastructure. No VPN access is needed.</p>
                             </div>
                         ) : vpnData?.vpn_mode === 'ORG_MANAGED' ? (
                             <OrgManagedPanel credentials={vpnData.credentials || []} programId={selectedProgram} />
                         ) : !vpnData || (vpnData.vpn_mode === 'CYPHER_MANAGED' && !vpnData.vpn_username) ? (
                             /* ── Phase 1: Generate credentials ── */
-                            <div className="card p-8 text-center border border-yellow-900/40">
+                            <div className="card p-5 text-center border border-yellow-900/40">
                                 <AlertCircle className="h-8 w-8 text-yellow-500 mx-auto mb-3" />
-                                <h3 className="text-lg font-medium text-white mb-2">Credentials Not Generated</h3>
+                                <h3 className="text-sm font-semibold text-white mb-2">Credentials Not Generated</h3>
                                 <p className="text-sm text-gray-400 mb-4 max-w-md mx-auto">
                                     You haven't initialized your VPN environment for this program yet.
                                     Click below to provision your dedicated access node.
@@ -276,15 +276,14 @@ export default function ResearcherVPN() {
                             <div className="space-y-6">
                                 {/* ── Connection Details ─────────────────────────────────────── */}
                                 <div className="card border border-indigo-900/40 relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-                                    <div className="p-8">
-                                        <div className="flex items-center gap-4 mb-6">
-                                            <div className="h-12 w-12 bg-indigo-900/40 rounded-xl flex items-center justify-center border border-indigo-500/30 shadow-[0_0_15px_rgba(99,102,241,0.2)]">
-                                                <Shield className="h-6 w-6 text-indigo-400" />
+                                    <div className="p-5">
+                                        <div className="flex items-center gap-4 mb-5">
+                                            <div className="h-10 w-10 bg-indigo-900/40 rounded-xl flex items-center justify-center border border-indigo-500/30">
+                                                <Shield className="h-5 w-5 text-indigo-400" />
                                             </div>
                                             <div>
-                                                <h2 className="text-xl font-bold text-white uppercase tracking-tight">{programDisplayName}</h2>
-                                                <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">
+                                                <h2 className="text-sm font-semibold text-white">{programDisplayName}</h2>
+                                                <p className="text-xs text-gray-500">
                                                     WireGuard Protocol Node
                                                 </p>
                                             </div>
@@ -440,10 +439,10 @@ export default function ResearcherVPN() {
                                 </div>
 
                                 {/* ── Phase 3: Device Compliance Check ─────────────────────────── */}
-                                <div className="card p-6 border border-slate-800">
+                                <div className="card p-5 border border-slate-800">
                                     <div className="flex items-center gap-3 mb-4">
                                         <MonitorSmartphone className="h-5 w-5 text-sky-400" />
-                                        <h2 className="text-lg font-semibold text-white">Device Compliance</h2>
+                                        <h2 className="text-sm font-semibold text-white">Device Compliance</h2>
                                         {compliance && (
                                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                                                 compliance.compliant
@@ -493,10 +492,10 @@ export default function ResearcherVPN() {
 
                                 {/* ── Phase 5: Session Management ───────────────────────────────── */}
                                 {vpnData.mfa_confirmed && compliance?.compliant && (
-                                    <div className="card p-6 border border-slate-800">
+                                    <div className="card p-5 border border-slate-800">
                                         <div className="flex items-center gap-3 mb-4">
                                             <Activity className="h-5 w-5 text-violet-400" />
-                                            <h2 className="text-lg font-semibold text-white">Session Logging</h2>
+                                            <h2 className="text-sm font-semibold text-white">Session Logging</h2>
                                             {activeSessionId && (
                                                 <span className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-900/30 px-2 py-0.5 rounded-full">
                                                     <Wifi className="h-3 w-3" /> Active
@@ -594,8 +593,8 @@ function OrgManagedPanel({ credentials, programId }) {
 
     return (
         <div className="space-y-6">
-            <div className="card p-6 border border-indigo-900/40">
-                <h2 className="text-xl font-bold text-white mb-2">Organization-Managed VPN</h2>
+            <div className="card p-5 border border-indigo-900/40">
+                <h2 className="text-sm font-semibold text-white mb-2">Organization-Managed VPN</h2>
                 <p className="text-sm text-gray-400 mb-6">Reveal credentials with your account MFA code, or download configuration files provided by the program organizer.</p>
                 {credentials.length === 0 ? (
                     <EmptyState icon={Key} title="No Credentials Available" description="The organization has not uploaded VPN credentials for this program yet." />
@@ -621,9 +620,9 @@ function OrgManagedPanel({ credentials, programId }) {
             </div>
 
             {selected && (
-                <div className="card p-6 border border-white/10">
+                <div className="card p-5 border border-white/10">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-semibold text-white">{selected.title}</h3>
+                        <h3 className="text-sm font-semibold text-white">{selected.title}</h3>
                         <button className="text-gray-400 hover:text-white" onClick={() => setSelected(null)}>Close</button>
                     </div>
                     {!revealed ? (
@@ -864,10 +863,10 @@ ping -c 3 8.8.8.8`}</CodeBlock>
 
     return (
         <div className="card border border-slate-800 mt-6">
-            <div className="p-6 border-b border-gray-800">
+            <div className="p-5 border-b border-gray-800">
                 <div className="flex items-center gap-3 mb-1">
                     <BookOpen className="h-5 w-5 text-indigo-400" />
-                    <h2 className="text-lg font-semibold text-white">Connection Setup Guide</h2>
+                    <h2 className="text-sm font-semibold text-white">Connection Setup Guide</h2>
                 </div>
                 <p className="text-sm text-gray-400">Step-by-step instructions to install WireGuard and connect to the VPN.</p>
             </div>
@@ -891,7 +890,7 @@ ping -c 3 8.8.8.8`}</CodeBlock>
             </div>
 
             {/* Steps */}
-            <div className="p-6 space-y-3">
+            <div className="p-5 space-y-3">
                 {steps.map(step => (
                     <div key={step.n} className="border border-gray-800 rounded-lg overflow-hidden">
                         <button

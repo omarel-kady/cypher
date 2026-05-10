@@ -23,9 +23,8 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
         <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
             onClick={() => navigate(`/admin/organizations/${org.org_id}`)}
-            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
+            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
         >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[40px] group-hover:bg-indigo-500/10 transition-all pointer-events-none" />
             
             <div className="flex justify-between items-start mb-6 relative z-10">
                 <div className="w-12 h-12 rounded-[20px] overflow-hidden bg-black/40 border border-white/5 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
@@ -33,42 +32,42 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
                     <StatusBadge status={org.verified_status} />
-                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest leading-none">{org.industry || 'OTHER'}</div>
+                    <div className="text-xs text-gray-500">{org.industry || 'Other'}</div>
                 </div>
             </div>
 
             <div className="relative z-10 mb-6">
                 <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-lg font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-400 transition-colors leading-none truncate">{org.name}</h3>
+                    <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors truncate">{org.name}</h3>
                     {org.verified_status === 'VERIFIED' && <ShieldCheck size={14} className="text-emerald-500" />}
                 </div>
-                <div className="text-xs text-zinc-500 font-semibold uppercase tracking-widest truncate">ID: {org.org_id.substring(0, 8)}</div>
+                <div className="text-xs text-gray-500 truncate">ID: {org.org_id.substring(0, 8)}</div>
             </div>
 
             <div className="space-y-3 relative z-10 mb-6">
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2">
-                    <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Users size={12} className="flex-shrink-0" /> <span className="truncate">Owner</span></span>
-                    <span className="text-xs font-semibold text-zinc-100 tracking-tight uppercase truncate flex-shrink-0">{org.owner_name}</span>
+                    <span className="text-xs text-gray-500 flex items-center gap-2 min-w-0 flex-shrink truncate"><Users size={12} className="flex-shrink-0" /> <span className="truncate">Owner</span></span>
+                    <span className="text-xs font-semibold text-zinc-100 truncate flex-shrink-0">{org.owner_name}</span>
                 </div>
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2">
-                    <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Zap size={12} className="flex-shrink-0" /> <span className="truncate">Programs</span></span>
+                    <span className="text-xs text-gray-500 flex items-center gap-2 min-w-0 flex-shrink truncate"><Zap size={12} className="flex-shrink-0" /> <span className="truncate">Programs</span></span>
                     <span className="text-sm font-semibold text-indigo-400 flex-shrink-0">{org.program_count}</span>
                 </div>
                 <div className="flex justify-between items-center py-2.5 border-b border-white/5 gap-2 overflow-hidden">
-                    <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-2 min-w-0 flex-shrink truncate"><Globe size={12} className="flex-shrink-0" /> <span className="truncate">Researchers</span></span>
-                    <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tight flex-shrink-0 ml-auto">CONNECTED</span>
+                    <span className="text-xs text-gray-500 flex items-center gap-2 min-w-0 flex-shrink truncate"><Globe size={12} className="flex-shrink-0" /> <span className="truncate">Researchers</span></span>
+                    <span className="text-xs font-semibold text-zinc-300 flex-shrink-0 ml-auto">Connected</span>
                 </div>
             </div>
 
             <div className="mt-auto relative z-10">
                 {org.verified_status === 'SUBMITTED' ? (
                     <div className="grid grid-cols-2 gap-2">
-                        <button onClick={(e) => { e.stopPropagation(); onVerify(org); }} className="py-3 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-500 hover:text-white border border-emerald-500/20 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/5"><CheckCircle size={14} /> <span className="text-xs font-semibold uppercase tracking-widest leading-none">Verify</span></button>
-                        <button onClick={(e) => { e.stopPropagation(); onReject(org); }} className="py-3 bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-500/5"><XCircle size={14} /> <span className="text-xs font-semibold uppercase tracking-widest leading-none">Reject</span></button>
+                        <button onClick={(e) => { e.stopPropagation(); onVerify(org); }} className="btn flex items-center justify-center gap-2 text-xs bg-emerald-500/10 hover:bg-emerald-600 text-emerald-500 hover:text-white border border-emerald-500/20"><CheckCircle size={14} /> Verify</button>
+                        <button onClick={(e) => { e.stopPropagation(); onReject(org); }} className="btn btn-danger flex items-center justify-center gap-2 text-xs"><XCircle size={14} /> Reject</button>
                     </div>
                 ) : (
-                    <div className="w-full py-3.5 px-4 bg-white/5 border border-white/5 rounded-xl text-xs font-semibold text-zinc-400 uppercase tracking-widest flex items-center justify-between group-hover:border-indigo-500/20 transition-all">
-                        <span>VERIFIED</span>
+                    <div className="w-full py-2.5 px-4 bg-white/5 border border-white/5 rounded-xl text-xs font-semibold text-zinc-400 flex items-center justify-between group-hover:border-indigo-500/20 transition-all">
+                        <span>Verified</span>
                         <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform text-indigo-400" />
                     </div>
                 )}
@@ -124,19 +123,19 @@ export default function Organizations() {
 
     if (isLoading) {
         return (
-            <div className="space-y-10">
+            <div className="space-y-6">
                 <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-2xl" />)}
                 </div>
                 <div className="grid grid-cols-4 gap-6">
-                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} h="320px" className="rounded-[32px]" />)}
+                    {Array(8).fill(0).map((_, i) => <PremiumShimmer key={i} h="320px" className="rounded-2xl" />)}
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="pb-20 space-y-10 leading-none">
+        <div className="pb-20 space-y-6 leading-none">
             <ScrollReveal once={false} delay={0.05} distance={20}>
             <PageHeader title="Organization Management" subtitle="Manage all platform organizations and their verification status." />
             </ScrollReveal>
@@ -156,7 +155,7 @@ export default function Organizations() {
                         <button
                             key={tab.value}
                             onClick={() => { setActiveTab(tab.value); setPage(1) }}
-                            className={`flex items-center gap-3 px-6 py-3.5 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${
+                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                                 activeTab === tab.value
                                     ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20'
                                     : 'text-zinc-400 hover:text-white'
@@ -168,13 +167,13 @@ export default function Organizations() {
                 </div>
                 
                 <div className="relative group w-full lg:w-96">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
-                    <input 
-                        type="text" 
-                        placeholder="SEARCH ORGANIZATIONS..." 
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-indigo-400 transition-colors" size={16} />
+                    <input
+                        type="text"
+                        placeholder="Search organizations..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="bg-black/60 border border-white/5 rounded-2xl pl-14 pr-8 py-4 text-xs font-semibold uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all w-full placeholder-zinc-500 text-white shadow-2xl"
+                        className="input pl-10 w-full"
                     />
                 </div>
             </div>
@@ -207,18 +206,16 @@ export default function Organizations() {
             <AnimatePresence>
                 {modal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                        <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-[40px] p-10 max-w-sm w-full shadow-2xl relative overflow-hidden">
-                            <div className={`absolute top-0 right-0 w-64 h-64 ${modal.action === 'verify' ? 'bg-emerald-500/5' : 'bg-red-500/5'} blur-[80px] pointer-events-none`} />
-                            
-                            <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-3 text-center">Organization Verification</h3>
-                            <p className="text-sm text-gray-400 font-medium leading-relaxed mb-10 text-center">
+                        <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden">
+                            <h3 className="text-sm font-semibold text-white mb-2 text-center">Organization Verification</h3>
+                            <p className="text-sm text-gray-400 leading-relaxed mb-5 text-center">
                                 {modal.action === 'verify' ? `Verify the organization "${modal.org.name}"?` : `Reject the organization "${modal.org.name}"?`}
                             </p>
 
                             {modal.action === 'reject' && (
                                 <textarea
-                                    className="w-full h-24 bg-black/40 border border-white/5 rounded-2xl p-4 text-xs text-white placeholder-gray-800 outline-none focus:border-red-500/30 transition-all mb-8 font-semibold uppercase tracking-tight"
-                                    placeholder="REASON FOR REJECTION..."
+                                    className="input w-full h-24 mb-4 resize-none"
+                                    placeholder="Reason for rejection..."
                                     value={feedback}
                                     onChange={e => setFeedback(e.target.value)}
                                 />
@@ -228,11 +225,11 @@ export default function Organizations() {
                                 <button
                                     onClick={() => reviewMutation.mutate({ orgId: modal.org.org_id, approved: modal.action === 'verify', feedback })}
                                     disabled={reviewMutation.isPending}
-                                    className={`w-full py-5 rounded-[24px] text-xs font-semibold uppercase tracking-widest shadow-2xl transition-all flex items-center justify-center gap-4 ${modal.action === 'verify' ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30' : 'bg-red-600 hover:bg-red-500 text-white shadow-red-600/30'}`}
+                                    className={`btn w-full flex items-center justify-center gap-2 text-xs ${modal.action === 'verify' ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'btn-danger'}`}
                                 >
-                                    {reviewMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (modal.action === 'verify' ? 'VERIFY ORGANIZATION' : 'REJECT')}
+                                    {reviewMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : (modal.action === 'verify' ? 'Verify Organization' : 'Reject')}
                                 </button>
-                                <button onClick={() => { setModal(null); setFeedback('') }} className="w-full py-4 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white rounded-[20px] text-xs font-semibold uppercase tracking-widest border border-white/5 transition-all text-center">CANCEL</button>
+                                <button onClick={() => { setModal(null); setFeedback('') }} className="btn btn-secondary w-full text-xs text-center">Cancel</button>
                             </div>
                         </motion.div>
                     </div>
