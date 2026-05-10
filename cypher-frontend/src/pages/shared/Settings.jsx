@@ -6,7 +6,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock, Building2 } from 'lucide-react';
+import { Loader2, CheckCircle, QrCode, Phone, ShieldOff, MessageCircle, ShieldCheck, Clock, XCircle, ScanFace, Plus, Trash2, X, Pencil, FileText, ExternalLink, Moon, Sun, Monitor, Check, RefreshCcw, Users, Lock, Building2, ChevronDown } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import KYCWizard from '../../components/kyc/KYCWizard';
@@ -237,9 +237,9 @@ function PrivacyToggles({ user }) {
     };
 
     return (
-        <div className="space-y-3">
-            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Privacy Settings</label>
-            <div className="space-y-3">
+        <div className="space-y-2">
+            <label className="block text-xs text-gray-500 ml-1">Privacy</label>
+            <div className="space-y-2">
                 {[
                     { field: 'profile_is_public', label: 'Public Profile', desc: 'Allow anyone to view your researcher profile page', value: profilePublic },
                     { field: 'hall_of_fame_opt_in', label: 'Hall of Fame', desc: 'Appear in program Hall of Fame when you find bugs', value: hofOptIn },
@@ -258,6 +258,241 @@ function PrivacyToggles({ user }) {
                         </button>
                     </div>
                 ))}
+            </div>
+        </div>
+    );
+}
+
+// ── Phone field with masked display + edit + SMS verify ───────────────────────
+function PhoneField({ user }) {
+    const { setUser } = useAuthStore();
+
+    // mode: 'view' | 'edit' | 'verify'
+    const [mode, setMode] = useState('view');
+    const [country, setCountry] = useState(COUNTRIES[0]);
+    const [phoneDigits, setPhoneDigits] = useState([]);
+    const [countrySearch, setCountrySearch] = useState('');
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [otp, setOtp] = useState('');
+    const [codeSent, setCodeSent] = useState(false);
+    const isSendingRef = useRef(false);
+    const dropdownRef = useRef(null);
+
+    const phone = user?.phone_number;
+    const verified = user?.phone_verified;
+
+    // Mask: show only last 3 digits, rest as *
+    const maskedPhone = phone
+        ? phone.slice(0, -3).replace(/\d/g, '*') + phone.slice(-3)
+        : '';
+
+    useEffect(() => {
+        const h = (e) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setShowDropdown(false); };
+        document.addEventListener('mousedown', h);
+        return () => document.removeEventListener('mousedown', h);
+    }, []);
+
+    useEffect(() => {
+        return () => { import('../../utils/phoneAuth').then(m => m.destroyRecaptcha()).catch(() => {}); };
+    }, []);
+
+    const filteredCountries = COUNTRIES.filter(c =>
+        c.name.toLowerCase().includes(countrySearch.toLowerCase()) || c.dial.includes(countrySearch)
+    );
+
+    const fullNumber = country.dial + phoneDigits.join('');
+
+    const saveNumber = async () => {
+        if (!validatePhone(country.dial, phoneDigits, country.digits)) {
+            toast.error(`Enter all ${country.digits} digits for ${country.name}`);
+            return;
+        }
+        try {
+            setSaving(true);
+            const res = await usersApi.updateMe({ phone_number: fullNumber });
+            if (res.data?.user) setUser(res.data.user);
+            setMode('verify');
+            setCodeSent(false);
+            setOtp('');
+            toast.success('Phone saved — verify it now via SMS.');
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to save phone number');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const sendCode = async () => {
+        if (isSendingRef.current) return;
+        try {
+            setSending(true);
+            isSendingRef.current = true;
+            const { sendPhoneOTP } = await import('../../utils/phoneAuth');
+            await sendPhoneOTP(phone || fullNumber);
+            setCodeSent(true);
+            toast.info('Verification code sent via SMS');
+        } catch (err) {
+            toast.error(err.message || 'Failed to send code');
+        } finally {
+            setSending(false);
+            isSendingRef.current = false;
+        }
+    };
+
+    const checkCode = async () => {
+        if (otp.length !== 6) { toast.error('Enter the 6-digit code'); return; }
+        try {
+            setChecking(true);
+            const { confirmPhoneOTP } = await import('../../utils/phoneAuth');
+            const firebaseToken = await confirmPhoneOTP(otp);
+            await authApi.phoneVerifyCheck(firebaseToken);
+            const res = await usersApi.getMe();
+            setUser(res.data);
+            setMode('view');
+            setOtp('');
+            toast.success('Phone number verified!');
+        } catch (err) {
+            toast.error(err.message || err.userMessage || 'Invalid or expired code');
+        } finally {
+            setChecking(false);
+        }
+    };
+
+    // ── VIEW mode ──
+    if (mode === 'view') {
+        return (
+            <div className="space-y-1.5">
+                <label className="block text-xs text-gray-500 ml-1">Phone number</label>
+                {phone ? (
+                    <div className={`input w-full flex items-center justify-between gap-2 ${verified ? '' : 'border-amber-500/30'}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono text-sm text-white truncate">
+                                {verified ? maskedPhone : phone}
+                            </span>
+                            {verified
+                                ? <span className="text-[10px] font-semibold text-emerald-400 shrink-0">✓ Verified</span>
+                                : <span className="text-[10px] font-semibold text-amber-400 shrink-0">Not verified</span>
+                            }
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            {!verified && (
+                                <button type="button" onClick={() => setMode('verify')}
+                                    className="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">
+                                    Verify
+                                </button>
+                            )}
+                            <button type="button" onClick={() => { setMode('edit'); setPhoneDigits([]); }}
+                                className="text-[11px] text-gray-500 hover:text-gray-300 font-semibold transition-colors flex items-center gap-1">
+                                <Pencil size={10} /> Edit
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button type="button" onClick={() => setMode('edit')}
+                        className="input w-full text-left text-gray-500 hover:text-gray-300 transition-colors text-sm">
+                        + Add phone number
+                    </button>
+                )}
+            </div>
+        );
+    }
+
+    // ── EDIT mode ──
+    if (mode === 'edit') {
+        return (
+            <div className="space-y-1.5">
+                <label className="block text-xs text-gray-500 ml-1">Phone number</label>
+                <div className="space-y-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                    {/* Country picker */}
+                    <div className="relative" ref={dropdownRef}>
+                        <button type="button" onClick={() => setShowDropdown(v => !v)}
+                            className="input flex items-center gap-2 w-full pr-2 text-sm">
+                            <img src={`https://flagcdn.com/w20/${country.code.toLowerCase()}.png`} alt={country.name} className="w-5 h-3.5 object-cover rounded-sm shrink-0" />
+                            <span className="flex-1 text-left text-white">{country.name}</span>
+                            <span className="text-gray-400">{country.dial}</span>
+                            <ChevronDown size={13} className="text-gray-500 ml-1" />
+                        </button>
+                        {showDropdown && (
+                            <div className="absolute z-50 top-full mt-1 w-full bg-[#111214] border border-white/10 rounded-xl shadow-xl overflow-hidden">
+                                <div className="p-2 border-b border-white/5">
+                                    <input autoFocus type="text" placeholder="Search country..."
+                                        value={countrySearch} onChange={e => setCountrySearch(e.target.value)}
+                                        className="w-full bg-white/5 text-white text-xs px-3 py-1.5 rounded-lg border border-white/10 outline-none" />
+                                </div>
+                                <div className="max-h-44 overflow-y-auto">
+                                    {filteredCountries.map(c => (
+                                        <button key={c.code} type="button"
+                                            onClick={() => { setCountry(c); setPhoneDigits([]); setShowDropdown(false); setCountrySearch(''); }}
+                                            className="w-full flex items-center gap-3 px-3 py-2 hover:bg-white/5 text-left text-xs">
+                                            <img src={`https://flagcdn.com/w20/${c.code.toLowerCase()}.png`} alt={c.name} className="w-5 h-3.5 object-cover rounded-sm shrink-0" />
+                                            <span className="text-white flex-1">{c.name}</span>
+                                            <span className="text-gray-500">{c.dial}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    {/* Digit boxes */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-mono text-gray-400 bg-white/5 px-2 py-1 rounded">{country.dial}</span>
+                        <PhoneDigitInput count={country.digits} value={phoneDigits} onChange={setPhoneDigits} />
+                    </div>
+                    <p className="text-[11px] text-gray-600">{phoneDigits.filter(Boolean).length} / {country.digits} digits</p>
+                    <div className="flex gap-2">
+                        <button type="button" onClick={saveNumber}
+                            disabled={saving || phoneDigits.filter(Boolean).length !== country.digits}
+                            className="btn btn-primary text-xs flex items-center gap-2 disabled:opacity-40">
+                            {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                            Save & Verify
+                        </button>
+                        <button type="button" onClick={() => setMode('view')}
+                            className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ── VERIFY mode ──
+    return (
+        <div className="space-y-1.5">
+            <label className="block text-xs text-gray-500 ml-1">Phone number — verify via SMS</label>
+            <div className="space-y-3 p-3 bg-white/[0.02] border border-indigo-500/20 rounded-xl">
+                <p className="text-xs text-gray-400">
+                    We'll send a 6-digit code to <span className="text-white font-mono">{phone}</span>.
+                </p>
+                {!codeSent ? (
+                    <button type="button" onClick={sendCode} disabled={sending}
+                        className="btn btn-primary text-xs flex items-center gap-2">
+                        {sending ? <Loader2 size={12} className="animate-spin" /> : <Phone size={12} />}
+                        Send SMS code
+                    </button>
+                ) : (
+                    <div className="space-y-3">
+                        <OtpBoxInput value={otp} onChange={setOtp} />
+                        <div className="flex items-center gap-3">
+                            <button type="button" onClick={checkCode} disabled={checking || otp.length !== 6}
+                                className="btn btn-primary text-xs flex items-center gap-2 disabled:opacity-40">
+                                {checking ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle size={12} />}
+                                Confirm code
+                            </button>
+                            <button type="button" onClick={sendCode} disabled={sending}
+                                className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                                Resend
+                            </button>
+                        </div>
+                    </div>
+                )}
+                <button type="button" onClick={() => setMode('view')}
+                    className="text-[11px] text-gray-600 hover:text-gray-400 transition-colors">
+                    Cancel
+                </button>
             </div>
         </div>
     );
@@ -307,97 +542,87 @@ function ProfileSection({ user }) {
         .toUpperCase();
 
     return (
-        <PremiumCard title="Personal Credentials" icon={Users}>
-            <div className="space-y-10">
-                <div className="flex items-center gap-8 p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[40px]">
+        <PremiumCard title="Profile" icon={Users}>
+            <div className="space-y-6">
+                {/* Avatar row */}
+                <div className="flex items-center gap-4">
                     <button
                         type="button"
                         onClick={() => avatarRef.current?.click()}
-                        className="relative h-24 w-24 rounded-3xl overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-semibold text-2xl hover:scale-105 transition-all focus:outline-none shadow-xl shadow-indigo-600/20"
+                        className="relative h-16 w-16 rounded-2xl overflow-hidden bg-indigo-600 flex items-center justify-center text-white font-semibold text-lg shrink-0 hover:scale-105 transition-all focus:outline-none"
                     >
-                        {avatarUrl
-                            ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-                            : initials
-                        }
+                        {avatarUrl ? <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" /> : initials}
                         {avatarMutation.isPending && (
                             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <Loader2 className="animate-spin h-6 w-6 text-white" />
+                                <Loader2 className="animate-spin h-5 w-5 text-white" />
                             </div>
                         )}
-                        <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <Pencil size={20} className="text-white" />
+                        <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Pencil size={14} className="text-white" />
                         </div>
                     </button>
-                    <input
-                        ref={avatarRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) avatarMutation.mutate(file);
-                            e.target.value = '';
-                        }}
-                    />
+                    <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) avatarMutation.mutate(f); e.target.value = ''; }} />
                     <div>
-                        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1">Visual Identity Node</p>
-                        <p className="text-xl font-semibold text-white tracking-tighter uppercase">{user?.username || 'ANONYMOUS_AGENT'}</p>
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-2 italic">JPEG, PNG or WebP · MAX 5.0 MB ALLOWED</p>
+                        <p className="text-sm font-semibold text-white">{user?.username || '—'}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Click avatar to change · JPEG, PNG or WebP</p>
                     </div>
                 </div>
 
-                <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Full Identity Name</label>
-                            <input {...register('full_name')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="AGENT NAME" />
+                <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="block text-xs text-gray-500 ml-1">Full name</label>
+                            <input {...register('full_name')} className={`input w-full ${errors.full_name ? 'border-red-500/50' : ''}`} placeholder="Your name" />
                             <ErrorMsg message={errors.full_name?.message} />
                         </div>
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Codename / Username</label>
-                            <input {...register('username')} className={`w-full bg-black/60 border border-white/10 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${errors.username ? 'border-red-500/50' : ''}`} placeholder="CODENAME" />
+                        <div className="space-y-1.5">
+                            <label className="block text-xs text-gray-500 ml-1">Username</label>
+                            <input {...register('username')} className={`input w-full ${errors.username ? 'border-red-500/50' : ''}`} placeholder="username" />
                             <ErrorMsg message={errors.username?.message} />
                         </div>
                     </div>
 
-                    <div className="space-y-3">
-                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Contact Transmission Hub (Email)</label>
-                        <input value={user?.email || ''} disabled className="w-full bg-white/[0.04] border border-white/10 rounded-3xl p-5 text-sm text-gray-300 font-mono tracking-tighter cursor-not-allowed" />
+                    <div className="space-y-1.5">
+                        <label className="block text-xs text-gray-500 ml-1">Email</label>
+                        <input value={user?.email || ''} disabled className="input w-full opacity-50 cursor-not-allowed" />
                     </div>
 
+                    <PhoneField user={user} />
+
                     {user?.user_type === 'RESEARCHER' && (
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Agent Dossier (Bio)</label>
-                            <textarea {...register('bio')} rows={4} className="w-full bg-black/60 border border-white/10 rounded-[32px] p-6 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800" placeholder="Describe your operational background..." />
+                        <div className="space-y-1.5">
+                            <label className="block text-xs text-gray-500 ml-1">Bio</label>
+                            <textarea {...register('bio')} rows={3} className="input w-full resize-none" placeholder="Short description about yourself..." />
                         </div>
                     )}
 
-                    {user?.user_type === 'RESEARCHER' && (
-                        <PrivacyToggles user={user} />
-                    )}
+                    {user?.user_type === 'RESEARCHER' && <PrivacyToggles user={user} />}
 
-                    <div className="space-y-3">
-                        <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Intelligence Alert Protocol</label>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            {['EMAIL', 'SMS', 'BOTH', 'NONE'].map((opt) => (
-                                <button
-                                    key={opt}
-                                    type="button"
-                                    onClick={() => mutation.mutate({ ...getValues(), notification_preference: opt })}
-                                    className={`p-4 rounded-2xl border transition-all text-xs font-semibold uppercase tracking-widest ${register('notification_preference').value === opt ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}
-                                >
-                                    {opt}
-                                </button>
-                            ))}
+                    <div className="space-y-1.5">
+                        <label className="block text-xs text-gray-500 ml-1">Notification preference</label>
+                        <div className="flex gap-2 flex-wrap">
+                            {['EMAIL', 'SMS', 'BOTH', 'NONE'].map((opt) => {
+                                const watched = getValues('notification_preference');
+                                return (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => mutation.mutate({ ...getValues(), notification_preference: opt })}
+                                        className={`px-4 py-2 rounded-lg border text-xs font-semibold transition-all ${watched === opt ? 'bg-indigo-600/30 border-indigo-500/50 text-indigo-300' : 'bg-white/[0.02] border-white/5 text-gray-500 hover:text-gray-300 hover:border-white/15'}`}
+                                    >
+                                        {opt}
+                                    </button>
+                                );
+                            })}
                         </div>
                         <input type="hidden" {...register('notification_preference')} />
                     </div>
 
-                    <div className="pt-6">
-                        <button type="submit" disabled={mutation.isPending} className="w-full md:w-auto px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-4">
-                            {mutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Synchronize Profile Parameters</>}
-                        </button>
-                    </div>
+                    <button type="submit" disabled={mutation.isPending} className="btn btn-primary flex items-center gap-2 text-xs">
+                        {mutation.isPending ? <Loader2 className="animate-spin" size={13} /> : <Check size={13} />}
+                        Save Changes
+                    </button>
                 </form>
             </div>
         </PremiumCard>
@@ -490,9 +715,9 @@ function PhoneDigitInput({ count, value, onChange }) {
                     value={value[idx] || ''}
                     onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
                     onFocus={e => e.target.select()}
-                    className={['w-9 h-10 text-center text-white font-mono text-base rounded-lg border outline-none transition-all bg-gray-800/80',
+                    className={['w-9 h-10 text-center text-white font-mono text-base rounded-lg border outline-none transition-all bg-[var(--surface-2)] focus:bg-[var(--surface-2)]',
                         value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.3)]'
-                                   : 'border-gray-600 focus:border-indigo-500 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
+                                   : 'border-white/10 focus:border-indigo-500 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
                 />
             ))}
         </div>
@@ -530,9 +755,9 @@ function OtpBoxInput({ value, onChange }) {
                     value={value[idx] || ''}
                     onChange={e => handleChange(e, idx)} onKeyDown={e => handleKey(e, idx)}
                     onFocus={e => e.target.select()}
-                    className={['w-10 h-12 text-center text-white font-mono text-lg rounded-xl border outline-none transition-all bg-gray-800/80',
+                    className={['w-10 h-12 text-center font-mono text-lg rounded-xl border outline-none transition-all bg-[var(--surface-2)] focus:bg-[var(--surface-2)] text-[var(--text)]',
                         value[idx] ? 'border-indigo-500 shadow-[0_0_0_2px_rgba(99,102,241,0.4)]'
-                                   : 'border-gray-600 focus:border-indigo-400 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
+                                   : 'border-[var(--border)] focus:border-indigo-400 focus:shadow-[0_0_0_2px_rgba(99,102,241,0.2)]'].join(' ')}
                 />
             ))}
         </div>
@@ -779,6 +1004,72 @@ function PhoneVerificationSection({ user }) {
     );
 }
 
+// ── Change Password two-step form ─────────────────────────────────────────────
+function ChangePasswordForm() {
+    const [step, setStep] = useState(1);
+    const form = useForm({ resolver: zodResolver(passwordSchema) });
+
+    const mutation = useMutation({
+        mutationFn: (data) => authApi.changePassword({ current_password: data.current_password, new_password: data.new_password }),
+        onSuccess: () => { toast.success('Password updated'); form.reset(); setStep(1); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to update password'),
+    });
+
+    const handleVerify = () => {
+        const cur = form.getValues('current_password');
+        if (!cur) { form.setError('current_password', { message: 'Current password is required' }); return; }
+        form.clearErrors('current_password');
+        setStep(2);
+    };
+
+    return (
+        <div className="space-y-4">
+            {step === 1 ? (
+                <div className="flex items-end gap-3">
+                    <div className="flex-1 space-y-1.5">
+                        <label className="block text-xs text-gray-500 ml-1">Current password</label>
+                        <input
+                            type="password"
+                            {...form.register('current_password')}
+                            className={`input w-full ${form.formState.errors.current_password ? 'border-red-500/50' : ''}`}
+                            placeholder="••••••••"
+                            onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
+                        />
+                        <ErrorMsg message={form.formState.errors.current_password?.message} />
+                    </div>
+                    <button type="button" onClick={handleVerify} className="btn btn-primary text-xs flex items-center gap-2 shrink-0">
+                        <Check size={13} /> Continue
+                    </button>
+                </div>
+            ) : (
+                <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="block text-xs text-gray-500 ml-1">New password</label>
+                            <input type="password" {...form.register('new_password')} className={`input w-full ${form.formState.errors.new_password ? 'border-red-500/50' : ''}`} placeholder="••••••••" autoFocus />
+                            <ErrorMsg message={form.formState.errors.new_password?.message} />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="block text-xs text-gray-500 ml-1">Confirm new password</label>
+                            <input type="password" {...form.register('confirm_password')} className={`input w-full ${form.formState.errors.confirm_password ? 'border-red-500/50' : ''}`} placeholder="••••••••" />
+                            <ErrorMsg message={form.formState.errors.confirm_password?.message} />
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button type="submit" disabled={mutation.isPending} className="btn btn-primary flex items-center gap-2 text-xs">
+                            {mutation.isPending ? <Loader2 className="animate-spin" size={13} /> : <RefreshCcw size={13} />}
+                            Update Password
+                        </button>
+                        <button type="button" onClick={() => { setStep(1); form.clearErrors(); }} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                            Back
+                        </button>
+                    </div>
+                </form>
+            )}
+        </div>
+    );
+}
+
 // ── Section: Security ─────────────────────────────────────────────────────────
 const MFA_METHODS = [
     { value: 'TOTP',     label: 'Authenticator App', description: 'Google Authenticator, Authy, or similar TOTP apps', icon: 'qr' },
@@ -788,21 +1079,20 @@ const MFA_METHODS = [
 ];
 
 function SecuritySection({ user }) {
+    const { setUser } = useAuthStore();
     const [mfaSetup, setMfaSetup] = useState(null);
     const [mfaEnabled, setMfaEnabled] = useState(user?.mfa_enabled || false);
     const [selectedMethod, setSelectedMethod] = useState('TOTP');
 
-    const pwForm = useForm({ resolver: zodResolver(passwordSchema) });
     const mfaForm = useForm({ resolver: zodResolver(mfaConfirmSchema), defaultValues: { otp_code: '' } });
 
-    const pwMutation = useMutation({
-        mutationFn: (data) => authApi.changePassword({
-            current_password: data.current_password,
-            new_password: data.new_password,
-        }),
-        onSuccess: () => { toast.success('Cryptographic keys updated'); pwForm.reset(); },
-        onError: (err) => toast.error(err.userMessage || 'Key change failed'),
-    });
+    // On mount: fetch fresh user so mfa_enabled reflects actual DB state
+    useEffect(() => {
+        usersApi.getMe().then(res => {
+            setUser(res.data);
+            setMfaEnabled(res.data?.mfa_enabled || false);
+        }).catch(() => {});
+    }, []);
 
     const enableTotpMutation = useMutation({
         mutationFn: () => authApi.enableMfa(),
@@ -810,38 +1100,38 @@ function SecuritySection({ user }) {
         onError: (err) => toast.error(err.userMessage || 'Failed to start MFA handshake'),
     });
 
+    const refreshUser = async () => {
+        try { const res = await usersApi.getMe(); setUser(res.data); setMfaEnabled(res.data?.mfa_enabled || false); } catch {}
+    };
+
     const enableEmailMutation = useMutation({
         mutationFn: () => authApi.enableMfaEmail(),
-        onMutate: () => setMfaEnabled(true),
-        onSuccess: () => toast.success('Protocol: Email 2FA active'),
-        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || 'Handshake failed'); },
+        onSuccess: async () => { toast.success('Email 2FA enabled'); await refreshUser(); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to enable Email 2FA'),
     });
 
     const enableSmsMutation = useMutation({
         mutationFn: () => authApi.enableMfaSms(),
-        onMutate: () => setMfaEnabled(true),
-        onSuccess: () => toast.success('Protocol: SMS 2FA active'),
-        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'); },
+        onSuccess: async () => { toast.success('SMS 2FA enabled'); await refreshUser(); },
+        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Failed to enable SMS 2FA'),
     });
 
     const enableFaceMutation = useMutation({
         mutationFn: () => authApi.enableMfaFace(),
-        onMutate: () => setMfaEnabled(true),
-        onSuccess: () => toast.success('Protocol: Biometric 2FA active'),
-        onError: (err) => { setMfaEnabled(false); toast.error(err.userMessage || err.response?.data?.detail || 'Handshake failed'); },
+        onSuccess: async () => { toast.success('Face ID 2FA enabled'); await refreshUser(); },
+        onError: (err) => toast.error(err.userMessage || err.response?.data?.detail || 'Failed to enable Face ID 2FA'),
     });
 
     const confirmTotpMutation = useMutation({
         mutationFn: (data) => authApi.confirmMfa(data.otp_code),
-        onSuccess: () => { setMfaEnabled(true); setMfaSetup(null); toast.success('Protocol: Authenticator active'); },
-        onError: (err) => toast.error(err.userMessage || 'Invalid hash code'),
+        onSuccess: async () => { setMfaSetup(null); toast.success('Authenticator app 2FA enabled'); await refreshUser(); },
+        onError: (err) => toast.error(err.userMessage || 'Invalid code'),
     });
 
     const disableMfaMutation = useMutation({
         mutationFn: () => authApi.disableMfa(),
-        onMutate: () => { setMfaEnabled(false); setMfaSetup(null); },
-        onSuccess: () => toast.success('Security shield deactivated'),
-        onError: (err) => { setMfaEnabled(true); toast.error(err.userMessage || 'Deactivation failed'); },
+        onSuccess: async () => { setMfaSetup(null); toast.success('Two-factor authentication disabled'); await refreshUser(); },
+        onError: (err) => toast.error(err.userMessage || 'Failed to disable 2FA'),
     });
 
     const handleEnableMfa = () => {
@@ -867,119 +1157,125 @@ function SecuritySection({ user }) {
         enableSmsMutation.isPending || enableFaceMutation.isPending;
 
     return (
-        <div className="space-y-10">
-            <PremiumCard title="Vault & Authentication" icon={ShieldCheck}>
-                <div className="space-y-12">
-                    <div className="p-8 bg-indigo-500/5 border border-indigo-500/10 rounded-[40px] flex items-center justify-between">
-                        <div className="flex items-center gap-6">
-                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${mfaEnabled ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
-                                <ShieldCheck size={28} />
+        <div className="space-y-6">
+            <PremiumCard title="Two-Factor Authentication" icon={ShieldCheck}>
+                <div className="space-y-6">
+                    {/* Status row */}
+                    <div className="flex items-center justify-between px-4 py-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${mfaEnabled ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
+                                <ShieldCheck size={15} />
                             </div>
                             <div>
-                                <div className="text-xl font-semibold text-white tracking-tighter uppercase">Two-Factor Authentication</div>
-                                <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest mt-1">Status: {mfaEnabled ? 'ENFORCED' : 'VULNERABLE'}</div>
+                                <div className="text-sm font-semibold text-white">Two-Factor Authentication</div>
+                                <div className="text-xs text-gray-500">{mfaEnabled ? 'Enabled' : 'Disabled — your account is less secure'}</div>
                             </div>
                         </div>
                         {mfaEnabled && (
-                            <button onClick={() => disableMfaMutation.mutate()} disabled={disableMfaMutation.isPending} className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all">
-                                {disableMfaMutation.isPending ? 'Processing...' : 'Deactivate Protection'}
+                            <button onClick={() => disableMfaMutation.mutate()} disabled={disableMfaMutation.isPending} className="btn btn-danger text-xs px-4 py-1.5">
+                                {disableMfaMutation.isPending ? 'Disabling…' : 'Disable'}
                             </button>
                         )}
                     </div>
 
                     {!mfaEnabled && (
-                        <div className="space-y-8">
-                            <h4 className="text-xs font-semibold text-indigo-400 uppercase tracking-widest pl-4 border-l-2 border-indigo-500">SELECT PROTECTION LAYER</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="space-y-4">
+                            <p className="text-xs text-gray-500">Choose a verification method:</p>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {MFA_METHODS.map((method) => {
                                     const Icon = method.value === 'TOTP' ? QrCode : method.value === 'EMAIL' ? MessageCircle : method.value === 'SMS' ? Phone : ScanFace;
                                     const active = selectedMethod === method.value;
-                                    const isFaceId = method.value === 'FACE_ID';
-                                    const isSms   = method.value === 'SMS';
-                                    const faceIdLocked = isFaceId && !user?.is_verified;
-                                    const smsLocked    = isSms && !user?.phone_verified;
+                                    const faceIdLocked = method.value === 'FACE_ID' && !user?.is_verified;
+                                    const smsLocked    = method.value === 'SMS' && !user?.phone_verified;
                                     const locked = faceIdLocked || smsLocked;
                                     return (
                                         <button
                                             key={method.value}
-                                            onClick={() => { if (!locked) { setSelectedMethod(method.value); setMfaSetup(null); } else { setSelectedMethod(method.value); } }}
-                                            title={faceIdLocked ? 'Complete Identity Verification first' : smsLocked ? 'Verify your phone number first' : undefined}
-                                            className={`p-6 rounded-[32px] border transition-all text-left flex flex-col gap-4 group relative overflow-hidden ${
-                                                locked  ? 'opacity-60 bg-white/[0.01] border-white/5'
-                                                : active ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20'
-                                                : 'bg-white/[0.02] border-white/5 hover:border-white/10'
+                                            onClick={() => { setSelectedMethod(method.value); setMfaSetup(null); }}
+                                            title={faceIdLocked ? 'KYC required' : smsLocked ? 'Phone verification required' : undefined}
+                                            className={`relative p-3 rounded-xl border transition-all text-left flex items-center gap-3 group ${
+                                                locked  ? 'opacity-50 bg-white/[0.01] border-white/5 cursor-not-allowed'
+                                                : active ? 'bg-indigo-600/20 border-indigo-500/50'
+                                                : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                                             }`}
                                         >
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${active && !locked ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
-                                                <Icon size={18} />
+                                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 ${active && !locked ? 'bg-indigo-500/30 border-indigo-500/40 text-indigo-300' : 'bg-white/5 border-white/10 text-gray-500'}`}>
+                                                <Icon size={13} />
                                             </div>
-                                            <div>
-                                                <div className={`text-xs font-semibold uppercase tracking-widest ${active && !locked ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{method.label}</div>
-                                                <div className={`text-xs font-bold mt-2 leading-relaxed ${active && !locked ? 'text-indigo-100' : 'text-gray-600'}`}>{method.description}</div>
+                                            <div className="min-w-0">
+                                                <div className={`text-xs font-semibold truncate ${active && !locked ? 'text-indigo-300' : 'text-gray-400'}`}>{method.label}</div>
+                                                {(faceIdLocked || smsLocked) && <div className="text-[10px] text-amber-500">{faceIdLocked ? 'KYC required' : 'Phone required'}</div>}
                                             </div>
-                                            {faceIdLocked && (
-                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                                                    <Lock size={8} />
-                                                    KYC required
-                                                </div>
-                                            )}
-                                            {smsLocked && (
-                                                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                                                    <Lock size={8} />
-                                                    Phone required
-                                                </div>
-                                            )}
                                         </button>
                                     );
                                 })}
                             </div>
 
-                            {/* Phone verification inline — shown when SMS selected and phone not verified */}
                             {selectedMethod === 'SMS' && !user?.phone_verified && (
-                                <div className="border border-amber-500/20 bg-amber-500/5 rounded-[32px] p-6 space-y-3">
-                                    <p className="text-xs font-semibold text-amber-400 uppercase tracking-widest">Step required — verify your phone number first</p>
+                                <div className="border border-amber-500/20 bg-amber-500/5 rounded-xl p-4 space-y-3">
+                                    <p className="text-xs text-amber-400 font-medium">Verify your phone number first to enable SMS 2FA.</p>
                                     <PhoneVerificationSection user={user} />
                                 </div>
                             )}
 
-                            <div className="pt-4">
+                            <div>
                                 {!mfaSetup ? (
                                     <button
                                         onClick={handleEnableMfa}
                                         disabled={isEnabling
                                             || (selectedMethod === 'SMS'     && !user?.phone_verified)
                                             || (selectedMethod === 'FACE_ID' && !user?.is_verified)}
-                                        className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed"
+                                        className="btn btn-primary flex items-center gap-2 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
-                                        {isEnabling ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Initialize Protocol</>}
+                                        {isEnabling ? <Loader2 className="animate-spin" size={14} /> : <ShieldCheck size={14} />}
+                                        Enable {MFA_METHODS.find(m => m.value === selectedMethod)?.label}
                                     </button>
                                 ) : (
-                                    <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="p-10 bg-black/40 border border-white/5 rounded-[48px] flex flex-col items-center gap-10">
-                                        {mfaSetup.qr_code_base64 ? (
-                                            <div className="p-6 bg-white rounded-[32px] shadow-2xl shadow-white/5 mx-auto">
-                                                <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR code" className="w-48 h-48" />
+                                    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="p-8 bg-black/40 border border-white/5 rounded-[32px] flex flex-col md:flex-row gap-10 items-center md:items-stretch">
+                                        {/* Left — instructions, key, OTP, button */}
+                                        <div className="flex flex-col justify-between gap-6 flex-1 min-w-0">
+                                            <div className="space-y-1">
+                                                <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
+                                                <p className="text-sm text-gray-400 leading-relaxed">Scan the QR code with your authenticator app (Google Authenticator, Authy…) then enter the 6-digit code below.</p>
                                             </div>
-                                        ) : (
-                                            <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-300 text-xs text-center max-w-xs">
-                                                QR image unavailable — use the manual key below.
-                                            </div>
-                                        )}
-                                        <div className="text-center space-y-4 max-w-sm w-full">
-                                            <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Handshake Authentication</p>
-                                            <p className="text-xs text-gray-500 font-medium leading-relaxed">Scan the QR code with your authenticator app and enter the 6-digit code.</p>
+
                                             {mfaSetup.secret && (
-                                                <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-left">
+                                                <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3">
                                                     <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">Manual entry key</p>
                                                     <p className="font-mono text-sm text-indigo-300 break-all select-all">{mfaSetup.secret}</p>
                                                 </div>
                                             )}
-                                            <div className="flex justify-center pt-4">
+
+                                            <div className="space-y-4">
+                                                <p className="text-xs text-gray-500 font-medium uppercase tracking-widest">Enter 6-digit code</p>
                                                 <OtpBoxInput value={mfaForm.watch('otp_code')} onChange={(val) => mfaForm.setValue('otp_code', val)} />
                                             </div>
+
+                                            <button
+                                                onClick={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))}
+                                                disabled={confirmTotpMutation.isPending}
+                                                className="self-start px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 flex items-center gap-2"
+                                            >
+                                                {confirmTotpMutation.isPending ? <><Loader2 size={14} className="animate-spin" /> Verifying…</> : <><ShieldCheck size={14} /> Authenticate Transmission</>}
+                                            </button>
                                         </div>
-                                        <button onClick={mfaForm.handleSubmit((d) => confirmTotpMutation.mutate(d))} disabled={confirmTotpMutation.isPending} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all">
-                                            {confirmTotpMutation.isPending ? 'Verifying...' : 'Authenticate Transmission'}
-                                        </button>
+
+                                        {/* Divider */}
+                                        <div className="hidden md:block w-px bg-white/5 self-stretch" />
+
+                                        {/* Right — QR code */}
+                                        <div className="flex flex-col items-center justify-center gap-3 shrink-0">
+                                            {mfaSetup.qr_code_base64 ? (
+                                                <div className="p-4 bg-white rounded-[24px] shadow-2xl shadow-black/40">
+                                                    <img src={`data:image/png;base64,${mfaSetup.qr_code_base64}`} alt="QR code" className="w-52 h-52 block" />
+                                                </div>
+                                            ) : (
+                                                <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-300 text-xs text-center w-52">
+                                                    QR image unavailable — use the manual key.
+                                                </div>
+                                            )}
+                                            <p className="text-xs text-gray-600 font-medium">Scan with authenticator app</p>
+                                        </div>
                                     </motion.div>
                                 )}
                             </div>
@@ -988,52 +1284,31 @@ function SecuritySection({ user }) {
                 </div>
             </PremiumCard>
 
-            <PremiumCard title="Access Key Rotation" icon={Lock}>
-                <form onSubmit={pwForm.handleSubmit((d) => pwMutation.mutate(d))} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-gray-600 uppercase tracking-widest ml-4">Current Protocol Hash</label>
-                            <input type="password" {...pwForm.register('current_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.current_password ? 'border-red-500/50' : ''}`} placeholder="********" />
-                            <ErrorMsg message={pwForm.formState.errors.current_password?.message} />
-                        </div>
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-indigo-400/80 uppercase tracking-widest ml-4">New Encryption Key</label>
-                            <input type="password" {...pwForm.register('new_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.new_password ? 'border-red-500/50' : ''}`} placeholder="********" />
-                            <ErrorMsg message={pwForm.formState.errors.new_password?.message} />
-                        </div>
-                        <div className="space-y-3">
-                            <label className="block text-xs font-semibold text-indigo-400/80 uppercase tracking-widest ml-4">Confirm Encryption Key</label>
-                            <input type="password" {...pwForm.register('confirm_password')} className={`w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 ${pwForm.formState.errors.confirm_password ? 'border-red-500/50' : ''}`} placeholder="********" />
-                            <ErrorMsg message={pwForm.formState.errors.confirm_password?.message} />
-                        </div>
-                    </div>
-                    <button type="submit" disabled={pwMutation.isPending} className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-3">
-                        {pwMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><RefreshCcw size={18} /> Rotate Access Keys</>}
-                    </button>
-                </form>
+            <PremiumCard title="Change Password" icon={Lock}>
+                <ChangePasswordForm />
             </PremiumCard>
 
-            <PremiumCard title="Operational Node History" icon={Clock}>
-                <div className="space-y-4 opacity-50 pointer-events-none">
-                    <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
-                        <div className="flex items-center gap-6">
-                            <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
+            <PremiumCard title="Session History" icon={Clock}>
+                <div className="space-y-2 opacity-50 pointer-events-none">
+                    <div className="flex items-center justify-between px-3 py-2.5 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="flex items-center gap-3">
+                            <Monitor size={13} className="text-gray-600 shrink-0" />
                             <div>
-                                <div className="text-xs font-semibold text-white uppercase tracking-tight">Active Session node-8x22</div>
-                                <div className="text-xs text-gray-600 font-bold uppercase tracking-widest mt-1">Cairo, Egypt · 192.168.1.1</div>
+                                <div className="text-xs font-semibold text-white">node-8x22</div>
+                                <div className="text-[11px] text-gray-600">Cairo, Egypt · 192.168.1.1</div>
                             </div>
                         </div>
-                        <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">Current Node</div>
+                        <span className="text-[11px] font-semibold text-emerald-400 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">Current</span>
                     </div>
-                    <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl flex items-center justify-between">
-                        <div className="flex items-center gap-6">
-                            <div className="p-3 bg-white/5 rounded-xl text-gray-600"><Monitor size={16} /></div>
+                    <div className="flex items-center justify-between px-3 py-2.5 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <div className="flex items-center gap-3">
+                            <Monitor size={13} className="text-gray-600 shrink-0" />
                             <div>
-                                <div className="text-xs font-semibold text-white uppercase tracking-tight">Legacy Session node-4f32</div>
-                                <div className="text-xs text-gray-600 font-bold uppercase tracking-widest mt-1">London, UK · 82.11.44.11</div>
+                                <div className="text-xs font-semibold text-white">node-4f32</div>
+                                <div className="text-[11px] text-gray-600">London, UK · 82.11.44.11</div>
                             </div>
                         </div>
-                        <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest">3 hours ago</div>
+                        <span className="text-[11px] text-gray-600">3 hours ago</span>
                     </div>
                 </div>
             </PremiumCard>
@@ -1940,41 +2215,31 @@ function AppearanceSection() {
     const { theme, setTheme } = useThemeStore();
 
     return (
-        <div className="space-y-10">
-            <PremiumCard title="UI Aesthetics & Scaling" icon={Monitor}>
-                <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none" />
-                    <div className="relative z-10">
-                        <h3 className="text-lg font-semibold text-white tracking-tighter uppercase mb-2">Visual Theme Hub</h3>
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-10">Select your preferred encryption layer for the interface.</p>
-                        
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                            {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
-                                const active = theme === value;
-                                return (
-                                    <button
-                                        key={value}
-                                        onClick={() => setTheme(value)}
-                                        className={`p-8 rounded-[40px] border transition-all text-left flex flex-col gap-6 group relative overflow-hidden ${
-                                            active ? 'bg-indigo-600 border-indigo-500 shadow-xl shadow-indigo-600/20' : 'bg-black/40 border-white/5 hover:border-white/10'
-                                        }`}
-                                    >
-                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border transition-all ${active ? 'bg-white/20 border-white/20 text-white' : 'bg-white/5 border-white/10 text-gray-600 group-hover:text-white'}`}>
-                                            <Icon size={24} />
-                                        </div>
-                                        <div>
-                                            <div className={`text-sm font-semibold uppercase tracking-widest ${active ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>{label}</div>
-                                            <div className={`text-xs font-bold mt-2 leading-relaxed ${active ? 'text-indigo-100' : 'text-gray-600'}`}>{desc}</div>
-                                        </div>
-                                        {active && <div className="absolute top-6 right-6 w-2 h-2 rounded-full bg-white shadow-[0_0_10px_white] animate-pulse" />}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-            </PremiumCard>
-        </div>
+        <PremiumCard title="Theme" icon={Monitor}>
+            <div className="grid grid-cols-3 gap-3">
+                {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
+                    const active = theme === value;
+                    return (
+                        <button
+                            key={value}
+                            onClick={() => setTheme(value)}
+                            className={`relative p-4 rounded-xl border transition-all text-left flex items-center gap-3 group ${
+                                active ? 'bg-indigo-600/20 border-indigo-500/50' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
+                            }`}
+                        >
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center border shrink-0 transition-all ${active ? 'bg-indigo-500/30 border-indigo-500/40 text-indigo-300' : 'bg-white/5 border-white/10 text-gray-500 group-hover:text-gray-300'}`}>
+                                <Icon size={15} />
+                            </div>
+                            <div>
+                                <div className={`text-xs font-semibold ${active ? 'text-indigo-300' : 'text-gray-400'}`}>{label}</div>
+                                <div className={`text-[11px] mt-0.5 ${active ? 'text-indigo-400/70' : 'text-gray-600'}`}>{desc}</div>
+                            </div>
+                            {active && <div className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_6px_rgba(99,102,241,0.8)]" />}
+                        </button>
+                    );
+                })}
+            </div>
+        </PremiumCard>
     );
 }
 
@@ -2104,9 +2369,7 @@ export default function Settings() {
 
     const TABS = (() => {
         if (user?.user_type === 'RESEARCHER') return ALL_TABS;
-        const base = ALL_TABS.filter(t => t !== 'Skills & Interests');
-        if (user?.user_type === 'ORG_MEMBER') return [...base, 'Organization'];
-        return base;
+        return ALL_TABS.filter(t => t !== 'Skills & Interests');
     })();
 
     useEffect(() => {
@@ -2121,50 +2384,50 @@ export default function Settings() {
         'Verification': FileText,
         'Skills & Interests': Zap,
         'Appearance': Moon,
-        'Organization': Building2,
+    };
+
+    const tabSubtitles = {
+        'Profile':            'Update your name, avatar, bio, and notification preferences.',
+        'Security':           'Manage your password and two-factor authentication.',
+        'Verification':       'Complete identity verification to unlock all platform features.',
+        'Skills & Interests': 'Showcase your technical skills, certifications, and experience.',
+        'Appearance':         'Choose your preferred color theme for the interface.',
     };
 
     return (
-        <div className="pb-20 space-y-10 leading-none relative z-10">
-            <PageHeader
-                title={
-                    tab === 'Profile' ? 'Profile Settings' :
-                    tab === 'Security'          ? 'Security' :
-                    tab === 'Verification'      ? 'Verification' :
-                    tab === 'Skills & Interests' ? 'Skills & Interests' :
-                    tab === 'Organization'      ? 'Organization Settings' :
-                    'Appearance'
-                }
-                subtitle={
-                    tab === 'Organization'
-                        ? 'Update your organization name, website, industry, and description.'
-                        : `Manage your ${tab.toLowerCase()} settings and preferences.`
-                }
-            />
-
-            <div className="flex gap-4 p-2 bg-black/40 border border-white/10 rounded-[32px] w-fit overflow-x-auto max-w-full no-scrollbar backdrop-blur-md">
-                {TABS.map((t) => {
-                    const Icon = tabIcons[t] || FileText;
-                    return (
-                        <button
-                            key={t}
-                            onClick={() => setTab(t)}
-                            className={`flex items-center gap-3 px-8 py-4 rounded-full text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${
-                                tab === t
-                                    ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/30'
-                                    : 'text-gray-300 hover:text-white hover:bg-white/5 border border-white/5'
-                            }`}
-                        >
-                            <Icon size={16} />
-                            {t}
-                        </button>
-                    );
-                })}
+        <div className="pb-20 space-y-8 leading-none relative z-10">
+            {/* Header with tabs integrated */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Settings</h1>
+                    <p className="text-xs sm:text-sm text-white/50 font-medium mt-2 leading-relaxed">
+                        {tabSubtitles[tab]}
+                    </p>
+                </div>
+                <div className="flex gap-1.5 p-1.5 bg-black/40 border border-white/10 rounded-2xl overflow-x-auto no-scrollbar shrink-0">
+                    {TABS.map((t) => {
+                        const Icon = tabIcons[t] || FileText;
+                        return (
+                            <button
+                                key={t}
+                                onClick={() => setTab(t)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                                    tab === t
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25'
+                                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                }`}
+                            >
+                                <Icon size={13} />
+                                {t}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
-            <motion.div 
-                initial={{ opacity: 0, y: 10 }} 
-                animate={{ opacity: 1, y: 0 }} 
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 key={tab}
                 className="relative z-10"
             >
@@ -2173,7 +2436,6 @@ export default function Settings() {
                 {tab === 'Verification'      && <KYCSection user={user} />}
                 {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
                 {tab === 'Appearance'        && <AppearanceSection />}
-                {tab === 'Organization'      && <OrgSettingsSection />}
             </motion.div>
         </div>
     );

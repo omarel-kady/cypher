@@ -1,564 +1,989 @@
-import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
-  AreaChart, Area, BarChart, Bar,
-  PieChart, Pie, Cell, ResponsiveContainer,
-  Tooltip, XAxis, YAxis, CartesianGrid
+    AreaChart, Area, BarChart, Bar,
+    PieChart, Pie, Cell, ResponsiveContainer,
+    Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 import {
-  Users, Zap, DollarSign, Globe, ShieldCheck, Activity,
-  AlertTriangle, ScrollText, Cpu, BarChart2
+    Users, Activity, Zap, Globe, DollarSign, ShieldCheck,
+    AlertTriangle, Clock, CheckCircle, ArrowRight, Filter,
+    Building2, UserCheck, ShieldAlert, TrendingUp, Search, X,
 } from 'lucide-react';
 import { adminApi } from '../../api';
-import { PageHeader } from '../../components/common.jsx';
-import { ScrollReveal } from '../../components/animation';
+import { PageHeader, EmptyState } from '../../components/common.jsx';
+import { PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../components/PremiumUI';
+import { ScrollReveal, StaggerChildren } from '../../components/animation';
 import { formatMoney } from '../../utils/money';
-import KpiCard from '../../components/dashboard/KpiCard';
-import ChartWidget from '../../components/dashboard/ChartWidget';
-import FilterBar from '../../components/dashboard/FilterBar';
-import RankingsList from '../../components/dashboard/RankingsList';
-import GaugeWidget from '../../components/dashboard/GaugeWidget';
 
-// ── Constants ───────────────────────────────────────────────────────────
+// ── Constants ──────────────────────────────────────────────────────────────
 const SEVERITY_COLORS = {
-  CRITICAL: '#ef4444',
-  HIGH: '#f97316',
-  MEDIUM: '#eab308',
-  LOW: '#3b82f6',
-  NONE: '#6b7280',
+    CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#f59e0b', LOW: '#3b82f6', NONE: '#6b7280',
+};
+const USER_TYPE_COLORS = {
+    RESEARCHER: '#a855f7',  // purple
+    ORG_MEMBER:  '#22c55e', // green
+    STAFF:       '#f1f5f9', // near-white
+    ADMIN:       '#f59e0b', // amber
+    TRIAGE:      '#06b6d4', // cyan
 };
 
-const USERTYPE_COLORS = {
-  RESEARCHER: '#5e6ad2',
-  ORG_MEMBER: '#0ea5e9',
-  STAFF: '#8b5cf6',
-  ADMIN: '#f59e0b',
+// Backend sends "Severity.CRITICAL" or just "CRITICAL" — normalize both
+const normSev = (s) => (s ?? '').split('.').pop().toUpperCase();
+const STATUS_COLORS = {
+    SUBMITTED: '#6366f1', IN_REVIEW: '#3b82f6', NEEDS_INFO: '#f59e0b',
+    ACCEPTED: '#10b981', REJECTED: '#ef4444', RESOLVED: '#10b981',
+    DUPLICATE: '#8b5cf6', WONT_FIX: '#6b7280',
 };
+const GRID = 'rgba(255,255,255,0.05)';
+const AXIS = 'rgba(255,255,255,0.25)';
 
-const TOOLTIP_STYLE = {
-  background: '#111214',
-  border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 12,
-  color: '#d0d6e0',
-  fontSize: 12,
-};
+const TABS = [
+    { id: 'platform',      label: 'Platform',       icon: Globe },
+    { id: 'researchers',   label: 'Researchers',     icon: Users },
+    { id: 'organizations', label: 'Organizations',   icon: Building2 },
+    { id: 'triage',        label: 'Triage',          icon: Activity },
+];
 
-// ── Helpers ───────────────────────────────────────────────────────────
-function computeTrend(series, key) {
-  if (!series || series.length < 4) return null;
-  const mid = Math.floor(series.length / 2);
-  const first = series.slice(0, mid).reduce((s, d) => s + (d[key] || 0), 0);
-  const second = series.slice(mid).reduce((s, d) => s + (d[key] || 0), 0);
-  if (first === 0) return second > 0 ? '+100%' : '0%';
-  const pct = ((second - first) / first) * 100;
-  return `${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%`;
+// ── Helpers ────────────────────────────────────────────────────────────────
+function fmtDate(dateStr) {
+    try {
+        const [, m, d] = dateStr.split('-');
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${months[+m - 1]} ${+d}`;
+    } catch { return dateStr; }
 }
 
-function ShimmerBox({ className = 'h-40' }) {
-  return (
-    <div className={`relative overflow-hidden bg-gray-900/40 rounded-3xl border border-white/5 ${className}`}>
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
-        animate={{ x: ['-100%', '100%'] }}
-        transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-      />
-    </div>
-  );
+function fillDates(arr, key, days) {
+    const map = {};
+    arr.forEach(r => { map[r.date] = r; });
+    const result = [];
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const iso = d.toISOString().split('T')[0];
+        result.push({ date: fmtDate(iso), [key]: map[iso]?.[key] ?? 0 });
+    }
+    return result;
 }
 
-// ── Main Page ──────────────────────────────────────────────────────────
+function compactMoney(amount) {
+    if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(1)}M EGP`;
+    if (amount >= 1_000)     return `${Math.round(amount / 1_000)}K EGP`;
+    return `${amount} EGP`;
+}
 
-export default function CommandCenter() {
-  const [period, setPeriod] = useState(30);
-  const [orgId, setOrgId] = useState('');
-  const [researcherId, setResearcherId] = useState('');
-
-  const statsParams = useMemo(() => {
-    const p = { period };
-    if (orgId) p.organization_id = orgId;
-    if (researcherId) p.researcher_id = researcherId;
-    return p;
-  }, [period, orgId, researcherId]);
-
-  const analyticsParams = useMemo(() => {
-    const p = { period };
-    if (orgId) p.organization_id = orgId;
-    if (researcherId) p.researcher_id = researcherId;
-    return p;
-  }, [period, orgId, researcherId]);
-
-  const financeParams = useMemo(() => {
-    const p = { period };
-    if (orgId) p.organization_id = orgId;
-    if (researcherId) p.researcher_id = researcherId;
-    return p;
-  }, [period, orgId, researcherId]);
-
-  const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['adminStats', statsParams],
-    queryFn: () => adminApi.getStats(statsParams).then((r) => r.data),
-    refetchInterval: 60000,
-  });
-
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
-    queryKey: ['adminAnalytics', analyticsParams],
-    queryFn: () => adminApi.getAnalytics(analyticsParams).then((r) => r.data),
-    refetchInterval: 60000,
-  });
-
-  const { data: finance, isLoading: financeLoading } = useQuery({
-    queryKey: ['adminFinance', financeParams],
-    queryFn: () => adminApi.getFinance(financeParams).then((r) => r.data),
-    refetchInterval: 60000,
-  });
-
-  const { data: auditLogs } = useQuery({
-    queryKey: ['adminAuditLogs'],
-    queryFn: () => adminApi.getAuditLogs({ page: 1, page_size: 15 }).then((r) => r.data),
-    refetchInterval: 30000,
-  });
-
-  const { data: orgsData } = useQuery({
-    queryKey: ['adminOrgsDropdown'],
-    queryFn: () => adminApi.getOrganizations({ page: 1, page_size: 500 }).then((r) => r.data),
-    staleTime: 300000,
-  });
-
-  const { data: researchersData } = useQuery({
-    queryKey: ['adminResearchersDropdown'],
-    queryFn: () => adminApi.getUsers({ user_type: 'RESEARCHER', page: 1, page_size: 500 }).then((r) => r.data),
-    staleTime: 300000,
-  });
-
-  const organizations = useMemo(() => {
-    if (!orgsData?.items) return [];
-    return orgsData.items.map((o) => ({ value: o.organization_id, label: o.name || o.organization_id }));
-  }, [orgsData]);
-
-  const researchers = useMemo(() => {
-    if (!researchersData?.items) return [];
-    return researchersData.items.map((u) => ({ value: u.user_id, label: u.full_name || u.username || u.user_id }));
-  }, [researchersData]);
-
-  // ── Chart Data ──────────────────────────────────────────────────────
-  const reportsTimeData = useMemo(() => {
-    if (analytics?.reports_over_time?.length > 0) return analytics.reports_over_time;
-    return Array(12).fill(0).map((_, i) => ({ date: `D${i + 1}`, count: 0 }));
-  }, [analytics]);
-
-  const severityData = useMemo(() => {
-    if (analytics?.bug_severity_distribution?.length > 0) return analytics.bug_severity_distribution;
-    return [];
-  }, [analytics]);
-
-  const userRegData = useMemo(() => {
-    if (analytics?.user_registration_trend?.length > 0) return analytics.user_registration_trend;
-    return [];
-  }, [analytics]);
-
-  const bountyData = useMemo(() => {
-    if (analytics?.bounty_trend?.length > 0) return analytics.bounty_trend;
-    return [];
-  }, [analytics]);
-
-  const userTypeData = useMemo(() => {
-    if (analytics?.user_type_distribution?.length > 0) return analytics.user_type_distribution;
-    return [];
-  }, [analytics]);
-
-  const programStatusData = useMemo(() => {
-    if (analytics?.program_status_distribution?.length > 0) return analytics.program_status_distribution;
-    return [];
-  }, [analytics]);
-
-  const topOrgs = useMemo(() => {
-    if (finance?.top_orgs?.length > 0) return finance.top_orgs.map((o) => ({ label: o.org_name, value: o.total_paid }));
-    return [];
-  }, [finance]);
-
-  const topResearchers = useMemo(() => {
-    if (finance?.top_researchers?.length > 0) return finance.top_researchers.map((r) => ({ label: r.alias, value: r.total_earned }));
-    return [];
-  }, [finance]);
-
-  const triage = analytics?.triage_performance || {};
-  const kyc = analytics?.kyc_analytics || { submitted: 0, approved: 0, rejected: 0, approval_rate: 0 };
-  const activeUsers = analytics?.active_users?.slice(0, 6) || [];
-
-  // ── KPI Trends ──────────────────────────────────────────────────────
-  const reportTrend = computeTrend(reportsTimeData, 'count');
-  const bountyTrend = computeTrend(bountyData, 'amount');
-  const userTrend = computeTrend(userRegData, 'count');
-
-  const kpiCards = [
-    {
-      title: 'Researchers',
-      value: stats?.total_researchers ?? 0,
-      icon: Users,
-      color: 'indigo',
-      trend: userTrend,
-      subtitle: 'Total Researchers',
-    },
-    {
-      title: 'Reports',
-      value: stats?.total_reports ?? 0,
-      icon: Zap,
-      color: 'blue',
-      trend: reportTrend,
-      subtitle: 'Total Submissions',
-    },
-    {
-      title: 'Bounties Paid',
-      value: formatMoney(stats?.total_bounties_paid ?? 0),
-      icon: DollarSign,
-      color: 'emerald',
-      trend: bountyTrend,
-      subtitle: 'Total Payouts',
-    },
-    {
-      title: 'Active Programs',
-      value: stats?.active_programs ?? 0,
-      icon: Globe,
-      color: 'amber',
-      trend: stats?.active_programs ? 'LIVE' : null,
-      subtitle: 'Published Programs',
-    },
-  ];
-
-  return (
-    <div className="min-h-screen pb-20 leading-none">
-      <ScrollReveal once={false} delay={0.05} distance={20}>
-        <PageHeader
-          title="Command Center"
-          subtitle="Platform-wide intelligence, analytics, and system monitoring."
-        />
-      </ScrollReveal>
-
-      <FilterBar
-        period={period}
-        onPeriodChange={setPeriod}
-        orgId={orgId}
-        onOrgChange={setOrgId}
-        researcherId={researcherId}
-        onResearcherChange={setResearcherId}
-        organizations={organizations}
-        researchers={researchers}
-        onClear={() => { setOrgId(''); setResearcherId(''); }}
-      />
-
-      {/* ── KPI Row ─────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {statsLoading
-          ? Array(4).fill(0).map((_, i) => <ShimmerBox key={i} className="h-44" />)
-          : kpiCards.map((card) => (
-              <KpiCard key={card.title} {...card} />
+// ── Shared UI ──────────────────────────────────────────────────────────────
+function ChartTooltip({ active, payload, label, suffix = '' }) {
+    if (!active || !payload?.length) return null;
+    return (
+        <div className="bg-[#1a1b1e] border border-white/10 rounded-xl px-3 py-2.5 shadow-2xl">
+            <p className="text-xs text-gray-400 mb-1.5">{label}</p>
+            {payload.map((p, i) => (
+                <p key={i} className="text-xs font-semibold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: p.color || p.fill }} />
+                    <span style={{ color: p.color || p.fill }}>
+                        {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString() : p.value}{suffix}
+                    </span>
+                </p>
             ))}
-      </div>
-
-      {/* ── Charts Row 1 ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <ChartWidget title="Report Activity" icon={BarChart2} variant="large">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[320px]" />
-          ) : (
-            <div className="h-[320px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={reportsTimeData}>
-                  <defs>
-                    <linearGradient id="mainFlow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
-                  <XAxis dataKey="date" stroke="#444" fontSize={10} tickFormatter={(d) => d?.slice(5) || ''} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#444" fontSize={10} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Area type="monotone" dataKey="count" stroke="#6366f1" fill="url(#mainFlow)" strokeWidth={3} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="Bug Severity" icon={AlertTriangle} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[320px]" />
-          ) : severityData.length === 0 ? (
-            <div className="h-[320px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[320px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={severityData} innerRadius={70} outerRadius={100} paddingAngle={8} dataKey="count" stroke="none">
-                    {severityData.map((e) => (
-                      <Cell key={e.severity} fill={SEVERITY_COLORS[e.severity] || '#6b7280'} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" formatter={(value) => <span className="text-xs text-gray-400">{value}</span>} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-      </div>
-
-      {/* ── Charts Row 2 ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <ChartWidget title="User Registrations" icon={Users} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[280px]" />
-          ) : userRegData.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={userRegData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
-                  <XAxis dataKey="date" stroke="#444" fontSize={10} tickFormatter={(d) => d?.slice(5) || ''} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#444" fontSize={10} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: '#ffffff02' }} />
-                  <Bar dataKey="count" fill="#4f46e5" radius={[8, 8, 0, 0]} barSize={32}>
-                    {userRegData.map((_, i) => (
-                      <Cell key={i} fillOpacity={0.4 + (i % 5) * 0.12} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="Bounty Trend" icon={DollarSign} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[280px]" />
-          ) : bountyData.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={bountyData}>
-                  <defs>
-                    <linearGradient id="bountyFlow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
-                  <XAxis dataKey="date" stroke="#444" fontSize={10} tickFormatter={(d) => d?.slice(5) || ''} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#444" fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => formatMoney(v)} />
-                  <Area type="monotone" dataKey="amount" stroke="#10b981" fill="url(#bountyFlow)" strokeWidth={3} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="User Types" icon={ShieldCheck} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[280px]" />
-          ) : userTypeData.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={userTypeData} innerRadius={60} outerRadius={90} paddingAngle={6} dataKey="count" stroke="none">
-                    {userTypeData.map((e) => (
-                      <Cell key={e.user_type} fill={USERTYPE_COLORS[e.user_type] || '#6b7280'} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" formatter={(value) => <span className="text-xs text-gray-400">{value}</span>} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-      </div>
-
-      {/* ── Rankings + Gauges Row ───────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <ChartWidget title="Top Organizations" icon={Globe} variant="medium">
-          {financeLoading ? (
-            <ShimmerBox className="h-[260px]" />
-          ) : topOrgs.length === 0 ? (
-            <div className="h-[260px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[260px]">
-              <RankingsList items={topOrgs} valueFormatter={(v) => formatMoney(v)} color="indigo" />
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="Top Researchers" icon={Users} variant="medium">
-          {financeLoading ? (
-            <ShimmerBox className="h-[260px]" />
-          ) : topResearchers.length === 0 ? (
-            <div className="h-[260px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[260px]">
-              <RankingsList items={topResearchers} valueFormatter={(v) => formatMoney(v)} color="emerald" />
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="Triage Performance" icon={Activity} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[260px]" />
-          ) : (
-            <div className="h-[260px] flex flex-col items-center justify-center gap-6">
-              <GaugeWidget value={triage.acceptance_rate || 0} label="Acceptance Rate" sublabel={`${triage.resolved_last_period || 0} resolved this period`} />
-              <div className="w-full grid grid-cols-2 gap-4 px-4">
-                <div className="text-center p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                  <div className="text-lg font-semibold text-white">{triage.avg_resolution_hours || 0}h</div>
-                  <div className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Avg Resolution</div>
-                </div>
-                <div className="text-center p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                  <div className="text-lg font-semibold text-white">{triage.pending_queue_size || 0}</div>
-                  <div className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Pending Queue</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </ChartWidget>
-      </div>
-
-      {/* ── Program Status + KYC Row ────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <ChartWidget title="Program Status" icon={Globe} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[260px]" />
-          ) : programStatusData.length === 0 ? (
-            <div className="h-[260px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={programStatusData} innerRadius={60} outerRadius={90} paddingAngle={6} dataKey="count" stroke="none">
-                    {programStatusData.map((e, i) => (
-                      <Cell key={e.status} fill={['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][i % 5]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" formatter={(value) => <span className="text-xs text-gray-400">{value}</span>} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="KYC Overview" icon={ShieldCheck} variant="medium">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[260px]" />
-          ) : (
-            <div className="h-[260px] flex flex-col items-center justify-center gap-6">
-              <GaugeWidget value={kyc.approval_rate || 0} label="Approval Rate" sublabel={`${kyc.submitted || 0} total submissions`} />
-              <div className="w-full grid grid-cols-3 gap-3 px-4">
-                <div className="text-center p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                  <div className="text-lg font-semibold text-indigo-400">{kyc.submitted || 0}</div>
-                  <div className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Submitted</div>
-                </div>
-                <div className="text-center p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                  <div className="text-lg font-semibold text-emerald-400">{kyc.approved || 0}</div>
-                  <div className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Approved</div>
-                </div>
-                <div className="text-center p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                  <div className="text-lg font-semibold text-rose-400">{kyc.rejected || 0}</div>
-                  <div className="text-[10px] text-gray-600 uppercase tracking-widest mt-1">Rejected</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="System Health" icon={Cpu} variant="medium">
-          <div className="h-[260px] flex flex-col justify-center gap-6 px-4">
-            <LoadMetric label="API Latency" value="38ms" percent={12} color="bg-indigo-500" />
-            <LoadMetric label="DB Throughput" value="840 req/s" percent={45} color="bg-amber-500" />
-            <LoadMetric label="System Integrity" value="SECURE" percent={98} color="bg-emerald-500" />
-            <LoadMetric label="Dispute Rate" value="0.2%" percent={5} color="bg-rose-500" />
-          </div>
-        </ChartWidget>
-      </div>
-
-      {/* ── Active Users + Audit Logs Row ───────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <ChartWidget title="Recently Active Users" icon={Users} variant="large">
-          {analyticsLoading ? (
-            <ShimmerBox className="h-[300px]" />
-          ) : activeUsers.length === 0 ? (
-            <div className="h-[300px] flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Data</div>
-          ) : (
-            <div className="h-[300px] overflow-y-auto custom-scrollbar pr-2">
-              <div className="space-y-2">
-                {activeUsers.map((u) => (
-                  <div
-                    key={u.user_id}
-                    className="flex items-center justify-between p-3 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-2 h-2 rounded-full shrink-0 ${u.is_active ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                      <div className="min-w-0">
-                        <div className="text-xs text-gray-200 font-bold truncate">{u.full_name || u.email}</div>
-                        <div className="text-[10px] text-gray-600 uppercase tracking-widest">{u.user_type}</div>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[10px] text-gray-500">{u.last_action || 'Login'}</div>
-                      <div className="text-[10px] text-gray-600">
-                        {u.last_login ? new Date(u.last_login).toLocaleDateString() : '—'}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </ChartWidget>
-
-        <ChartWidget title="Audit Log Stream" icon={ScrollText} variant="medium" actions={<Link to="/admin/audit-logs" className="text-[10px] font-semibold text-indigo-400 hover:bg-indigo-500/10 px-3 py-1.5 rounded-full border border-indigo-500/20 transition-all">ALL EVENTS</Link>}>
-          <div className="h-[300px] overflow-y-auto custom-scrollbar pr-2">
-            <div className="space-y-2">
-              {auditLogs?.items?.slice(0, 8).map((log) => (
-                <div
-                  key={log.log_id}
-                  className="flex items-center justify-between p-3 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500/40 shrink-0" />
-                    <div className="text-xs text-gray-200 font-bold truncate">{log.action}</div>
-                  </div>
-                  <div className="text-[10px] text-gray-600 font-semibold uppercase tracking-widest shrink-0">
-                    {new Date(log.timestamp).toLocaleTimeString()}
-                  </div>
-                </div>
-              ))}
-              {(!auditLogs?.items || auditLogs.items.length === 0) && (
-                <div className="h-full flex items-center justify-center text-xs text-gray-600 uppercase tracking-widest">No Recent Events</div>
-              )}
-            </div>
-          </div>
-        </ChartWidget>
-      </div>
-    </div>
-  );
+        </div>
+    );
 }
 
-function LoadMetric({ label, value, percent, color }) {
-  return (
-    <div>
-      <div className="flex justify-between items-end mb-2">
-        <span className="text-[10px] font-semibold text-gray-600 tracking-widest uppercase">{label}</span>
-        <span className="text-xs font-semibold text-white">{value}</span>
-      </div>
-      <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden shadow-inner border border-white/5">
-        <motion.div initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 1.2, delay: 0.3 }} className={`h-full ${color}`} />
-      </div>
-    </div>
-  );
+function PieTooltip({ active, payload }) {
+    if (!active || !payload?.length) return null;
+    const p = payload[0];
+    return (
+        <div className="bg-[#1a1b1e] border border-white/10 rounded-xl px-3 py-2 shadow-2xl">
+            <p className="text-xs font-semibold" style={{ color: p.payload?.fill || p.fill }}>
+                {p.name}: {p.value}
+            </p>
+        </div>
+    );
+}
+
+function ChartCard({ title, subtitle, icon: Icon, children, className = '', linkTo, linkLabel }) {
+    return (
+        <div className={`bg-[#0b0d14] border border-white/10 rounded-[24px] p-5 flex flex-col gap-4 ${className}`}>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <div className="flex items-center gap-2">
+                        {Icon && <Icon size={14} className="text-indigo-400 flex-shrink-0" />}
+                        <span className="text-xs font-semibold uppercase tracking-widest text-white">{title}</span>
+                    </div>
+                    {subtitle && <p className="text-[10px] text-gray-600 mt-0.5">{subtitle}</p>}
+                </div>
+                {linkTo && (
+                    <Link to={linkTo} className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-indigo-400 hover:text-indigo-300 transition-colors">
+                        {linkLabel || 'View all'} <ArrowRight size={10} />
+                    </Link>
+                )}
+            </div>
+            {children}
+        </div>
+    );
+}
+
+// ── Search-Select (replaces long dropdowns for researcher / org filter) ────
+function SearchSelect({ options, value, onChange, placeholder, icon: Icon }) {
+    const [query, setQuery]   = useState('');
+    const [open, setOpen]     = useState(false);
+    const ref                 = useRef(null);
+
+    useEffect(() => {
+        const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    const selected   = options.find(o => o.value === value) ?? null;
+    const filtered   = options.filter(o =>
+        o.label.toLowerCase().includes(query.toLowerCase())
+    ).slice(0, 12);
+
+    function select(opt) {
+        onChange(opt.value);
+        setQuery('');
+        setOpen(false);
+    }
+
+    function clear(e) {
+        e.stopPropagation();
+        onChange(null);
+        setQuery('');
+    }
+
+    return (
+        <div ref={ref} className="relative">
+            {selected ? (
+                /* Selected state — show tag with clear button */
+                <div className="flex items-center gap-2 px-3 py-2 bg-indigo-500/10 border border-indigo-500/30 rounded-xl">
+                    {Icon && <Icon size={13} className="text-indigo-400 flex-shrink-0" />}
+                    <span className="text-xs font-semibold text-indigo-300 max-w-[180px] truncate">{selected.label}</span>
+                    <button onClick={clear} className="ml-1 text-indigo-400/60 hover:text-red-400 transition-colors flex-shrink-0">
+                        <X size={12} />
+                    </button>
+                </div>
+            ) : (
+                /* Search input */
+                <div className="relative flex items-center">
+                    <Search size={13} className="absolute left-3 text-gray-500 pointer-events-none" />
+                    <input
+                        type="text"
+                        value={query}
+                        onChange={e => { setQuery(e.target.value); setOpen(true); }}
+                        onFocus={() => setOpen(true)}
+                        placeholder={placeholder}
+                        className="pl-8 pr-3 py-2 bg-[#1a1b1e] border border-white/10 rounded-xl text-xs text-white placeholder-gray-600 outline-none focus:border-indigo-500/50 transition-colors w-52"
+                    />
+                </div>
+            )}
+
+            {/* Results dropdown */}
+            {open && !selected && (
+                <div className="absolute z-50 top-full mt-1.5 left-0 w-64 bg-[#1a1b1e] border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+                    <div className="max-h-52 overflow-y-auto">
+                        {filtered.length > 0 ? filtered.map(opt => (
+                            <button key={String(opt.value)} onClick={() => select(opt)}
+                                className="w-full text-left px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5 hover:text-white transition-colors truncate">
+                                {opt.label}
+                            </button>
+                        )) : (
+                            <div className="px-4 py-3 text-xs text-gray-600">No results for "{query}"</div>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function RadialMetric({ label, value, color, suffix = '%' }) {
+    const pct = Math.min(100, Math.max(0, value ?? 0));
+    return (
+        <div className="flex items-center gap-3">
+            <div className="relative w-10 h-10 flex-shrink-0">
+                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={color} strokeWidth="3"
+                        strokeDasharray={`${(pct / 100) * 94.2} 94.2`} strokeLinecap="round" />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white">{Math.round(pct)}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="text-[10px] text-gray-500 truncate">{label}</div>
+                <div className="text-sm font-bold text-white">{typeof value === 'number' ? value.toFixed(1) : value}{suffix}</div>
+            </div>
+        </div>
+    );
+}
+
+function StatBar({ label, count, total, color }) {
+    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+    return (
+        <div>
+            <div className="flex justify-between items-center mb-1">
+                <span className="text-[10px] text-gray-400 uppercase tracking-wider">{label.replace(/_/g, ' ')}</span>
+                <span className="text-[10px] font-bold text-white">{count}</span>
+            </div>
+            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+            </div>
+        </div>
+    );
+}
+
+function ChartSkeleton({ height = 220 }) {
+    return <div className="bg-white/[0.02] rounded-2xl animate-pulse" style={{ height }} />;
+}
+
+function TabShimmer() {
+    return (
+        <div className="space-y-4 mt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[24px]" />)}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <PremiumShimmer className="h-[280px] rounded-[24px] lg:col-span-2" />
+                <PremiumShimmer className="h-[280px] rounded-[24px]" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-[180px] rounded-[24px]" />)}
+            </div>
+        </div>
+    );
+}
+
+// ── Platform Tab ───────────────────────────────────────────────────────────
+function PlatformTab({ stats, analytics, auditData, isAnalyticsLoading, period }) {
+    const registrationData = useMemo(() => fillDates(
+        (analytics?.user_registration_trend ?? []).map(r => ({ date: r.date, count: r.count })),
+        'count', period,
+    ), [analytics, period]);
+
+    const userTypeData = useMemo(() =>
+        (analytics?.user_type_distribution ?? [])
+            .filter(x => x.count > 0)
+            .map(x => {
+                const k = (x.user_type ?? '').split('.').pop().toUpperCase();
+                return { name: k, value: x.count, fill: USER_TYPE_COLORS[k] ?? '#6b7280' };
+            }),
+    [analytics]);
+
+    const activeUsers = (analytics?.active_users ?? []).slice(0, 8);
+
+    return (
+        <div className="space-y-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                    { title: 'Researchers', value: stats?.total_researchers ?? 0, icon: Users, color: 'indigo', trend: `${stats?.new_users_last_7_days ?? 0} new this week` },
+                    { title: 'Orgs',        value: stats?.total_orgs        ?? 0, icon: Building2, color: 'blue',   trend: `${stats?.pending_verifications ?? 0} pending verify` },
+                    { title: 'Staff',       value: (stats?.total_staff ?? 0) + (stats?.total_admin ?? 0), icon: ShieldCheck, color: 'emerald', trend: 'Internal team' },
+                    { title: 'Banned',      value: stats?.banned_users_count ?? 0, icon: ShieldAlert, color: 'red',    trend: `${stats?.high_abuse_users ?? 0} high risk` },
+                ].map(p => (
+                    <StaggerChildren.Item key={p.title}>
+                        <PremiumStatBox {...p} />
+                    </StaggerChildren.Item>
+                ))}
+            </StaggerChildren>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="User Registrations" subtitle={`New accounts over last ${period} days`} icon={TrendingUp} className="lg:col-span-2">
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : (
+                        <ResponsiveContainer width="100%" height={240}>
+                            <AreaChart data={registrationData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="gradReg" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%"  stopColor="#6366f1" stopOpacity={0.35} />
+                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Area type="monotone" dataKey="count" name="Registrations"
+                                    stroke="#6366f1" strokeWidth={2} fill="url(#gradReg)"
+                                    dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: '#6366f1' }} />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
+                </ChartCard>
+
+                <ChartCard title="User Types" subtitle="Platform member breakdown" icon={Users}>
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : userTypeData.length > 0 ? (
+                        <div className="flex flex-col items-center gap-3">
+                            <ResponsiveContainer width="100%" height={155}>
+                                <PieChart>
+                                    <Pie data={userTypeData} cx="50%" cy="50%" innerRadius={48} outerRadius={70}
+                                        paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                                        {userTypeData.map((e, i) => <Cell key={i} fill={e.fill} stroke="transparent" />)}
+                                    </Pie>
+                                    <Tooltip content={<PieTooltip />} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="space-y-1.5 w-full">
+                                {userTypeData.map(u => (
+                                    <div key={u.name} className="flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: u.fill }} />
+                                        <span className="text-[10px] text-gray-400 flex-1">{u.name}</span>
+                                        <span className="text-[10px] font-bold text-white">{u.value}</span>
+                                        <div className="w-14 h-1 bg-white/5 rounded-full overflow-hidden">
+                                            <div className="h-full rounded-full" style={{ width: `${Math.round((u.value / (stats?.total_users || 1)) * 100)}%`, background: u.fill }} />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : <div className="flex items-center justify-center h-40 text-xs text-gray-600">No data</div>}
+                </ChartCard>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Active Users" subtitle="Recently active platform members" icon={Activity}
+                    className="lg:col-span-2" linkTo="/admin/users" linkLabel="Users">
+                    {activeUsers.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs min-w-[400px]">
+                                <thead>
+                                    <tr className="border-b border-white/5">
+                                        {['Name', 'Type', 'Last Login', 'Risk'].map(h => (
+                                            <th key={h} className="text-left pb-2 text-[10px] text-gray-600 uppercase tracking-widest font-semibold pr-4">{h}</th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/5">
+                                    {activeUsers.map(u => (
+                                        <tr key={u.user_id} className="hover:bg-white/[0.02] transition-colors">
+                                            <td className="py-2 pr-4">
+                                                <div className="font-semibold text-white truncate max-w-[150px]">{u.full_name}</div>
+                                                <div className="text-[10px] text-gray-600 truncate max-w-[150px]">{u.email}</div>
+                                            </td>
+                                            <td className="py-2 pr-4">
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: USER_TYPE_COLORS[(u.user_type ?? '').split('.').pop().toUpperCase()] ?? '#6b7280' }} />
+                                                    <span className="text-[10px] text-gray-400">{u.user_type}</span>
+                                                </span>
+                                            </td>
+                                            <td className="py-2 pr-4 text-[10px] text-gray-500">
+                                                {u.last_login ? new Date(u.last_login).toLocaleDateString() : '—'}
+                                            </td>
+                                            <td className="py-2">
+                                                <span className={`text-xs font-bold ${u.abuse_score > 70 ? 'text-red-400' : u.abuse_score > 40 ? 'text-amber-400' : 'text-gray-600'}`}>
+                                                    {u.abuse_score}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : <div className="py-10 text-center text-xs text-gray-600">No recent activity</div>}
+                </ChartCard>
+
+                <ChartCard title="Live Audit Feed" subtitle="Last 10 system events" icon={Activity}
+                    linkTo="/admin/audit-logs" linkLabel="All logs">
+                    <div className="space-y-1.5">
+                        {(auditData?.items ?? []).slice(0, 10).map(log => (
+                            <div key={log.log_id} className="flex items-start gap-2.5 p-2 rounded-xl hover:bg-white/[0.02] transition-colors">
+                                <div className="w-1.5 h-1.5 rounded-full bg-indigo-500/60 mt-1.5 flex-shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-semibold text-gray-200 truncate">{log.action}</div>
+                                    <div className="text-[10px] text-gray-600">{new Date(log.timestamp).toLocaleTimeString()}</div>
+                                </div>
+                            </div>
+                        ))}
+                        {!(auditData?.items?.length) && <div className="py-8 text-center text-xs text-gray-600">No recent events</div>}
+                    </div>
+                </ChartCard>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <ChartCard title="Disputes" icon={ShieldAlert} linkTo="/admin/disputes" linkLabel="Disputes">
+                    <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
+                        <div className="text-5xl font-bold text-red-400">{stats?.pending_disputes_count ?? 0}</div>
+                        <div className="text-[10px] text-gray-600 uppercase tracking-widest">Open Disputes</div>
+                    </div>
+                </ChartCard>
+                <ChartCard title="KYC Queue" icon={ShieldCheck} linkTo="/admin/documents" linkLabel="Documents">
+                    <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
+                        <div className="text-5xl font-bold text-amber-400">{stats?.pending_kyc_count ?? 0}</div>
+                        <div className="text-[10px] text-gray-600 uppercase tracking-widest">Pending Review</div>
+                        <div className="text-xs text-gray-500">{stats?.pending_verifications ?? 0} docs pending</div>
+                    </div>
+                </ChartCard>
+                <ChartCard title="High Risk Users" icon={AlertTriangle} linkTo="/admin/users" linkLabel="Users">
+                    <div className="flex flex-col items-center justify-center flex-1 py-4 gap-3">
+                        <div className="text-5xl font-bold text-orange-400">{stats?.high_abuse_users ?? 0}</div>
+                        <div className="text-[10px] text-gray-600 uppercase tracking-widest">Abuse Score {'>'} 70</div>
+                        <div className="text-xs text-gray-500">{stats?.banned_users_count ?? 0} accounts banned</div>
+                    </div>
+                </ChartCard>
+            </div>
+        </div>
+    );
+}
+
+// ── Researchers Tab ────────────────────────────────────────────────────────
+function ResearchersTab({ stats, analytics, researcherOptions, researcherId, setResearcherId, isAnalyticsLoading, period }) {
+    const kyc = analytics?.kyc_analytics ?? {};
+    const severityData = useMemo(() =>
+        (analytics?.bug_severity_distribution ?? [])
+            .filter(x => x.count > 0)
+            .map(x => { const k = normSev(x.severity); return { name: k, value: x.count, fill: SEVERITY_COLORS[k] ?? '#6b7280' }; }),
+    [analytics]);
+
+    const bountyData = useMemo(() => fillDates(
+        (analytics?.bounty_trend ?? []).map(b => ({ date: b.date, amount: Math.round(b.amount) })),
+        'amount', period,
+    ), [analytics, period]);
+
+    const researcherUsers = (analytics?.active_users ?? [])
+        .filter(u => u.user_type === 'RESEARCHER')
+        .slice(0, 6);
+
+    return (
+        <div className="space-y-4">
+            {/* Researcher filter */}
+            <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Filter researcher:</span>
+                <SearchSelect
+                    options={researcherOptions}
+                    value={researcherId}
+                    onChange={setResearcherId}
+                    placeholder="Search by name or email…"
+                    icon={UserCheck}
+                />
+            </div>
+
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                    { title: 'Total Researchers', value: stats?.total_researchers ?? 0, icon: Users, color: 'indigo', trend: `+${stats?.new_users_last_7_days ?? 0} this week` },
+                    { title: 'KYC Pending',       value: stats?.pending_kyc_count   ?? 0, icon: ShieldCheck, color: 'amber', trend: 'Awaiting review' },
+                    { title: 'KYC Approval Rate', value: `${(kyc.approval_rate ?? 0).toFixed(1)}%`, icon: CheckCircle, color: 'emerald', trend: `${kyc.approved ?? 0} approved` },
+                    { title: 'High Risk',          value: stats?.high_abuse_users    ?? 0, icon: AlertTriangle, color: 'red', trend: `${stats?.banned_users_count ?? 0} banned` },
+                ].map(p => (
+                    <StaggerChildren.Item key={p.title}>
+                        <PremiumStatBox {...p} />
+                    </StaggerChildren.Item>
+                ))}
+            </StaggerChildren>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="KYC Analytics" subtitle="Identity verification performance" icon={ShieldCheck}
+                    className="lg:col-span-1" linkTo="/admin/documents" linkLabel="Documents">
+                    <div className="space-y-4">
+                        <RadialMetric label="Approval Rate"  value={kyc.approval_rate  ?? 0} color="#10b981" />
+                        <RadialMetric label="Face Match Avg" value={(kyc.avg_face_match ?? 0) * 100} color="#3b82f6" />
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/5">
+                            {[
+                                { label: 'Submitted', value: kyc.submitted  ?? 0, color: 'text-indigo-400' },
+                                { label: 'Approved',  value: kyc.approved   ?? 0, color: 'text-emerald-400' },
+                                { label: 'Rejected',  value: kyc.rejected   ?? 0, color: 'text-red-400' },
+                            ].map(item => (
+                                <div key={item.label} className="text-center">
+                                    <div className={`text-lg font-bold ${item.color}`}>{item.value}</div>
+                                    <div className="text-[9px] text-gray-600 uppercase tracking-widest mt-0.5">{item.label}</div>
+                                </div>
+                            ))}
+                        </div>
+                        {kyc.processing > 0 && (
+                            <div className="p-2 bg-amber-500/5 border border-amber-500/10 rounded-xl text-center">
+                                <span className="text-[10px] text-amber-400 font-semibold">{kyc.processing} in processing</span>
+                            </div>
+                        )}
+                    </div>
+                </ChartCard>
+
+                <ChartCard title="Bounty Payouts" subtitle={`Researcher payouts over last ${period} days`} icon={DollarSign} className="lg:col-span-2">
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : (
+                        <ResponsiveContainer width="100%" height={240}>
+                            <BarChart data={bountyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }} barSize={12}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip suffix=" EGP" />} />
+                                <Bar dataKey="amount" name="Payout" radius={[4, 4, 0, 0]}>
+                                    {bountyData.map((_, i) => (
+                                        <Cell key={i} fill={`rgba(16,185,129,${0.4 + (i / Math.max(bountyData.length - 1, 1)) * 0.6})`} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    )}
+                </ChartCard>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Bug Severity Submitted" subtitle="All bugs by severity across researchers" icon={AlertTriangle}>
+                    {isAnalyticsLoading ? <ChartSkeleton height={200} /> : severityData.length > 0 ? (
+                        <div className="flex flex-col items-center gap-3">
+                            <ResponsiveContainer width="100%" height={140}>
+                                <PieChart>
+                                    <Pie data={severityData} cx="50%" cy="50%" innerRadius={42} outerRadius={62}
+                                        paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                                        {severityData.map((e, i) => <Cell key={i} fill={e.fill} stroke="transparent" />)}
+                                    </Pie>
+                                    <Tooltip content={<PieTooltip />} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 w-full">
+                                {severityData.map(s => (
+                                    <div key={s.name} className="flex items-center gap-1.5">
+                                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: s.fill }} />
+                                        <span className="text-[10px] text-gray-400 truncate">{s.name}</span>
+                                        <span className="text-[10px] font-bold text-white ml-auto">{s.value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : <div className="flex items-center justify-center h-36 text-xs text-gray-600">No severity data</div>}
+                </ChartCard>
+
+                <ChartCard title="Active Researchers" subtitle="Researchers with recent platform activity" icon={Users}
+                    className="lg:col-span-2" linkTo="/admin/users" linkLabel="Users">
+                    {researcherUsers.length > 0 ? (
+                        <div className="space-y-2">
+                            {researcherUsers.map(u => (
+                                <div key={u.user_id} className="flex items-center justify-between gap-3 p-2.5 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold text-white truncate">{u.full_name}</div>
+                                        <div className="text-[10px] text-gray-600 truncate">{u.email}</div>
+                                    </div>
+                                    <div className="flex items-center gap-3 flex-shrink-0">
+                                        <div className="text-right">
+                                            <div className="text-[10px] text-gray-500">Last login</div>
+                                            <div className="text-[10px] text-white">{u.last_login ? new Date(u.last_login).toLocaleDateString() : '—'}</div>
+                                        </div>
+                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-lg ${u.abuse_score > 70 ? 'text-red-400 bg-red-500/10' : u.abuse_score > 40 ? 'text-amber-400 bg-amber-500/10' : 'text-gray-600 bg-white/5'}`}>
+                                            {u.abuse_score}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : <div className="py-10 text-center text-xs text-gray-600">No researcher activity data</div>}
+                </ChartCard>
+            </div>
+        </div>
+    );
+}
+
+// ── Organizations Tab ──────────────────────────────────────────────────────
+function OrganizationsTab({ stats, analytics, orgOptions, orgId, setOrgId, isAnalyticsLoading, period }) {
+    const health  = analytics?.program_health  ?? {};
+    const finance = analytics?.financial_summary ?? {};
+
+    const programStatusData = useMemo(() =>
+        (analytics?.program_status_distribution ?? [])
+            .filter(x => x.count > 0)
+            .map(x => ({ name: x.status, value: x.count, fill: STATUS_COLORS[x.status] ?? '#6b7280' })),
+    [analytics]);
+
+    const bountyData = useMemo(() => fillDates(
+        (analytics?.bounty_trend ?? []).map(b => ({ date: b.date, amount: Math.round(b.amount) })),
+        'amount', period,
+    ), [analytics, period]);
+
+    const reportsData = useMemo(() => {
+        const rMap = {};
+        (analytics?.reports_over_time ?? []).forEach(r => { rMap[r.date] = r.count; });
+        const result = [];
+        for (let i = period - 1; i >= 0; i--) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const iso = d.toISOString().split('T')[0];
+            result.push({ date: fmtDate(iso), reports: rMap[iso] ?? 0 });
+        }
+        return result;
+    }, [analytics, period]);
+
+    return (
+        <div className="space-y-4">
+            {/* Org filter */}
+            <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Filter organization:</span>
+                <SearchSelect
+                    options={orgOptions}
+                    value={orgId}
+                    onChange={setOrgId}
+                    placeholder="Search by organization name…"
+                    icon={Building2}
+                />
+            </div>
+
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                    { title: 'Organizations',    value: stats?.total_orgs      ?? 0, icon: Building2,  color: 'blue',   trend: `${stats?.pending_verifications ?? 0} need verify` },
+                    { title: 'Active Programs',  value: stats?.active_programs ?? 0, icon: Globe,      color: 'emerald', trend: `${stats?.total_programs ?? 0} total` },
+                    { title: 'Total Reports',    value: stats?.total_reports   ?? 0, icon: Zap,        color: 'indigo', trend: `${stats?.reports_in_triage ?? 0} in triage` },
+                    { title: 'Bounties Paid',    value: compactMoney(finance.total_bounties_paid ?? stats?.total_bounties_paid ?? 0), icon: DollarSign, color: 'green', trend: `${formatMoney(finance.platform_fees_collected ?? 0)} fees` },
+                ].map(p => (
+                    <StaggerChildren.Item key={p.title}>
+                        <PremiumStatBox {...p} />
+                    </StaggerChildren.Item>
+                ))}
+            </StaggerChildren>
+
+            {/* Program Health */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {[
+                    { title: 'Stale Programs',   subtitle: 'No activity in 30+ days', icon: Globe,  items: health.stale_programs ?? [],  tag: p => p.last_activity ? new Date(p.last_activity).toLocaleDateString() : 'Never', sub: p => p.org_name },
+                    { title: 'Expiring Soon',    subtitle: 'Ending within 7 days',    icon: Clock,  items: health.expiring_soon  ?? [],  tag: p => new Date(p.end_date).toLocaleDateString(), sub: () => null },
+                    { title: 'No Submissions',   subtitle: 'Zero reports received',   icon: AlertTriangle, items: health.no_researchers ?? [], tag: () => 'Empty', sub: () => null },
+                ].map(({ title, subtitle, icon, items, tag, sub }) => (
+                    <ChartCard key={title} title={title} subtitle={subtitle} icon={icon} linkTo="/admin/organizations" linkLabel="View">
+                        {items.length > 0 ? (
+                            <div className="space-y-2">
+                                {items.slice(0, 5).map((item, i) => (
+                                    <div key={i} className="flex items-center justify-between gap-3 p-2.5 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="text-xs font-semibold text-white truncate">{item.title}</div>
+                                            {sub(item) && <div className="text-[10px] text-gray-600 truncate">{sub(item)}</div>}
+                                        </div>
+                                        <span className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded-lg font-semibold flex-shrink-0">{tag(item)}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-8 text-center text-xs text-gray-600">All clear</div>
+                        )}
+                    </ChartCard>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Bounty Payouts" subtitle={`Last ${period} days`} icon={DollarSign} className="lg:col-span-2">
+                    {isAnalyticsLoading ? <ChartSkeleton height={220} /> : (
+                        <ResponsiveContainer width="100%" height={220}>
+                            <BarChart data={bountyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }} barSize={12}>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip suffix=" EGP" />} />
+                                <Bar dataKey="amount" name="Amount" radius={[4, 4, 0, 0]}>
+                                    {bountyData.map((_, i) => (
+                                        <Cell key={i} fill={`rgba(99,102,241,${0.4 + (i / Math.max(bountyData.length - 1, 1)) * 0.6})`} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    )}
+                </ChartCard>
+
+                <ChartCard title="Program Status" subtitle="Distribution of program states" icon={Globe}>
+                    {isAnalyticsLoading ? <ChartSkeleton height={220} /> : programStatusData.length > 0 ? (
+                        <div className="flex flex-col items-center gap-3">
+                            <ResponsiveContainer width="100%" height={140}>
+                                <PieChart>
+                                    <Pie data={programStatusData} cx="50%" cy="50%" innerRadius={42} outerRadius={62}
+                                        paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                                        {programStatusData.map((e, i) => <Cell key={i} fill={e.fill} stroke="transparent" />)}
+                                    </Pie>
+                                    <Tooltip content={<PieTooltip />} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="space-y-1.5 w-full">
+                                {programStatusData.map(s => (
+                                    <div key={s.name} className="flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: s.fill }} />
+                                        <span className="text-[10px] text-gray-400 flex-1">{s.name}</span>
+                                        <span className="text-[10px] font-bold text-white">{s.value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : <div className="flex items-center justify-center h-40 text-xs text-gray-600">No program data</div>}
+                </ChartCard>
+            </div>
+
+            <ChartCard title="Report Activity" subtitle={`Reports submitted over last ${period} days`} icon={Zap}>
+                {isAnalyticsLoading ? <ChartSkeleton height={200} /> : (
+                    <ResponsiveContainer width="100%" height={200}>
+                        <AreaChart data={reportsData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                            <defs>
+                                <linearGradient id="gradOrgReports" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%"  stopColor="#6366f1" stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                            <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                            <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                            <Tooltip content={<ChartTooltip />} />
+                            <Area type="monotone" dataKey="reports" name="Reports"
+                                stroke="#6366f1" strokeWidth={2} fill="url(#gradOrgReports)"
+                                dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                )}
+            </ChartCard>
+        </div>
+    );
+}
+
+// ── Triage Tab ─────────────────────────────────────────────────────────────
+function TriageTab({ stats, analytics, isAnalyticsLoading, period }) {
+    const triage = analytics?.triage_performance ?? {};
+
+    const severityData = useMemo(() =>
+        (analytics?.bug_severity_distribution ?? [])
+            .filter(x => x.count > 0)
+            .map(x => { const k = normSev(x.severity); return { name: k, value: x.count, fill: SEVERITY_COLORS[k] ?? '#6b7280' }; })
+            .sort((a, b) => ['CRITICAL','HIGH','MEDIUM','LOW','NONE'].indexOf(a.name) - ['CRITICAL','HIGH','MEDIUM','LOW','NONE'].indexOf(b.name)),
+    [analytics]);
+
+    const statusData = useMemo(() => {
+        const src = stats?.reports_by_status ?? {};
+        const total = Object.values(src).reduce((s, v) => s + v, 0) || 1;
+        return Object.entries(src)
+            .filter(([, v]) => v > 0)
+            .map(([name, count]) => ({ name, count, total, color: STATUS_COLORS[name] ?? '#6b7280' }))
+            .sort((a, b) => b.count - a.count);
+    }, [stats]);
+
+    const activityData = useMemo(() => {
+        const rMap = {};
+        (analytics?.reports_over_time ?? []).forEach(r => { rMap[r.date] = r.count; });
+        const result = [];
+        for (let i = period - 1; i >= 0; i--) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const iso = d.toISOString().split('T')[0];
+            result.push({ date: fmtDate(iso), reports: rMap[iso] ?? 0 });
+        }
+        return result;
+    }, [analytics, period]);
+
+    return (
+        <div className="space-y-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {[
+                    { title: 'Acceptance Rate',   value: `${(triage.acceptance_rate ?? 0).toFixed(1)}%`,    icon: CheckCircle,  color: 'emerald', trend: 'Of reviewed triages' },
+                    { title: 'Avg Resolution',    value: `${triage.avg_resolution_hours ?? 0}h`,            icon: Clock,        color: 'blue',    trend: 'Per report' },
+                    { title: 'Queue Size',        value: triage.pending_queue_size    ?? 0,                 icon: Activity,     color: 'amber',   trend: 'Awaiting triage' },
+                    { title: 'Resolved Period',   value: triage.resolved_last_period  ?? 0,                 icon: TrendingUp,   color: 'indigo',  trend: `Last ${period} days` },
+                ].map(p => (
+                    <StaggerChildren.Item key={p.title}>
+                        <PremiumStatBox {...p} />
+                    </StaggerChildren.Item>
+                ))}
+            </StaggerChildren>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Triage Metrics" subtitle="Team performance indicators" icon={CheckCircle} linkTo="/triage" linkLabel="Triage">
+                    <div className="space-y-4">
+                        <RadialMetric label="Acceptance Rate"    value={triage.acceptance_rate    ?? 0} color="#10b981" />
+                        <RadialMetric label="AI Accuracy Rate"   value={triage.ai_accuracy_rate   ?? 0} color="#6366f1" />
+                        <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-3">
+                            <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl text-center">
+                                <div className="text-lg font-bold text-amber-400">{triage.pending_queue_size ?? 0}</div>
+                                <div className="text-[9px] text-gray-600 uppercase tracking-widest mt-0.5">Pending</div>
+                            </div>
+                            <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl text-center">
+                                <div className="text-lg font-bold text-emerald-400">{triage.resolved_last_period ?? 0}</div>
+                                <div className="text-[9px] text-gray-600 uppercase tracking-widest mt-0.5">Resolved</div>
+                            </div>
+                        </div>
+                    </div>
+                </ChartCard>
+
+                <ChartCard title="Report Activity" subtitle={`Submissions over last ${period} days`} icon={Zap} className="lg:col-span-2">
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : (
+                        <ResponsiveContainer width="100%" height={240}>
+                            <AreaChart data={activityData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="gradTriage" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%"  stopColor="#f59e0b" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Area type="monotone" dataKey="reports" name="Reports"
+                                    stroke="#f59e0b" strokeWidth={2} fill="url(#gradTriage)"
+                                    dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: '#f59e0b' }} />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
+                </ChartCard>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Report Status Breakdown" subtitle="Current state of all reports" icon={Activity}
+                    className="lg:col-span-2" linkTo="/admin/reports" linkLabel="Reports">
+                    <div className="space-y-2.5">
+                        {statusData.length > 0 ? statusData.slice(0, 7).map(s => (
+                            <StatBar key={s.name} label={s.name} count={s.count} total={s.total} color={s.color} />
+                        )) : <div className="py-8 text-center text-xs text-gray-600">No report data</div>}
+                    </div>
+                </ChartCard>
+
+                <ChartCard title="Bug Severity" subtitle="Findings by severity level" icon={AlertTriangle}>
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : severityData.length > 0 ? (
+                        <div className="flex flex-col items-center gap-3">
+                            <ResponsiveContainer width="100%" height={155}>
+                                <PieChart>
+                                    <Pie data={severityData} cx="50%" cy="50%" innerRadius={48} outerRadius={70}
+                                        paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                                        {severityData.map((e, i) => <Cell key={i} fill={e.fill} stroke="transparent" />)}
+                                    </Pie>
+                                    <Tooltip content={<PieTooltip />} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 w-full">
+                                {severityData.map(s => (
+                                    <div key={s.name} className="flex items-center gap-1.5">
+                                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: s.fill }} />
+                                        <span className="text-[10px] text-gray-400 truncate">{s.name}</span>
+                                        <span className="text-[10px] font-bold text-white ml-auto">{s.value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ) : <div className="flex items-center justify-center h-40 text-xs text-gray-600">No severity data</div>}
+                </ChartCard>
+            </div>
+        </div>
+    );
+}
+
+// ── Main Page ──────────────────────────────────────────────────────────────
+export default function CommandCenter() {
+    const qc = useQueryClient();
+    const [activeTab, setActiveTab] = useState('platform');
+    const [period,       setPeriod]       = useState(30);
+    const [orgId,        setOrgId]        = useState(null);
+    const [researcherId, setResearcherId] = useState(null);
+
+    // Apply filter only to the relevant tab
+    const filterParams = {
+        ...(activeTab === 'organizations' && orgId        && { organization_id: orgId }),
+        ...(activeTab === 'researchers'   && researcherId && { researcher_id: researcherId }),
+    };
+
+    const { data: stats, isLoading: isStatsLoading, isError } = useQuery({
+        queryKey: ['ccStats', activeTab, orgId, researcherId],
+        queryFn: () => adminApi.getStats(filterParams).then(r => r.data),
+        refetchInterval: 60000,
+    });
+
+    const { data: analytics, isLoading: isAnalyticsLoading } = useQuery({
+        queryKey: ['ccAnalytics', period, activeTab, orgId, researcherId],
+        queryFn: () => adminApi.getAnalytics({ period, ...filterParams }).then(r => r.data),
+        refetchInterval: 60000,
+    });
+
+    const { data: auditData } = useQuery({
+        queryKey: ['ccAuditLogs'],
+        queryFn: () => adminApi.getAuditLogs({ page: 1, page_size: 10 }).then(r => r.data),
+        refetchInterval: 30000,
+        enabled: activeTab === 'platform',
+    });
+
+    const { data: orgsRaw } = useQuery({
+        queryKey: ['ccOrgs'],
+        queryFn: () => adminApi.getOrganizations({ page_size: 100 }),
+    });
+
+    const { data: researchersRaw } = useQuery({
+        queryKey: ['ccResearchers'],
+        queryFn: () => adminApi.getUsers({ user_type: 'RESEARCHER', page_size: 100 }),
+    });
+
+    const orgOptions = useMemo(() => {
+        const items = orgsRaw?.data?.items ?? [];
+        return items.map(o => ({ value: o.org_id, label: o.name }));
+    }, [orgsRaw]);
+
+    const researcherOptions = useMemo(() => {
+        const items = researchersRaw?.data?.items ?? [];
+        return items.map(u => ({ value: u.user_id, label: u.full_name || u.email }));
+    }, [researchersRaw]);
+
+    if (isStatsLoading || isAnalyticsLoading) {
+        return (
+            <div className="space-y-5">
+                <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />
+                <div className="h-12 bg-white/5 rounded-2xl animate-pulse" />
+                <TabShimmer />
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <EmptyState icon={AlertTriangle} title="Connection Error" description="Could not retrieve analytics data."
+                action={
+                    <button onClick={() => qc.invalidateQueries({ queryKey: ['ccStats'] })}
+                        className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold text-xs uppercase tracking-widest">
+                        Retry
+                    </button>
+                }
+            />
+        );
+    }
+
+    return (
+        <div className="pb-20 space-y-5 min-w-0">
+            <ScrollReveal>
+                <PageHeader title="Command Center" subtitle="Deep-dive analytics — platform, researchers, organizations, triage." />
+            </ScrollReveal>
+
+            {/* Global period filter + tab bar */}
+            <div className="flex flex-wrap items-center gap-2">
+                {/* Period */}
+                <div className="flex items-center gap-2 p-1.5 bg-[#0b0d14] border border-white/10 rounded-2xl">
+                    <Filter size={12} className="text-indigo-400 ml-1.5" />
+                    <PremiumDropdown
+                        options={[
+                            { value: 7,   label: 'Last 7 days' },
+                            { value: 30,  label: 'Last 30 days' },
+                            { value: 90,  label: 'Last 90 days' },
+                            { value: 365, label: 'Full year' },
+                        ]}
+                        value={period}
+                        onChange={v => setPeriod(Number(v))}
+                        placeholder="Last 30 days"
+                        icon={Clock}
+                        className="min-w-[130px]"
+                    />
+                </div>
+
+                {/* Tab switcher */}
+                <div className="flex gap-1 p-1.5 bg-[#0b0d14] border border-white/10 rounded-2xl flex-1 overflow-x-auto no-scrollbar">
+                    {TABS.map(({ id, label }) => (
+                        <button key={id} onClick={() => setActiveTab(id)}
+                            className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap
+                                ${activeTab === id
+                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                                    : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Tab content */}
+            {activeTab === 'platform' && (
+                <PlatformTab stats={stats} analytics={analytics} auditData={auditData}
+                    isAnalyticsLoading={isAnalyticsLoading} period={period} />
+            )}
+            {activeTab === 'researchers' && (
+                <ResearchersTab stats={stats} analytics={analytics}
+                    researcherOptions={researcherOptions} researcherId={researcherId} setResearcherId={setResearcherId}
+                    isAnalyticsLoading={isAnalyticsLoading} period={period} />
+            )}
+            {activeTab === 'organizations' && (
+                <OrganizationsTab stats={stats} analytics={analytics}
+                    orgOptions={orgOptions} orgId={orgId} setOrgId={setOrgId}
+                    isAnalyticsLoading={isAnalyticsLoading} period={period} />
+            )}
+            {activeTab === 'triage' && (
+                <TriageTab stats={stats} analytics={analytics}
+                    isAnalyticsLoading={isAnalyticsLoading} period={period} />
+            )}
+        </div>
+    );
 }

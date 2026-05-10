@@ -659,7 +659,8 @@ def _get_triage_performance(db: Session, since, organization_id=None, researcher
 
     completed = triage_q.filter(Triage.review_status == TriageReviewStatus.COMPLETED).all()
     pending_q = triage_q.filter(Triage.review_status == TriageReviewStatus.PENDING).count()
-    resolved = [t for t in completed if t.reviewed_at and t.created_at and t.reviewed_at >= since]
+    since_naive = since.replace(tzinfo=None) if since.tzinfo else since
+    resolved = [t for t in completed if t.reviewed_at and t.created_at and t.reviewed_at >= since_naive]
     avg_hours = 0.0
     if resolved:
         total_s = sum((t.reviewed_at - t.created_at).total_seconds() for t in resolved)
