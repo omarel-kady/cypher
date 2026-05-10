@@ -1,415 +1,467 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LayoutDashboard, Users, ShieldAlert, FileText, Plus, DollarSign, Activity, Briefcase, CreditCard, AlertTriangle, Building2, Globe, ShieldCheck, Settings, TrendingUp, Fingerprint, Calendar, Bug, ArrowRight, Shield, Zap } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import {
+    AreaChart, Area, PieChart, Pie, Cell,
+    ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
+} from 'recharts';
+import {
+    Globe, Users, Zap, DollarSign, CheckCircle,
+    ArrowRight, TrendingUp, Star,
+} from 'lucide-react';
 import { orgsApi, applicationsApi, programsApi } from '../../api';
-import { PageHeader, StatusBadge, SeverityBadge, EmptyState } from '../../components/common.jsx';
-import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
+import { PremiumShimmer } from '../../components/PremiumUI';
 import { ScrollReveal } from '../../components/animation';
 import { formatMoney } from '../../utils/money';
 
-// ── Status dot colors ─────────────────────────────────────────────────────────
-const STATUS_DOT = {
-    PENDING:        'bg-indigo-400',
-    SELECTED:       'bg-amber-400',
-    ACCEPTED:       'bg-emerald-400',
-    ACTIVE:         'bg-emerald-400 animate-pulse',
-    PENDING_ESCROW: 'bg-red-500 animate-ping',
-    REJECTED:       'bg-gray-600',
-    WITHDRAWN:      'bg-gray-600',
+// ── Design tokens ──────────────────────────────────────────────────────────
+const CARD = 'bg-[#0b0d14] border border-white/10 rounded-[24px] p-5';
+const LABEL = 'text-[10px] font-semibold uppercase tracking-widest text-gray-500';
+const GRID_COLOR = 'rgba(255,255,255,0.05)';
+const AXIS_COLOR = 'rgba(255,255,255,0.25)';
+
+const SEVERITY_COLORS = {
+    CRITICAL: '#ef4444', HIGH: '#f97316', MEDIUM: '#f59e0b', LOW: '#3b82f6', NONE: '#6b7280',
 };
-const SEV_COLOR = {
-    CRITICAL: 'text-red-400 bg-red-500/10 border-red-500/20',
-    HIGH:     'text-orange-400 bg-orange-500/10 border-orange-500/20',
-    MEDIUM:   'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
-    LOW:      'text-blue-400 bg-blue-500/10 border-blue-500/20',
+const STATUS_COLORS = {
+    SUBMITTED: '#6366f1', IN_REVIEW: '#3b82f6', ACCEPTED: '#10b981',
+    REJECTED: '#ef4444', RESOLVED: '#8b5cf6', NEEDS_INFO: '#f59e0b',
+    SELECTED: '#06b6d4', PENDING_ESCROW: '#f59e0b',
 };
 
-function topSev(bugs) {
-    for (const s of ['CRITICAL','HIGH','MEDIUM','LOW']) {
-        if (bugs?.some(b => (b.final_severity || b.reported_severity) === s)) return s;
-    }
-    return null;
+// ── Tooltip ────────────────────────────────────────────────────────────────
+function ChartTooltip({ active, payload, label }) {
+    if (!active || !payload?.length) return null;
+    return (
+        <div className="bg-[#1a1b1e] border border-white/10 rounded-xl px-3 py-2.5 shadow-2xl">
+            <p className="text-xs text-gray-400 mb-1">{label}</p>
+            {payload.map((p, i) => (
+                <p key={i} className="text-xs font-semibold" style={{ color: p.color || p.fill }}>
+                    {p.name}: {p.value}
+                </p>
+            ))}
+        </div>
+    );
 }
 
+// ── Compact KPI tile ───────────────────────────────────────────────────────
+const COLOR_MAP = {
+    emerald: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: 'text-emerald-400', val: 'text-emerald-300' },
+    blue:    { bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    icon: 'text-blue-400',    val: 'text-blue-300' },
+    indigo:  { bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20',  icon: 'text-indigo-400',  val: 'text-white' },
+    green:   { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: 'text-emerald-400', val: 'text-white' },
+    purple:  { bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  icon: 'text-purple-400',  val: 'text-white' },
+    amber:   { bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: 'text-amber-400',   val: 'text-white' },
+};
+function KpiTile({ title, value, icon, color, trend }) {
+    const c = COLOR_MAP[color] ?? COLOR_MAP.indigo;
+    const Ico = icon;
+    return (
+        <div className="bg-[#0b0d14] border border-white/10 rounded-[20px] p-4 flex flex-col gap-3 hover:border-white/20 transition-colors">
+            <div className="flex items-center gap-2">
+                <div className={`w-8 h-8 rounded-xl ${c.bg} border ${c.border} flex items-center justify-center flex-shrink-0`}>
+                    <Ico size={14} className={c.icon} />
+                </div>
+                {trend && <span className="text-[10px] text-gray-600 ml-auto">{trend}</span>}
+            </div>
+            <div>
+                <div className={`text-xl font-bold leading-tight ${c.val}`}>{value}</div>
+                <div className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">{title}</div>
+            </div>
+        </div>
+    );
+}
+
+// ── Benchmark grade card ───────────────────────────────────────────────────
+function BenchmarkCard({ benchmark }) {
+    const grade = benchmark?.grade ?? null;
+    const score = Number(benchmark?.overall_score ?? 0);
+    const gradeColor = { A: '#10b981', B: '#3b82f6', C: '#f59e0b', D: '#ef4444' }[grade] ?? '#6b7280';
+    const circumference = 2 * Math.PI * 40;
+    const offset = circumference - ((grade ? score / 100 : 0)) * circumference;
+
+    return (
+        <div className={`${CARD} flex flex-col items-center gap-4`}>
+            <div className={LABEL}>Security Benchmark</div>
+            <div className="relative w-28 h-28">
+                <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                    <circle cx="50" cy="50" r="40" fill="none"
+                        stroke={gradeColor} strokeWidth="8" strokeLinecap="round"
+                        strokeDasharray={circumference} strokeDashoffset={offset} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    {grade
+                        ? <><span className="text-4xl font-black" style={{ color: gradeColor }}>{grade}</span>
+                            <span className="text-[10px] text-gray-500">{Math.round(score)}/100</span></>
+                        : <span className="text-xs text-gray-600">Not yet</span>
+                    }
+                </div>
+            </div>
+            {benchmark?.computed_at && (
+                <div className="text-[10px] text-gray-600">
+                    Computed {new Date(benchmark.computed_at).toLocaleDateString()}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ── Reputation arc ─────────────────────────────────────────────────────────
+function ReputationCard({ score }) {
+    const num = Number(score ?? 0);
+    const pct = Math.min(100, num * 20);
+    const circumference = 2 * Math.PI * 40;
+    const offset = circumference - (pct / 100) * circumference;
+    const color = pct >= 80 ? '#10b981' : pct >= 60 ? '#6366f1' : pct >= 40 ? '#f59e0b' : '#ef4444';
+
+    return (
+        <div className={`${CARD} flex flex-col items-center gap-4`}>
+            <div className={LABEL}>Org Reputation</div>
+            <div className="relative w-28 h-28">
+                <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                    <circle cx="50" cy="50" r="40" fill="none"
+                        stroke={color} strokeWidth="8" strokeLinecap="round"
+                        strokeDasharray={circumference} strokeDashoffset={offset} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <Star size={14} className="mb-1" style={{ color }} />
+                    <span className="text-2xl font-bold text-white">{num.toFixed(1)}</span>
+                    <span className="text-[10px] text-gray-500">/ 5.0</span>
+                </div>
+            </div>
+            <div className="text-[10px] text-gray-600">Based on resolution quality</div>
+        </div>
+    );
+}
+
+// ── Team member row ────────────────────────────────────────────────────────
+function MemberRow({ member, index }) {
+    const name = member.full_name || member.email || '?';
+    const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const colors = ['bg-indigo-500', 'bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500'];
+    return (
+        <div className="flex items-center gap-3 p-2.5 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+            <div className={`w-8 h-8 rounded-xl ${colors[index % colors.length]} flex items-center justify-center text-xs font-bold text-white flex-shrink-0`}>
+                {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-white truncate">{member.full_name || '—'}</div>
+                <div className="text-[10px] text-gray-600 truncate">{member.email}</div>
+            </div>
+            <span className="text-[10px] text-gray-600 bg-white/5 px-2 py-0.5 rounded-lg flex-shrink-0 capitalize">
+                {(member.user_type ?? 'member').replace(/_/g, ' ').toLowerCase()}
+            </span>
+        </div>
+    );
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────
 export default function OrgDashboard() {
-    const navigate = useNavigate();
-    const { data: stats, isLoading, isError, refetch } = useQuery({
+    const { data: stats, isLoading: statsLoading } = useQuery({
         queryKey: ['orgStats'],
         queryFn: () => orgsApi.getStats().then(r => r.data),
-        retry: false
+        refetchInterval: 60000,
     });
-
-    const { data: allApps } = useQuery({
-        queryKey: ['orgAllApplications'],
-        queryFn: () => applicationsApi.listAllForOrg().then(r => r.data),
-        retry: false,
-    });
-    const pendingEscrowCount = (allApps || []).filter(a => {
-        const s = typeof a.status === 'object' ? a.status?.value : a.status;
-        return s === 'PENDING_ESCROW';
-    }).length;
 
     const { data: org } = useQuery({
-        queryKey: ['my-org'],
+        queryKey: ['myOrg'],
         queryFn: () => orgsApi.getMy().then(r => r.data),
-        staleTime: 30_000,
     });
-
-    const { data: members = [] } = useQuery({
-        queryKey: ['org-members', org?.organization_id],
-        queryFn: () => orgsApi.getMembers(org?.organization_id).then(r => r.data),
-        enabled: !!org?.organization_id,
-        staleTime: 15_000,
-    });
+    const orgId = org?.organization_id;
 
     const { data: detailedStats } = useQuery({
-        queryKey: ['orgDashboardStats', org?.organization_id],
-        queryFn: () => orgsApi.getDashboardStats(org.organization_id).then(r => r.data),
-        enabled: !!org?.organization_id,
-        staleTime: 30_000,
+        queryKey: ['orgDetailedStats', orgId],
+        queryFn: () => orgsApi.getDashboardStats(orgId).then(r => r.data),
+        enabled: !!orgId,
     });
 
     const { data: benchmark } = useQuery({
-        queryKey: ['orgBenchmark', org?.organization_id],
-        queryFn: () => orgsApi.getBenchmark(org.organization_id).then(r => r.data),
-        enabled: !!org?.organization_id,
-        staleTime: 60_000,
+        queryKey: ['orgBenchmark', orgId],
+        queryFn: () => orgsApi.getBenchmark(orgId).then(r => r.data),
+        enabled: !!orgId,
     });
 
-    if (isLoading) {
+    const { data: membersRaw } = useQuery({
+        queryKey: ['orgMembers', orgId],
+        queryFn: () => orgsApi.getMembers(orgId).then(r => r.data),
+        enabled: !!orgId,
+    });
+
+    const { data: appsRaw } = useQuery({
+        queryKey: ['orgAppsAll'],
+        queryFn: () => applicationsApi.listAllForOrg().then(r => r.data),
+    });
+
+    const { data: programsRaw } = useQuery({
+        queryKey: ['orgPrograms'],
+        queryFn: () => programsApi.list({ page_size: 100 }).then(r => r.data),
+    });
+
+    const members       = useMemo(() => Array.isArray(membersRaw) ? membersRaw : (membersRaw?.items ?? []), [membersRaw]);
+    const apps          = useMemo(() => Array.isArray(appsRaw)    ? appsRaw    : (appsRaw?.items    ?? []), [appsRaw]);
+    const recentReports = useMemo(() => stats?.recent_reports ?? [], [stats]);
+
+
+    // 14-day report trend
+    const reportTrend = useMemo(() => {
+        const map = {};
+        recentReports.forEach(r => {
+            const d = (r.submitted_at ?? '').split('T')[0];
+            if (d) map[d] = (map[d] || 0) + 1;
+        });
+        const result = [];
+        for (let i = 13; i >= 0; i--) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const iso = d.toISOString().split('T')[0];
+            result.push({ date: d.toLocaleDateString('en', { month: 'short', day: 'numeric' }), count: map[iso] ?? 0 });
+        }
+        return result;
+    }, [recentReports]);
+
+    // Application status donut data
+    const appStatusData = useMemo(() => {
+        const map = {};
+        apps.forEach(a => {
+            const s = typeof a.status === 'object' ? a.status?.value : a.status;
+            if (s) map[s] = (map[s] || 0) + 1;
+        });
+        return Object.entries(map)
+            .map(([name, value]) => ({ name, value, fill: STATUS_COLORS[name] ?? '#6b7280' }))
+            .sort((a, b) => b.value - a.value);
+    }, [apps]);
+
+    // Build app counts per program_id from applications data
+    const appCountsByProgram = useMemo(() => {
+        const map = {};
+        apps.forEach(a => {
+            const key = a.program_id;
+            if (!key) return;
+            if (!map[key]) map[key] = { total: 0, active: 0 };
+            map[key].total += 1;
+            const s = typeof a.status === 'object' ? a.status?.value : a.status;
+            if (['ACCEPTED', 'SELECTED', 'PENDING_ESCROW'].includes(s)) map[key].active += 1;
+        });
+        return map;
+    }, [apps]);
+
+    // All org programs from programsApi, enriched with application counts
+    const programSummary = useMemo(() => {
+        const list = Array.isArray(programsRaw) ? programsRaw : (programsRaw?.items ?? []);
+        return list.map(p => ({
+            program_id: p.program_id,
+            title: p.title,
+            status: p.status,
+            total:  appCountsByProgram[p.program_id]?.total  ?? 0,
+            active: appCountsByProgram[p.program_id]?.active ?? 0,
+        }));
+    }, [programsRaw, appCountsByProgram]);
+
+    if (statsLoading) {
         return (
-            <div className="space-y-6 sm:space-y-10">
-                <div className="h-10 w-72 bg-white/5 rounded-lg" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 sm:h-52 rounded-[24px]" />)}
+            <div className="space-y-5 pb-20">
+                <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-[68px] rounded-[20px]" />)}
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
-                    <PremiumShimmer className="h-[400px] sm:h-[500px] rounded-2xl" />
-                    <PremiumShimmer className="h-[400px] sm:h-[500px] rounded-2xl" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-52 rounded-[24px]" />)}
                 </div>
             </div>
         );
     }
-
-    if (isError) {
-        return (
-            <div className="pb-20">
-                <PageHeader title="Could Not Load Stats" subtitle="We couldn't retrieve your organization metrics at this time." />
-                <EmptyState
-                    icon={ShieldAlert}
-                    title="Connection Error"
-                    description="We're having trouble connecting to the server. Please check your connection and try again."
-                    action={<button onClick={() => refetch()} className="btn btn-primary flex items-center gap-2 text-xs">Retry Connection</button>}
-                />
-            </div>
-        );
-    }
-
-    const recentApplications = stats?.recent_applications || [];
-    const recentReports = stats?.recent_reports || [];
-    const totalPayouts = formatMoney(stats?.total_payouts || 0);
 
     return (
-        <div className="pb-20 space-y-6">
-            <div className="reveal-up">
-                <PageHeader title="Command Hub" subtitle="Real-time surveillance of your organization's security posture." variant="premium" />
+        <div className="pb-20 space-y-5 min-w-0">
+            <ScrollReveal>
+                <PageHeader
+                    title={org?.name ?? 'Dashboard'}
+                    subtitle={[org?.industry, org?.country, org?.verified_status === 'VERIFIED' ? '✓ Verified' : 'Pending verification'].filter(Boolean).join(' · ')}
+                />
+            </ScrollReveal>
+
+            {/* Row 1 — KPI Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <KpiTile title="Active Programs"    value={stats?.active_programs         ?? 0} icon={Globe}       color="emerald" trend="Running now" />
+                <KpiTile title="Open Reports"       value={stats?.open_reports            ?? 0} icon={Zap}         color="blue"    trend="Awaiting review" />
+                <KpiTile title="Resolved"           value={detailedStats?.resolved_reports ?? 0} icon={CheckCircle} color="indigo"  trend="All time" />
+                <KpiTile title="Total Payouts"      value={formatMoney(stats?.total_payouts ?? 0)} icon={DollarSign} color="green"  trend="All time" />
+                <KpiTile title="Team Members"       value={members.length}                icon={Users}       color="purple"  trend="Your team" />
+                <KpiTile title="Active Researchers" value={stats?.active_researchers      ?? 0} icon={TrendingUp}  color="amber"   trend="Engaged now" />
             </div>
 
-            <div className="reveal-up">
-                <div className="relative overflow-hidden rounded-2xl border border-white/5 bg-[#0d0e10]">
-                    <div className="relative p-5">
-                        <div className="flex flex-col lg:flex-row justify-between gap-6">
-                            {/* Left Section: Identity & Welcome */}
-                            <div className="space-y-4 max-w-2xl">
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-gray-500 italic flex items-center gap-2">
-                                            <Activity size={12} className="animate-pulse" /> Command Hub Active
-                                        </div>
-                                        <div className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-widest border ${org?.verified_status === 'VERIFIED' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-400 bg-amber-500/10 border-amber-500/20'}`}>
-                                            {org?.verified_status || 'PENDING'}
-                                        </div>
-                                    </div>
-
-                                    <h1 className="text-4xl md:text-6xl font-semibold text-white tracking-tighter uppercase italic leading-none">
-                                        Welcome back,<br />
-                                        <span className="bg-gradient-to-r from-indigo-500 via-purple-400 to-indigo-500 bg-clip-text text-transparent inline-block pr-4 pb-2">{org?.name || 'AGENT'}</span>
-                                    </h1>
-
-                                    <p className="text-sm text-gray-500 font-medium italic leading-relaxed max-w-lg">
-                                        {org?.description || 'No organization description missing. Update profile to complete your organization profile.'}
-                                    </p>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-8 pt-4">
-                                    <div className="space-y-1">
-                                        <div className="text-xs text-gray-500">Active Programs</div>
-                                        <div className="text-sm font-semibold text-white italic">{stats?.active_programs || 0} Programs / {stats?.open_reports || 0} Reports</div>
-                                    </div>
-                                    <div className="w-px h-8 bg-white/5" />
-                                    <div className="space-y-1">
-                                        <div className="text-xs text-gray-500">Industry</div>
-                                        <div className="text-sm font-semibold text-white italic uppercase tracking-tight">{org?.industry || 'UNCLASSIFIED'}</div>
-                                    </div>
-                                    <div className="w-px h-8 bg-white/5" />
-                                    <div className="space-y-1">
-                                        <div className="text-xs text-gray-500">Origin</div>
-                                        <div className="text-sm font-semibold text-white italic uppercase tracking-tight">{org?.country || 'GLOBAL'}</div>
-                                    </div>
-                                </div>
+            {/* Row 2 — Benchmark + Reputation + Resolution */}
+            <ScrollReveal>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <BenchmarkCard benchmark={benchmark} />
+                    <ReputationCard score={org?.reputation_score} />
+                    <div className={`${CARD} flex flex-col gap-4`}>
+                        <div className={LABEL}>Resolution Performance</div>
+                        <div className="flex flex-col gap-3 flex-1 justify-center">
+                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                                <div className="text-3xl font-bold text-white">{detailedStats?.avg_resolution_days?.toFixed(1) ?? '—'}</div>
+                                <div className={`${LABEL} mt-1`}>Avg. Resolution Days</div>
                             </div>
-
-                            {/* Right Section: Reputation & Actions */}
-                            <div className="flex flex-col justify-between items-end gap-6">
-                                <div className="text-right space-y-4 w-full lg:w-72">
-                                    <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl backdrop-blur-md">
-                                        <div className="flex items-center justify-between mb-4">
-                                            <div className="text-xs text-gray-500 italic">Reputation Score</div>
-                                            <TrendingUp size={14} className="text-indigo-400" />
-                                        </div>
-                                        <div className="text-5xl font-semibold text-white tracking-tighter mb-4 italic">
-                                            {Number(org?.reputation_score || 0).toFixed(2)}
-                                        </div>
-                                        <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                            <div 
-                                                className="h-full bg-gradient-to-r from-indigo-600 to-purple-600 shadow-[0_0_10px_rgba(94,106,210,0.3)] transition-all duration-1000" 
-                                                style={{ width: `${Math.min(100, Number(org?.reputation_score || 0) * 20)}%` }}
-                                            />
-                                        </div>
-                                        <div className="mt-3 text-xs text-gray-500">Full Access Enabled</div>
-                                    </div>
-
-                                    <div className="flex flex-col gap-3">
-                                        <Link to="/org/programs/create" className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs group">
-                                            <Plus size={16} className="group-hover:rotate-180 transition-transform duration-500" /> Create Program
-                                        </Link>
-                                        <Link to="/org/profile" className="btn btn-secondary w-full flex items-center justify-center gap-2 text-xs">
-                                            <Settings size={14} /> Organization Profile
-                                        </Link>
-                                    </div>
-                                </div>
-
-                                {pendingEscrowCount > 0 && (
-                                    <Link to="/org/applications" className="btn btn-danger w-full lg:w-auto flex items-center justify-center gap-2 text-xs">
-                                        <AlertTriangle size={16} /> {pendingEscrowCount} ACTION REQUIRED
-                                    </Link>
-                                )}
+                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                                <div className="text-3xl font-bold text-emerald-400">{detailedStats?.resolved_reports ?? 0}</div>
+                                <div className={`${LABEL} mt-1`}>Reports Resolved</div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </ScrollReveal>
 
-            <div className="reveal-up grid grid-cols-2 lg:grid-cols-5 gap-6">
-                <PremiumStatBox 
-                    title="Active Programs" 
-                    value={stats?.active_programs ?? 0} 
-                    icon={Briefcase} 
-                    color="indigo" 
-                    trend="OPTIMIZED" 
-                    onClick={() => navigate('/org/programs')}
-                />
-                <PremiumStatBox 
-                    title="Open Reports" 
-                    value={stats?.open_reports ?? 0} 
-                    icon={ShieldAlert} 
-                    color="red" 
-                    trend="URGENT" 
-                    onClick={() => navigate('/org/reports')}
-                />
-                <PremiumStatBox 
-                    title="Total Payouts" 
-                    value={totalPayouts} 
-                    icon={DollarSign} 
-                    color="green" 
-                    trend="STABLE" 
-                    onClick={() => navigate('/org/wallet')}
-                />
-                <PremiumStatBox 
-                    title="Active Researchers" 
-                    value={stats?.active_researchers ?? 0} 
-                    icon={Users} 
-                    color="blue" 
-                    trend="TOP 1%" 
-                    onClick={() => navigate('/org/applications')}
-                />
-                <PremiumStatBox 
-                    title="Team Management" 
-                    value={members.length} 
-                    icon={Users} 
-                    color="amber" 
-                    trend="INTERNAL" 
-                    onClick={() => navigate('/org/team')}
-                />
-            </div>
-
-            <div className="reveal-up">
-                {(benchmark || detailedStats) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        {benchmark && (
-                            <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 flex items-center gap-6">
-                                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold border ${
-                                    benchmark.grade === 'A' ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400' :
-                                    benchmark.grade === 'B' ? 'bg-blue-500/20 border-blue-500/30 text-blue-400' :
-                                    benchmark.grade === 'C' ? 'bg-yellow-500/20 border-yellow-500/30 text-yellow-400' :
-                                    'bg-red-500/20 border-red-500/30 text-red-400'
-                                }`}>
-                                    {benchmark.grade || '—'}
-                                </div>
-                                <div>
-                                    <div className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Security Benchmark</div>
-                                    <div className="text-white font-semibold text-sm">
-                                        {benchmark.overall_score != null ? `${benchmark.overall_score.toFixed(0)}/100` : 'Not computed yet'}
-                                    </div>
-                                    {benchmark.computed_at && (
-                                        <div className="text-xs text-zinc-600 mt-1">{new Date(benchmark.computed_at).toLocaleDateString()}</div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                        {detailedStats && (detailedStats.avg_resolution_days != null) && (
-                            <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
-                                <div className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3">SLA Overview</div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <div className="text-xl font-bold text-indigo-400">{detailedStats.avg_resolution_days?.toFixed(1) || '—'}</div>
-                                        <div className="text-xs text-zinc-600 mt-0.5">Avg Resolution (days)</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-xl font-bold text-emerald-400">{detailedStats.resolved_reports || 0}</div>
-                                        <div className="text-xs text-zinc-600 mt-0.5">Resolved Reports</div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            <div className="reveal-up grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-                {/* ── Recent Applications ── */}
-                <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
-                    <div className="flex items-center justify-between px-7 py-5 border-b border-white/5">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                                <Activity size={14} className="text-indigo-400" />
-                            </div>
-                            <span className="text-sm font-semibold text-white">Recent Applications</span>
-                        </div>
-                        <Link to="/org/applications"
-                            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-white transition-colors">
-                            View All <ArrowRight size={11} />
-                        </Link>
+            {/* Row 3 — Report Activity chart + Application status donut */}
+            <ScrollReveal>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div className={`${CARD} lg:col-span-2`}>
+                        <div className={`${LABEL} mb-4`}>Report Activity — Last 14 Days</div>
+                        <ResponsiveContainer width="100%" height={200}>
+                            <AreaChart data={reportTrend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="orgGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%"  stopColor="#6366f1" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip />} />
+                                <Area type="monotone" dataKey="count" name="Reports"
+                                    stroke="#6366f1" strokeWidth={2} fill="url(#orgGrad)"
+                                    dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
+                            </AreaChart>
+                        </ResponsiveContainer>
                     </div>
 
-                    {recentApplications.length === 0 ? (
-                        <div className="py-16 text-center">
-                            <Users size={28} className="mx-auto mb-3 text-gray-700" />
-                            <div className="text-xs font-bold uppercase tracking-widest text-gray-600">No applications yet</div>
-                        </div>
-                    ) : (
-                        <div className="divide-y divide-white/5">
-                            {recentApplications.map((app) => {
-                                const statusStr = typeof app.status === 'object' ? app.status?.value : app.status;
-                                return (
-                                    <Link key={app.application_id}
-                                        to={`/org/applications?program=${app.program_id}`}
-                                        className="flex items-center gap-4 px-7 py-4 hover:bg-white/[0.03] transition-all group">
-                                        {/* Status dot */}
-                                        <div className={`h-2 w-2 rounded-full shrink-0 ${STATUS_DOT[statusStr] || 'bg-gray-600'}`} />
-                                        {/* Researcher icon */}
-                                        <div className="w-9 h-9 rounded-[12px] bg-indigo-500/10 border border-indigo-500/15 flex items-center justify-center shrink-0">
-                                            <Fingerprint size={14} className="text-indigo-400/70" />
+                    <div className={CARD}>
+                        <div className={`${LABEL} mb-3`}>Application Status Mix</div>
+                        {appStatusData.length > 0 ? (
+                            <div className="flex flex-col items-center gap-3">
+                                <ResponsiveContainer width="100%" height={140}>
+                                    <PieChart>
+                                        <Pie data={appStatusData} cx="50%" cy="50%" innerRadius={44} outerRadius={64}
+                                            paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                                            {appStatusData.map((e, i) => <Cell key={i} fill={e.fill} stroke="transparent" />)}
+                                        </Pie>
+                                        <Tooltip contentStyle={{ background: '#1a1b1e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12, color: '#d0d6e0' }} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                                <div className="space-y-1.5 w-full">
+                                    {appStatusData.slice(0, 4).map(s => (
+                                        <div key={s.name} className="flex items-center gap-2">
+                                            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: s.fill }} />
+                                            <span className="text-[10px] text-gray-400 flex-1 truncate">{s.name.replace(/_/g, ' ')}</span>
+                                            <span className="text-[10px] font-bold text-white">{s.value}</span>
                                         </div>
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <div className="text-xs font-semibold text-white uppercase tracking-tight truncate group-hover:text-indigo-400 transition-colors">
-                                                {app.program_title || 'Unknown Program'}
-                                            </div>
-                                            <div className="flex items-center gap-1.5 mt-0.5">
-                                                <Calendar size={9} className="text-gray-600" />
-                                                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
-                                                    {new Date(app.created_at).toLocaleDateString()}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <StatusBadge status={app.status} />
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-center h-40 text-xs text-gray-600">No applications yet</div>
+                        )}
+                    </div>
                 </div>
+            </ScrollReveal>
 
-                {/* ── Recent Reports ── */}
-                <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
-                    <div className="flex items-center justify-between px-7 py-5 border-b border-white/5">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                                <Shield size={14} className="text-emerald-400" />
-                            </div>
-                            <span className="text-sm font-semibold text-white">Recent Reports</span>
-                        </div>
-                        <Link to="/org/reports"
-                            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-white transition-colors">
-                            View All <ArrowRight size={11} />
-                        </Link>
-                    </div>
+            {/* Row 4 — Recent Reports + Team Members */}
+            <ScrollReveal>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-                    {recentReports.length === 0 ? (
-                        <div className="py-16 text-center">
-                            <ShieldAlert size={28} className="mx-auto mb-3 text-gray-700" />
-                            <div className="text-xs font-bold uppercase tracking-widest text-gray-600">No reports found</div>
+                    <div className={CARD}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div className={LABEL}>Recent Reports</div>
+                            <Link to="/org/reports" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                                All <ArrowRight size={10} />
+                            </Link>
                         </div>
-                    ) : (
-                        <div className="divide-y divide-white/5">
-                            {recentReports.map((report) => {
-                                const sev = topSev(report.bugs);
-                                return (
-                                    <Link key={report.report_id} to="/org/reports"
-                                        className="flex items-center gap-4 px-7 py-4 hover:bg-white/[0.03] transition-all group">
-                                        {/* File icon with severity color */}
-                                        <div className={`w-9 h-9 rounded-[12px] flex items-center justify-center border shrink-0 ${sev ? SEV_COLOR[sev] : 'bg-emerald-500/10 border-emerald-500/15 text-emerald-400'}`}>
-                                            <FileText size={14} />
-                                        </div>
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <div className="text-xs font-semibold text-white uppercase tracking-tight line-clamp-1 group-hover:text-indigo-400 transition-colors">
-                                                {report.title}
-                                            </div>
-                                            <div className="flex items-center gap-1.5 mt-0.5">
-                                                <Calendar size={9} className="text-gray-600" />
-                                                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
-                                                    {new Date(report.submitted_at).toLocaleDateString()}
-                                                </span>
-                                                {report.total_bugs_submitted > 0 && (
-                                                    <>
-                                                        <span className="text-gray-700">·</span>
-                                                        <Bug size={9} className="text-gray-600" />
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-gray-600">
-                                                            {report.total_bugs_submitted} bug{report.total_bugs_submitted !== 1 ? 's' : ''}
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                        {/* Severity + status */}
-                                        <div className="flex flex-col items-end gap-1.5 shrink-0">
-                                            <StatusBadge status={report.status} />
-                                            {sev && (
-                                                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-black uppercase tracking-[0.1em] ${SEV_COLOR[sev]}`}>
-                                                    <span className="h-1 w-1 rounded-full bg-current" />
-                                                    {sev}
+                        {recentReports.length > 0 ? (
+                            <div className="space-y-2">
+                                {recentReports.slice(0, 5).map(r => {
+                                    const bugs = r.bugs ?? [];
+                                    const sevMap = bugs.reduce((acc, b) => {
+                                        const s = b.final_severity || b.reported_severity;
+                                        if (s) acc[s] = (acc[s] || 0) + 1;
+                                        return acc;
+                                    }, {});
+                                    return (
+                                        <div key={r.report_id} className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="text-xs font-semibold text-white truncate">{r.title}</div>
+                                                <div className="text-[10px] text-gray-600 mt-0.5">
+                                                    {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString() : '—'}
+                                                    {' · '}{r.total_bugs_submitted ?? bugs.length} bug{(r.total_bugs_submitted ?? bugs.length) !== 1 ? 's' : ''}
                                                 </div>
-                                            )}
+                                            </div>
+                                            <div className="flex items-center gap-1 flex-shrink-0">
+                                                {Object.entries(sevMap).map(([sev, count]) => (
+                                                    <span key={sev} className="text-[9px] font-bold px-1.5 py-0.5 rounded"
+                                                        style={{ color: SEVERITY_COLORS[sev], background: SEVERITY_COLORS[sev] + '22' }}>
+                                                        {count}{sev[0]}
+                                                    </span>
+                                                ))}
+                                                <StatusBadge status={r.status} />
+                                            </div>
                                         </div>
-                                    </Link>
-                                );
-                            })}
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="py-10 text-center text-xs text-gray-600">No reports yet</div>
+                        )}
+                    </div>
+
+                    <div className={CARD}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div className={LABEL}>Team ({members.length} members)</div>
+                            <Link to="/org/team" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                                Manage <ArrowRight size={10} />
+                            </Link>
                         </div>
-                    )}
+                        {members.length > 0 ? (
+                            <div className="space-y-2">
+                                {members.slice(0, 6).map((m, i) => <MemberRow key={m.user_id ?? i} member={m} index={i} />)}
+                            </div>
+                        ) : (
+                            <EmptyState icon={Users} title="No team members yet" description="Invite your team to collaborate." />
+                        )}
+                    </div>
                 </div>
-            </div>
+            </ScrollReveal>
+
+            {/* Row 5 — Programs with researcher counts */}
+            {programSummary.length > 0 && (
+                <ScrollReveal>
+                    <div className={CARD}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div className={LABEL}>Programs ({programSummary.length})</div>
+                            <Link to="/org/programs" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                                All <ArrowRight size={10} />
+                            </Link>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {programSummary.map(p => (
+                                <Link key={p.program_id ?? p.title} to={p.program_id ? `/programs/${p.program_id}` : '/org/programs'}
+                                    className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                                    <div className="text-xs font-semibold text-white truncate group-hover:text-indigo-200 transition-colors mb-3">{p.title}</div>
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-1.5">
+                                            <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.active > 0 ? 'bg-emerald-400' : 'bg-gray-600'}`} />
+                                            <span className="text-[10px] font-semibold text-gray-400">
+                                                {p.active} active researcher{p.active !== 1 ? 's' : ''}
+                                            </span>
+                                        </div>
+                                        <span className="text-[10px] text-gray-600">{p.total} application{p.total !== 1 ? 's' : ''}</span>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </ScrollReveal>
+            )}
         </div>
     );
 }

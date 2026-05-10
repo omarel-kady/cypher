@@ -109,25 +109,27 @@ export default function FaceMFA({ onSuccess, onCancel }) {
 
   // ── UI ──────────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col items-center gap-6 w-full">
+    <div className="flex flex-col items-center gap-3 w-full">
 
-      {/* Header */}
-      <div className="text-center">
-        <div className="mx-auto h-12 w-12 bg-indigo-600 rounded-xl flex items-center justify-center mb-3">
-          <ScanFace className="h-6 w-6 text-white" />
+      {/* Compact header */}
+      <div className="flex items-center gap-2.5">
+        <div className="h-7 w-7 bg-indigo-600 rounded-lg flex items-center justify-center shrink-0">
+          <ScanFace className="h-4 w-4 text-white" />
         </div>
-        <h2 className="text-2xl font-bold text-white">Face ID Verification</h2>
-        <p className="text-sm text-gray-400 mt-1">
-          {phase === Phase.CAMERA_INIT && 'Starting camera…'}
-          {phase === Phase.READY      && (countdown ? `Hold still — capturing in ${countdown}s` : 'Capturing…')}
-          {phase === Phase.CAPTURING  && 'Verifying your identity…'}
-          {phase === Phase.ERROR      && 'Something went wrong'}
-        </p>
+        <div>
+          <p className="text-sm font-semibold text-white leading-tight">Face ID Verification</p>
+          <p className="text-xs text-gray-500">
+            {phase === Phase.CAMERA_INIT && 'Starting camera…'}
+            {phase === Phase.READY      && (countdown ? `Hold still — capturing in ${countdown}s` : 'Capturing…')}
+            {phase === Phase.CAPTURING  && 'Verifying identity…'}
+            {phase === Phase.ERROR      && 'Something went wrong'}
+          </p>
+        </div>
       </div>
 
-      {/* Camera view */}
+      {/* Camera view — compact square */}
       {(phase === Phase.CAMERA_INIT || phase === Phase.READY) && (
-        <div className="relative w-full max-w-sm rounded-2xl overflow-hidden bg-black aspect-video">
+        <div className="relative rounded-xl overflow-hidden bg-black" style={{ width: '100%', maxWidth: 260, aspectRatio: '4/3' }}>
           <video
             ref={videoRef}
             autoPlay playsInline muted
@@ -137,18 +139,14 @@ export default function FaceMFA({ onSuccess, onCancel }) {
 
           {/* Countdown badge */}
           {countdown !== null && (
-            <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full
-              text-sm font-bold bg-indigo-600/80 border border-indigo-400 text-white">
+            <div className="absolute top-2 right-2 z-20 w-7 h-7 rounded-full flex items-center justify-center
+              text-sm font-bold bg-indigo-600/90 border border-indigo-400 text-white">
               {countdown}
             </div>
           )}
 
           {/* Oval guide */}
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            viewBox="0 0 100 75"
-            preserveAspectRatio="none"
-          >
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 75" preserveAspectRatio="none">
             <defs>
               <mask id="face-oval">
                 <rect width="100" height="75" fill="white" />
@@ -157,59 +155,56 @@ export default function FaceMFA({ onSuccess, onCancel }) {
             </defs>
             <rect width="100" height="75" fill="rgba(0,0,0,0.45)" mask="url(#face-oval)" />
             <ellipse cx="50" cy="37.5" rx="28" ry="33"
-              fill="none" stroke="#6366f1" strokeWidth="0.6" strokeDasharray="4 2" />
+              fill="none" stroke="#6366f1" strokeWidth="0.8" strokeDasharray="4 2" />
           </svg>
+
+          {/* Init overlay */}
+          {phase === Phase.CAMERA_INIT && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+              <Loader2 className="h-6 w-6 text-indigo-400 animate-spin" />
+            </div>
+          )}
         </div>
       )}
 
-      {/* Spinner states */}
-      {(phase === Phase.CAMERA_INIT || phase === Phase.CAPTURING) && (
-        <Loader2 className="h-8 w-8 text-indigo-400 animate-spin" />
+      {/* Capturing spinner */}
+      {phase === Phase.CAPTURING && (
+        <div className="flex items-center gap-2 py-2">
+          <Loader2 className="h-5 w-5 text-indigo-400 animate-spin" />
+          <span className="text-xs text-gray-400">Verifying…</span>
+        </div>
       )}
 
       {/* Error state */}
       {phase === Phase.ERROR && (
-        <div className="flex flex-col items-center gap-4 py-2">
-          <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/30
-            rounded-xl px-4 py-3 text-sm max-w-sm text-center">
-            <AlertTriangle className="h-5 w-5 shrink-0" />
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs max-w-[260px] text-center">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             {error}
           </div>
-          <button
-            onClick={retry}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600
-              hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
-          >
-            <RotateCcw className="h-4 w-4" /> Try again
+          <button onClick={retry} className="flex items-center gap-1.5 btn btn-primary text-xs">
+            <RotateCcw className="h-3 w-3" /> Try again
           </button>
         </div>
       )}
 
-      {/* Manual capture button (before countdown fires) */}
+      {/* Action row */}
       {phase === Phase.READY && (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-gray-500">Position your face inside the oval</p>
-          <button
-            onClick={capture}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600
-              hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
-          >
-            <Camera className="h-4 w-4" /> Capture Now
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-gray-500">Face inside the oval</p>
+          <button onClick={capture} className="flex items-center gap-1.5 btn btn-primary text-xs">
+            <Camera className="h-3 w-3" /> Capture Now
           </button>
         </div>
       )}
 
       {/* Cancel */}
       {phase !== Phase.CAPTURING && (
-        <button
-          onClick={onCancel}
-          className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
-        >
-          Use a different login method
+        <button onClick={onCancel} className="text-xs text-gray-600 hover:text-gray-400 transition-colors">
+          Use a different method
         </button>
       )}
 
-      {/* Hidden canvas used only for frame capture */}
       <canvas ref={canvasRef} className="hidden" />
     </div>
   );
