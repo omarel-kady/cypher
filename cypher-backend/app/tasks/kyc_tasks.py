@@ -52,16 +52,16 @@ def process_kyc_verification(self, report_id: str) -> dict:
         ).first()
 
         # ------------------------------------------------------------------
-        # 1. Face quality check on the selfie
+        # 1. Face match: ID front photo vs live selfie
         # ------------------------------------------------------------------
         face_confidence: float = 0.0
-        if report.selfie_path:
+        if report.id_front_path and report.selfie_path:
             try:
                 from app.services.face_service import compare_faces
-                face_confidence = compare_faces(report.selfie_path, report.selfie_path)
-                logger.info("[KYC %s] Selfie face quality: %.1f%%", report_id, face_confidence)
+                face_confidence = compare_faces(report.id_front_path, report.selfie_path)
+                logger.info("[KYC %s] Face match confidence: %.1f%%", report_id, face_confidence)
             except Exception as exc:
-                logger.warning("[KYC %s] Face detection skipped: %s", report_id, exc)
+                logger.warning("[KYC %s] Face match skipped: %s", report_id, exc)
 
         # ------------------------------------------------------------------
         # 2. OCR on ID front + back via NVIDIA NIM
