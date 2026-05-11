@@ -286,18 +286,19 @@ All credential payloads are encrypted using [Fernet](https://cryptography.io/en/
 ```python
 from cryptography.fernet import Fernet
 
-cipher = Fernet(settings.VPN_ENCRYPTION_KEY.encode())
+cipher = Fernet(settings.vpn_encryption_key_value().encode())
 encrypted = cipher.encrypt(json.dumps(payload).encode())   # → bytes stored in DB
 decrypted = json.loads(cipher.decrypt(blob).decode())
 ```
 
-`VPN_ENCRYPTION_KEY` must be a valid 32-byte base64url-encoded Fernet key. Generate one with:
+`VPN_ENCRYPTION_KEY` should be a valid 32-byte base64url-encoded Fernet key. If omitted, the app derives a stable fallback key from `SECRET_KEY` (recommended only for local/dev). Generate an explicit key with:
 
 ```bash
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-The application warns at startup if the key is not set. All endpoints that encrypt/decrypt will return HTTP 500 with `code: VPN_CONFIG_ERROR` until the key is configured.
+The application warns at startup if the key is not set and uses the fallback derived key.  
+For key rotation/recovery of old encrypted credentials, you can set `VPN_ENCRYPTION_KEY_LEGACY` to one or more previous Fernet keys (comma-separated), and decrypt will try them after the current key.
 
 ---
 
@@ -843,7 +844,8 @@ All settings live in `cypher-backend/.env` and are loaded via `pydantic_settings
 | `VPN_BUSINESS_HOURS_START` | `8` | UTC hour — anomaly detection window start |
 | `VPN_BUSINESS_HOURS_END` | `20` | UTC hour — anomaly detection window end |
 | `VPN_HIGH_TRANSFER_BYTES` | `1073741824` | 1 GB — HIGH_DATA_TRANSFER anomaly threshold |
-| `VPN_ENCRYPTION_KEY` | `""` | **Required.** Fernet key for credential encryption. App warns at startup if empty. |
+| `VPN_ENCRYPTION_KEY` | `""` | Fernet key for credential encryption. If empty, app falls back to a `SECRET_KEY`-derived key and logs a warning. |
+| `VPN_ENCRYPTION_KEY_LEGACY` | `""` | Optional comma-separated previous Fernet keys used only for decrypting existing credentials after key rotation. |
 | `VPN_MONTHLY_COST_USD` | `15.0` | Per-researcher monthly cost for CYPHER_MANAGED |
 | `VPN_REVEAL_RATE_LIMIT` | `5` | Max failed MFA reveals before lockout |
 

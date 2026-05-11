@@ -1,3 +1,5 @@
+import base64
+import hashlib
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -61,12 +63,28 @@ class Settings(BaseSettings):
     VPN_BUSINESS_HOURS_END: int = 20     # 20:00 UTC — Task 5.3c
     VPN_HIGH_TRANSFER_BYTES: int = 1_073_741_824  # 1 GB — Task 5.3d
     VPN_ENCRYPTION_KEY: str = ""
+    VPN_ENCRYPTION_KEY_LEGACY: str = ""
     VPN_MONTHLY_COST_USD: float = 15.0
     VPN_REVEAL_RATE_LIMIT: int = 5
 
     class Config:
         env_file = ".env"
         extra = "ignore"
+
+    def vpn_encryption_key_value(self) -> str:
+        key = (self.VPN_ENCRYPTION_KEY or "").strip()
+        if key:
+            return key
+        # Development-safe fallback so VPN endpoints stay usable when the env key is missing.
+        digest = hashlib.sha256(self.SECRET_KEY.encode("utf-8")).digest()
+        return base64.urlsafe_b64encode(digest).decode("ascii")
+
+    def vpn_encryption_legacy_keys(self) -> list[str]:
+        raw = (self.VPN_ENCRYPTION_KEY_LEGACY or "").strip()
+        if not raw:
+            return []
+        parts = raw.replace("\n", ",").replace(";", ",").split(",")
+        return [p.strip() for p in parts if p.strip()]
 
 
 

@@ -294,7 +294,15 @@ def view_credential(credential_id: str, body: ViewCredentialRequest, current_use
     assert_vpn_access_eligible(pr, current_user)
     credential = _researcher_credential(db, credential_id, program, researcher)
     check_reveal_rate_limit(credential)
-    if not current_user.totp_secret or not verify_totp(current_user.totp_secret, body.mfa_code):
+    if not current_user.totp_secret:
+        raise HTTPException(
+            403,
+            detail={
+                "code": "TOTP_REQUIRED",
+                "userMessage": "VPN reveal requires authenticator-app MFA (TOTP). Enable app-based MFA in your profile.",
+            },
+        )
+    if not verify_totp(current_user.totp_secret, body.mfa_code):
         credential.reveal_attempt_count += 1
         write_audit(db, "VPN_CREDENTIAL_VIEW_FAILED", bin_to_uuid(current_user.user_id), "vpn_credential", credential_id, new_payload={"program_id": body.program_id})
         db.commit()

@@ -577,17 +577,39 @@ function OrgManagedPanel({ credentials, programId }) {
         onError: (err) => toast.error(err.response?.data?.detail?.userMessage || err.response?.data?.detail || 'Reveal failed'),
     });
 
+    const normalizeCredentialTitle = (title = '') => title.replace(/\bCLINT\b/gi, 'CLIENT');
+
+    const extractServerMessage = async (err, fallback) => {
+        const responseData = err?.response?.data;
+        if (responseData instanceof Blob) {
+            const text = await responseData.text();
+            try {
+                const parsed = JSON.parse(text);
+                return parsed?.detail?.userMessage || parsed?.detail || text || fallback;
+            } catch {
+                return text || fallback;
+            }
+        }
+        return err?.response?.data?.detail?.userMessage || err?.response?.data?.detail || err?.userMessage || fallback;
+    };
+
     const download = async (id) => {
         try {
             const res = await hybridVpnApi.downloadCredential(id, programId);
-            const url = URL.createObjectURL(new Blob([res.data], { type: 'text/plain' }));
+            const disposition = res?.headers?.['content-disposition'] || '';
+            const filenameMatch = disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/i);
+            const fileName = decodeURIComponent(filenameMatch?.[1] || filenameMatch?.[2] || 'vpn.conf');
+            const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'vpn.conf';
+            a.download = fileName;
+            document.body.appendChild(a);
             a.click();
+            document.body.removeChild(a);
             URL.revokeObjectURL(url);
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Download failed');
+            toast.error(await extractServerMessage(err, 'Download failed'));
         }
     };
 
@@ -604,7 +626,7 @@ function OrgManagedPanel({ credentials, programId }) {
                             <div key={c.credential_id} className="p-5 bg-black/30 border border-white/10 rounded-2xl">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
-                                        <p className="font-semibold text-white">{c.title}</p>
+                                        <p className="font-semibold text-white">{normalizeCredentialTitle(c.title)}</p>
                                         <p className="text-xs text-gray-500 mt-1">{c.vpn_type}{c.one_time_view ? ' · one-time reveal' : ''}</p>
                                     </div>
                                     <span className="text-[10px] uppercase tracking-widest text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded-full">Active</span>
@@ -622,13 +644,16 @@ function OrgManagedPanel({ credentials, programId }) {
             {selected && (
                 <div className="card p-5 border border-white/10">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-semibold text-white">{selected.title}</h3>
+                        <h3 className="text-sm font-semibold text-white">{normalizeCredentialTitle(selected.title)}</h3>
                         <button className="text-gray-400 hover:text-white" onClick={() => setSelected(null)}>Close</button>
                     </div>
                     {!revealed ? (
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <input className="input flex-1 font-mono tracking-widest text-center" maxLength={6} inputMode="numeric" placeholder="MFA code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
-                            <button className="btn-primary" disabled={code.length < 6 || revealMutation.isPending} onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}>Verify & Reveal</button>
+                        <div className="space-y-3">
+                            <p className="text-xs text-gray-400">Enter the 6-digit code from your account authenticator app (TOTP).</p>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <input className="input flex-1 font-mono tracking-widest text-center" maxLength={6} inputMode="numeric" placeholder="6-digit authenticator code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+                                <button className="btn-primary" disabled={code.length < 6 || revealMutation.isPending} onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}>Verify & Reveal</button>
+                            </div>
                         </div>
                     ) : (
                         <div>

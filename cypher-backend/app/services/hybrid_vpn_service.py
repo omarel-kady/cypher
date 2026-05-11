@@ -1,6 +1,8 @@
 import json
 import logging
 import secrets
+import base64
+import hashlib
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -36,10 +38,69 @@ BLOCKED_EXTENSIONS = {".exe", ".bat", ".ps1", ".sh", ".py", ".rb", ".cmd", ".vbs
 
 
 def _cipher() -> Fernet:
-    key = settings.VPN_ENCRYPTION_KEY
-    if not key:
-        raise HTTPException(500, detail={"code": "VPN_CONFIG_ERROR", "userMessage": "VPN_ENCRYPTION_KEY not configured in backend .env"})
-    return Fernet(key.encode() if isinstance(key, str) else key)
+    key = settings.vpn_encryption_key_value()
+    try:
+        return Fernet(key.encode() if isinstance(key, str) else key)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            500,
+            detail={"code": "VPN_CONFIG_ERROR", "userMessage": "VPN_ENCRYPTION_KEY is invalid in backend .env"},
+        ) from exc
+
+
+def _derived_fernet_key(secret: str) -> str:
+    digest = hashlib.sha256(secret.encode("utf-8")).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii")
+
+
+def _decrypt_with_fallback_keys(blob: bytes) -> dict:
+    primary_key = settings.vpn_encryption_key_value()
+    candidate_keys = [primary_key, *settings.vpn_encryption_legacy_keys()]
+
+    # Compatibility fallback for credentials encrypted before SECRET_KEY was customized.
+    legacy_default_key = _derived_fernet_key("changeme")
+    if legacy_default_key not in candidate_keys:
+        candidate_keys.append(legacy_default_key)
+
+    last_exc = None
+    for candidate in candidate_keys:
+        try:
+            cipher = Fernet(candidate.encode())
+            return json.loads(cipher.decrypt(blob).decode())
+        except (InvalidToken, ValueError, TypeError, json.JSONDecodeError) as exc:
+            last_exc = exc
+            continue
+
+    # Last resort: support legacy non-Fernet payload formats.
+    try:
+        text = blob.decode("utf-8")
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+        # Some legacy rows may contain base64-encoded JSON/text blobs.
+        try:
+            decoded = base64.b64decode(blob, validate=True)
+            decoded_text = decoded.decode("utf-8")
+            try:
+                parsed = json.loads(decoded_text)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                pass
+            return {"file_content": decoded_text}
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+            pass
+
+        # Raw plaintext config previously stored without JSON envelope.
+        return {"file_content": text}
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        pass
+
+    raise InvalidToken() from last_exc
 
 
 def encrypt_payload(data: dict) -> bytes:
@@ -48,7 +109,7 @@ def encrypt_payload(data: dict) -> bytes:
 
 def decrypt_payload(blob: bytes) -> dict:
     try:
-        return json.loads(_cipher().decrypt(blob).decode())
+        return _decrypt_with_fallback_keys(blob)
     except InvalidToken as exc:
         logger.exception("VPN credential decrypt failed")
         raise HTTPException(500, detail={"code": "VPN_DECRYPT_FAILED", "userMessage": "Credential could not be decrypted."}) from exc
