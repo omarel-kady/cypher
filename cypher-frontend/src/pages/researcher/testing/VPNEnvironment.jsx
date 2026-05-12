@@ -222,10 +222,44 @@ export default function ResearcherVPN() {
                     </div>
 
                     {selectedProgram && (
-                        isVpnLoading ? (
-                            <div className="py-8 flex justify-center"><LoadingSpinner /></div>
-                        ) : vpnError ? (
-                            <div className="card p-5 text-center border border-red-900/40">
+                        <>
+                            {currentProgramObj && (
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <PremiumStatBox
+                                        title="Target Asset"
+                                        value={programDisplayName}
+                                        icon={Activity}
+                                        trend="Active"
+                                        trendUp={true}
+                                    />
+                                    <PremiumStatBox
+                                        title="VPN Status"
+                                        value={isVpnLoading ? 'Loading...' : (vpnData?.vpn_mode === 'NONE' ? 'Not Required' : (vpnData?.vpn_mode === 'ORG_MANAGED' ? 'Org Provided' : 'Cypher Managed'))}
+                                        icon={Shield}
+                                        trend={vpnData ? "Ready" : "Pending"}
+                                        trendUp={!!vpnData}
+                                    />
+                                    <PremiumStatBox
+                                        title="Device Compliance"
+                                        value={vpnData?.compliance?.compliant ? "Pass" : "Pending Check"}
+                                        icon={MonitorSmartphone}
+                                        trend={vpnData?.compliance?.compliant ? "Secure" : "Action Required"}
+                                        trendUp={vpnData?.compliance?.compliant}
+                                    />
+                                    <PremiumStatBox
+                                        title="Active Session"
+                                        value={activeSessionId ? "Connected" : "Disconnected"}
+                                        icon={Wifi}
+                                        trend={activeSessionId ? "Logging Data" : "Offline"}
+                                        trendUp={!!activeSessionId}
+                                    />
+                                </div>
+                            )}
+
+                            {isVpnLoading ? (
+                                <div className="py-8 flex justify-center"><LoadingSpinner /></div>
+                            ) : vpnError ? (
+                                <div className="card p-5 text-center border border-red-900/40">
                                 <Lock className="h-8 w-8 text-red-500 mx-auto mb-3" />
                                 <h3 className="text-sm font-semibold text-white mb-2">Access Restricted</h3>
                                 <p className="text-sm text-gray-400 mb-6 max-w-md mx-auto">
@@ -252,7 +286,7 @@ export default function ResearcherVPN() {
                                 <p className="text-sm text-gray-400">This program targets public infrastructure. No VPN access is needed.</p>
                             </div>
                         ) : vpnData?.vpn_mode === 'ORG_MANAGED' ? (
-                            <OrgManagedPanel credentials={vpnData.credentials || []} programId={selectedProgram} />
+                            <OrgManagedPanel credentials={vpnData.credentials || []} programId={selectedProgram} programName={programDisplayName} />
                         ) : !vpnData || (vpnData.vpn_mode === 'CYPHER_MANAGED' && !vpnData.vpn_username) ? (
                             /* ── Phase 1: Generate credentials ── */
                             <div className="card p-5 text-center border border-yellow-900/40">
@@ -552,7 +586,8 @@ export default function ResearcherVPN() {
                                     </button>
                                 </div>
                             </div>
-                        )
+                        )}
+                        </>
                     )}
                 </div>
             )}
@@ -564,7 +599,7 @@ function GlobeAltFallback() {
     return <Shield className="h-10 w-10 text-indigo-400 mx-auto mb-3" />;
 }
 
-function OrgManagedPanel({ credentials, programId }) {
+function OrgManagedPanel({ credentials, programId, programName }) {
     const [selected, setSelected] = useState(null);
     const [code, setCode] = useState('');
     const [revealed, setRevealed] = useState(null);
@@ -573,6 +608,7 @@ function OrgManagedPanel({ credentials, programId }) {
         onSuccess: (res) => {
             setRevealed(res.data.payload);
             setCode('');
+            toast.success('Credentials revealed successfully.');
         },
         onError: (err) => toast.error(err.response?.data?.detail?.userMessage || err.response?.data?.detail || 'Reveal failed'),
     });
@@ -608,59 +644,185 @@ function OrgManagedPanel({ credentials, programId }) {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+            toast.success(`Downloaded ${fileName} successfully.`);
         } catch (err) {
             toast.error(await extractServerMessage(err, 'Download failed'));
         }
     };
 
+    const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text);
+        toast.success('Copied to clipboard');
+    };
+
     return (
         <div className="space-y-6">
-            <div className="card p-5 border border-indigo-900/40">
-                <h2 className="text-sm font-semibold text-white mb-2">Organization-Managed VPN</h2>
-                <p className="text-sm text-gray-400 mb-6">Reveal credentials with your account MFA code, or download configuration files provided by the program organizer.</p>
+            <PremiumCard>
+                <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
+                    <div className="h-12 w-12 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
+                        <Shield className="h-6 w-6 text-indigo-400" />
+                    </div>
+                    <div>
+                        <h2 className="text-lg font-bold text-white">Organization-Managed VPN</h2>
+                        <p className="text-sm text-gray-400 mt-1">
+                            The organization has provided custom VPN credentials for <strong className="text-gray-200">{programName || 'this program'}</strong>. 
+                            Review the credentials below and connect using the provided instructions.
+                        </p>
+                    </div>
+                </div>
+
                 {credentials.length === 0 ? (
-                    <EmptyState icon={Key} title="No Credentials Available" description="The organization has not uploaded VPN credentials for this program yet." />
+                    <div className="py-8 text-center bg-white/[0.02] rounded-xl border border-white/5">
+                        <Key className="h-12 w-12 text-gray-600 mx-auto mb-3" />
+                        <h3 className="text-base font-semibold text-white mb-1">No Credentials Provided Yet</h3>
+                        <p className="text-sm text-gray-400 max-w-md mx-auto">
+                            The organization has selected Org-Managed VPN but hasn't uploaded your credentials yet. Please check back later or contact support.
+                        </p>
+                    </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         {credentials.map(c => (
-                            <div key={c.credential_id} className="p-5 bg-black/30 border border-white/10 rounded-2xl">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <p className="font-semibold text-white">{normalizeCredentialTitle(c.title)}</p>
-                                        <p className="text-xs text-gray-500 mt-1">{c.vpn_type}{c.one_time_view ? ' · one-time reveal' : ''}</p>
-                                    </div>
-                                    <span className="text-[10px] uppercase tracking-widest text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded-full">Active</span>
+                            <div key={c.credential_id} className="relative overflow-hidden p-6 bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl group hover:border-indigo-500/30 transition-colors">
+                                <div className="absolute top-0 right-0 p-4">
+                                    <span className="text-[10px] uppercase tracking-widest font-semibold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                                        Ready to Use
+                                    </span>
                                 </div>
-                                <div className="flex gap-2 mt-4">
-                                    <button className="btn-primary flex-1 justify-center" onClick={() => { setSelected(c); setRevealed(null); }}>Reveal</button>
-                                    <button className="btn-secondary" onClick={() => download(c.credential_id)}><Download className="h-4 w-4" /></button>
+                                
+                                <div className="flex items-start gap-4 mb-6">
+                                    <div className="h-10 w-10 rounded-lg bg-gray-800 flex items-center justify-center border border-gray-700">
+                                        <Lock className="h-5 w-5 text-gray-300" />
+                                    </div>
+                                    <div>
+                                        <p className="font-semibold text-white text-lg">{normalizeCredentialTitle(c.title)}</p>
+                                        <div className="flex items-center gap-2 mt-1.5">
+                                            <span className="text-xs text-gray-400 bg-gray-800 px-2 py-0.5 rounded">{c.vpn_type}</span>
+                                            {c.one_time_view && (
+                                                <span className="text-xs text-amber-400 bg-amber-900/30 border border-amber-700/50 px-2 py-0.5 rounded flex items-center gap-1">
+                                                    <AlertCircle className="h-3 w-3" /> One-time Reveal
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <button 
+                                        className="btn-primary flex-1 justify-center py-2.5 shadow-lg shadow-indigo-500/20" 
+                                        onClick={() => { setSelected(c); setRevealed(null); setCode(''); }}
+                                    >
+                                        <ShieldCheck className="h-4 w-4 mr-2" />
+                                        Reveal Access Details
+                                    </button>
+                                    <button 
+                                        className="btn-secondary py-2.5 px-5 group-hover:border-gray-500 transition-colors" 
+                                        onClick={() => download(c.credential_id)}
+                                        title="Download Config File directly"
+                                    >
+                                        <Download className="h-4 w-4 mr-2" />
+                                        Download
+                                    </button>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
-            </div>
+            </PremiumCard>
 
             {selected && (
-                <div className="card p-5 border border-white/10">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-sm font-semibold text-white">{normalizeCredentialTitle(selected.title)}</h3>
-                        <button className="text-gray-400 hover:text-white" onClick={() => setSelected(null)}>Close</button>
-                    </div>
-                    {!revealed ? (
-                        <div className="space-y-3">
-                            <p className="text-xs text-gray-400">Enter the 6-digit code from your account authenticator app (TOTP).</p>
-                            <div className="flex flex-col sm:flex-row gap-3">
-                                <input className="input flex-1 font-mono tracking-widest text-center" maxLength={6} inputMode="numeric" placeholder="6-digit authenticator code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
-                                <button className="btn-primary" disabled={code.length < 6 || revealMutation.isPending} onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}>Verify & Reveal</button>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-gray-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-5 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                            <div className="flex items-center gap-3">
+                                <div className="h-8 w-8 rounded bg-indigo-500/20 flex items-center justify-center">
+                                    <Key className="h-4 w-4 text-indigo-400" />
+                                </div>
+                                <h3 className="font-semibold text-white">{normalizeCredentialTitle(selected.title)}</h3>
                             </div>
+                            <button 
+                                className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors" 
+                                onClick={() => setSelected(null)}
+                            >
+                                Close
+                            </button>
                         </div>
-                    ) : (
-                        <div>
-                            <pre className="bg-black/50 border border-white/10 rounded-2xl p-4 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto">{JSON.stringify(revealed, null, 2)}</pre>
-                            <button className="btn-secondary mt-3" onClick={() => navigator.clipboard.writeText(JSON.stringify(revealed, null, 2))}>Copy</button>
+                        
+                        <div className="p-6">
+                            {!revealed ? (
+                                <div className="space-y-5">
+                                    <div className="text-center">
+                                        <ShieldAlert className="h-12 w-12 text-indigo-400 mx-auto mb-3 opacity-80" />
+                                        <h4 className="text-white font-medium mb-2">Security Verification Required</h4>
+                                        <p className="text-sm text-gray-400 mb-6">
+                                            To access these sensitive credentials, please enter the 6-digit code from your authenticator app.
+                                            {selected.one_time_view && " This is a one-time reveal. Once viewed, the data may not be accessible again."}
+                                        </p>
+                                    </div>
+                                    <div className="bg-black/30 p-4 rounded-xl border border-white/5">
+                                        <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Authenticator Code</label>
+                                        <div className="flex gap-3">
+                                            <input 
+                                                className="input flex-1 font-mono tracking-[0.5em] text-center text-lg h-12" 
+                                                maxLength={6} 
+                                                inputMode="numeric" 
+                                                placeholder="000000" 
+                                                value={code} 
+                                                onChange={e => setCode(e.target.value.replace(/\D/g, ''))} 
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="pt-2 flex justify-end gap-3">
+                                        <button className="btn-secondary" onClick={() => setSelected(null)}>Cancel</button>
+                                        <button 
+                                            className="btn-primary" 
+                                            disabled={code.length < 6 || revealMutation.isPending} 
+                                            onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}
+                                        >
+                                            {revealMutation.isPending ? 'Verifying...' : 'Verify & Reveal'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-5">
+                                    <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 flex items-start gap-3">
+                                        <CheckCircle className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-sm font-medium text-emerald-300">Credentials Revealed Successfully</p>
+                                            <p className="text-xs text-emerald-400/70 mt-0.5">Please store these details securely. Do not share them.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="relative group">
+                                        <div className="absolute top-3 right-3 flex gap-2">
+                                            <button 
+                                                className="p-1.5 bg-gray-800 text-gray-300 hover:text-white rounded-md border border-gray-700 hover:border-gray-500 transition-colors shadow-sm"
+                                                onClick={() => copyToClipboard(JSON.stringify(revealed, null, 2))}
+                                                title="Copy to clipboard"
+                                            >
+                                                <Copy className="h-4 w-4" />
+                                            </button>
+                                            {selected.vpn_type === 'WIREGUARD' && (
+                                                <button 
+                                                    className="p-1.5 bg-indigo-900/50 text-indigo-300 hover:text-white rounded-md border border-indigo-700/50 hover:border-indigo-500 transition-colors shadow-sm"
+                                                    onClick={() => download(selected.credential_id)}
+                                                    title="Download as Config File"
+                                                >
+                                                    <Download className="h-4 w-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                        <pre className="bg-[#0a0a0c] border border-gray-800 rounded-xl p-5 pt-12 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto max-h-[400px] font-mono shadow-inner custom-scrollbar">
+                                            {JSON.stringify(revealed, null, 2)}
+                                        </pre>
+                                    </div>
+                                    
+                                    <div className="pt-2">
+                                        <button className="w-full btn-secondary py-2.5" onClick={() => setSelected(null)}>Done</button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                    )}
+                    </div>
                 </div>
             )}
         </div>
