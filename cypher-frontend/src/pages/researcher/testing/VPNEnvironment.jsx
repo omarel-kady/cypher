@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { testingApi, applicationsApi, hybridVpnApi } from '../../../api';
+import { applicationsApi, hybridVpnApi } from '../../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
 import {
     Shield, Key, Download, AlertCircle, Copy, CheckCircle,
@@ -66,7 +66,7 @@ export default function ResearcherVPN() {
 
     // Phase 1 — generate credentials
     const generateMutation = useMutation({
-        mutationFn: () => testingApi.setupTesting(selectedProgram),
+        mutationFn: () => hybridVpnApi.setupTesting(selectedProgram),
         onSuccess: async () => {
             toast.success('VPN credentials generated successfully.');
             // Force a hard invalidate and wait for it
@@ -79,7 +79,7 @@ export default function ResearcherVPN() {
 
     // Phase 2 — confirm MFA
     const mfaMutation = useMutation({
-        mutationFn: () => testingApi.confirmMfa(selectedProgram, mfaCode),
+        mutationFn: () => hybridVpnApi.confirmMfa(selectedProgram, mfaCode),
         onSuccess: () => {
             toast.success('MFA confirmed! Your VPN authenticator is now active.');
             setMfaCode('');
@@ -92,7 +92,7 @@ export default function ResearcherVPN() {
     // Phase 3 — submit compliance
     const complianceMutation = useMutation({
         mutationFn: () =>
-            testingApi.submitCompliance(selectedProgram, posture),
+            hybridVpnApi.submitCompliance(selectedProgram, posture),
         onSuccess: (res) => {
             const d = res.data;
             if (d.compliant) {
@@ -114,7 +114,7 @@ export default function ResearcherVPN() {
 
     // Phase 5 — session connect/disconnect
     const connectMutation = useMutation({
-        mutationFn: () => testingApi.sessionConnect(selectedProgram, {}),
+        mutationFn: () => hybridVpnApi.sessionConnect(selectedProgram, {}),
         onSuccess: (res) => {
             const d = res.data;
             setActiveSessionId(d.session_id);
@@ -130,7 +130,7 @@ export default function ResearcherVPN() {
 
     const disconnectMutation = useMutation({
         mutationFn: () =>
-            testingApi.sessionDisconnect(selectedProgram, {
+            hybridVpnApi.sessionDisconnect(selectedProgram, {
                 session_id: activeSessionId,
                 bytes_transferred: 0,
             }),

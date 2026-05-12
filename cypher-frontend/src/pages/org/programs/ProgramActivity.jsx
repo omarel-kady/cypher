@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { testingApi } from '../../../api';
+import { testingApi, hybridVpnApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
 import { Activity, Clock, TrendingUp, BarChart3, ArrowLeft, Shield, Loader2, Zap } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -22,7 +22,7 @@ export default function ProgramActivity() {
     });
 
     const provisionMutation = useMutation({
-        mutationFn: () => testingApi.setupTesting(programId),
+        mutationFn: () => hybridVpnApi.setupTesting(programId),
         onSuccess: (res) => {
             const count = res.data?.provisioned ?? 0;
             toast.success(`VPN provisioned for ${count} researcher(s).`);

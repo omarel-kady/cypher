@@ -1,6 +1,7 @@
 import base64
 import io
 import logging
+import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
@@ -36,8 +37,10 @@ from app.services.vpn_service import (
     verify_totp,
     _wg_easy_session,
     detect_anomalies,
+    evaluate_device_compliance,
     get_totp_uri,
     generate_totp_secret,
+    generate_vpn_credentials,
 )
 from app.utils.audit import write_audit
 from app.utils.uuid_helpers import bin_to_uuid, generate_uuid_bin, uuid_to_bin
@@ -86,6 +89,26 @@ class ConnectRequest(BaseModel):
     source_ip: Optional[str] = None
 
 
+class SetupTestingRequest(BaseModel):
+    program_id: str
+
+
+class ConfirmMFARequest(BaseModel):
+    program_id: str
+    mfa_code: Optional[str] = None
+    otp_code: Optional[str] = None
+
+
+class ComplianceRequest(BaseModel):
+    program_id: str
+    antivirus_up_to_date: bool
+    os_patch_compliant: bool
+    disk_encryption: bool
+    firewall_active: bool
+    os_name: Optional[str] = None
+    client_version: Optional[str] = None
+
+
 class DisconnectRequest(BaseModel):
     session_id: str
     bytes_transferred: Optional[int] = 0
@@ -131,6 +154,26 @@ def _researcher_context(db: Session, user: User, program_id: str) -> tuple[Progr
     if not pr:
         raise HTTPException(403, "You are not attached to this program")
     return program, researcher, pr
+
+
+def _latest_compliance_dict(db: Session, user: User, pr: Program_Researcher) -> dict:
+    compliance = (
+        db.query(VPN_Device_Compliance)
+        .filter(
+            VPN_Device_Compliance.user_id == user.user_id,
+            VPN_Device_Compliance.program_researcher_id == pr.program_researcher_id,
+        )
+        .order_by(VPN_Device_Compliance.evaluated_at.desc())
+        .first()
+    )
+    return {
+        "compliant": compliance.compliant if compliance else None,
+        "failed_checks": compliance.failed_checks if compliance else [],
+        "remediation": compliance.remediation if compliance else None,
+        "evaluated_at": compliance.evaluated_at.isoformat() if compliance and compliance.evaluated_at else None,
+        "os_name": compliance.os_name if compliance else None,
+        "client_version": compliance.client_version if compliance else None,
+    }
 
 
 def _request_to_dict(req: VPN_ProvisioningRequest, db: Session) -> dict:
@@ -282,8 +325,171 @@ def my_vpn_access(program_id: str, current_user: User = Depends(get_current_user
     raise_if_researcher_not_ready(db, current_user, researcher)
     assert_vpn_access_eligible(pr, current_user)
     result = get_vpn_provider(program.vpn_mode).get_access_info(program_id, researcher, current_user, db)
+    if program.vpn_mode == VPNMode.CYPHER_MANAGED:
+        host, _, port = settings.VPN_SERVER_ENDPOINT.partition(":")
+        result = {
+            **result,
+            "vpn_host": host,
+            "vpn_port": int(port) if port.isdigit() else 443,
+            "compliance": _latest_compliance_dict(db, current_user, pr),
+            "nda_status": pr.nda_status.value if pr.nda_status else None,
+            "joined_at": pr.joined_at.isoformat() if pr.joined_at else None,
+        }
     db.commit()
     return result
+
+
+@router.post("/vpn/setup")
+def setup_testing(body: SetupTestingRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.user_type not in [UserType.ORG_MEMBER, UserType.ADMIN, UserType.RESEARCHER]:
+        raise HTTPException(403, "Access denied")
+
+    program = db.query(Program).filter(Program.program_id == uuid_to_bin(body.program_id)).first()
+    if not program:
+        raise HTTPException(404, "Program not found")
+    if program.vpn_mode == VPNMode.NONE:
+        raise HTTPException(400, "This program does not require VPN setup")
+    if program.vpn_mode == VPNMode.ORG_MANAGED:
+        raise HTTPException(400, "ORG_MANAGED programs use uploaded credentials and do not support Cypher setup")
+
+    used_ips = [row.assigned_ip_address for row in db.query(Program_Researcher).all() if row.assigned_ip_address]
+
+    if current_user.user_type == UserType.RESEARCHER:
+        _, researcher, _ = _researcher_context(db, current_user, body.program_id)
+        raise_if_researcher_not_ready(db, current_user, researcher)
+        targets = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == program.program_id,
+            Program_Researcher.researcher_id == researcher.researcher_id,
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).all()
+        if not targets:
+            raise HTTPException(403, "You are not an active researcher in this program")
+    else:
+        if current_user.user_type == UserType.ORG_MEMBER:
+            _program_for_org(db, current_user, body.program_id)
+        targets = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == program.program_id,
+            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+        ).all()
+
+    provisioned = 0
+    for pr in targets:
+        if pr.vpn_username and pr.vpn_password and pr.testing_totp_secret:
+            continue
+        creds = generate_vpn_credentials(bin_to_uuid(pr.researcher_id), body.program_id, used_ips)
+        pr.vpn_username = creds["vpn_username"]
+        pr.assigned_ip_address = creds["assigned_ip_address"]
+        pr.vpn_password = pr.vpn_password or secrets.token_urlsafe(16)
+        pr.testing_totp_secret = generate_totp_secret()
+        pr.mfa_confirmed = False
+        used_ips.append(creds["assigned_ip_address"])
+        provisioned += 1
+
+    db.commit()
+    write_audit(
+        db,
+        action="VPN_CREDENTIALS_PROVISIONED",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="program",
+        target_entity_id=body.program_id,
+        new_payload={"provisioned_count": provisioned},
+    )
+    db.commit()
+    return {
+        "message": f"Testing environment configured. {provisioned} researcher(s) provisioned.",
+        "provisioned": provisioned,
+    }
+
+
+@router.post("/vpn/mfa/confirm")
+def confirm_vpn_mfa(body: ConfirmMFARequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_role(current_user, UserType.RESEARCHER)
+    program, researcher, pr = _researcher_context(db, current_user, body.program_id)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+    if program.vpn_mode != VPNMode.CYPHER_MANAGED:
+        raise HTTPException(400, "VPN MFA confirmation is only available for CYPHER_MANAGED programs")
+    if not pr.testing_totp_secret:
+        raise HTTPException(400, "TOTP not yet configured. Ask the program organizer to provision the environment.")
+
+    code = (body.mfa_code or body.otp_code or "").strip()
+    if not code:
+        raise HTTPException(400, "MFA code is required")
+    if not verify_totp(pr.testing_totp_secret, code):
+        raise HTTPException(401, "Invalid or expired TOTP code")
+
+    pr.mfa_confirmed = True
+    db.commit()
+    write_audit(
+        db,
+        action="VPN_MFA_CONFIRMED",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="program_researcher",
+        target_entity_id=bin_to_uuid(pr.program_researcher_id),
+    )
+    db.commit()
+    return {"message": "MFA confirmed. Your VPN authenticator is now active.", "mfa_confirmed": True}
+
+
+@router.post("/vpn/compliance")
+def submit_device_compliance(body: ComplianceRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_role(current_user, UserType.RESEARCHER)
+    program, researcher, pr = _researcher_context(db, current_user, body.program_id)
+    raise_if_researcher_not_ready(db, current_user, researcher)
+    if program.vpn_mode == VPNMode.NONE:
+        raise HTTPException(400, "This program does not require VPN compliance checks")
+
+    posture_dict = body.model_dump(exclude={"program_id"})
+    result = evaluate_device_compliance(posture_dict)
+
+    compliance = db.query(VPN_Device_Compliance).filter(
+        VPN_Device_Compliance.user_id == current_user.user_id,
+        VPN_Device_Compliance.program_researcher_id == pr.program_researcher_id,
+    ).first()
+    if not compliance:
+        compliance = VPN_Device_Compliance(
+            compliance_id=generate_uuid_bin(),
+            user_id=current_user.user_id,
+            program_researcher_id=pr.program_researcher_id,
+        )
+        db.add(compliance)
+
+    compliance.compliant = result["compliant"]
+    compliance.failed_checks = result["failed_checks"]
+    compliance.remediation = result["remediation"]
+    compliance.raw_posture = posture_dict
+    compliance.evaluated_at = datetime.now(timezone.utc)
+    compliance.os_name = body.os_name
+    compliance.client_version = body.client_version
+    db.commit()
+
+    write_audit(
+        db,
+        action="VPN_COMPLIANCE_CHECK",
+        user_id=bin_to_uuid(current_user.user_id),
+        target_entity="program_researcher",
+        target_entity_id=bin_to_uuid(pr.program_researcher_id),
+        new_payload=result,
+    )
+    db.commit()
+
+    if result["remediation"] == "Block":
+        raise HTTPException(
+            403,
+            detail={
+                "message": "Device does not meet security requirements. VPN access is blocked.",
+                "failed_checks": result["failed_checks"],
+                "remediation": "Block",
+            },
+        )
+
+    return {
+        "message": (
+            "Device is compliant. You may connect to the VPN."
+            if result["compliant"]
+            else "Device has minor issues. Routed to quarantine subnet for remediation only."
+        ),
+        **result,
+    }
 
 
 @router.post("/vpn/credentials/{credential_id}/view")

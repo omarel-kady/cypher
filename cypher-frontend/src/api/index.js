@@ -301,15 +301,15 @@ export const kycApi = {
 
 export const testingApi = {
     // Phase 1 — provision & credentials
-    setupTesting: (programId) => api.post(`/programs/${programId}/testing/setup`),
+    setupTesting: (programId) => api.post('/vpn/setup', { program_id: programId }),
     getCredentials: (programId) => api.get(`/programs/${programId}/testing/credentials`),
     // Phase 2 — MFA confirmation
-    confirmMfa: (programId, otpCode) => api.post(`/programs/${programId}/testing/confirm-mfa`, { otp_code: otpCode }),
+    confirmMfa: (programId, otpCode) => api.post('/vpn/mfa/confirm', { program_id: programId, mfa_code: otpCode }),
     // Phase 3 — device compliance
-    submitCompliance: (programId, posture) => api.post(`/programs/${programId}/testing/compliance`, posture),
+    submitCompliance: (programId, posture) => api.post('/vpn/compliance', { program_id: programId, ...posture }),
     // Phase 5 — session lifecycle
-    sessionConnect: (programId, data) => api.post(`/programs/${programId}/testing/session/connect`, data),
-    sessionDisconnect: (programId, data) => api.post(`/programs/${programId}/testing/session/disconnect`, data),
+    sessionConnect: (programId, data) => api.post('/vpn/connect', { program_id: programId, ...data }),
+    sessionDisconnect: (programId, data) => api.post('/vpn/disconnect', data),
     // G6 — org activity summary
     getProgramActivity: (programId) => api.get(`/programs/${programId}/activity-summary`),
 };
@@ -324,6 +324,7 @@ export const adminVpnApi = {
 };
 
 export const hybridVpnApi = {
+    setupTesting: (programId) => api.post('/vpn/setup', { program_id: programId }),
     uploadCredential: (data) => api.post('/vpn/credentials', data),
     listCredentials: (programId) => api.get('/vpn/credentials', { params: { program_id: programId } }),
     revokeCredential: (id) => api.patch(`/vpn/credentials/${id}/revoke`),
@@ -331,6 +332,10 @@ export const hybridVpnApi = {
     getProvisioning: (programId) => api.get('/vpn/provision', { params: { program_id: programId } }),
     getOrgSessions: (programId, limit = 50) => api.get('/vpn/sessions', { params: { program_id: programId, limit } }),
     getMyAccess: (programId) => api.get('/vpn/my-access', { params: { program_id: programId } }),
+    confirmMfa: (programId, otpCode) => api.post('/vpn/mfa/confirm', { program_id: programId, mfa_code: otpCode }),
+    submitCompliance: (programId, posture) => api.post('/vpn/compliance', { program_id: programId, ...posture }),
+    sessionConnect: (programId, data) => api.post('/vpn/connect', { program_id: programId, ...data }),
+    sessionDisconnect: (programId, data) => api.post('/vpn/disconnect', data),
     viewCredential: (id, mfaCode, programId) => api.post(`/vpn/credentials/${id}/view`, { mfa_code: mfaCode, program_id: programId }),
     downloadCredential: (id, programId) => api.post(`/vpn/credentials/${id}/download`, { program_id: programId }, { responseType: 'blob' }),
     listProvisioning: (status) => api.get('/admin/vpn/provisioning', { params: status ? { status } : {} }),

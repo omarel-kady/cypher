@@ -1,0 +1,327 @@
+from datetime import datetime, timedelta, timezone
+
+import pyotp
+import pytest
+from fastapi import BackgroundTasks, HTTPException
+from starlette.requests import Request
+
+from app.config import settings
+from app.models.application import NDAStatus, ProgramResearcherStatus, Program_Researcher
+from app.models.kyc import KYCStatus, KYCVerificationReport
+from app.models.meta import VPN_Session_Log
+from app.models.org import Organization, Organization_Member
+from app.models.program import Program, ProgramStatus, Scope
+from app.models.report import ReportStatus, Vulnerability_Report
+from app.models.user import Researcher, User, UserType
+from app.models.vpn import VPNCredentialType, VPNMode
+from app.routers import reports as reports_router
+from app.routers import vpn as vpn_router
+from app.utils.uuid_helpers import generate_uuid_bin
+
+
+def make_request(ip="203.0.113.42"):
+    return Request(
+        {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/vpn/connect",
+            "raw_path": b"/vpn/connect",
+            "query_string": b"",
+            "headers": [],
+            "client": (ip, 12345),
+            "server": ("testserver", 80),
+        }
+    )
+
+
+def seed_researcher_bundle(db, *, vpn_mode=VPNMode.CYPHER_MANAGED, vpn_required_for_submission=False):
+    org_user = User(
+        user_id=generate_uuid_bin(),
+        email="owner@example.com",
+        password_hash="x",
+        full_name="Owner",
+        username=f"owner-{generate_uuid_bin()[:8]}",
+        is_active=True,
+        is_verified=True,
+        user_type=UserType.ORG_MEMBER,
+    )
+    researcher_user = User(
+        user_id=generate_uuid_bin(),
+        email="researcher@example.com",
+        password_hash="x",
+        full_name="Researcher",
+        username=f"researcher-{generate_uuid_bin()[:8]}",
+        is_active=True,
+        is_verified=True,
+        mfa_enabled=True,
+        totp_secret=pyotp.random_base32(),
+        user_type=UserType.RESEARCHER,
+    )
+    admin_user = User(
+        user_id=generate_uuid_bin(),
+        email="admin@example.com",
+        password_hash="x",
+        full_name="Admin",
+        username=f"admin-{generate_uuid_bin()[:8]}",
+        is_active=True,
+        is_verified=True,
+        user_type=UserType.ADMIN,
+    )
+    db.add_all([org_user, researcher_user, admin_user])
+    db.flush()
+
+    org = Organization(
+        organization_id=generate_uuid_bin(),
+        owner_id=org_user.user_id,
+        name="Acme Org",
+        onboarding_completed=True,
+    )
+    db.add(org)
+    db.flush()
+    db.add(
+        Organization_Member(
+            organization_id=org.organization_id,
+            user_id=org_user.user_id,
+            is_active=True,
+            is_owner=True,
+        )
+    )
+
+    researcher = Researcher(
+        researcher_id=generate_uuid_bin(),
+        user_id=researcher_user.user_id,
+        onboarding_completed=True,
+    )
+    db.add(researcher)
+    db.flush()
+    db.add(
+        KYCVerificationReport(
+            report_id=generate_uuid_bin(),
+            user_id=researcher_user.user_id,
+            overall_status=KYCStatus.APPROVED,
+        )
+    )
+
+    program = Program(
+        program_id=generate_uuid_bin(),
+        organization_id=org.organization_id,
+        title="VPN Program",
+        status=ProgramStatus.PUBLISHED,
+        vpn_enabled=vpn_mode != VPNMode.NONE,
+        vpn_mode=vpn_mode,
+        vpn_required_for_submission=vpn_required_for_submission,
+    )
+    db.add(program)
+    db.flush()
+
+    engagement = Program_Researcher(
+        program_researcher_id=generate_uuid_bin(),
+        program_id=program.program_id,
+        researcher_id=researcher.researcher_id,
+        status=ProgramResearcherStatus.ACTIVE,
+        nda_status=NDAStatus.SIGNED,
+    )
+    db.add(engagement)
+    db.add(
+        Scope(
+            scope_id=generate_uuid_bin(),
+            program_id=program.program_id,
+            asset_identifier="app.internal",
+            asset_type="URL",
+            is_in_scope=True,
+        )
+    )
+    db.commit()
+
+    return {
+        "org_user": org_user,
+        "researcher_user": researcher_user,
+        "admin_user": admin_user,
+        "org": org,
+        "researcher": researcher,
+        "program": program,
+        "engagement": engagement,
+    }
+
+
+def test_cypher_managed_access_returns_consolidated_payload(db, monkeypatch):
+    bundle = seed_researcher_bundle(db)
+
+    monkeypatch.setattr("app.services.vpn_service._wg_easy_session", lambda: None)
+    monkeypatch.setattr("app.services.hybrid_vpn_service._wg_easy_session", lambda: None)
+
+    payload = vpn_router.my_vpn_access(bundle["program"].program_id, current_user=bundle["researcher_user"], db=db)
+
+    host, _, port = settings.VPN_SERVER_ENDPOINT.partition(":")
+    assert payload["vpn_mode"] == VPNMode.CYPHER_MANAGED.value
+    assert payload["vpn_username"].startswith("cph_")
+    assert payload["assigned_ip_address"].startswith("10.100.")
+    assert payload["vpn_host"] == host
+    assert payload["vpn_port"] == (int(port) if port.isdigit() else 443)
+    assert payload["mfa_confirmed"] is False
+    assert payload["compliance"]["compliant"] is None
+
+
+def test_researcher_mfa_compliance_and_session_lifecycle(db, monkeypatch):
+    bundle = seed_researcher_bundle(db)
+
+    monkeypatch.setattr("app.services.vpn_service._wg_easy_session", lambda: None)
+    monkeypatch.setattr("app.services.hybrid_vpn_service._wg_easy_session", lambda: None)
+
+    setup_response = vpn_router.setup_testing(
+        vpn_router.SetupTestingRequest(program_id=bundle["program"].program_id),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert setup_response["provisioned"] == 1
+
+    db.refresh(bundle["engagement"])
+    totp_code = pyotp.TOTP(bundle["engagement"].testing_totp_secret).now()
+
+    confirm_response = vpn_router.confirm_vpn_mfa(
+        vpn_router.ConfirmMFARequest(program_id=bundle["program"].program_id, mfa_code=totp_code),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert confirm_response["mfa_confirmed"] is True
+
+    compliance_response = vpn_router.submit_device_compliance(
+        vpn_router.ComplianceRequest(
+            program_id=bundle["program"].program_id,
+            antivirus_up_to_date=True,
+            os_patch_compliant=True,
+            disk_encryption=True,
+            firewall_active=True,
+            os_name="Linux",
+            client_version="1.0.0",
+        ),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert compliance_response["compliant"] is True
+
+    connect_response = vpn_router.vpn_connect(
+        vpn_router.ConnectRequest(program_id=bundle["program"].program_id, source_ip="203.0.113.42"),
+        request=make_request(),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    session_id = connect_response["session_id"]
+
+    disconnect_response = vpn_router.vpn_disconnect(
+        vpn_router.DisconnectRequest(
+            session_id=session_id,
+            bytes_transferred=settings.VPN_HIGH_TRANSFER_BYTES,
+            bytes_uploaded=123,
+            bytes_downloaded=456,
+        ),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert disconnect_response["session_id"] == session_id
+
+    session = db.query(VPN_Session_Log).filter(VPN_Session_Log.session_id == session_id).first()
+    assert session is not None
+    assert session.disconnected_at is not None
+    assert session.bytes_transferred == settings.VPN_HIGH_TRANSFER_BYTES
+    assert any(flag["rule"] == "HIGH_DATA_TRANSFER" for flag in (session.anomaly_flags or []))
+
+
+def test_org_managed_credentials_reveal_and_one_time_revoke(db):
+    bundle = seed_researcher_bundle(db, vpn_mode=VPNMode.ORG_MANAGED)
+
+    upload_response = vpn_router.upload_credential(
+        vpn_router.UploadCredentialRequest(
+            program_id=bundle["program"].program_id,
+            vpn_type=VPNCredentialType.WIREGUARD,
+            title="Internal Tunnel",
+            payload_json={"config": "client-config"},
+            one_time_view=True,
+        ),
+        current_user=bundle["org_user"],
+        db=db,
+    )
+    credential_id = upload_response["credential_id"]
+
+    access_response = vpn_router.my_vpn_access(bundle["program"].program_id, current_user=bundle["researcher_user"], db=db)
+    assert len(access_response["credentials"]) == 1
+
+    mfa_code = pyotp.TOTP(bundle["researcher_user"].totp_secret).now()
+    reveal_response = vpn_router.view_credential(
+        credential_id,
+        vpn_router.ViewCredentialRequest(program_id=bundle["program"].program_id, mfa_code=mfa_code),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert reveal_response["payload"]["config"] == "client-config"
+    assert reveal_response["credential"]["revoked_at"] is not None
+
+    with pytest.raises(HTTPException) as exc_info:
+        vpn_router.view_credential(
+            credential_id,
+            vpn_router.ViewCredentialRequest(
+                program_id=bundle["program"].program_id,
+                mfa_code=pyotp.TOTP(bundle["researcher_user"].totp_secret).now(),
+            ),
+            current_user=bundle["researcher_user"],
+            db=db,
+        )
+    assert exc_info.value.status_code == 404
+
+
+def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypatch):
+    bundle = seed_researcher_bundle(db, vpn_required_for_submission=True)
+    monkeypatch.setattr("app.tasks.ai_tasks.set_ai_job_status", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.tasks.ai_tasks.analyze_report_ai.delay", lambda *args, **kwargs: None)
+
+    request_body = reports_router.CreateReportRequest(
+        program_id=bundle["program"].program_id,
+        title="Stored XSS in dashboard",
+        overview="A report that should satisfy the VPN gate.",
+        bugs=[
+            reports_router.BugRequest(
+                bug_type="XSS",
+                bug_description="This description is intentionally long enough to satisfy validation.",
+                asset_identifier="app.internal",
+                asset_domain="app.internal",
+                endpoint_url="https://app.internal/dashboard",
+            )
+        ],
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        reports_router.create_report(
+            request_body,
+            BackgroundTasks(),
+            current_user=bundle["researcher_user"],
+            db=db,
+        )
+    assert exc_info.value.status_code == 403
+    assert exc_info.value.detail["code"] == "VPN_SESSION_REQUIRED"
+
+    db.add(
+        VPN_Session_Log(
+            session_id=generate_uuid_bin(),
+            user_id=bundle["researcher_user"].user_id,
+            program_researcher_id=bundle["engagement"].program_researcher_id,
+            vpn_username="cph_gate",
+            source_ip="203.0.113.7",
+            assigned_vpn_ip="10.100.0.55",
+            connected_at=datetime.now(timezone.utc) - timedelta(hours=1),
+            compliance_status="Allow",
+            mfa_verified=True,
+        )
+    )
+    db.commit()
+
+    response = reports_router.create_report(
+        request_body,
+        BackgroundTasks(),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    assert response["message"] == "Report submitted"
+    report = db.query(Vulnerability_Report).filter(Vulnerability_Report.program_id == bundle["program"].program_id).one()
+    assert report.status == ReportStatus.SUBMITTED

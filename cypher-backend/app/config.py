@@ -1,10 +1,12 @@
 import base64
 import hashlib
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     DATABASE_URL: str = "postgresql+psycopg2://postgres:password@localhost:5432/postgres"
     SECRET_KEY: str = "changeme"
     ALGORITHM: str = "HS256"
@@ -66,10 +68,6 @@ class Settings(BaseSettings):
     VPN_ENCRYPTION_KEY_LEGACY: str = ""
     VPN_MONTHLY_COST_USD: float = 15.0
     VPN_REVEAL_RATE_LIMIT: int = 5
-
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
 
     def vpn_encryption_key_value(self) -> str:
         key = (self.VPN_ENCRYPTION_KEY or "").strip()

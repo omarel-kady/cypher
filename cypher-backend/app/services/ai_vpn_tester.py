@@ -13,30 +13,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
 from app.config import settings
+from app.services.vpn_service import _wg_easy_session
 
 logger = logging.getLogger(__name__)
-
-
-def _get_wg_easy_session() -> Optional[_requests.Session]:
-    """Authenticate with wg-easy v14 and return a session, or None on failure."""
-    url = settings.WG_EASY_URL
-    password = settings.WG_EASY_PASSWORD
-    if not url or not password:
-        return None
-    try:
-        session = _requests.Session()
-        resp = session.post(
-            f"{url}/api/session",
-            json={"password": password},
-            timeout=8,
-        )
-        if resp.status_code == 204:
-            return session
-        resp.raise_for_status()
-        return session
-    except Exception as exc:
-        logger.warning("[AI-VPN-TEST] wg-easy auth failed: %s", exc)
-        return None
 
 
 def _get_peer_status(wg_session: _requests.Session, vpn_username: str) -> Optional[Dict]:
@@ -46,7 +25,7 @@ def _get_peer_status(wg_session: _requests.Session, vpn_username: str) -> Option
     """
     try:
         url = settings.WG_EASY_URL
-        resp = wg_session.get(f"{url}/api/client", timeout=8)
+        resp = wg_session.get(f"{url}/api/wireguard/client", timeout=8)
         resp.raise_for_status()
         for client in resp.json():
             if client.get("name") == vpn_username:
@@ -100,7 +79,7 @@ class AIVPNTester:
         # ── Step 2: Verify peer is live on the WireGuard server ────────────────
         peer_status = None
         peer_enabled = False
-        wg_session = _get_wg_easy_session()
+        wg_session = _wg_easy_session()
 
         if wg_session and vpn_username:
             peer_status = _get_peer_status(wg_session, vpn_username)
