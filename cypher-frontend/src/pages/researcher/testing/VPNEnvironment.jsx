@@ -1145,72 +1145,96 @@ function OrgManagedPanel({ credentials, programId, programName }) {
             </div>
 
             {selected && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-gray-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
-                        <div className="p-5 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-                            <div className="flex items-center gap-3">
-                                <div className="h-8 w-8 rounded bg-indigo-500/20 flex items-center justify-center">
-                                    <Key className="h-4 w-4 text-indigo-400" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+                    <div className="bg-[#0a0a0c] border border-white/10 rounded-[32px] shadow-[0_0_80px_rgba(0,0,0,0.8)] w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300 relative">
+                        {/* Premium glow effects inside the modal */}
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-indigo-500/10 blur-[60px] pointer-events-none" />
+                        
+                        <div className="p-6 border-b border-white/5 flex items-center justify-between relative z-10">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center border border-white/10 shadow-inner">
+                                    <Key className="h-5 w-5 text-indigo-400" />
                                 </div>
-                                <h3 className="font-semibold text-white">{normalizeCredentialTitle(selected.title)}</h3>
+                                <div>
+                                    <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-0.5">Secure Vault</p>
+                                    <h3 className="font-bold text-white leading-tight">{normalizeCredentialTitle(selected.title)}</h3>
+                                </div>
                             </div>
                             <button 
-                                className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors" 
+                                className="p-2 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all" 
                                 onClick={() => setSelected(null)}
                             >
-                                Close
+                                <X className="h-5 w-5" />
                             </button>
                         </div>
                         
-                        <div className="p-6">
+                        <div className="p-8 relative z-10">
                             {!revealed ? (
-                                <div className="space-y-5">
+                                <div className="space-y-8">
                                     <div className="text-center">
-                                        <ShieldAlert className="h-12 w-12 text-indigo-400 mx-auto mb-3 opacity-80" />
-                                        <h4 className="text-white font-medium mb-2">Security Verification Required</h4>
-                                        <p className="text-sm text-gray-400 mb-6">
-                                            To access these sensitive credentials, please enter the 6-digit code from your authenticator app.
-                                            {selected.one_time_view && " This is a one-time reveal. Once viewed, the data may not be accessible again."}
+                                        <div className="h-20 w-20 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-6 border border-indigo-500/20 shadow-[0_0_30px_rgba(99,102,241,0.15)] relative">
+                                            <div className="absolute inset-0 rounded-full border border-indigo-400/30 animate-[spin_4s_linear_infinite] border-t-transparent" />
+                                            <ShieldAlert className="h-10 w-10 text-indigo-400" />
+                                        </div>
+                                        <h4 className="text-xl font-bold text-white mb-3">Security Verification</h4>
+                                        <p className="text-sm text-gray-400 leading-relaxed max-w-sm mx-auto">
+                                            Enter the 6-digit code from your authenticator app to unlock these credentials.
+                                            {selected.one_time_view && <span className="block mt-2 text-amber-400/80">⚠ This is a one-time view. Ensure you save the details.</span>}
                                         </p>
                                     </div>
-                                    <div className="bg-black/30 p-4 rounded-xl border border-white/5">
-                                        <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Authenticator Code</label>
-                                        <div className="flex gap-3">
+                                    <div className="relative">
+                                        <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-2xl blur opacity-50" />
+                                        <div className="relative bg-black/50 p-6 rounded-2xl border border-white/10">
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4 text-center">Authenticator Code</label>
                                             <input 
-                                                className="input flex-1 font-mono tracking-[0.5em] text-center text-lg h-12" 
+                                                className="w-full bg-transparent border-none text-white text-center text-3xl tracking-[0.4em] font-mono focus:outline-none focus:ring-0 placeholder-gray-800" 
                                                 maxLength={6} 
                                                 inputMode="numeric" 
                                                 placeholder="000000" 
                                                 value={code} 
                                                 onChange={e => setCode(e.target.value.replace(/\D/g, ''))} 
                                             />
+                                            {/* Custom underline effect */}
+                                            <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent mt-4" />
                                         </div>
                                     </div>
-                                    <div className="pt-2 flex justify-end gap-3">
-                                        <button className="btn-secondary" onClick={() => setSelected(null)}>Cancel</button>
+                                    <div className="pt-2">
                                         <button 
-                                            className="btn-primary" 
+                                            className={`w-full py-4 rounded-xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 ${
+                                                code.length === 6 && !revealMutation.isPending
+                                                ? 'bg-indigo-500 text-white hover:bg-indigo-400 hover:shadow-[0_0_30px_rgba(99,102,241,0.4)]'
+                                                : 'bg-white/5 text-gray-500 cursor-not-allowed'
+                                            }`}
                                             disabled={code.length < 6 || revealMutation.isPending} 
                                             onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}
                                         >
-                                            {revealMutation.isPending ? 'Verifying...' : 'Verify & Reveal'}
+                                            {revealMutation.isPending ? <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Unlock className="h-4 w-4" />}
+                                            {revealMutation.isPending ? 'Verifying...' : 'Unlock Credentials'}
+                                        </button>
+                                        <button 
+                                            className="w-full mt-4 py-3 rounded-xl font-semibold text-sm text-gray-500 hover:text-white transition-colors" 
+                                            onClick={() => setSelected(null)}
+                                        >
+                                            Cancel
                                         </button>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-5">
-                                    <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 flex items-start gap-3">
-                                        <CheckCircle className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                                        <div>
-                                            <p className="text-sm font-medium text-emerald-300">Credentials Revealed Successfully</p>
-                                            <p className="text-xs text-emerald-400/70 mt-0.5">Please store these details securely. Do not share them.</p>
+                                <div className="space-y-6">
+                                    <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/20 rounded-2xl p-4 flex items-start gap-4">
+                                        <div className="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                                            <CheckCircle className="h-5 w-5 text-emerald-400" />
+                                        </div>
+                                        <div className="pt-0.5">
+                                            <p className="text-sm font-bold text-emerald-400">Credentials Unlocked</p>
+                                            <p className="text-xs text-emerald-400/70 mt-1 leading-relaxed">Store these details securely in your password manager. Do not share them.</p>
                                         </div>
                                     </div>
                                     
                                     <div className="relative group">
-                                        <div className="absolute top-3 right-3 flex gap-2">
+                                        <div className="absolute top-4 right-4 flex gap-2">
                                             <button 
-                                                className="p-1.5 bg-gray-800 text-gray-300 hover:text-white rounded-md border border-gray-700 hover:border-gray-500 transition-colors shadow-sm"
+                                                className="h-8 w-8 flex items-center justify-center bg-black/50 text-gray-400 hover:text-white rounded-lg border border-white/10 hover:bg-white/10 transition-all backdrop-blur-md"
                                                 onClick={() => copyToClipboard(JSON.stringify(revealed, null, 2))}
                                                 title="Copy to clipboard"
                                             >
@@ -1218,7 +1242,7 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                                             </button>
                                             {selected.vpn_type === 'WIREGUARD' && (
                                                 <button 
-                                                    className="p-1.5 bg-indigo-900/50 text-indigo-300 hover:text-white rounded-md border border-indigo-700/50 hover:border-indigo-500 transition-colors shadow-sm"
+                                                    className="h-8 w-8 flex items-center justify-center bg-indigo-500/20 text-indigo-300 hover:text-white rounded-lg border border-indigo-500/30 hover:bg-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-md"
                                                     onClick={() => download(selected.credential_id)}
                                                     title="Download as Config File"
                                                 >
@@ -1226,13 +1250,13 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                                                 </button>
                                             )}
                                         </div>
-                                        <pre className="bg-[#0a0a0c] border border-gray-800 rounded-xl p-5 pt-12 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto max-h-[400px] font-mono shadow-inner custom-scrollbar">
+                                        <pre className="bg-black/60 border border-white/5 rounded-2xl p-6 pt-14 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto max-h-[350px] font-mono shadow-inner custom-scrollbar">
                                             {JSON.stringify(revealed, null, 2)}
                                         </pre>
                                     </div>
                                     
                                     <div className="pt-2">
-                                        <button className="w-full btn-secondary py-2.5" onClick={() => setSelected(null)}>Done</button>
+                                        <button className="w-full py-4 rounded-xl font-bold text-sm bg-white/5 hover:bg-white/10 text-white transition-all border border-white/10" onClick={() => setSelected(null)}>Secure Vault & Close</button>
                                     </div>
                                 </div>
                             )}
