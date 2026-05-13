@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { applicationsApi, hybridVpnApi } from '../../../api';
-import { PageHeader, LoadingSpinner, EmptyState } from '../../../components/common';
+import { applicationsApi, hybridVpnApi, programsApi } from '../../../api';
+import { LoadingSpinner } from '../../../components/common';
 import {
     Shield, Key, Download, AlertCircle, Copy, CheckCircle,
     Wifi, WifiOff, ShieldCheck, ShieldAlert, MonitorSmartphone,
     RotateCcw, Lock, Unlock, Activity, ShieldOff,
     Terminal, Monitor, ChevronDown, ChevronUp, BookOpen, Filter,
-    Timer, Play, Square, Globe, Bug, HelpCircle, X, Search, Skull, AlertTriangle
+    Timer, Play, Square, Globe, Bug, HelpCircle, X, Search, Skull, AlertTriangle,
+    Code2, Smartphone, Cloud, Database, House, Grid2x2, LogIn
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
-import { PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
+import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
 
 // ─── Compliance check labels ────────────────────────────────────────────────
 const COMPLIANCE_LABELS = {
@@ -21,6 +22,17 @@ const COMPLIANCE_LABELS = {
     os_patch_compliant: 'OS patches meet minimum version',
     disk_encryption: 'Disk encryption active (BitLocker / FileVault)',
     firewall_active: 'Personal firewall enabled',
+};
+
+const SCOPE_ASSET_TYPE_ICONS = {
+    URL: Globe,
+    WILDCARD: Globe,
+    API: Code2,
+    MOBILE: Smartphone,
+    IP: Wifi,
+    CLOUD: Cloud,
+    SOURCE: Database,
+    OTHER: Bug,
 };
 
 // ─── Step Badge Helper ──────────────────────────────────────────────────────
@@ -54,15 +66,17 @@ const StepBadge = ({ number, title, isComplete, isLocked }) => (
 );
 
 // ─── Program Card Component ───────────────────────────────────────────────────
-function ProgramCard({ app, onClick }) {
-    // Determine presentation based on real backend data
+function ProgramCard({ app, onClick, scopeSummary }) {
     const vpnType = app.vpn_mode === 'ORG_MANAGED' ? 'Org Managed' : (app.vpn_mode === 'NONE' ? 'Not Required' : 'Cypher Managed');
     const isCypher = app.vpn_mode !== 'ORG_MANAGED' && app.vpn_mode !== 'NONE';
     const isNone = app.vpn_mode === 'NONE';
     const provider = app.organization_name || 'Cypher Network';
     const cardinality = isNone ? 'Public Scope' : (isCypher ? 'Dedicated Instance' : 'Shared Gateway');
-    
-    // Format deadline
+    const { summaryTitle, summarySubtitle, actionLabel, footerHint } = getProgramCardCopy(app);
+    const inScopeCount = scopeSummary?.inScopeCount ?? 0;
+    const outScopeCount = scopeSummary?.outScopeCount ?? 0;
+    const isScopeLoading = scopeSummary?.isLoading;
+
     let deadlineStr = 'No Expiration';
     if (app.end_date) {
         const d = new Date(app.end_date);
@@ -70,78 +84,142 @@ function ProgramCard({ app, onClick }) {
     }
 
     return (
-        <button 
+        <button
             onClick={onClick}
-            className="w-full text-left bg-gradient-to-br from-[#111214] to-[#0a0a0c] border border-white/5 p-6 rounded-3xl hover:border-indigo-500/40 hover:shadow-[0_0_80px_-20px_rgba(99,102,241,0.3)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden flex flex-col h-full"
+            className="w-full max-w-[406px] mx-auto text-left bg-gradient-to-br from-[#111214] via-[#0e1016] to-[#0a0a0c] border border-white/[0.055] px-7 py-8 rounded-[32px] hover:border-indigo-500/26 hover:shadow-[0_0_80px_-20px_rgba(99,102,241,0.22)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden flex flex-col h-full min-h-[772px]"
         >
-            {/* Background animated glows */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] rounded-full group-hover:bg-indigo-500/20 group-hover:scale-150 transition-all duration-700 ease-out translate-x-1/3 -translate-y-1/3" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/5 blur-[60px] rounded-full group-hover:bg-purple-500/10 group-hover:scale-150 transition-all duration-700 ease-out -translate-x-1/3 translate-y-1/3" />
-            
+            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.04] blur-[84px] rounded-full group-hover:bg-indigo-500/[0.14] group-hover:scale-150 transition-all duration-700 ease-out translate-x-1/3 -translate-y-1/3" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/[0.045] blur-[64px] rounded-full group-hover:bg-purple-500/[0.08] group-hover:scale-150 transition-all duration-700 ease-out -translate-x-1/3 translate-y-1/3" />
+
             <div className="relative flex justify-between items-start mb-6">
-                <div className="flex items-center gap-4">
-                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 flex items-center justify-center group-hover:border-indigo-400/30 group-hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] transition-all shrink-0 relative overflow-hidden">
+                <div className="flex items-start gap-4 min-w-0">
+                    <div className="h-14 w-14 rounded-[22px] bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 flex items-center justify-center group-hover:border-indigo-400/30 group-hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] transition-all shrink-0 relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                         <Shield className="h-7 w-7 text-indigo-400 group-hover:text-indigo-300 relative z-10" />
                     </div>
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <span className="flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Live</span>
+                    <div className="min-w-0 pt-1">
+                        <div className="flex items-center gap-2 mb-1.5">
+                            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.75)] animate-pulse" />
+                            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">Live</span>
                         </div>
-                        <h3 className="text-xl font-bold text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-indigo-200 transition-all line-clamp-1">
+                        <h3 className="text-[18px] sm:text-[20px] font-bold text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-indigo-200 transition-all leading-[1.06] line-clamp-2 max-w-[18ch] tracking-[-0.02em]">
                             {app.program_title || `Program ${app.program_id?.substring(0, 8)}`}
                         </h3>
                     </div>
                 </div>
             </div>
 
-            <div className="relative z-10 space-y-4 mt-auto">
-                {/* Organization & Info Pill */}
-                <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.05] rounded-xl p-2 px-3 w-max backdrop-blur-sm">
-                    <Activity className="h-3.5 w-3.5 text-gray-400" />
-                    <span className="text-xs font-semibold text-gray-300 tracking-wide">{provider}</span>
+            <div className="relative z-10 space-y-4 flex-1 flex flex-col">
+                <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.05] rounded-[16px] p-2 px-3 w-max backdrop-blur-sm shadow-inner mt-1">
+                    <Activity className="h-[13px] w-[13px] text-indigo-300/90" />
+                    <span className="text-[13px] font-semibold text-gray-300/95 tracking-wide">{provider}</span>
+                </div>
+
+                <div className="rounded-[22px] border border-white/[0.07] bg-white/[0.03] px-4 py-4 min-h-[104px] flex flex-col justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
+                    <p className="text-[15px] font-semibold text-white leading-[1.35] tracking-[-0.01em]">{summaryTitle}</p>
+                    <p className="text-[13px] text-indigo-300/82 mt-1.5 leading-5">{summarySubtitle}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-black/50 border border-white/[0.04] p-3 rounded-2xl group-hover:bg-indigo-950/20 group-hover:border-indigo-500/20 transition-colors">
+                    <div className="bg-black/65 border border-white/[0.04] p-3 rounded-[20px] group-hover:bg-indigo-950/20 group-hover:border-indigo-500/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.015)]">
                         <div className="flex items-center gap-2 mb-1.5">
-                            <Lock className="h-3.5 w-3.5 text-gray-500 group-hover:text-indigo-400 transition-colors" />
-                            <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Access</p>
+                            <Lock className="h-[13px] w-[13px] text-gray-500 group-hover:text-indigo-400 transition-colors" />
+                            <p className="text-[10px] text-gray-500 uppercase tracking-[0.14em] font-bold">Access</p>
                         </div>
-                        <p className={`text-sm font-semibold truncate ${isNone ? 'text-gray-300' : (isCypher ? 'text-indigo-300' : 'text-amber-300')}`}>
+                        <p className={`text-[15px] font-semibold truncate ${isNone ? 'text-gray-300' : (isCypher ? 'text-indigo-300' : 'text-amber-300')}`}>
                             {vpnType}
                         </p>
                     </div>
-                    <div className="bg-black/50 border border-white/[0.04] p-3 rounded-2xl group-hover:bg-purple-950/20 group-hover:border-purple-500/20 transition-colors">
+                    <div className="bg-black/65 border border-white/[0.04] p-3 rounded-[20px] group-hover:bg-purple-950/20 group-hover:border-purple-500/20 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.015)]">
                         <div className="flex items-center gap-2 mb-1.5">
-                            <Globe className="h-3.5 w-3.5 text-gray-500 group-hover:text-purple-400 transition-colors" />
-                            <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Network</p>
+                            <Globe className="h-[13px] w-[13px] text-gray-500 group-hover:text-purple-400 transition-colors" />
+                            <p className="text-[10px] text-gray-500 uppercase tracking-[0.14em] font-bold">Network</p>
                         </div>
-                        <p className="text-sm text-gray-300 font-semibold truncate">{cardinality}</p>
+                        <p className="text-[15px] text-gray-300 font-semibold truncate">{cardinality}</p>
                     </div>
                 </div>
-                
-                <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between mt-2 group-hover:from-emerald-500/20 transition-colors">
+
+                <div className="rounded-[22px] border border-white/[0.04] bg-black/85 p-4 space-y-3 shadow-inner min-h-[154px]">
+                    <div className="flex items-center gap-2 text-sm text-gray-200">
+                        <Search className="h-[15px] w-[15px] text-indigo-300" />
+                        <span className="font-medium tracking-[-0.01em]">Scope summary</span>
+                    </div>
+                    {isScopeLoading ? (
+                        <div className="space-y-2">
+                            <PremiumShimmer className="h-8 rounded-full w-28" />
+                            <PremiumShimmer className="h-5 rounded-lg w-full" />
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[13px] font-semibold text-emerald-300">
+                                    {inScopeCount} in scope
+                                </span>
+                                <span className="rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[13px] font-semibold text-red-300">
+                                    {outScopeCount} out of scope
+                                </span>
+                            </div>
+                            <p className="text-[13px] text-indigo-300/78 leading-[1.45] min-h-[48px]">
+                                {inScopeCount + outScopeCount > 0
+                                    ? 'Select this environment to review full targets and rules.'
+                                    : 'No targets published yet. Open this environment to check setup details.'}
+                            </p>
+                        </>
+                    )}
+                </div>
+
+                <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/18 rounded-[22px] p-3 flex items-center justify-between group-hover:from-emerald-500/20 transition-colors">
                     <div className="flex items-center gap-2">
-                        <Timer className="h-4 w-4 text-emerald-400" />
-                        <p className="text-xs font-medium text-emerald-400">Testing Window Active</p>
+                        <Timer className="h-[15px] w-[15px] text-emerald-400" />
+                        <p className="text-[13px] font-medium text-emerald-400">Testing Window Active</p>
                     </div>
                     <div className="text-right">
-                        <p className="text-[10px] text-emerald-400/60 uppercase tracking-widest font-bold mb-0.5">Ends</p>
-                        <p className="text-xs text-emerald-300 font-semibold">{deadlineStr}</p>
+                        <p className="text-[10px] text-emerald-400/60 uppercase tracking-[0.14em] font-bold mb-0.5">Ends</p>
+                        <p className="text-[13px] text-emerald-300 font-semibold">{deadlineStr}</p>
                     </div>
                 </div>
-            </div>
-            
-            <div className="relative z-10 mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-sm font-bold opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
-                <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Connect to Environment</span>
-                <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-white">
-                    <span className="ml-0.5 group-hover:translate-x-0.5 transition-transform">→</span>
+
+                <div className="flex-1 min-h-[88px]" />
+
+                <div className="pt-4 mt-auto border-t border-white/5 space-y-3">
+                    <div className="w-full rounded-[12px] bg-[#6671de] hover:bg-[#7480ef] text-white text-center py-3.5 text-[15px] font-semibold transition-colors shadow-[0_16px_35px_-22px_rgba(109,118,228,0.95)]">
+                        {actionLabel}
+                    </div>
+                    <div className="flex items-start justify-between gap-3 text-sm">
+                        <span className="text-indigo-300/68 leading-[1.35] max-w-[68%] text-[13px]">{footerHint}</span>
+                        <span className="text-white/82 font-semibold shrink-0 text-[13px]">Details below</span>
+                    </div>
                 </div>
             </div>
         </button>
     );
+}
+
+function getProgramCardCopy(app) {
+    if (app.vpn_mode === 'NONE') {
+        return {
+            summaryTitle: 'No VPN required',
+            summarySubtitle: 'Open-ended access',
+            actionLabel: 'Review Scope',
+            footerHint: 'Public targets accessible now',
+        };
+    }
+
+    if (app.vpn_mode === 'ORG_MANAGED') {
+        return {
+            summaryTitle: 'Credentials ready for approved assets',
+            summarySubtitle: 'Open-ended access',
+            actionLabel: 'View Credentials',
+            footerHint: 'Credentials may require MFA to reveal',
+        };
+    }
+
+    return {
+        summaryTitle: 'Secure tunnel required for approved assets',
+        summarySubtitle: 'Cypher-managed access',
+        actionLabel: 'Review Setup',
+        footerHint: 'Review setup steps before connecting',
+    };
 }
 
 export default function ResearcherVPN() {
@@ -163,6 +241,13 @@ export default function ResearcherVPN() {
     const [diagnosticLogs, setDiagnosticLogs] = useState([]);
     const [showComplianceGuide, setShowComplianceGuide] = useState(null);
 
+    const resetSessionTelemetry = () => {
+        setSessionDuration(0);
+        setBandwidth({ rx: 0, tx: 0 });
+        setDiagnosticStatus(null);
+        setDiagnosticLogs([]);
+    };
+
     // Session Timer & Telemetry Effect
     useEffect(() => {
         let interval;
@@ -174,10 +259,6 @@ export default function ResearcherVPN() {
                     tx: prev.tx + Math.floor(Math.random() * 20000)  // Random bytes tx
                 }));
             }, 1000);
-        } else {
-            setSessionDuration(0);
-            setBandwidth({ rx: 0, tx: 0 });
-            setDiagnosticStatus(null);
         }
         return () => clearInterval(interval);
     }, [activeSessionId]);
@@ -231,6 +312,20 @@ export default function ResearcherVPN() {
         },
     });
 
+    const activePrograms = applications || [];
+
+    const programScopeQueries = useQueries({
+        queries: activePrograms.map(app => ({
+            queryKey: ['programScope', app.program_id],
+            queryFn: async () => {
+                const res = await programsApi.getScope(app.program_id);
+                return res.data || [];
+            },
+            retry: false,
+            staleTime: 60000,
+        })),
+    });
+
     const { data: vpnData, isLoading: isVpnLoading, refetch: refetchVpn, error: vpnError } = useQuery({
         queryKey: ['vpnCreds', selectedProgram],
         queryFn: async () => {
@@ -241,6 +336,17 @@ export default function ResearcherVPN() {
         enabled: !!selectedProgram,
         retry: 0,               // Don't retry security gate failures
         staleTime: 5000,
+    });
+
+    const { data: scopeData = [], isLoading: isScopeLoading } = useQuery({
+        queryKey: ['programScope', selectedProgram],
+        queryFn: async () => {
+            if (!selectedProgram) return [];
+            const res = await programsApi.getScope(selectedProgram);
+            return res.data || [];
+        },
+        enabled: !!selectedProgram,
+        retry: false,
     });
 
     // ── Mutations ─────────────────────────────────────────────────────────────
@@ -318,6 +424,7 @@ export default function ResearcherVPN() {
         onSuccess: () => {
             toast.success('Session disconnected and logged.');
             setActiveSessionId(null);
+            resetSessionTelemetry();
         },
         onError: () => toast.error('Failed to log disconnect.'),
     });
@@ -335,17 +442,34 @@ export default function ResearcherVPN() {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
     }
 
-    const activePrograms = applications || [];
     const currentProgramObj = activePrograms.find(p => p.program_id === selectedProgram);
     const programDisplayName = currentProgramObj?.program_title || (selectedProgram ? `Program ${selectedProgram.substring(0, 8)}` : '');
     const compliance = vpnData?.compliance;
+    const inScope = scopeData.filter(item => item.is_in_scope);
+    const outScope = scopeData.filter(item => !item.is_in_scope);
+    const scopeSummaryByProgram = activePrograms.reduce((acc, app, index) => {
+        const query = programScopeQueries[index];
+        const scopes = query?.data || [];
+
+        acc[app.program_id] = {
+            isLoading: query?.isLoading || false,
+            inScopeCount: scopes.filter(item => item.is_in_scope).length,
+            outScopeCount: scopes.filter(item => !item.is_in_scope).length,
+        };
+
+        return acc;
+    }, {});
 
     return (
-        <div className="max-w-5xl mx-auto pb-12">
-            <PageHeader
-                title="Secure Access Gateway"
-                subtitle="Manage WireGuard VPN access, device compliance, and secure infrastructure for your authorized programs."
-            />
+        <div className="max-w-[1380px] mx-auto pb-12 px-1">
+            <div className="mb-9 pt-1">
+                <h1 className="text-[44px] leading-[0.92] font-bold tracking-tight uppercase text-white">
+                    Secure <span className="text-[#6d76e4]">Access Gateway</span>
+                </h1>
+                <p className="mt-4 max-w-[760px] text-[15px] leading-8 text-white/52">
+                    Manage WireGuard VPN access, device compliance, and secure infrastructure for your authorized programs.
+                </p>
+            </div>
 
             {/* G5 — KYC Required Banner */}
             {!isVerified && (
@@ -373,23 +497,41 @@ export default function ResearcherVPN() {
                     <p className="text-gray-400">You need an active program authorization (NDA signed) to access VPN environments.</p>
                 </div>
             ) : !selectedProgram ? (
-                <div className="mt-8 space-y-6">
-                    <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-                        <div>
-                            <h2 className="text-xl font-bold text-white">Active Environments</h2>
-                            <p className="text-sm text-gray-400 mt-1">Select a program to access its secure testing infrastructure.</p>
+                <div className="mt-8 space-y-7 max-w-[1320px] mx-auto">
+                    <div className="flex justify-center">
+                        <div className="inline-flex items-center gap-1 rounded-[20px] border border-white/[0.07] bg-[#0f1116] p-1.5 shadow-[0_10px_40px_-28px_rgba(255,255,255,0.35)]">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
+                                <House className="h-[17px] w-[17px]" />
+                            </div>
+                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/[0.04] text-indigo-300 border border-white/[0.08] shadow-inner">
+                                <Grid2x2 className="h-[17px] w-[17px]" />
+                            </div>
+                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
+                                <LogIn className="h-[17px] w-[17px]" />
+                            </div>
                         </div>
-                        <div className="px-3 py-1.5 rounded-lg bg-indigo-900/20 border border-indigo-500/20 text-indigo-300 text-sm font-medium flex items-center gap-2 shadow-inner">
-                            <Shield className="h-4 w-4" />
+                    </div>
+                    <div className="flex items-end justify-between border-b border-white/[0.06] pb-6">
+                        <div>
+                            <h2 className="text-[42px] leading-none font-bold text-white tracking-[-0.03em]">Active Environments</h2>
+                            <p className="text-[15px] text-indigo-300/76 mt-3 max-w-[760px] leading-7">Compare access requirements quickly, then select one environment to review full targets and setup details.</p>
+                        </div>
+                        <div className="px-6 py-3 rounded-[14px] bg-indigo-900/20 border border-indigo-500/20 text-indigo-300 text-[15px] font-medium flex items-center gap-2 shadow-inner">
+                            <Shield className="h-[15px] w-[15px]" />
                             {activePrograms.length} Authorized
                         </div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-8 items-stretch justify-items-center">
                         {activePrograms.map(app => (
                             <ProgramCard 
                                 key={app.program_id} 
                                 app={app} 
-                                onClick={() => { setSelectedProgram(app.program_id); setActiveSessionId(null); }} 
+                                scopeSummary={scopeSummaryByProgram[app.program_id]}
+                                onClick={() => {
+                                    setSelectedProgram(app.program_id);
+                                    setActiveSessionId(null);
+                                    resetSessionTelemetry();
+                                }} 
                             />
                         ))}
                     </div>
@@ -397,7 +539,11 @@ export default function ResearcherVPN() {
             ) : (
                 <div className="space-y-6 mt-6">
                     <button 
-                        onClick={() => { setSelectedProgram(null); setActiveSessionId(null); }}
+                        onClick={() => {
+                            setSelectedProgram('');
+                            setActiveSessionId(null);
+                            resetSessionTelemetry();
+                        }}
                         className="flex items-center gap-2 mb-4 px-4 py-2 rounded-xl text-sm font-semibold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 transition-all w-max"
                     >
                         <span>←</span> Back to Overview
@@ -440,6 +586,12 @@ export default function ResearcherVPN() {
                                     />
                                 </div>
                             )}
+
+                            <ScopeSummaryCard
+                                isLoading={isScopeLoading}
+                                inScope={inScope}
+                                outScope={outScope}
+                            />
 
                             {isVpnLoading ? (
                                 <div className="py-8 flex justify-center"><LoadingSpinner /></div>
@@ -1269,6 +1421,110 @@ function OrgManagedPanel({ credentials, programId, programName }) {
     );
 }
 
+function ScopeSummaryCard({ isLoading, inScope, outScope }) {
+    const hasScope = inScope.length > 0 || outScope.length > 0;
+
+    return (
+        <div className="rounded-[24px] border border-white/10 bg-[#0b0d14] p-6 space-y-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                        Authorized Targets
+                    </h2>
+                    <p className="mt-1 text-sm text-gray-400 max-w-2xl">
+                        Test only the in-scope assets below. Do not test out-of-scope assets even if they are reachable through this environment.
+                    </p>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-medium">
+                    <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-300">
+                        In Scope {inScope.length}
+                    </span>
+                    <span className="rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-red-300">
+                        Out of Scope {outScope.length}
+                    </span>
+                </div>
+            </div>
+
+            {isLoading ? (
+                <div className="space-y-3">
+                    <PremiumShimmer className="h-14 rounded-xl" />
+                    <PremiumShimmer className="h-14 rounded-xl" />
+                </div>
+            ) : !hasScope ? (
+                <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-5 text-sm text-gray-400">
+                    No scope targets have been defined for this program yet.
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                    <ScopeGroup title={`In Scope (${inScope.length})`} items={inScope} tone="in" />
+                    <ScopeGroup title={`Out of Scope (${outScope.length})`} items={outScope} tone="out" />
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ScopeGroup({ title, items, tone }) {
+    const isInScope = tone === 'in';
+
+    return (
+        <div className="space-y-3">
+            <p className={`text-xs font-medium uppercase tracking-wider px-1 ${isInScope ? 'text-emerald-500' : 'text-red-500'}`}>
+                {title}
+            </p>
+            {items.length === 0 ? (
+                <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-4 text-sm text-gray-500">
+                    No assets listed.
+                </div>
+            ) : (
+                items.map((item, index) => {
+                    const assetType = getScopeAssetType(item.instruction_notes);
+                    const AssetIcon = SCOPE_ASSET_TYPE_ICONS[assetType] ?? Shield;
+                    const noteText = cleanScopeNote(item.instruction_notes);
+
+                    return (
+                        <div
+                            key={item.scope_id || `${item.asset_identifier}-${index}`}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl ${
+                                isInScope
+                                    ? 'bg-emerald-500/5 border border-emerald-500/15'
+                                    : 'bg-red-500/5 border border-red-500/15'
+                            }`}
+                        >
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                isInScope
+                                    ? 'bg-emerald-500/12 border border-emerald-500/20 text-emerald-400'
+                                    : 'bg-red-500/12 border border-red-500/20 text-red-400'
+                            }`}>
+                                {isInScope ? <AssetIcon size={14} /> : <X size={14} />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="text-sm font-mono font-medium text-white truncate">{item.asset_identifier}</div>
+                                {noteText && <div className="text-xs text-gray-500 mt-0.5">{noteText}</div>}
+                            </div>
+                            {isInScope && (
+                                <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/18 px-2.5 py-0.5 rounded-full shrink-0">
+                                    {assetType === 'OTHER' ? 'Asset' : assetType}
+                                </span>
+                            )}
+                        </div>
+                    );
+                })
+            )}
+        </div>
+    );
+}
+
+function getScopeAssetType(instructionNotes = '') {
+    const typeMatch = instructionNotes.match(/^\[([A-Z]+)\]/);
+    return typeMatch ? typeMatch[1] : 'OTHER';
+}
+
+function cleanScopeNote(instructionNotes = '') {
+    return instructionNotes.replace(/^\[[A-Z]+\]\s?/, '');
+}
+
 // ── Small helper ─────────────────────────────────────────────────────────────
 function Row({ label, value, color = 'white' }) {
     const colors = { emerald: 'text-emerald-400', sky: 'text-sky-400', white: 'text-white' };
@@ -1279,4 +1535,3 @@ function Row({ label, value, color = 'white' }) {
         </div>
     );
 }
-
