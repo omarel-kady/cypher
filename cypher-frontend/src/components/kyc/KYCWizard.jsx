@@ -555,6 +555,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
               idNumber={personalInfo.id_number}
               enteredDob={personalInfo.date_of_birth}
               enteredGender={personalInfo.gender}
+              enteredCity={personalInfo.city}
               onNext={() => setStep(3)}
               onBack={() => setStep(1)}
             />

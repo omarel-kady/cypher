@@ -151,6 +151,7 @@ def validate_kyc_data(
     ocr_data: Dict[str, Any],
     face_confidence: float,
     face_threshold: float,
+    ai_validation: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Compare OCR-extracted fields against the user's stored profile.
@@ -168,127 +169,24 @@ def validate_kyc_data(
         "note": f"Threshold: {face_threshold:.0f}%",
     })
 
-    # ---- Full Name (account name) ----
-    user_name = _normalize(user.full_name)
-    ocr_name = _normalize(ocr_data.get("full_name"))
-    if ocr_name:
-        name_match = _fuzzy_name_match(user.full_name, ocr_data.get("full_name"))
+    # ---- AI Field Validations ----
+    if ai_validation and "field_checks" in ai_validation:
+        for check in ai_validation.get("field_checks", []):
+            results.append({
+                "field": check.get("field", "Unknown Field"),
+                "user_value": check.get("user_value"),
+                "ocr_value": check.get("ocr_value"),
+                "status": check.get("status", "WARN"),
+                "note": check.get("note"),
+            })
+    else:
         results.append({
-            "field": "Full Name",
-            "user_value": user.full_name,
-            "ocr_value": ocr_data.get("full_name"),
-            "status": "PASS" if name_match else "FAIL",
-            "note": None,
+            "field": "AI Document Validation",
+            "user_value": None,
+            "ocr_value": None,
+            "status": "SKIPPED",
+            "note": "AI validation was not performed or failed.",
         })
-
-    # ---- Researcher-specific checks ----
-    if researcher_or_org and isinstance(researcher_or_org, Researcher):
-        researcher = researcher_or_org
-
-        # Full Name on ID (user-entered vs OCR-extracted)
-        if researcher.full_name_on_id:
-            ocr_full_name = ocr_data.get("full_name")
-            if ocr_full_name:
-                match = _fuzzy_name_match(researcher.full_name_on_id, ocr_full_name)
-                results.append({
-                    "field": "Name on ID",
-                    "user_value": researcher.full_name_on_id,
-                    "ocr_value": ocr_full_name,
-                    "status": "PASS" if match else "FAIL",
-                    "note": None,
-                })
-
-        # Arabic Name
-        if researcher.full_name_arabic:
-            ocr_arabic = ocr_data.get("full_name_arabic")
-            if ocr_arabic:
-                # Simple contains check for Arabic names
-                match = (
-                    _normalize(researcher.full_name_arabic) in _normalize(ocr_arabic) or
-                    _normalize(ocr_arabic) in _normalize(researcher.full_name_arabic)
-                )
-                results.append({
-                    "field": "Arabic Name",
-                    "user_value": researcher.full_name_arabic,
-                    "ocr_value": ocr_arabic,
-                    "status": "PASS" if match else "WARN",
-                    "note": None,
-                })
-
-        # Gender
-        if researcher.gender:
-            ocr_gender = _normalize(ocr_data.get("gender"))
-            user_gender = _normalize(researcher.gender)
-            if ocr_gender:
-                results.append({
-                    "field": "Gender",
-                    "user_value": researcher.gender,
-                    "ocr_value": ocr_data.get("gender"),
-                    "status": "PASS" if user_gender == ocr_gender else "FAIL",
-                    "note": None,
-                })
-
-        # Date of Birth
-        researcher_dob = _date_str(researcher.date_of_birth)
-        ocr_dob = ocr_data.get("date_of_birth")
-        if researcher_dob or ocr_dob:
-            results.append({
-                "field": "Date of Birth",
-                "user_value": researcher_dob,
-                "ocr_value": ocr_dob,
-                "status": "PASS" if researcher_dob == ocr_dob else (
-                    "SKIPPED" if not researcher_dob else "FAIL"
-                ),
-                "note": "User has not entered DOB" if not researcher_dob else None,
-            })
-
-        # ID Number
-        researcher_id_num = _normalize(researcher.id_number)
-        ocr_id_num = _normalize(ocr_data.get("id_number"))
-        if researcher_id_num or ocr_id_num:
-            results.append({
-                "field": "ID Number",
-                "user_value": researcher.id_number,
-                "ocr_value": ocr_data.get("id_number"),
-                "status": "PASS" if (researcher_id_num and researcher_id_num == ocr_id_num) else (
-                    "SKIPPED" if not researcher_id_num else "FAIL"
-                ),
-                "note": "User has not entered ID number" if not researcher_id_num else None,
-            })
-
-        # Nationality
-        researcher_nat = _normalize(researcher.nationality)
-        ocr_nat = _normalize(ocr_data.get("nationality"))
-        if researcher_nat or ocr_nat:
-            results.append({
-                "field": "Nationality",
-                "user_value": researcher.nationality,
-                "ocr_value": ocr_data.get("nationality"),
-                "status": "PASS" if (researcher_nat and researcher_nat in ocr_nat) else (
-                    "SKIPPED" if not researcher_nat else "WARN"
-                ),
-                "note": None,
-            })
-
-        # Address
-        if researcher.kyc_address:
-            ocr_address = ocr_data.get("address")
-            if ocr_address:
-                # Loose substring match for addresses
-                user_addr = _normalize(researcher.kyc_address)
-                ocr_addr = _normalize(ocr_address)
-                # Check if significant words overlap
-                user_words = set(w for w in user_addr.split() if len(w) > 2)
-                ocr_words = set(w for w in ocr_addr.split() if len(w) > 2)
-                overlap = user_words & ocr_words if user_words and ocr_words else set()
-                match = len(overlap) >= max(1, len(user_words) * 0.3) if user_words else False
-                results.append({
-                    "field": "Address",
-                    "user_value": researcher.kyc_address,
-                    "ocr_value": ocr_address,
-                    "status": "PASS" if match else "WARN",
-                    "note": "Partial address match" if match else "Address differs",
-                })
 
     # ---- Egyptian ID structural validation ----
     if (
