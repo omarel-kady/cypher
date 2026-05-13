@@ -63,6 +63,7 @@ import SubmitReport from './pages/researcher/reports/SubmitReport';
 import ReportList from './pages/researcher/reports/ReportList';
 import ResearcherReportDetail from './pages/researcher/reports/ReportDetail';
 import VPNEnvironment from './pages/researcher/testing/VPNEnvironment';
+import VPNSetupGuide from './pages/researcher/testing/VPNSetupGuide';
 import Onboarding from './pages/researcher/Onboarding';
 
 // Triage Pages
@@ -172,6 +173,7 @@ function InitialRouter() {
               <Route path="reports/:id" element={<ResearcherReportDetail />} />
               <Route path="wallet" element={<ResearcherWallet />} />
               <Route path="vpn" element={<VPNEnvironment />} />
+              <Route path="vpn/guide" element={<VPNSetupGuide />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />

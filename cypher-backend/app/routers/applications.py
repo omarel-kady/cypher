@@ -909,6 +909,12 @@ def my_applications(
             Program_Researcher.researcher_id == researcher.researcher_id,
         ).first()
         
+        org_name = None
+        if program:
+            org = db.query(Organization).filter(Organization.organization_id == program.organization_id).first()
+            if org:
+                org_name = org.name
+
         # Merge application status and program_researcher status for the frontend
         rendered_status = a.status
         if pr and a.status == ApplicationStatus.ACCEPTED and pr.nda_status == NDAStatus.SIGNED:
@@ -918,6 +924,9 @@ def my_applications(
             "application_id": bin_to_uuid(a.application_id),
             "program_id": bin_to_uuid(a.program_id),
             "program_title": program.title if program else None,
+            "organization_name": org_name,
+            "vpn_mode": program.vpn_mode.value if program and program.vpn_mode else "NONE",
+            "end_date": program.end_date.isoformat() if program and program.end_date else None,
             "status": rendered_status,
             "missing_step": None if not (missing := researcher_missing_readiness_step(db, current_user, researcher)) else {
                 "code": missing.code,
