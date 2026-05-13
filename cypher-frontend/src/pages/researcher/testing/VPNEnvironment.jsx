@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { applicationsApi, hybridVpnApi } from '../../../api';
@@ -1144,63 +1145,63 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                 </PremiumCard>
             </div>
 
-            {selected && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+            {selected && createPortal(
+                <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
                     <div className="bg-[#0a0a0c] border border-white/10 rounded-[32px] shadow-[0_0_80px_rgba(0,0,0,0.8)] w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300 relative">
                         {/* Premium glow effects inside the modal */}
                         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-indigo-500/10 blur-[60px] pointer-events-none" />
                         
-                        <div className="p-6 border-b border-white/5 flex items-center justify-between relative z-10">
-                            <div className="flex items-center gap-4">
-                                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center border border-white/10 shadow-inner">
+                        <div className="p-4 sm:p-6 border-b border-white/5 flex items-center justify-between relative z-10">
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center border border-white/10 shadow-inner shrink-0">
                                     <Key className="h-5 w-5 text-indigo-400" />
                                 </div>
-                                <div>
-                                    <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-0.5">Secure Vault</p>
-                                    <h3 className="font-bold text-white leading-tight">{normalizeCredentialTitle(selected.title)}</h3>
+                                <div className="min-w-0 pr-2">
+                                    <p className="text-[9px] uppercase tracking-widest text-gray-500 font-bold mb-0.5">Secure Vault</p>
+                                    <h3 className="font-bold text-white text-sm sm:text-base leading-tight truncate">{normalizeCredentialTitle(selected.title)}</h3>
                                 </div>
                             </div>
                             <button 
-                                className="p-2 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all" 
+                                className="p-2 text-gray-500 hover:text-white hover:bg-white/10 rounded-xl transition-all shrink-0" 
                                 onClick={() => setSelected(null)}
                             >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
                         
-                        <div className="p-8 relative z-10">
+                        <div className="p-5 sm:p-6 relative z-10">
                             {!revealed ? (
-                                <div className="space-y-8">
+                                <div className="space-y-5">
                                     <div className="text-center">
-                                        <div className="h-20 w-20 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-6 border border-indigo-500/20 shadow-[0_0_30px_rgba(99,102,241,0.15)] relative">
+                                        <div className="h-16 w-16 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-4 border border-indigo-500/20 shadow-[0_0_20px_rgba(99,102,241,0.15)] relative">
                                             <div className="absolute inset-0 rounded-full border border-indigo-400/30 animate-[spin_4s_linear_infinite] border-t-transparent" />
-                                            <ShieldAlert className="h-10 w-10 text-indigo-400" />
+                                            <ShieldAlert className="h-8 w-8 text-indigo-400" />
                                         </div>
-                                        <h4 className="text-xl font-bold text-white mb-3">Security Verification</h4>
-                                        <p className="text-sm text-gray-400 leading-relaxed max-w-sm mx-auto">
+                                        <h4 className="text-lg font-bold text-white mb-2">Security Verification</h4>
+                                        <p className="text-xs text-gray-400 leading-relaxed max-w-xs mx-auto">
                                             Enter the 6-digit code from your authenticator app to unlock these credentials.
-                                            {selected.one_time_view && <span className="block mt-2 text-amber-400/80">⚠ This is a one-time view. Ensure you save the details.</span>}
+                                            {selected.one_time_view && <span className="block mt-1.5 text-amber-400/80">⚠ This is a one-time view.</span>}
                                         </p>
                                     </div>
-                                    <div className="relative">
+                                    <div className="relative max-w-sm mx-auto">
                                         <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 rounded-2xl blur opacity-50" />
-                                        <div className="relative bg-black/50 p-6 rounded-2xl border border-white/10">
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4 text-center">Authenticator Code</label>
+                                        <div className="relative bg-black/50 p-4 sm:p-5 rounded-2xl border border-white/10">
+                                            <label className="block text-[9px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3 text-center">Authenticator Code</label>
                                             <input 
-                                                className="w-full bg-transparent border-none text-white text-center text-3xl tracking-[0.4em] font-mono focus:outline-none focus:ring-0 placeholder-gray-800" 
+                                                className="w-full bg-transparent border-none text-white text-center text-2xl sm:text-3xl tracking-[0.3em] font-mono focus:outline-none focus:ring-0 placeholder-gray-800" 
                                                 maxLength={6} 
                                                 inputMode="numeric" 
                                                 placeholder="000000" 
                                                 value={code} 
                                                 onChange={e => setCode(e.target.value.replace(/\D/g, ''))} 
+                                                autoFocus
                                             />
-                                            {/* Custom underline effect */}
-                                            <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent mt-4" />
+                                            <div className="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent mt-3" />
                                         </div>
                                     </div>
-                                    <div className="pt-2">
+                                    <div className="pt-1 max-w-sm mx-auto">
                                         <button 
-                                            className={`w-full py-4 rounded-xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 ${
+                                            className={`w-full py-3 rounded-xl font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 ${
                                                 code.length === 6 && !revealMutation.isPending
                                                 ? 'bg-indigo-500 text-white hover:bg-indigo-400 hover:shadow-[0_0_30px_rgba(99,102,241,0.4)]'
                                                 : 'bg-white/5 text-gray-500 cursor-not-allowed'
@@ -1208,11 +1209,11 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                                             disabled={code.length < 6 || revealMutation.isPending} 
                                             onClick={() => revealMutation.mutate({ id: selected.credential_id, mfaCode: code })}
                                         >
-                                            {revealMutation.isPending ? <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Unlock className="h-4 w-4" />}
+                                            {revealMutation.isPending ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Unlock className="h-4 w-4" />}
                                             {revealMutation.isPending ? 'Verifying...' : 'Unlock Credentials'}
                                         </button>
                                         <button 
-                                            className="w-full mt-4 py-3 rounded-xl font-semibold text-sm text-gray-500 hover:text-white transition-colors" 
+                                            className="w-full mt-2 py-2.5 rounded-xl font-semibold text-sm text-gray-500 hover:text-white transition-colors" 
                                             onClick={() => setSelected(null)}
                                         >
                                             Cancel
@@ -1220,49 +1221,49 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="space-y-6">
-                                    <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/20 rounded-2xl p-4 flex items-start gap-4">
-                                        <div className="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 border border-emerald-500/30">
-                                            <CheckCircle className="h-5 w-5 text-emerald-400" />
+                                <div className="space-y-4 sm:space-y-5">
+                                    <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/20 rounded-xl p-3 sm:p-4 flex items-start gap-3">
+                                        <div className="h-8 w-8 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                                            <CheckCircle className="h-4 w-4 text-emerald-400" />
                                         </div>
                                         <div className="pt-0.5">
-                                            <p className="text-sm font-bold text-emerald-400">Credentials Unlocked</p>
-                                            <p className="text-xs text-emerald-400/70 mt-1 leading-relaxed">Store these details securely in your password manager. Do not share them.</p>
+                                            <p className="text-xs sm:text-sm font-bold text-emerald-400">Credentials Unlocked</p>
+                                            <p className="text-[10px] sm:text-xs text-emerald-400/70 mt-0.5 leading-relaxed">Store these details securely in your password manager. Do not share them.</p>
                                         </div>
                                     </div>
                                     
                                     <div className="relative group">
-                                        <div className="absolute top-4 right-4 flex gap-2">
+                                        <div className="absolute top-3 right-3 flex gap-2">
                                             <button 
-                                                className="h-8 w-8 flex items-center justify-center bg-black/50 text-gray-400 hover:text-white rounded-lg border border-white/10 hover:bg-white/10 transition-all backdrop-blur-md"
+                                                className="h-7 w-7 flex items-center justify-center bg-black/50 text-gray-400 hover:text-white rounded-md border border-white/10 hover:bg-white/10 transition-all backdrop-blur-md"
                                                 onClick={() => copyToClipboard(JSON.stringify(revealed, null, 2))}
                                                 title="Copy to clipboard"
                                             >
-                                                <Copy className="h-4 w-4" />
+                                                <Copy className="h-3.5 w-3.5" />
                                             </button>
                                             {selected.vpn_type === 'WIREGUARD' && (
                                                 <button 
-                                                    className="h-8 w-8 flex items-center justify-center bg-indigo-500/20 text-indigo-300 hover:text-white rounded-lg border border-indigo-500/30 hover:bg-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-md"
+                                                    className="h-7 w-7 flex items-center justify-center bg-indigo-500/20 text-indigo-300 hover:text-white rounded-md border border-indigo-500/30 hover:bg-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] transition-all backdrop-blur-md"
                                                     onClick={() => download(selected.credential_id)}
                                                     title="Download as Config File"
                                                 >
-                                                    <Download className="h-4 w-4" />
+                                                    <Download className="h-3.5 w-3.5" />
                                                 </button>
                                             )}
                                         </div>
-                                        <pre className="bg-black/60 border border-white/5 rounded-2xl p-6 pt-14 text-sm text-emerald-300 whitespace-pre-wrap overflow-auto max-h-[350px] font-mono shadow-inner custom-scrollbar">
+                                        <pre className="bg-black/60 border border-white/5 rounded-xl p-4 sm:p-5 pt-12 text-xs sm:text-sm text-emerald-300 whitespace-pre-wrap overflow-auto max-h-[250px] font-mono shadow-inner custom-scrollbar">
                                             {JSON.stringify(revealed, null, 2)}
                                         </pre>
                                     </div>
                                     
-                                    <div className="pt-2">
-                                        <button className="w-full py-4 rounded-xl font-bold text-sm bg-white/5 hover:bg-white/10 text-white transition-all border border-white/10" onClick={() => setSelected(null)}>Secure Vault & Close</button>
+                                    <div className="pt-1">
+                                        <button className="w-full py-3 rounded-xl font-bold text-sm bg-white/5 hover:bg-white/10 text-white transition-all border border-white/10" onClick={() => setSelected(null)}>Secure Vault & Close</button>
                                     </div>
                                 </div>
                             )}
                         </div>
                     </div>
-                </div>
+                </div>, document.body
             )}
         </div>
     );
