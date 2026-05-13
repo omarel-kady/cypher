@@ -117,6 +117,9 @@ class Researcher(Base):
     nationality = Column(String(100), nullable=True)
     kyc_address = Column(String(500), nullable=True)
     id_number = Column(String(255), nullable=True)  # stored encrypted
+    gender = Column(String(10), nullable=True)  # MALE / FEMALE
+    full_name_on_id = Column(String(500), nullable=True)  # name as printed on ID
+    full_name_arabic = Column(String(500), nullable=True)  # Arabic name from ID
     
     # Onboarding
     onboarding_completed = Column(Boolean, default=False, nullable=False)

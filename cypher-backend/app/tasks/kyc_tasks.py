@@ -64,16 +64,35 @@ def process_kyc_verification(self, report_id: str) -> dict:
                 logger.warning("[KYC %s] Face match skipped: %s", report_id, exc)
 
         # ------------------------------------------------------------------
-        # 2. OCR on ID front + back via NVIDIA NIM
+        # 2. OCR on ID front + back and LLM Cross-Validation via NVIDIA NIM
         # ------------------------------------------------------------------
-        from app.services.ocr_service import extract_id_data, merge_front_back_ocr
+        from app.services.ocr_service import analyze_id_document
+        
+        expected_data = {
+            "Full Name": user.full_name,
+            "Name on ID": researcher.full_name_on_id if researcher else None,
+            "Arabic Name": researcher.full_name_arabic if researcher else None,
+            "Date of Birth": str(researcher.date_of_birth) if researcher and researcher.date_of_birth else None,
+            "Gender": researcher.gender if researcher else None,
+            "ID Number": researcher.id_number if researcher else None,
+            "Nationality": researcher.nationality if researcher else None,
+            "Address": researcher.kyc_address if researcher else None,
+        }
+        
+        # Remove empty fields
+        expected_data = {k: v for k, v in expected_data.items() if v}
 
-        front_ocr = extract_id_data(report.id_front_b64 or "", side="front")
-        back_ocr  = extract_id_data(report.id_back_b64  or "", side="back")
-        ocr_data  = merge_front_back_ocr(front_ocr, back_ocr)
+        ocr_result = analyze_id_document(
+            front_b64=report.id_front_b64, 
+            back_b64=report.id_back_b64, 
+            expected_data=expected_data
+        )
 
+        ocr_data = ocr_result.get("extracted", {})
+        ai_validation = ocr_result.get("ai_validation", {})
+        
         report.ocr_extracted_data = ocr_data
-        logger.info("[KYC %s] OCR complete: %s", report_id, {k: v for k, v in ocr_data.items() if v})
+        logger.info("[KYC %s] OCR AI complete. Summary: %s", report_id, ai_validation.get("summary"))
 
         # ------------------------------------------------------------------
         # 3. Cross-validation against researcher profile
@@ -87,6 +106,7 @@ def process_kyc_verification(self, report_id: str) -> dict:
             ocr_data=ocr_data,
             face_confidence=face_confidence,
             face_threshold=threshold,
+            ai_validation=ai_validation,
         )
 
         # ------------------------------------------------------------------

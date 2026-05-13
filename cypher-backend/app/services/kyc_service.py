@@ -54,16 +54,29 @@ def decode_and_save_images(
     # ID front (optional)
     id_front_path = None
     if id_front_b64:
-        id_front_path = os.path.join(kyc_dir, "id_front.jpg")
+        clean = _strip_data_url(id_front_b64)
+        # Detect file type from base64 header
+        try:
+            raw = base64.b64decode(clean[:16])
+            ext = "pdf" if raw[:5] == b'%PDF-' else "jpg"
+        except Exception:
+            ext = "jpg"
+        id_front_path = os.path.join(kyc_dir, f"id_front.{ext}")
         with open(id_front_path, "wb") as f:
-            f.write(base64.b64decode(_strip_data_url(id_front_b64)))
+            f.write(base64.b64decode(clean))
 
     # ID back (optional)
     id_back_path = None
     if id_back_b64:
-        id_back_path = os.path.join(kyc_dir, "id_back.jpg")
+        clean = _strip_data_url(id_back_b64)
+        try:
+            raw = base64.b64decode(clean[:16])
+            ext = "pdf" if raw[:5] == b'%PDF-' else "jpg"
+        except Exception:
+            ext = "jpg"
+        id_back_path = os.path.join(kyc_dir, f"id_back.{ext}")
         with open(id_back_path, "wb") as f:
-            f.write(base64.b64decode(_strip_data_url(id_back_b64)))
+            f.write(base64.b64decode(clean))
 
     return selfie_path, id_front_path, id_back_path
 
@@ -112,12 +125,33 @@ def _date_str(d: Optional[date]) -> Optional[str]:
     return d.isoformat() if d else None
 
 
+def _fuzzy_name_match(a: str, b: str) -> bool:
+    """Check if two names match loosely (order-independent word match)."""
+    if not a or not b:
+        return False
+    a_norm = _normalize(a)
+    b_norm = _normalize(b)
+    # Exact substring match
+    if a_norm in b_norm or b_norm in a_norm:
+        return True
+    # Word-set overlap (handles different name ordering)
+    a_words = set(a_norm.split())
+    b_words = set(b_norm.split())
+    if len(a_words) == 0 or len(b_words) == 0:
+        return False
+    overlap = a_words & b_words
+    # At least 50% of the shorter set must overlap
+    min_len = min(len(a_words), len(b_words))
+    return len(overlap) >= max(1, min_len * 0.5)
+
+
 def validate_kyc_data(
     user: User,
     researcher_or_org: Optional[Any],
     ocr_data: Dict[str, Any],
     face_confidence: float,
     face_threshold: float,
+    ai_validation: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Compare OCR-extracted fields against the user's stored profile.
@@ -135,64 +169,24 @@ def validate_kyc_data(
         "note": f"Threshold: {face_threshold:.0f}%",
     })
 
-    # ---- Full Name ----
-    user_name = _normalize(user.full_name)
-    ocr_name = _normalize(ocr_data.get("full_name"))
-    if ocr_name:
-        name_match = ocr_name in user_name or user_name in ocr_name
+    # ---- AI Field Validations ----
+    if ai_validation and "field_checks" in ai_validation:
+        for check in ai_validation.get("field_checks", []):
+            results.append({
+                "field": check.get("field", "Unknown Field"),
+                "user_value": check.get("user_value"),
+                "ocr_value": check.get("ocr_value"),
+                "status": check.get("status", "WARN"),
+                "note": check.get("note"),
+            })
+    else:
         results.append({
-            "field": "Full Name",
-            "user_value": user.full_name,
-            "ocr_value": ocr_data.get("full_name"),
-            "status": "PASS" if name_match else "FAIL",
-            "note": None,
+            "field": "AI Document Validation",
+            "user_value": None,
+            "ocr_value": None,
+            "status": "SKIPPED",
+            "note": "AI validation was not performed or failed.",
         })
-
-    # ---- Researcher-specific checks ----
-    if researcher_or_org and isinstance(researcher_or_org, Researcher):
-        researcher = researcher_or_org
-
-        # Date of Birth
-        researcher_dob = _date_str(researcher.date_of_birth)
-        ocr_dob = ocr_data.get("date_of_birth")
-        if researcher_dob or ocr_dob:
-            results.append({
-                "field": "Date of Birth",
-                "user_value": researcher_dob,
-                "ocr_value": ocr_dob,
-                "status": "PASS" if researcher_dob == ocr_dob else (
-                    "SKIPPED" if not researcher_dob else "FAIL"
-                ),
-                "note": "User has not entered DOB" if not researcher_dob else None,
-            })
-
-        # ID Number
-        researcher_id_num = _normalize(researcher.id_number)
-        ocr_id_num = _normalize(ocr_data.get("id_number"))
-        if researcher_id_num or ocr_id_num:
-            results.append({
-                "field": "ID Number",
-                "user_value": researcher.id_number,
-                "ocr_value": ocr_data.get("id_number"),
-                "status": "PASS" if (researcher_id_num and researcher_id_num == ocr_id_num) else (
-                    "SKIPPED" if not researcher_id_num else "FAIL"
-                ),
-                "note": "User has not entered ID number" if not researcher_id_num else None,
-            })
-
-        # Nationality
-        researcher_nat = _normalize(researcher.nationality)
-        ocr_nat = _normalize(ocr_data.get("nationality"))
-        if researcher_nat or ocr_nat:
-            results.append({
-                "field": "Nationality",
-                "user_value": researcher.nationality,
-                "ocr_value": ocr_data.get("nationality"),
-                "status": "PASS" if (researcher_nat and researcher_nat in ocr_nat) else (
-                    "SKIPPED" if not researcher_nat else "WARN"
-                ),
-                "note": None,
-            })
 
     # ---- Egyptian ID structural validation ----
     if (
@@ -232,6 +226,18 @@ def validate_kyc_data(
                         else None if researcher_dob == id_dob
                         else f"ID encodes {id_dob} but profile has {researcher_dob}"
                     ),
+                })
+
+            # Egyptian ID gender cross-check
+            if parsed and parsed.get("gender") and researcher_or_org.gender:
+                eg_gender = parsed["gender"]
+                user_gender = _normalize(researcher_or_org.gender)
+                results.append({
+                    "field": "ID Gender Cross-check",
+                    "user_value": researcher_or_org.gender,
+                    "ocr_value": eg_gender,
+                    "status": "PASS" if user_gender == _normalize(eg_gender) else "FAIL",
+                    "note": None,
                 })
 
     # ---- Expiry date check ----
