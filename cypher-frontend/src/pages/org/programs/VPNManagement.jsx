@@ -8,7 +8,7 @@ import { hybridVpnApi, programsApi, testingApi } from '../../../api';
 import { EmptyState, LoadingSpinner, PageHeader } from '../../../components/common';
 import { PremiumCard } from '../../../components/PremiumUI';
 
-const inputClass = 'input w-full';
+const inputClass = "w-full bg-[#0a0a0c] border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 outline-none transition-all placeholder-gray-600 appearance-none";
 
 export default function VPNManagement() {
     const { id: programId } = useParams();
@@ -111,9 +111,17 @@ export default function VPNManagement() {
     return (
         <div className="max-w-6xl mx-auto pb-16 space-y-8">
             <PageHeader title="VPN Access Management" subtitle="Secure credential vault, provisioning, and session monitoring" />
-            <div className="flex flex-wrap gap-2">
+            <div className="flex bg-[#0a0a0c] border border-white/10 p-1.5 rounded-2xl w-max overflow-x-auto custom-scrollbar">
                 {tabs.map(([id, label]) => (
-                    <button key={id} onClick={() => setTab(id)} className={`px-4 py-2 rounded-lg text-xs font-semibold border ${tab === id ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white/[0.03] text-gray-400 border-white/10'}`}>
+                    <button 
+                        key={id} 
+                        onClick={() => setTab(id)} 
+                        className={`px-6 py-2.5 rounded-xl text-sm font-bold tracking-wide transition-all whitespace-nowrap ${
+                            tab === id 
+                            ? 'bg-indigo-500/20 text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.2)] border border-indigo-500/30' 
+                            : 'text-gray-500 hover:text-white border border-transparent'
+                        }`}
+                    >
                         {label}
                     </button>
                 ))}
@@ -137,14 +145,38 @@ export default function VPNManagement() {
                     </PremiumCard>
                     <PremiumCard title="Credential Vault" icon={FileKey} className="lg:col-span-2">
                         {credentialLoading ? <LoadingSpinner /> : credentials.length === 0 ? <EmptyState icon={Lock} title="No credentials" description="Upload a VPN credential to make it available to eligible researchers." /> : (
-                            <div className="space-y-3">
+                            <div className="space-y-4">
                                 {credentials.map(c => (
-                                    <div key={c.credential_id} className="p-4 bg-black/30 border border-white/10 rounded-2xl flex items-center justify-between gap-4">
-                                        <div>
-                                            <p className="text-sm font-semibold text-white">{c.title}</p>
-                                            <p className="text-xs text-gray-500">{c.vpn_type} · downloads {c.download_count} · {c.revoked_at ? 'revoked' : 'active'}</p>
+                                    <div key={c.credential_id} className="relative overflow-hidden p-5 bg-[#0a0a0c] border border-white/5 rounded-2xl group hover:border-indigo-500/30 transition-all duration-300 hover:shadow-[0_0_30px_-10px_rgba(99,102,241,0.15)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[50px] rounded-full group-hover:bg-indigo-500/10 transition-all duration-700 pointer-events-none" />
+                                        <div className="flex items-center gap-4 relative z-10 min-w-0">
+                                            <div className="h-12 w-12 rounded-xl bg-white/[0.03] flex items-center justify-center border border-white/10 group-hover:border-indigo-500/30 group-hover:bg-indigo-500/10 transition-colors shrink-0">
+                                                <FileKey className="h-5 w-5 text-gray-500 group-hover:text-indigo-400 transition-colors" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-white text-base group-hover:text-indigo-100 transition-colors truncate">{c.title}</p>
+                                                <div className="flex items-center flex-wrap gap-2 mt-1.5">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md">{c.vpn_type}</span>
+                                                    <span className="text-[10px] uppercase text-gray-600 font-bold">•</span>
+                                                    <span className="text-[10px] font-semibold text-gray-500">{c.download_count} downloads</span>
+                                                    <span className="text-[10px] uppercase text-gray-600 font-bold">•</span>
+                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${c.revoked_at ? 'text-red-400 bg-red-500/10 border border-red-500/20' : 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'}`}>
+                                                        {c.revoked_at ? 'Revoked' : 'Active'}
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        {!c.revoked_at && <button className="btn-secondary text-red-300" onClick={() => revokeMutation.mutate(c.credential_id)}><Trash2 className="h-4 w-4" /></button>}
+                                        <div className="relative z-10 shrink-0 w-full sm:w-auto flex justify-end">
+                                            {!c.revoked_at && (
+                                                <button 
+                                                    className="h-10 w-10 flex items-center justify-center rounded-xl bg-red-500/5 text-red-400 border border-red-500/10 hover:bg-red-500 hover:text-white hover:border-red-500 hover:shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all" 
+                                                    onClick={() => revokeMutation.mutate(c.credential_id)}
+                                                    title="Revoke Credential"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -170,13 +202,35 @@ export default function VPNManagement() {
             {tab === 'sessions' && (
                 <PremiumCard title="Sessions" icon={Activity}>
                     {sessions.length === 0 ? <EmptyState icon={Activity} title="No sessions" description="VPN activity will appear here." /> : (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                             {sessions.map(s => (
-                                <div key={s.session_id} className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 bg-black/30 border border-white/10 rounded-2xl text-sm">
-                                    <span className="text-white">{s.vpn_username || 'researcher'}</span>
-                                    <span className="text-gray-400">{s.source_ip || 'unknown'} → {s.assigned_vpn_ip || '-'}</span>
-                                    <span className="text-gray-400">{s.connected_at ? new Date(s.connected_at).toLocaleString() : '-'}</span>
-                                    <span className={s.disconnected_at ? 'text-gray-500' : 'text-emerald-400'}>{s.disconnected_at ? 'Ended' : 'Active'}</span>
+                                <div key={s.session_id} className="grid grid-cols-1 md:grid-cols-4 gap-4 p-5 bg-[#0a0a0c] border border-white/5 hover:border-indigo-500/30 rounded-2xl text-sm transition-all relative overflow-hidden group">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[50px] rounded-full group-hover:bg-indigo-500/10 transition-all duration-700 pointer-events-none" />
+                                    
+                                    <div className="relative z-10">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">User</p>
+                                        <span className="text-white font-semibold flex items-center gap-2">
+                                            <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                                            {s.vpn_username || 'researcher'}
+                                        </span>
+                                    </div>
+                                    <div className="relative z-10">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Routing</p>
+                                        <span className="text-gray-300 font-mono text-[11px] bg-white/5 px-2.5 py-1 rounded-lg border border-white/10 flex items-center gap-2 w-max">
+                                            {s.source_ip || 'unknown'} 
+                                            <span className="text-indigo-400">→</span> 
+                                            {s.assigned_vpn_ip || '-'}
+                                        </span>
+                                    </div>
+                                    <div className="relative z-10">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Connected</p>
+                                        <span className="text-gray-300">{s.connected_at ? new Date(s.connected_at).toLocaleString() : '-'}</span>
+                                    </div>
+                                    <div className="relative z-10 flex flex-col justify-center">
+                                        <span className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider w-max border ${s.disconnected_at ? 'text-gray-500 bg-gray-900/50 border-gray-800' : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.15)]'}`}>
+                                            {s.disconnected_at ? 'Ended' : 'Active Session'}
+                                        </span>
+                                    </div>
                                 </div>
                             ))}
                         </div>
