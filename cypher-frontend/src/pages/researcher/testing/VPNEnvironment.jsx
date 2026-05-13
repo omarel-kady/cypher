@@ -59,13 +59,13 @@ function ProgramCard({ app, onClick }) {
     return (
         <button 
             onClick={onClick}
-            className="w-full text-left card p-6 border border-gray-800 hover:border-indigo-500/50 hover:bg-gray-800/30 transition-all duration-300 group relative overflow-hidden flex flex-col h-full"
+            className="w-full text-left bg-[#111214] border border-white/5 p-6 rounded-[24px] hover:border-indigo-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden flex flex-col h-full"
         >
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/5 blur-[60px] rounded-full group-hover:bg-indigo-500/10 transition-all duration-700" />
             
-            <div className="flex justify-between items-start mb-4">
+            <div className="relative flex justify-between items-start mb-4">
                 <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-xl bg-indigo-900/40 border border-indigo-500/30 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                    <div className="h-12 w-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                         <Shield className="h-6 w-6 text-indigo-400" />
                     </div>
                     <div>
@@ -79,7 +79,7 @@ function ProgramCard({ app, onClick }) {
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mt-auto pt-6 p-4 rounded-xl bg-black/40 border border-gray-800/50">
+            <div className="relative z-10 grid grid-cols-2 gap-4 mt-auto pt-6 p-4 rounded-xl bg-black/40 border border-gray-800/50">
                 <div>
                     <p className="text-xs text-gray-500 mb-1 font-medium">Access Type</p>
                     <div className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${isNone ? 'bg-gray-900/30 text-gray-400 border-gray-700/50' : (isCypher ? 'bg-indigo-900/30 text-indigo-400 border-indigo-700/50' : 'bg-amber-900/30 text-amber-400 border-amber-700/50')}`}>
@@ -105,7 +105,7 @@ function ProgramCard({ app, onClick }) {
                 </div>
             </div>
             
-            <div className="mt-5 flex items-center text-xs text-indigo-400 font-bold uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
+            <div className="relative z-10 mt-5 flex items-center text-xs text-indigo-400 font-bold uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
                 Enter Environment <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span>
             </div>
         </button>
