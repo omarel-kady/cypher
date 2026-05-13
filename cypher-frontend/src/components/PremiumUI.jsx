@@ -15,27 +15,46 @@ export function PremiumShimmer({ className = "" }) {
     );
 }
 
-export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick }) {
+export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', trend, onClick }) {
     const spark = genSpark();
+    
+    // Explicit mappings for Tailwind safelisting
+    const colorMaps = {
+        indigo: { bg: 'bg-indigo-500/10', text: 'text-indigo-400', border: 'border-indigo-500/20', hoverBorder: 'hover:border-indigo-500/30', glow: 'bg-indigo-500/5', hoverGlow: 'group-hover:bg-indigo-500/10', stroke: '#6366f1' },
+        sky: { bg: 'bg-sky-500/10', text: 'text-sky-400', border: 'border-sky-500/20', hoverBorder: 'hover:border-sky-500/30', glow: 'bg-sky-500/5', hoverGlow: 'group-hover:bg-sky-500/10', stroke: '#0ea5e9' },
+        emerald: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20', hoverBorder: 'hover:border-emerald-500/30', glow: 'bg-emerald-500/5', hoverGlow: 'group-hover:bg-emerald-500/10', stroke: '#10b981' },
+        amber: { bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20', hoverBorder: 'hover:border-amber-500/30', glow: 'bg-amber-500/5', hoverGlow: 'group-hover:bg-amber-500/10', stroke: '#f59e0b' },
+        red: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20', hoverBorder: 'hover:border-red-500/30', glow: 'bg-red-500/5', hoverGlow: 'group-hover:bg-red-500/10', stroke: '#ef4444' },
+        gray: { bg: 'bg-gray-500/10', text: 'text-gray-400', border: 'border-gray-500/20', hoverBorder: 'hover:border-gray-500/30', glow: 'bg-gray-500/5', hoverGlow: 'group-hover:bg-gray-500/10', stroke: '#6b7280' },
+        purple: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/20', hoverBorder: 'hover:border-purple-500/30', glow: 'bg-purple-500/5', hoverGlow: 'group-hover:bg-purple-500/10', stroke: '#a855f7' }
+    };
+    
+    const theme = colorMaps[color] || colorMaps.indigo;
+
     return (
         <div
             onClick={onClick}
-            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all hover:border-${color}-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all ${theme.hoverBorder} hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
         >
-            <div className={`absolute -top-10 -right-10 w-32 h-32 bg-${color}-500/5 blur-[60px] rounded-full group-hover:bg-${color}-500/10 transition-all duration-700`} />
+            <div className={`absolute -top-10 -right-10 w-32 h-32 ${theme.glow} blur-[60px] rounded-full ${theme.hoverGlow} transition-all duration-700`} />
             <div className="relative flex justify-between items-start mb-4">
-                <div className={`w-10 h-10 rounded-2xl bg-${color}-500/10 flex items-center justify-center border border-${color}-500/20 group-hover:scale-110 transition-transform`}>
-                    <Icon className={`w-5 h-5 text-${color}-400`} />
+                <div className={`w-10 h-10 rounded-2xl ${theme.bg} flex items-center justify-center border ${theme.border} group-hover:scale-110 transition-transform`}>
+                    <Icon className={`w-5 h-5 ${theme.text}`} />
                 </div>
                 {trend && (
-                    <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
+                    <span className={`text-xs font-semibold px-2 py-1 rounded-lg border shadow-lg ${
+                        color === 'emerald' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 shadow-emerald-500/5' :
+                        color === 'red' ? 'text-red-400 bg-red-500/10 border-red-500/20 shadow-red-500/5' :
+                        color === 'amber' ? 'text-amber-400 bg-amber-500/10 border-amber-500/20 shadow-amber-500/5' :
+                        'text-indigo-400 bg-indigo-500/10 border-indigo-500/20 shadow-indigo-500/5'
+                    }`}>
                         {trend}
                     </span>
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-xs sm:text-xs uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
-                <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
+                <h3 className="text-gray-500 font-extrabold text-xs sm:text-[10px] uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
+                <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-gray-400 transition-all drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
@@ -43,7 +62,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                         <Area
                             type="monotone"
                             dataKey="v"
-                            stroke={color === 'green' ? '#10b981' : color === 'red' ? '#ef4444' : '#6366f1'}
+                            stroke={theme.stroke}
                             fill="transparent"
                             strokeWidth={2}
                             dot={false}
@@ -51,9 +70,6 @@ export function PremiumStatBox({ title, value, icon: Icon, color, trend, onClick
                         />
                     </AreaChart>
                 </ResponsiveContainer>
-            </div>
-            <div className="absolute bottom-4 right-6 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
-                <ArrowRight size={14} className="text-gray-400" />
             </div>
         </div>
     );

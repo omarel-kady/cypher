@@ -24,18 +24,30 @@ const COMPLIANCE_LABELS = {
 
 // ─── Step Badge Helper ──────────────────────────────────────────────────────
 const StepBadge = ({ number, title, isComplete, isLocked }) => (
-    <div className="flex items-center gap-4 mb-4 pb-3 border-b border-gray-800/60">
-        <div className={`h-10 w-10 rounded-xl flex items-center justify-center border shadow-lg transition-colors ${
-            isComplete ? 'bg-emerald-900/40 border-emerald-500/30 text-emerald-400' :
+    <div className="flex items-center gap-4 mb-5">
+        <div className={`h-12 w-12 rounded-2xl flex items-center justify-center border transition-all duration-300 relative ${
+            isComplete ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.15)]' :
             isLocked ? 'bg-gray-900/40 border-gray-800 text-gray-600' :
-            'bg-indigo-900/40 border-indigo-500/30 text-indigo-400'
+            'bg-indigo-500/10 border-indigo-500/20 text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.15)]'
         }`}>
-            {isComplete ? <CheckCircle className="h-5 w-5" /> : isLocked ? <Lock className="h-5 w-5" /> : <span className="font-bold text-lg">{number}</span>}
+            {isComplete && <div className="absolute inset-0 rounded-2xl bg-emerald-400/5 animate-pulse" />}
+            {!isComplete && !isLocked && <div className="absolute inset-0 rounded-2xl bg-indigo-400/5 animate-pulse" />}
+            
+            <div className="relative z-10">
+                {isComplete ? <CheckCircle className="h-6 w-6" /> : isLocked ? <Lock className="h-6 w-6" /> : <span className="font-bold text-xl">{number}</span>}
+            </div>
         </div>
         <div>
-            <h2 className={`text-lg font-semibold flex items-center gap-2 ${isLocked ? 'text-gray-500' : 'text-white'}`}>
+            <h2 className={`text-xl font-bold tracking-tight transition-colors ${
+                isComplete ? 'text-emerald-50' :
+                isLocked ? 'text-gray-500' : 'text-white'
+            }`}>
                 {title}
             </h2>
+            <div className={`h-1 w-12 rounded-full mt-1.5 transition-colors ${
+                isComplete ? 'bg-emerald-500/50' :
+                isLocked ? 'bg-gray-800' : 'bg-indigo-500/50'
+            }`} />
         </div>
     </div>
 );
@@ -385,7 +397,7 @@ export default function ResearcherVPN() {
                 <div className="space-y-6 mt-6">
                     <button 
                         onClick={() => { setSelectedProgram(null); setActiveSessionId(null); }}
-                        className="btn-secondary py-2 px-4 flex items-center gap-2 mb-2 border-indigo-900/30 text-indigo-300 hover:text-indigo-200 hover:bg-indigo-900/20"
+                        className="flex items-center gap-2 mb-4 px-4 py-2 rounded-xl text-sm font-semibold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 transition-all w-max"
                     >
                         <span>←</span> Back to Overview
                     </button>
@@ -397,6 +409,7 @@ export default function ResearcherVPN() {
                                         title="Target Asset"
                                         value={programDisplayName}
                                         icon={Activity}
+                                        color="indigo"
                                         trend="Active"
                                         trendUp={true}
                                     />
@@ -404,6 +417,7 @@ export default function ResearcherVPN() {
                                         title="VPN Status"
                                         value={isVpnLoading ? 'Loading...' : (vpnData?.vpn_mode === 'NONE' ? 'Not Required' : (vpnData?.vpn_mode === 'ORG_MANAGED' ? 'Org Provided' : 'Cypher Managed'))}
                                         icon={Shield}
+                                        color={vpnData ? "sky" : "gray"}
                                         trend={vpnData ? "Ready" : "Pending"}
                                         trendUp={!!vpnData}
                                     />
@@ -411,6 +425,7 @@ export default function ResearcherVPN() {
                                         title="Device Compliance"
                                         value={vpnData?.compliance?.compliant ? "Pass" : "Pending Check"}
                                         icon={MonitorSmartphone}
+                                        color={vpnData?.compliance?.compliant ? "emerald" : "amber"}
                                         trend={vpnData?.compliance?.compliant ? "Secure" : "Action Required"}
                                         trendUp={vpnData?.compliance?.compliant}
                                     />
@@ -418,6 +433,7 @@ export default function ResearcherVPN() {
                                         title="Active Session"
                                         value={activeSessionId ? "Connected" : "Disconnected"}
                                         icon={Wifi}
+                                        color={activeSessionId ? "emerald" : "gray"}
                                         trend={activeSessionId ? "Logging Data" : "Offline"}
                                         trendUp={!!activeSessionId}
                                     />
@@ -1077,23 +1093,26 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         {credentials.map(c => (
-                            <div key={c.credential_id} className="relative overflow-hidden p-6 bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-2xl group hover:border-indigo-500/30 transition-colors">
-                                <div className="absolute top-0 right-0 p-4">
-                                    <span className="text-[10px] uppercase tracking-widest font-semibold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                            <div key={c.credential_id} className="relative overflow-hidden p-6 bg-[#0a0a0c] border border-white/5 rounded-3xl group hover:border-indigo-500/30 transition-all duration-500 hover:shadow-[0_0_40px_-15px_rgba(99,102,241,0.2)]">
+                                <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/5 blur-[50px] rounded-full group-hover:bg-indigo-500/10 transition-all duration-700" />
+                                
+                                <div className="absolute top-0 right-0 p-5">
+                                    <span className="text-[10px] uppercase tracking-widest font-bold text-emerald-400 flex items-center gap-1.5">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                                         Ready to Use
                                     </span>
                                 </div>
                                 
-                                <div className="flex items-start gap-4 mb-6">
-                                    <div className="h-10 w-10 rounded-lg bg-gray-800 flex items-center justify-center border border-gray-700">
-                                        <Lock className="h-5 w-5 text-gray-300" />
+                                <div className="relative flex items-start gap-4 mb-6 z-10">
+                                    <div className="h-12 w-12 rounded-2xl bg-white/[0.03] flex items-center justify-center border border-white/10 group-hover:bg-indigo-500/10 group-hover:border-indigo-500/20 group-hover:text-indigo-400 transition-colors shrink-0">
+                                        <Lock className="h-5 w-5 text-gray-400 group-hover:text-indigo-400 transition-colors" />
                                     </div>
-                                    <div>
-                                        <p className="font-semibold text-white text-lg">{normalizeCredentialTitle(c.title)}</p>
-                                        <div className="flex items-center gap-2 mt-1.5">
-                                            <span className="text-xs text-gray-400 bg-gray-800 px-2 py-0.5 rounded">{c.vpn_type}</span>
+                                    <div className="pt-1 pr-20">
+                                        <p className="font-bold text-white text-lg group-hover:text-indigo-100 transition-colors leading-tight">{normalizeCredentialTitle(c.title)}</p>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg">{c.vpn_type}</span>
                                             {c.one_time_view && (
-                                                <span className="text-xs text-amber-400 bg-amber-900/30 border border-amber-700/50 px-2 py-0.5 rounded flex items-center gap-1">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
                                                     <AlertCircle className="h-3 w-3" /> One-time Reveal
                                                 </span>
                                             )}
@@ -1101,20 +1120,20 @@ function OrgManagedPanel({ credentials, programId, programName }) {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                                <div className="relative flex flex-col sm:flex-row gap-3 pt-3 border-t border-white/5 z-10">
                                     <button 
-                                        className="btn-primary flex-1 justify-center py-2.5 shadow-lg shadow-indigo-500/20" 
+                                        className="flex-1 px-5 py-3 rounded-xl font-semibold text-sm bg-indigo-500 text-white hover:bg-indigo-400 hover:shadow-[0_0_20px_rgba(99,102,241,0.4)] transition-all flex items-center justify-center gap-2" 
                                         onClick={() => { setSelected(c); setRevealed(null); setCode(''); }}
                                     >
-                                        <ShieldCheck className="h-4 w-4 mr-2" />
+                                        <ShieldCheck className="h-4 w-4" />
                                         Reveal Access Details
                                     </button>
                                     <button 
-                                        className="btn-secondary py-2.5 px-5 group-hover:border-gray-500 transition-colors" 
+                                        className="px-5 py-3 rounded-xl font-semibold text-sm bg-white/5 text-white hover:bg-white/10 border border-white/10 transition-all flex items-center justify-center gap-2" 
                                         onClick={() => download(c.credential_id)}
                                         title="Download Config File directly"
                                     >
-                                        <Download className="h-4 w-4 mr-2" />
+                                        <Download className="h-4 w-4" />
                                         Download
                                     </button>
                                 </div>
