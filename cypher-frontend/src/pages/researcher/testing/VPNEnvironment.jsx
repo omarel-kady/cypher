@@ -10,7 +10,7 @@ import {
     RotateCcw, Lock, Unlock, Activity, ShieldOff,
     Terminal, Monitor, ChevronDown, ChevronUp, BookOpen, Filter,
     Timer, Play, Square, Globe, Bug, HelpCircle, X, Search, Skull, AlertTriangle,
-    Code2, Smartphone, Cloud, Database, House, Grid2x2, LogIn
+    Code2, Smartphone, Cloud, Database
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '../../../store/authStore';
@@ -86,7 +86,7 @@ function ProgramCard({ app, onClick, scopeSummary }) {
     return (
         <button
             onClick={onClick}
-            className="w-full max-w-[406px] mx-auto text-left bg-gradient-to-br from-[#111214] via-[#0e1016] to-[#0a0a0c] border border-white/[0.055] px-7 py-8 rounded-[32px] hover:border-indigo-500/26 hover:shadow-[0_0_80px_-20px_rgba(99,102,241,0.22)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden flex flex-col h-full min-h-[772px]"
+            className="w-full max-w-[406px] mx-auto text-left bg-gradient-to-br from-[#111214] via-[#0e1016] to-[#0a0a0c] border border-white/[0.055] px-7 py-8 rounded-[32px] hover:border-indigo-500/26 hover:shadow-[0_0_80px_-20px_rgba(99,102,241,0.22)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden flex flex-col h-full min-h-[680px]"
         >
             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.04] blur-[84px] rounded-full group-hover:bg-indigo-500/[0.14] group-hover:scale-150 transition-all duration-700 ease-out translate-x-1/3 -translate-y-1/3" />
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/[0.045] blur-[64px] rounded-full group-hover:bg-purple-500/[0.08] group-hover:scale-150 transition-all duration-700 ease-out -translate-x-1/3 translate-y-1/3" />
@@ -179,7 +179,7 @@ function ProgramCard({ app, onClick, scopeSummary }) {
                     </div>
                 </div>
 
-                <div className="flex-1 min-h-[88px]" />
+                <div className="flex-1 min-h-[24px]" />
 
                 <div className="pt-4 mt-auto border-t border-white/5 space-y-3">
                     <div className="w-full rounded-[12px] bg-[#6671de] hover:bg-[#7480ef] text-white text-center py-3.5 text-[15px] font-semibold transition-colors shadow-[0_16px_35px_-22px_rgba(109,118,228,0.95)]">
@@ -498,19 +498,6 @@ export default function ResearcherVPN() {
                 </div>
             ) : !selectedProgram ? (
                 <div className="mt-8 space-y-7 max-w-[1320px] mx-auto">
-                    <div className="flex justify-center">
-                        <div className="inline-flex items-center gap-1 rounded-[20px] border border-white/[0.07] bg-[#0f1116] p-1.5 shadow-[0_10px_40px_-28px_rgba(255,255,255,0.35)]">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
-                                <House className="h-[17px] w-[17px]" />
-                            </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] bg-white/[0.04] text-indigo-300 border border-white/[0.08] shadow-inner">
-                                <Grid2x2 className="h-[17px] w-[17px]" />
-                            </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-[16px] text-gray-400 hover:text-white hover:bg-white/5 transition-colors">
-                                <LogIn className="h-[17px] w-[17px]" />
-                            </div>
-                        </div>
-                    </div>
                     <div className="flex items-end justify-between border-b border-white/[0.06] pb-6">
                         <div>
                             <h2 className="text-[42px] leading-none font-bold text-white tracking-[-0.03em]">Active Environments</h2>
