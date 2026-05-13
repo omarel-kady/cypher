@@ -1351,8 +1351,8 @@ function KYCSection({ user }) {
                         <ShieldCheck size={40} />
                     </div>
                     <div>
-                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-2">Protocol: IDENTITY_VERIFIED</h3>
-                        <p className="text-sm font-medium text-emerald-400/80 leading-relaxed max-w-xl">Your structural identity has been fully validated across the secure nexus. Operational constraints have been lifted.</p>
+                        <h3 className="text-xl font-semibold text-white tracking-tighter uppercase mb-2">Identity Verified</h3>
+                        <p className="text-sm font-medium text-emerald-400/80 leading-relaxed max-w-xl">Your identity has been successfully verified. You now have full access to all platform features including paid bounty programs.</p>
                     </div>
                 </div>
             </PremiumCard>
@@ -1363,20 +1363,20 @@ function KYCSection({ user }) {
         PROCESSING: { 
             icon: Loader2, 
             class: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400',
-            label: 'SIGNAL_PROCESSING', 
-            text: 'Our heuristic engines are analyzing your transmission. Expected uptime: 2-5 minutes.' 
+            label: 'Processing', 
+            text: 'Your documents are being analyzed. This usually takes 2–5 minutes.' 
         },
         PENDING_ADMIN_REVIEW: { 
             icon: Clock, 
             class: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-            label: 'ADMIN_SUPERVISION', 
-            text: 'AI pre-screening complete. A senior adjudicator is performing final verification.' 
+            label: 'Pending Review', 
+            text: 'Automated checks are complete. An admin is now reviewing your submission for final approval.' 
         },
         REJECTED: { 
             icon: XCircle, 
             class: 'bg-red-500/10 border-red-500/20 text-red-400',
-            label: 'PROTOCOL_FAILURE', 
-            text: 'The identity transmission was rejected due to structural inconsistencies.' 
+            label: 'Rejected', 
+            text: 'Your verification was rejected. Please check the feedback below and resubmit.' 
         },
     };
 
@@ -1391,11 +1391,11 @@ function KYCSection({ user }) {
                             <cfg.icon size={32} className={status === 'PROCESSING' ? 'animate-spin' : ''} />
                         </div>
                         <div className="flex-1 text-center md:text-left">
-                            <h4 className="text-lg font-semibold tracking-tighter uppercase mb-2">HUB_STATUS: {cfg.label}</h4>
+                            <h4 className="text-lg font-semibold tracking-tighter uppercase mb-2">Status: {cfg.label}</h4>
                             <p className="text-sm font-medium opacity-70 leading-relaxed">{cfg.text}</p>
                             {kycStatus.admin_feedback && (
                                 <div className="mt-6 p-4 bg-black/20 rounded-2xl border border-white/5 text-xs font-mono tracking-tighter">
-                                    <span className="text-red-400 font-bold uppercase mr-2">[FEEDBACK]:</span>
+                                    <span className="text-red-400 font-bold uppercase mr-2">Admin Feedback:</span>
                                     {kycStatus.admin_feedback}
                                 </div>
                             )}
@@ -1408,11 +1408,11 @@ function KYCSection({ user }) {
                         <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[120px] pointer-events-none" />
                             <div className="relative z-10">
-                                <h3 className="text-lg font-semibold text-white tracking-widest uppercase mb-6">Initialize Validation Flow</h3>
-                                <p className="text-sm text-gray-500 max-w-2xl leading-relaxed mb-10">Unlock high-tier operational opportunities by validating your presence. The protocol requires structural metadata and biometric verification.</p>
+                                <h3 className="text-lg font-semibold text-white tracking-widest uppercase mb-6">Verify Your Identity</h3>
+                                <p className="text-sm text-gray-500 max-w-2xl leading-relaxed mb-10">Verify your identity to unlock paid bounty programs and full platform access. You'll need your ID document and a quick face scan.</p>
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                                    {['Structural ID Scan', 'Metadata Extraction', 'Biometric Sync'].map((step, i) => (
+                                    {['Upload ID Document', 'Personal Details', 'Face Verification'].map((step, i) => (
                                         <div key={i} className="flex items-center gap-4 bg-black/20 border border-white/5 p-5 rounded-3xl">
                                             <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-semibold">{i + 1}</div>
                                             <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{step}</span>
@@ -1421,7 +1421,7 @@ function KYCSection({ user }) {
                                 </div>
 
                                 <button onClick={() => setShowWizard(true)} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
-                                    <ScanFace size={18} /> INITIATE IDENTITY HANDSHAKE
+                                    <ScanFace size={18} /> Start Verification
                                 </button>
                             </div>
                         </div>

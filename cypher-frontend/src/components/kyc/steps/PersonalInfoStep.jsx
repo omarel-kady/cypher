@@ -1,10 +1,17 @@
 /**
- * PersonalInfoStep — Step 1 of the KYC wizard.
- * User selects their nationality; the ID number field label/hint/format updates automatically.
- * For countries without a national ID, a Passport / Driver's License toggle appears.
+ * PersonalInfoStep — Step 1 of the KYC wizard (desktop-first).
+ *
+ * Collects: nationality, gender, full name on ID, date of birth,
+ *           ID number, address, and optional Arabic name.
+ *
+ * All fields the user enters here will be cross-validated against
+ * AI-extracted OCR data from the uploaded ID document.
  */
 import { useState, useMemo } from 'react';
-import { ChevronRight, Search, Globe, CreditCard, FileText, Car, Calendar } from 'lucide-react';
+import {
+  ChevronRight, Search, Globe, CreditCard, FileText, Car,
+  Calendar, User, MapPin, Languages,
+} from 'lucide-react';
 import {
   NATIONALITY_LIST,
   getNationalityConfig,
@@ -13,15 +20,19 @@ import {
 } from '../nationalityConfig';
 
 export default function PersonalInfoStep({ onNext }) {
-  const [search,      setSearch]      = useState('');
-  const [dropOpen,    setDropOpen]    = useState(false);
-  const [nationality, setNationality] = useState(null);   // { code, label }
-  const [subType,     setSubType]     = useState('PASSPORT'); // only when MULTI
-  const [idNumber,    setIdNumber]    = useState('');
-  const [dob,         setDob]         = useState('');     // YYYY-MM-DD
-  const [error,       setError]       = useState(null);
+  const [search,        setSearch]        = useState('');
+  const [dropOpen,      setDropOpen]      = useState(false);
+  const [nationality,   setNationality]   = useState(null);   // { code, label }
+  const [subType,       setSubType]       = useState('PASSPORT');
+  const [idNumber,      setIdNumber]      = useState('');
+  const [dob,           setDob]           = useState('');
+  const [gender,        setGender]        = useState('');
+  const [fullNameOnId,  setFullNameOnId]  = useState('');
+  const [address,       setAddress]       = useState('');
+  const [arabicName,    setArabicName]    = useState('');
+  const [error,         setError]         = useState(null);
 
-  // Max date = 18 years ago (minimum age)
+  // Max date = 18 years ago
   const maxDob = useMemo(() => {
     const d = new Date();
     d.setFullYear(d.getFullYear() - 18);
@@ -30,7 +41,6 @@ export default function PersonalInfoStep({ onNext }) {
 
   const idConfig = nationality ? getNationalityConfig(nationality.code) : null;
 
-  // Derived field config: for MULTI, use the sub-type config
   const fieldConfig = useMemo(() => {
     if (!idConfig) return null;
     if (idConfig.type === 'MULTI') {
@@ -44,7 +54,9 @@ export default function PersonalInfoStep({ onNext }) {
     return idConfig.type === 'MULTI' ? subType : idConfig.type;
   }, [idConfig, subType]);
 
-  // Filter nationality list
+  // Show Arabic name field for MENA countries
+  const showArabicName = nationality && ['EG', 'SA', 'AE', 'JO', 'KW', 'BH', 'QA', 'OM', 'IQ', 'LB', 'SY', 'PS', 'MA', 'TN', 'DZ', 'LY', 'YE', 'SD'].includes(nationality.code);
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return q ? NATIONALITY_LIST.filter(n => n.label.toLowerCase().includes(q)) : NATIONALITY_LIST;
@@ -69,107 +81,161 @@ export default function PersonalInfoStep({ onNext }) {
 
   const handleContinue = () => {
     if (!nationality) { setError('Please select your nationality.'); return; }
+    if (!gender) { setError('Please select your gender.'); return; }
+    if (!fullNameOnId.trim()) { setError('Please enter your full name as it appears on your ID.'); return; }
     if (!dob) { setError('Please enter your date of birth.'); return; }
     if (!idNumber.trim()) { setError('Please enter your ID number.'); return; }
     const validationError = fieldConfig?.validate(idNumber);
     if (validationError) { setError(validationError); return; }
-    onNext({ nationality: nationality.code, id_number: idNumber, id_type: resolvedIdType, date_of_birth: dob });
+    onNext({
+      nationality: nationality.code,
+      id_number: idNumber,
+      id_type: resolvedIdType,
+      date_of_birth: dob,
+      gender,
+      full_name_on_id: fullNameOnId.trim(),
+      address: address.trim() || undefined,
+      full_name_arabic: arabicName.trim() || undefined,
+    });
   };
 
   return (
-    <div className="flex flex-col gap-4">
-
-      {/* Instruction banner */}
-      <div className="bg-indigo-900/30 border border-indigo-500/30 rounded-xl p-3 flex items-start gap-3">
-        <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
-          <Globe size={14} color="#fff" />
+    <div className="kyc-personal-info">
+      {/* Header */}
+      <div className="kyc-section-banner">
+        <div className="kyc-section-banner__icon">
+          <Globe size={16} color="#fff" />
         </div>
         <div>
-          <p className="text-white font-semibold text-sm">Personal Identity</p>
-          <p className="text-gray-400 text-xs mt-0.5">
-            Select your nationality — the ID number field will adjust automatically.
+          <p className="kyc-section-banner__title">Personal Identity</p>
+          <p className="kyc-section-banner__desc">
+            Enter your details exactly as they appear on your ID document.
+            This information will be cross-validated against the uploaded document.
           </p>
         </div>
       </div>
 
-      {/* ── Nationality dropdown ─────────────────────────────────────────── */}
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Nationality
-        </label>
-
-        {/* Trigger button */}
-        <button
-          type="button"
-          onClick={() => setDropOpen(v => !v)}
-          className="input flex items-center justify-between text-left"
-          style={{ minHeight: 42 }}
-        >
-          <span className={nationality ? 'text-white text-sm' : 'text-gray-500 text-sm'}>
-            {nationality ? nationality.label : 'Select your nationality…'}
-          </span>
-          <Search size={15} className="text-gray-500 shrink-0" />
-        </button>
-
-        {/* Dropdown panel */}
-        {dropOpen && (
-          <div
-            className="rounded-xl border border-white/10 overflow-hidden"
-            style={{ background: 'rgba(15,16,17,0.98)', boxShadow: '0 8px 32px rgba(0,0,0,0.6)' }}
+      {/* ── Row 1: Nationality + Gender ──────────────────────────── */}
+      <div className="kyc-form-row">
+        {/* Nationality */}
+        <div className="kyc-field" style={{ flex: 2 }}>
+          <label className="kyc-field__label">Nationality</label>
+          <button
+            type="button"
+            onClick={() => setDropOpen(v => !v)}
+            className="kyc-field__trigger"
           >
-            {/* Search inside dropdown */}
-            <div className="p-2 border-b border-white/5">
-              <div className="relative">
-                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+            <span className={nationality ? 'text-white' : 'text-gray-500'}>
+              {nationality ? nationality.label : 'Select nationality…'}
+            </span>
+            <Search size={15} className="text-gray-500 shrink-0" />
+          </button>
+
+          {dropOpen && (
+            <div className="kyc-dropdown">
+              <div className="kyc-dropdown__search">
+                <Search size={13} className="kyc-dropdown__search-icon" />
                 <input
                   autoFocus
                   type="text"
                   placeholder="Search country…"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  className="w-full bg-white/5 border border-white/5 rounded-lg pl-8 pr-3 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-indigo-500/50"
+                  className="kyc-dropdown__input"
                 />
               </div>
+              <div className="kyc-dropdown__list">
+                {filtered.length === 0 ? (
+                  <p className="kyc-dropdown__empty">No results</p>
+                ) : (
+                  filtered.map(nat => (
+                    <button
+                      key={nat.code}
+                      type="button"
+                      onClick={() => handleSelectNationality(nat)}
+                      className={`kyc-dropdown__option ${nationality?.code === nat.code ? 'kyc-dropdown__option--active' : ''}`}
+                    >
+                      {nat.label}
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
+          )}
+        </div>
 
-            {/* Options list */}
-            <div className="overflow-y-auto" style={{ maxHeight: 180 }}>
-              {filtered.length === 0 ? (
-                <p className="text-center text-gray-500 text-xs py-4">No results</p>
-              ) : (
-                filtered.map(nat => (
-                  <button
-                    key={nat.code}
-                    type="button"
-                    onClick={() => handleSelectNationality(nat)}
-                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors
-                      ${nationality?.code === nat.code
-                        ? 'bg-indigo-600/20 text-indigo-300'
-                        : 'text-gray-300 hover:bg-white/5'}`}
-                  >
-                    {nat.label}
-                  </button>
-                ))
-              )}
-            </div>
+        {/* Gender */}
+        <div className="kyc-field" style={{ flex: 1 }}>
+          <label className="kyc-field__label">Gender</label>
+          <div className="kyc-gender-toggle">
+            <button
+              type="button"
+              onClick={() => { setGender('MALE'); setError(null); }}
+              className={`kyc-gender-btn ${gender === 'MALE' ? 'kyc-gender-btn--active' : ''}`}
+            >
+              <User size={14} />
+              Male
+            </button>
+            <button
+              type="button"
+              onClick={() => { setGender('FEMALE'); setError(null); }}
+              className={`kyc-gender-btn ${gender === 'FEMALE' ? 'kyc-gender-btn--active' : ''}`}
+            >
+              <User size={14} />
+              Female
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* ── ID type toggle (MULTI only) ──────────────────────────────────── */}
-      {idConfig?.type === 'MULTI' && (
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-            Document Type
+      {/* ── Row 2: Full Name on ID ──────────────────────────────── */}
+      <div className="kyc-field">
+        <label className="kyc-field__label">Full Name (as on ID)</label>
+        <div className="kyc-field__input-wrap">
+          <User size={15} className="kyc-field__icon" />
+          <input
+            type="text"
+            className="kyc-field__input"
+            placeholder="Enter your full name exactly as printed on your ID"
+            value={fullNameOnId}
+            onChange={e => { setFullNameOnId(e.target.value); setError(null); }}
+            autoComplete="name"
+          />
+        </div>
+        <p className="kyc-field__hint">Must match the name on your uploaded document</p>
+      </div>
+
+      {/* ── Row 3: Arabic Name (for MENA countries) ─────────────── */}
+      {showArabicName && (
+        <div className="kyc-field">
+          <label className="kyc-field__label">
+            <Languages size={13} className="inline mr-1" />
+            Full Name (Arabic)
           </label>
-          <div className="flex gap-2">
+          <div className="kyc-field__input-wrap">
+            <input
+              type="text"
+              className="kyc-field__input"
+              placeholder="الاسم الكامل بالعربية"
+              value={arabicName}
+              onChange={e => { setArabicName(e.target.value); setError(null); }}
+              dir="rtl"
+              style={{ textAlign: 'right' }}
+            />
+          </div>
+          <p className="kyc-field__hint">Optional — helps cross-validate Arabic text on your ID</p>
+        </div>
+      )}
+
+      {/* ── ID type toggle (MULTI only) ─────────────────────────── */}
+      {idConfig?.type === 'MULTI' && (
+        <div className="kyc-field">
+          <label className="kyc-field__label">Document Type</label>
+          <div className="kyc-gender-toggle">
             <button
               type="button"
               onClick={() => { setSubType('PASSPORT'); setIdNumber(''); setError(null); }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold transition-all
-                ${subType === 'PASSPORT'
-                  ? 'bg-indigo-600 border-indigo-600 text-white'
-                  : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'}`}
+              className={`kyc-gender-btn ${subType === 'PASSPORT' ? 'kyc-gender-btn--active' : ''}`}
             >
               <FileText size={13} />
               Passport
@@ -177,10 +243,7 @@ export default function PersonalInfoStep({ onNext }) {
             <button
               type="button"
               onClick={() => { setSubType('DRIVER_LICENSE'); setIdNumber(''); setError(null); }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold transition-all
-                ${subType === 'DRIVER_LICENSE'
-                  ? 'bg-indigo-600 border-indigo-600 text-white'
-                  : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'}`}
+              className={`kyc-gender-btn ${subType === 'DRIVER_LICENSE' ? 'kyc-gender-btn--active' : ''}`}
             >
               <Car size={13} />
               Driver's License
@@ -189,51 +252,68 @@ export default function PersonalInfoStep({ onNext }) {
         </div>
       )}
 
-      {/* ── Date of birth ───────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-          Date of Birth
-        </label>
-        <div className="relative">
-          <Calendar size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-          <input
-            type="date"
-            className="input pl-9"
-            value={dob}
-            max={maxDob}
-            onChange={e => { setDob(e.target.value); setError(null); }}
-          />
-        </div>
-        <p className="text-xs text-gray-500">Must be 18 or older</p>
-      </div>
-
-      {/* ── ID number input ──────────────────────────────────────────────── */}
-      {fieldConfig && (
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-            {fieldConfig.label}
-          </label>
-          <div className="relative">
-            <CreditCard size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+      {/* ── Row 4: Date of Birth + ID Number ────────────────────── */}
+      <div className="kyc-form-row">
+        {/* Date of Birth */}
+        <div className="kyc-field" style={{ flex: 1 }}>
+          <label className="kyc-field__label">Date of Birth</label>
+          <div className="kyc-field__input-wrap">
+            <Calendar size={15} className="kyc-field__icon" />
             <input
-              type="text"
-              className="input pl-9"
-              placeholder={fieldConfig.hint}
-              value={idNumber}
-              onChange={handleIdNumberChange}
-              maxLength={fieldConfig.maxLength}
-              autoComplete="off"
+              type="date"
+              className="kyc-field__input"
+              value={dob}
+              max={maxDob}
+              onChange={e => { setDob(e.target.value); setError(null); }}
             />
           </div>
-          <p className="text-xs text-gray-500">{fieldConfig.hint}</p>
+          <p className="kyc-field__hint">Must be 18 or older</p>
         </div>
-      )}
+
+        {/* ID Number */}
+        {fieldConfig && (
+          <div className="kyc-field" style={{ flex: 1 }}>
+            <label className="kyc-field__label">{fieldConfig.label}</label>
+            <div className="kyc-field__input-wrap">
+              <CreditCard size={15} className="kyc-field__icon" />
+              <input
+                type="text"
+                className="kyc-field__input"
+                placeholder={fieldConfig.hint}
+                value={idNumber}
+                onChange={handleIdNumberChange}
+                maxLength={fieldConfig.maxLength}
+                autoComplete="off"
+              />
+            </div>
+            <p className="kyc-field__hint">{fieldConfig.hint}</p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Row 5: Address ───────────────────────────────────────── */}
+      <div className="kyc-field">
+        <label className="kyc-field__label">
+          <MapPin size={13} className="inline mr-1" />
+          Address
+        </label>
+        <div className="kyc-field__input-wrap">
+          <textarea
+            className="kyc-field__textarea"
+            placeholder="Enter your address as it appears on your ID (optional)"
+            value={address}
+            onChange={e => { setAddress(e.target.value); setError(null); }}
+            rows={2}
+          />
+        </div>
+        <p className="kyc-field__hint">Optional — helps verify address on document</p>
+      </div>
 
       {/* Error */}
       {error && (
-        <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+        <div className="kyc-error-banner">
           {error}
-        </p>
+        </div>
       )}
 
       {/* Continue */}
@@ -241,11 +321,7 @@ export default function PersonalInfoStep({ onNext }) {
         type="button"
         onClick={handleContinue}
         disabled={!nationality}
-        className="flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        style={{
-          background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-          boxShadow: '0 4px 20px rgba(99,102,241,0.3)',
-        }}
+        className="kyc-primary-btn"
       >
         Continue
         <ChevronRight size={15} />

@@ -15,7 +15,9 @@ import base64
 
 class OCRExtractedData(BaseModel):
     full_name: Optional[str] = None
+    full_name_arabic: Optional[str] = None
     date_of_birth: Optional[str] = None   # kept as string for flexibility ("1990-05-12")
+    gender: Optional[str] = None          # "MALE" | "FEMALE"
     id_number: Optional[str] = None
     expiry_date: Optional[str] = None
     address: Optional[str] = None
@@ -38,15 +40,21 @@ class ValidationResult(BaseModel):
 # User-facing schemas
 # ---------------------------------------------------------------------------
 
+_MAX_IMAGE_BYTES = 5_000_000  # 5 MB — allows high-quality scans / PDF pages
+
 class KYCVerificationCreate(BaseModel):
     """Full KYC submission: selfie + ID front/back + personal identity fields."""
     selfie_b64:   str
     id_front_b64: Optional[str] = None
     id_back_b64:  Optional[str] = None
-    nationality:    Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
-    id_number:      Optional[str] = None   # raw user-entered value
-    id_type:        Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
-    date_of_birth:  Optional[str] = None   # YYYY-MM-DD
+    nationality:       Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
+    id_number:         Optional[str] = None   # raw user-entered value
+    id_type:           Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
+    date_of_birth:     Optional[str] = None   # YYYY-MM-DD
+    gender:            Optional[str] = None   # "MALE" | "FEMALE"
+    full_name_on_id:   Optional[str] = None   # name exactly as printed on the ID
+    address:           Optional[str] = None
+    full_name_arabic:  Optional[str] = None   # Arabic name on the ID
 
     @field_validator("selfie_b64", "id_front_b64", "id_back_b64", mode="before")
     @classmethod
@@ -54,17 +62,16 @@ class KYCVerificationCreate(BaseModel):
         if v is None:
             return v
         # Strip data URL prefix if present (data:image/jpeg;base64,...)
-        if "," in v:
-            v = v.split(",", 1)[1]
+        raw_b64 = v
+        if "," in raw_b64:
+            raw_b64 = raw_b64.split(",", 1)[1]
         try:
-            raw = base64.b64decode(v)
+            raw = base64.b64decode(raw_b64)
         except Exception:
             raise ValueError("Invalid base64 image data")
-        max_bytes = 1_500_000  # 1.5 MB per image after compression
-        if len(raw) > max_bytes:
+        if len(raw) > _MAX_IMAGE_BYTES:
             raise ValueError(
-                f"Image too large ({len(raw):,} bytes). Please ensure client-side "
-                "compression is applied (max 1.5 MB per image)."
+                f"Image too large ({len(raw):,} bytes). Maximum is {_MAX_IMAGE_BYTES // 1_000_000} MB per image."
             )
         return v
 

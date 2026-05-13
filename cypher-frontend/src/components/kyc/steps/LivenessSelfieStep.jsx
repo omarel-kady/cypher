@@ -26,7 +26,7 @@ const LIVENESS_PROMPTS = [
   { id: 'center2', emoji: '😊',  text: 'Look straight — ready to capture!', durationMs: 2000 },
 ];
 
-export default function LivenessSelfieStep({ onNext }) {
+export default function LivenessSelfieStep({ onNext, onPreviewChange }) {
   const [phase, setPhase]               = useState('instructions'); // 'instructions'|'liveness'|'capture'|'preview'
   const [promptIdx, setPromptIdx]       = useState(0);
   const [captured, setCaptured]         = useState(null);
@@ -99,6 +99,15 @@ export default function LivenessSelfieStep({ onNext }) {
     setPhase('preview');
   }, []);
 
+  // Notify parent when entering/exiting preview mode
+  useEffect(() => {
+    if (phase === 'preview' && captured && onPreviewChange) {
+      onPreviewChange({ captured, peakScore });
+    } else if (phase !== 'preview' && onPreviewChange) {
+      onPreviewChange(null);
+    }
+  }, [phase, captured, peakScore, onPreviewChange]);
+
   const handleRetake = () => {
     setCaptured(null);
     setPromptIdx(0);
@@ -165,59 +174,39 @@ export default function LivenessSelfieStep({ onNext }) {
       pct >= 60 ? 'text-amber-400 bg-amber-500/10 border-amber-500/30' :
                   'text-red-400 bg-red-500/10 border-red-500/30';
 
+    // Notify parent that we're in preview mode with captured data
+    // (effect handles calling onPreviewChange)
+
     return (
-      <div className="flex flex-col gap-5">
-        <div className="bg-emerald-900/20 border border-emerald-500/30 rounded-xl p-4">
-          <p className="text-emerald-300 font-semibold flex items-center gap-2">
-            <CheckCircle className="h-5 w-5" />
+      <div className="flex flex-col gap-4" style={{ height: '100%' }}>
+        <div className="bg-emerald-900/20 border border-emerald-500/30 rounded-xl p-3">
+          <p className="text-emerald-300 font-semibold flex items-center gap-2 text-sm">
+            <CheckCircle className="h-4 w-4" />
             Liveness check passed!
           </p>
-          <p className="text-gray-400 text-sm mt-1">
-            Your selfie has been captured. Review the image below.
+          <p className="text-gray-400 text-xs mt-1">
+            Your selfie has been captured.
           </p>
         </div>
 
         {/* Face confidence score badge */}
         {peakScore > 0 && (
-          <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border ${scoreColor}`}>
+          <div className={`flex items-center gap-3 px-3 py-2 rounded-xl border ${scoreColor}`}>
             <Scan className="h-4 w-4 shrink-0" />
             <div>
-              <p className="text-xs font-semibold">Face Detection Confidence</p>
-              <p className="text-xs opacity-75 mt-0.5">
-                {pct >= 80 ? 'High confidence — excellent selfie quality'
-                : pct >= 60 ? 'Moderate confidence — acceptable'
-                : 'Low confidence — consider retaking for better results'}
-              </p>
+              <p className="text-xs font-semibold">Confidence</p>
             </div>
             <span className="ml-auto text-lg font-bold tabular-nums">{pct}%</span>
           </div>
         )}
 
-        <div className="relative rounded-2xl overflow-hidden bg-black" style={{ aspectRatio: '3/4' }}>
+        <div className="relative rounded-2xl overflow-hidden bg-black flex-1 min-h-0">
           <img
             src={`data:image/jpeg;base64,${captured}`}
             alt="Selfie captured"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-cover"
             style={{ transform: 'scaleX(-1)' }}
           />
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={handleRetake}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white transition-colors text-sm"
-          >
-            <RotateCcw className="h-4 w-4" />
-            Retake
-          </button>
-          <button
-            id="selfie-continue-btn"
-            onClick={() => onNext(captured, peakScore)}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors text-sm"
-          >
-            Continue
-            <ChevronRight className="h-4 w-4" />
-          </button>
         </div>
       </div>
     );

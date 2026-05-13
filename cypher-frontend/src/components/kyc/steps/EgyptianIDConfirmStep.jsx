@@ -6,14 +6,15 @@
  *   - Gender
  *   - Governorate of registration
  *
- * Cross-checks the extracted DOB against the DOB the user typed in step 1.
+ * Cross-checks DOB and Gender against what the user entered in step 1.
  * If they don't match the user is blocked until they go back and fix it.
  *
  * Props:
- *   idNumber   {string}  — 14-digit national ID from PersonalInfoStep
- *   enteredDob {string}  — YYYY-MM-DD from PersonalInfoStep
- *   onNext()             — proceed to ID Front photo step
- *   onBack()             — return to PersonalInfoStep
+ *   idNumber      {string}  — 14-digit national ID from PersonalInfoStep
+ *   enteredDob    {string}  — YYYY-MM-DD from PersonalInfoStep
+ *   enteredGender {string}  — "MALE" or "FEMALE" from PersonalInfoStep
+ *   onNext()                — proceed to document upload step
+ *   onBack()                — return to PersonalInfoStep
  */
 import { useMemo } from 'react';
 import {
@@ -64,20 +65,62 @@ function parseEgyptianID(id) {
 }
 
 /* ── Sub-components ────────────────────────────────────────────────────── */
-function InfoRow({ icon: Icon, label, value }) {
+function InfoRow({ icon: Icon, label, value, status }) {
+  const statusColor = status === 'pass'
+    ? 'text-emerald-400'
+    : status === 'fail'
+    ? 'text-red-400'
+    : 'text-white';
+
   return (
-    <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+    <div className="flex items-center justify-between py-2.5 border-b border-white/5 last:border-0">
       <div className="flex items-center gap-2 text-xs text-gray-400">
         <Icon size={13} className="text-indigo-400 shrink-0" />
         {label}
       </div>
-      <span className="text-xs font-semibold text-white">{value}</span>
+      <div className="flex items-center gap-2">
+        <span className={`text-xs font-semibold ${statusColor}`}>{value}</span>
+        {status === 'pass' && <CheckCircle size={12} className="text-emerald-400" />}
+        {status === 'fail' && <XCircle size={12} className="text-red-400" />}
+      </div>
+    </div>
+  );
+}
+
+function ValidationBanner({ match, matchLabel, mismatchLabel, idValue, userValue }) {
+  if (match) {
+    return (
+      <div
+        className="flex items-center gap-3 rounded-xl px-4 py-3"
+        style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)' }}
+      >
+        <CheckCircle size={15} color="#34d399" className="shrink-0" />
+        <div>
+          <p className="text-xs font-semibold text-emerald-400">{matchLabel}</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="flex items-start gap-3 rounded-xl px-4 py-3"
+      style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.28)' }}
+    >
+      <AlertTriangle size={15} color="#fbbf24" className="shrink-0 mt-0.5" />
+      <div>
+        <p className="text-xs font-semibold text-yellow-400">{mismatchLabel}</p>
+        <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+          Your ID shows <span className="text-white font-semibold">{idValue}</span>, but
+          you entered <span className="text-white font-semibold">{userValue || '—'}</span>.
+          Go back and correct it before proceeding.
+        </p>
+      </div>
     </div>
   );
 }
 
 /* ── Main component ────────────────────────────────────────────────────── */
-export default function EgyptianIDConfirmStep({ idNumber, enteredDob, onNext, onBack }) {
+export default function EgyptianIDConfirmStep({ idNumber, enteredDob, enteredGender, onNext, onBack }) {
   const parsed = useMemo(() => parseEgyptianID(idNumber), [idNumber]);
 
   /* ── Parse failed ── */
@@ -111,6 +154,13 @@ export default function EgyptianIDConfirmStep({ idNumber, enteredDob, onNext, on
 
   const dobMatch = parsed.dob === enteredDob;
 
+  // Normalize gender comparison: ID returns "Male"/"Female", user enters "MALE"/"FEMALE"
+  const idGenderUpper = parsed.gender.toUpperCase();
+  const userGenderUpper = (enteredGender || '').toUpperCase();
+  const genderMatch = idGenderUpper === userGenderUpper;
+
+  const allMatch = dobMatch && genderMatch;
+
   return (
     <div className="flex flex-col gap-4">
 
@@ -142,45 +192,32 @@ export default function EgyptianIDConfirmStep({ idNumber, enteredDob, onNext, on
         <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-2">
           Extracted from ID number
         </p>
-        <InfoRow icon={Calendar} label="Date of Birth" value={parsed.dob} />
-        <InfoRow icon={User}     label="Gender"        value={parsed.gender} />
+        <InfoRow icon={Calendar} label="Date of Birth" value={parsed.dob} status={dobMatch ? 'pass' : 'fail'} />
+        <InfoRow icon={User}     label="Gender"        value={parsed.gender} status={genderMatch ? 'pass' : 'fail'} />
         <InfoRow icon={MapPin}   label="Governorate"   value={parsed.governorate} />
       </div>
 
-      {/* DOB cross-check result */}
-      {dobMatch ? (
-        <div
-          className="flex items-center gap-3 rounded-xl px-4 py-3"
-          style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)' }}
-        >
-          <CheckCircle size={15} color="#34d399" className="shrink-0" />
-          <div>
-            <p className="text-xs font-semibold text-emerald-400">Date of birth matches</p>
-            <p className="text-xs text-gray-400 mt-0.5">
-              The date embedded in your ID matches what you entered.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div
-          className="flex items-start gap-3 rounded-xl px-4 py-3"
-          style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.28)' }}
-        >
-          <AlertTriangle size={15} color="#fbbf24" className="shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-semibold text-yellow-400">Date of birth mismatch</p>
-            <p className="text-xs text-gray-400 mt-1 leading-relaxed">
-              Your ID encodes <span className="text-white font-mono">{parsed.dob}</span>, but
-              you entered <span className="text-white font-mono">{enteredDob || '—'}</span>.
-              Go back and correct your date of birth before proceeding.
-            </p>
-          </div>
-        </div>
-      )}
+      {/* DOB validation */}
+      <ValidationBanner
+        match={dobMatch}
+        matchLabel="Date of birth matches"
+        mismatchLabel="Date of birth mismatch"
+        idValue={parsed.dob}
+        userValue={enteredDob}
+      />
+
+      {/* Gender validation */}
+      <ValidationBanner
+        match={genderMatch}
+        matchLabel="Gender matches"
+        mismatchLabel="Gender mismatch"
+        idValue={parsed.gender}
+        userValue={enteredGender}
+      />
 
       {/* Action buttons */}
       <div className="flex flex-col gap-2">
-        {dobMatch && (
+        {allMatch && (
           <button
             onClick={onNext}
             className="flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm text-white"
@@ -200,7 +237,7 @@ export default function EgyptianIDConfirmStep({ idNumber, enteredDob, onNext, on
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}
         >
           <ArrowLeft size={13} />
-          {dobMatch ? 'Go Back' : 'Go Back & Fix Date of Birth'}
+          {allMatch ? 'Go Back' : 'Go Back & Fix'}
         </button>
       </div>
 
