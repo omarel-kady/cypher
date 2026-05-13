@@ -59,54 +59,73 @@ function ProgramCard({ app, onClick }) {
     return (
         <button 
             onClick={onClick}
-            className="w-full text-left bg-[#111214] border border-white/5 p-6 rounded-[24px] hover:border-indigo-500/30 hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden flex flex-col h-full"
+            className="w-full text-left bg-gradient-to-br from-[#111214] to-[#0a0a0c] border border-white/5 p-6 rounded-3xl hover:border-indigo-500/40 hover:shadow-[0_0_80px_-20px_rgba(99,102,241,0.3)] hover:-translate-y-1 transition-all duration-500 group relative overflow-hidden flex flex-col h-full"
         >
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/5 blur-[60px] rounded-full group-hover:bg-indigo-500/10 transition-all duration-700" />
+            {/* Background animated glows */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] rounded-full group-hover:bg-indigo-500/20 group-hover:scale-150 transition-all duration-700 ease-out translate-x-1/3 -translate-y-1/3" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/5 blur-[60px] rounded-full group-hover:bg-purple-500/10 group-hover:scale-150 transition-all duration-700 ease-out -translate-x-1/3 translate-y-1/3" />
             
-            <div className="relative flex justify-between items-start mb-4">
+            <div className="relative flex justify-between items-start mb-6">
                 <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                        <Shield className="h-6 w-6 text-indigo-400" />
+                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white/10 flex items-center justify-center group-hover:border-indigo-400/30 group-hover:shadow-[0_0_20px_rgba(99,102,241,0.2)] transition-all shrink-0 relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <Shield className="h-7 w-7 text-indigo-400 group-hover:text-indigo-300 relative z-10" />
                     </div>
                     <div>
-                        <h3 className="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse" />
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Live</span>
+                        </div>
+                        <h3 className="text-xl font-bold text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-indigo-200 transition-all line-clamp-1">
                             {app.program_title || `Program ${app.program_id?.substring(0, 8)}`}
                         </h3>
-                        <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1 font-medium tracking-wide uppercase">
-                            <Activity className="h-3 w-3" /> {provider}
-                        </p>
                     </div>
                 </div>
             </div>
 
-            <div className="relative z-10 grid grid-cols-2 gap-4 mt-auto pt-6 p-4 rounded-xl bg-black/40 border border-gray-800/50">
-                <div>
-                    <p className="text-xs text-gray-500 mb-1 font-medium">Access Type</p>
-                    <div className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${isNone ? 'bg-gray-900/30 text-gray-400 border-gray-700/50' : (isCypher ? 'bg-indigo-900/30 text-indigo-400 border-indigo-700/50' : 'bg-amber-900/30 text-amber-400 border-amber-700/50')}`}>
-                        {vpnType}
-                    </div>
+            <div className="relative z-10 space-y-4 mt-auto">
+                {/* Organization & Info Pill */}
+                <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.05] rounded-xl p-2 px-3 w-max backdrop-blur-sm">
+                    <Activity className="h-3.5 w-3.5 text-gray-400" />
+                    <span className="text-xs font-semibold text-gray-300 tracking-wide">{provider}</span>
                 </div>
-                <div>
-                    <p className="text-xs text-gray-500 mb-1 font-medium">Infrastructure</p>
-                    <p className="text-sm text-gray-300 font-medium truncate">{cardinality}</p>
-                </div>
-                <div className="col-span-2 mt-2 pt-3 border-t border-gray-800/60 flex justify-between items-end">
-                    <div>
-                        <p className="text-xs text-gray-500 mb-1 font-medium">Timeline Status</p>
-                        <p className="text-sm text-emerald-400 font-medium flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            Active Window
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-black/50 border border-white/[0.04] p-3 rounded-2xl group-hover:bg-indigo-950/20 group-hover:border-indigo-500/20 transition-colors">
+                        <div className="flex items-center gap-2 mb-1.5">
+                            <Lock className="h-3.5 w-3.5 text-gray-500 group-hover:text-indigo-400 transition-colors" />
+                            <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Access</p>
+                        </div>
+                        <p className={`text-sm font-semibold truncate ${isNone ? 'text-gray-300' : (isCypher ? 'text-indigo-300' : 'text-amber-300')}`}>
+                            {vpnType}
                         </p>
                     </div>
+                    <div className="bg-black/50 border border-white/[0.04] p-3 rounded-2xl group-hover:bg-purple-950/20 group-hover:border-purple-500/20 transition-colors">
+                        <div className="flex items-center gap-2 mb-1.5">
+                            <Globe className="h-3.5 w-3.5 text-gray-500 group-hover:text-purple-400 transition-colors" />
+                            <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Network</p>
+                        </div>
+                        <p className="text-sm text-gray-300 font-semibold truncate">{cardinality}</p>
+                    </div>
+                </div>
+                
+                <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-900/10 border border-emerald-500/20 rounded-2xl p-3 flex items-center justify-between mt-2 group-hover:from-emerald-500/20 transition-colors">
+                    <div className="flex items-center gap-2">
+                        <Timer className="h-4 w-4 text-emerald-400" />
+                        <p className="text-xs font-medium text-emerald-400">Testing Window Active</p>
+                    </div>
                     <div className="text-right">
-                        <p className="text-xs text-gray-500 mb-1 font-medium">Deadline</p>
-                        <p className="text-sm text-gray-300 font-medium">{deadlineStr}</p>
+                        <p className="text-[10px] text-emerald-400/60 uppercase tracking-widest font-bold mb-0.5">Ends</p>
+                        <p className="text-xs text-emerald-300 font-semibold">{deadlineStr}</p>
                     </div>
                 </div>
             </div>
             
-            <div className="relative z-10 mt-5 flex items-center text-xs text-indigo-400 font-bold uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
-                Enter Environment <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span>
+            <div className="relative z-10 mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-sm font-bold opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
+                <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Connect to Environment</span>
+                <div className="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-white">
+                    <span className="ml-0.5 group-hover:translate-x-0.5 transition-transform">→</span>
+                </div>
             </div>
         </button>
     );
@@ -311,8 +330,8 @@ export default function ResearcherVPN() {
     return (
         <div className="max-w-5xl mx-auto pb-12">
             <PageHeader
-                title="Secure Testing Environment"
-                subtitle="Manage WireGuard VPN access, device compliance, and MFA for your authorized programs."
+                title="Secure Access Gateway"
+                subtitle="Manage WireGuard VPN access, device compliance, and secure infrastructure for your authorized programs."
             />
 
             {/* G5 — KYC Required Banner */}
