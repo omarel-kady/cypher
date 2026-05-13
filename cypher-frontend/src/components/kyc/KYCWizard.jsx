@@ -20,20 +20,19 @@ import {
   ArrowRight, ArrowLeft, Lock, Eye, CreditCard, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import LivenessSelfieStep from './steps/LivenessSelfieStep';
-import IDFrontStep       from './steps/IDFrontStep';
-import IDBackStep        from './steps/IDBackStep';
-import PersonalInfoStep  from './steps/PersonalInfoStep';
+import LivenessSelfieStep      from './steps/LivenessSelfieStep';
+import IDFrontStep              from './steps/IDFrontStep';
+import IDBackStep               from './steps/IDBackStep';
+import PersonalInfoStep         from './steps/PersonalInfoStep';
+import EgyptianIDConfirmStep    from './steps/EgyptianIDConfirmStep';
 import { kycApi }        from '../../api';
 import { NATIONALITY_LIST } from './nationalityConfig';
 
-const TOTAL_STEPS = 6;
-
 /* ── Step indicator dots ─────────────────────────────────────────────── */
-function StepDots({ current }) {
+function StepDots({ current, total }) {
   return (
     <div className="flex items-center justify-center gap-2 mb-5">
-      {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+      {Array.from({ length: total }, (_, i) => (
         <div
           key={i}
           style={{
@@ -319,11 +318,15 @@ function SuccessScreen({ onComplete }) {
 /* ── Main component ──────────────────────────────────────────────────── */
 export default function KYCWizard({ onComplete, onCancel }) {
   const [step,         setStep]         = useState(0);
-  const [personalInfo, setPersonalInfo] = useState(null);  // { nationality, id_number, id_type }
+  const [personalInfo, setPersonalInfo] = useState(null);  // { nationality, id_number, id_type, date_of_birth }
   const [idFront,      setIdFront]      = useState(null);  // base64
   const [idBack,       setIdBack]       = useState(null);  // base64
   const [selfie,       setSelfie]       = useState(null);  // base64
   const [peakScore,    setPeakScore]    = useState(0);
+
+  // EG users get an extra confirm step → 7 dots, others → 6
+  const isEgyptian = personalInfo?.nationality === 'EG' && personalInfo?.id_type === 'NATIONAL_ID';
+  const TOTAL_STEPS = isEgyptian ? 7 : 6;
 
   const { mutate: submitKYC, isPending, isSuccess } = useMutation({
     mutationFn: () => kycApi.submit({
@@ -345,23 +348,33 @@ export default function KYCWizard({ onComplete, onCancel }) {
     },
   });
 
+  const handlePersonalInfoNext = (info) => {
+    setPersonalInfo(info);
+    // EG national ID users get an extra structural confirm step
+    if (info.nationality === 'EG' && info.id_type === 'NATIONAL_ID') {
+      setStep(2);
+    } else {
+      setStep(3);
+    }
+  };
+
   const handleFaceCaptured = (b64, score) => {
     setSelfie(b64);
     setPeakScore(score ?? 0);
-    setStep(5);
+    setStep(6);
   };
 
   const handleRetakeSelfie = () => {
     setSelfie(null);
     setPeakScore(0);
-    setStep(4);
+    setStep(5);
   };
 
   if (isSuccess) return <SuccessScreen onComplete={onComplete} />;
 
   return (
     <div className="max-h-[85vh] overflow-y-auto p-4">
-      <StepDots current={step} />
+      <StepDots current={step} total={TOTAL_STEPS} />
 
       {/* ── Step 0: Intro ── */}
       {step === 0 && (
@@ -372,36 +385,55 @@ export default function KYCWizard({ onComplete, onCancel }) {
       {step === 1 && (
         <>
           <BackBtn onClick={() => setStep(0)} />
-          <PersonalInfoStep
-            onNext={(info) => { setPersonalInfo(info); setStep(2); }}
-          />
+          <PersonalInfoStep onNext={handlePersonalInfoNext} />
         </>
       )}
 
-      {/* ── Step 2: ID Front ── */}
-      {step === 2 && (
+      {/* ── Step 2: Egyptian ID Confirm (EG only) ── */}
+      {step === 2 && personalInfo && (
         <>
-          <BackBtn onClick={() => setStep(1)} />
-          <IDFrontStep
-            onNext={(b64) => { setIdFront(b64); setStep(3); }}
+          <div className="mb-3">
+            <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+              <Shield size={15} color="#818cf8" />
+              ID Verification
+            </h3>
+            <p className="text-gray-400 text-xs mt-0.5">
+              We decoded your National ID — please confirm the details.
+            </p>
+          </div>
+          <EgyptianIDConfirmStep
+            idNumber={personalInfo.id_number}
+            enteredDob={personalInfo.date_of_birth}
+            onNext={() => setStep(3)}
+            onBack={() => setStep(1)}
           />
         </>
       )}
 
-      {/* ── Step 3: ID Back ── */}
+      {/* ── Step 3: ID Front ── */}
       {step === 3 && (
         <>
-          <BackBtn onClick={() => setStep(2)} />
-          <IDBackStep
-            onNext={(b64) => { setIdBack(b64); setStep(4); }}
+          <BackBtn onClick={() => setStep(isEgyptian ? 2 : 1)} />
+          <IDFrontStep
+            onNext={(b64) => { setIdFront(b64); setStep(4); }}
           />
         </>
       )}
 
-      {/* ── Step 4: Face Liveness ── */}
+      {/* ── Step 4: ID Back ── */}
       {step === 4 && (
-        <div className="flex flex-col gap-3">
+        <>
           <BackBtn onClick={() => setStep(3)} />
+          <IDBackStep
+            onNext={(b64) => { setIdBack(b64); setStep(5); }}
+          />
+        </>
+      )}
+
+      {/* ── Step 5: Face Liveness ── */}
+      {step === 5 && (
+        <div className="flex flex-col gap-3">
+          <BackBtn onClick={() => setStep(4)} />
           <div className="mb-1">
             <h3 className="text-white font-semibold text-sm flex items-center gap-2">
               <ScanFace size={16} color="#818cf8" />
@@ -415,8 +447,8 @@ export default function KYCWizard({ onComplete, onCancel }) {
         </div>
       )}
 
-      {/* ── Step 5: Confirm & Submit ── */}
-      {step === 5 && selfie && (
+      {/* ── Step 6: Confirm & Submit ── */}
+      {step === 6 && selfie && (
         <>
           <BackBtn onClick={handleRetakeSelfie} />
           <ConfirmStep

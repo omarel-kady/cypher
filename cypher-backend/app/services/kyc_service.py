@@ -194,6 +194,46 @@ def validate_kyc_data(
                 "note": None,
             })
 
+    # ---- Egyptian ID structural validation ----
+    if (
+        researcher_or_org
+        and isinstance(researcher_or_org, Researcher)
+        and _normalize(getattr(researcher_or_org, "nationality", None)) == "eg"
+        and researcher_or_org.id_number
+    ):
+        from app.utils.egyptian_id import parse_egyptian_id, validate_egyptian_id_structure
+
+        is_valid, description = validate_egyptian_id_structure(researcher_or_org.id_number)
+        results.append({
+            "field": "Egyptian ID Structure",
+            "user_value": researcher_or_org.id_number,
+            "ocr_value": description,
+            "status": "PASS" if is_valid else "FAIL",
+            "note": None if is_valid else description,
+        })
+
+        # ---- Egyptian ID DOB cross-check ----
+        if is_valid:
+            parsed = parse_egyptian_id(researcher_or_org.id_number)
+            researcher_dob = _date_str(researcher_or_org.date_of_birth) if researcher_or_org else None
+            id_dob = parsed["date_of_birth"] if parsed else None
+            if id_dob:
+                results.append({
+                    "field": "ID DOB Cross-check",
+                    "user_value": researcher_dob,
+                    "ocr_value": id_dob,
+                    "status": (
+                        "PASS" if researcher_dob == id_dob
+                        else "SKIPPED" if not researcher_dob
+                        else "FAIL"
+                    ),
+                    "note": (
+                        "DOB not on file" if not researcher_dob
+                        else None if researcher_dob == id_dob
+                        else f"ID encodes {id_dob} but profile has {researcher_dob}"
+                    ),
+                })
+
     # ---- Expiry date check ----
     expiry_str = ocr_data.get("expiry_date")
     if expiry_str:

@@ -355,18 +355,18 @@ export default function DocumentVerification() {
             {activeTab === 'KYC Verifications' && (
                 <>
                     {selectedKYCReport && (
-                        <div className="fixed inset-0 z-40 flex items-start justify-end">
-                            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedKYCReport(null)} />
-                            <div className="relative w-full max-w-3xl h-full bg-gray-950 border-l border-gray-800 overflow-y-auto p-6 shadow-2xl">
+                        <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedKYCReport(null)} />
+                            <div className="relative w-full max-w-5xl bg-[#0f1011] border border-white/10 rounded-2xl shadow-2xl overflow-hidden" style={{ maxHeight: '90vh' }}>
                                 {kycDetailLoading ? (
-                                    <div className="flex justify-center items-center h-full"><LoadingSpinner size="lg" /></div>
+                                    <div className="flex justify-center items-center py-24"><LoadingSpinner size="lg" /></div>
                                 ) : kycDetail ? (
                                     <KYCReportCard
                                         report={kycDetail}
                                         onClose={() => { setSelectedKYCReport(null); refetchKYC(); }}
                                     />
                                 ) : (
-                                    <p className="text-red-400">Failed to load report.</p>
+                                    <p className="text-red-400 p-6">Failed to load report.</p>
                                 )}
                             </div>
                         </div>
