@@ -1503,13 +1503,18 @@ function ScopeGroup({ title, items, tone }) {
     );
 }
 
+function normalizeInstructionNotes(instructionNotes) {
+    return typeof instructionNotes === 'string' ? instructionNotes : '';
+}
+
 function getScopeAssetType(instructionNotes = '') {
-    const typeMatch = instructionNotes.match(/^\[([A-Z]+)\]/);
+    const normalizedNotes = normalizeInstructionNotes(instructionNotes);
+    const typeMatch = normalizedNotes.match(/^\[([A-Z]+)\]/);
     return typeMatch ? typeMatch[1] : 'OTHER';
 }
 
 function cleanScopeNote(instructionNotes = '') {
-    return instructionNotes.replace(/^\[[A-Z]+\]\s?/, '');
+    return normalizeInstructionNotes(instructionNotes).replace(/^\[[A-Z]+\]\s?/, '');
 }
 
 // ── Small helper ─────────────────────────────────────────────────────────────
