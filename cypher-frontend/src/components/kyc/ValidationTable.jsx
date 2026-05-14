@@ -34,7 +34,12 @@ const STATUS_CONFIG = {
  *   results: ValidationResult[]  — from the KYC report detail API
  */
 export default function ValidationTable({ results }) {
-  if (!results || results.length === 0) {
+  const filteredResults = useMemo(() => {
+    const skipFields = ['Address', 'City', 'Document Expiry'];
+    return results.filter(r => !skipFields.includes(r.field));
+  }, [results]);
+
+  if (!filteredResults || filteredResults.length === 0) {
     return (
       <p className="text-gray-500 text-sm py-4 text-center">
         No validation results available yet. AI processing may still be running.
@@ -53,7 +58,7 @@ export default function ValidationTable({ results }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-800">
-          {results.map((row, idx) => {
+          {filteredResults.map((row, idx) => {
             const cfg = STATUS_CONFIG[row.status] ?? STATUS_CONFIG.SKIPPED;
             return (
               <tr key={idx} className={`transition-colors ${cfg.rowClass}`}>

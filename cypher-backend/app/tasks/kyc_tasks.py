@@ -175,17 +175,23 @@ def process_kyc_verification(self, report_id: str) -> dict:
                     break
 
         # Points-based rating: PASS=1.0, WARN=0.5, FAIL=0.0
+        # Skip certain fields requested by user (Address, City, Document Expiry)
+        skip_rating_fields = ["Address", "City", "Document Expiry"]
         total_points = 0.0
+        rated_checks = 0
         for vr in validation_results:
+            if vr.get("field") in skip_rating_fields:
+                continue
+            
             status = vr.get("status")
+            rated_checks += 1
             if status == "PASS":
                 total_points += 1.0
             elif status == "WARN":
                 total_points += 0.5
             # FAIL = 0.0
         
-        num_checks = len(validation_results)
-        rating = (total_points / num_checks * 10.0) if num_checks > 0 else 0.0
+        rating = (total_points / rated_checks * 10.0) if rated_checks > 0 else 0.0
         rating = round(rating, 1)
 
         if rating >= 8.0:
