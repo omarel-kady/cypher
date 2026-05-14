@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.kyc import KYCVerificationReport, KYCStatus
 from app.models.user import User, Researcher
+from app.models.meta import Audit_Log
 from app.utils.uuid_helpers import generate_uuid_bin
 
 logger = logging.getLogger(__name__)
@@ -375,6 +376,51 @@ def backfill_ai_review_fields(
         changed = True
 
     return changed
+
+
+def reconcile_review_status_from_audit(
+    db: Session,
+    report: KYCVerificationReport,
+) -> bool:
+    """
+    Repair reports that were reviewed but left in PENDING_ADMIN_REVIEW.
+
+    Older failing review requests wrote audit rows and review metadata but did
+    not persist the final KYC status. We recover the intended final state from
+    the latest KYC_REVIEWED audit payload.
+    """
+    if report.overall_status != KYCStatus.PENDING_ADMIN_REVIEW:
+        return False
+    if not report.reviewed_at and not report.reviewed_by_user_id and not report.admin_feedback:
+        return False
+
+    audit = (
+        db.query(Audit_Log)
+        .filter(
+            Audit_Log.action == "KYC_REVIEWED",
+            Audit_Log.target_entity == "kyc_verification_report",
+            Audit_Log.target_entity_id == report.report_id,
+        )
+        .order_by(Audit_Log.timestamp.desc())
+        .first()
+    )
+    if not audit or not isinstance(audit.new_payload, dict):
+        return False
+
+    approved = audit.new_payload.get("approved")
+    if approved is True:
+        report.overall_status = KYCStatus.APPROVED
+    elif approved is False:
+        report.overall_status = KYCStatus.REJECTED
+    else:
+        return False
+
+    if not report.admin_feedback:
+        report.admin_feedback = audit.new_payload.get("admin_feedback")
+    if not report.admin_override_reason:
+        report.admin_override_reason = audit.new_payload.get("override_reason")
+
+    return True
 
 
 def count_submissions_today(db: Session, user_id: str) -> int:

@@ -27,11 +27,14 @@ from app.services.kyc_service import (
     create_initial_report,
     count_submissions_today,
     backfill_ai_review_fields,
+    reconcile_review_status_from_audit,
 )
 from app.utils.audit import write_audit
 from app.utils.uuid_helpers import bin_to_uuid
 from app.config import settings
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/kyc", tags=["KYC"])
 
 
@@ -194,7 +197,12 @@ def get_my_kyc_status(
     if not report:
         raise HTTPException(404, "No KYC verification found for this account.")
 
-    if backfill_ai_review_fields(report, face_threshold=settings.KYC_FACE_MATCH_THRESHOLD):
+    changed = reconcile_review_status_from_audit(db, report)
+    changed = backfill_ai_review_fields(
+        report,
+        face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
+    ) or changed
+    if changed:
         db.commit()
 
     # Parse stored JSON lists back to Pydantic models
@@ -262,6 +270,7 @@ def list_kyc_queue(
     items = []
     rows_changed = False
     for r in reports:
+        rows_changed = reconcile_review_status_from_audit(db, r) or rows_changed
         rows_changed = backfill_ai_review_fields(
             r,
             face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
@@ -328,7 +337,12 @@ def get_kyc_report_detail(
     if not report:
         raise HTTPException(404, "KYC report not found")
 
-    if backfill_ai_review_fields(report, face_threshold=settings.KYC_FACE_MATCH_THRESHOLD):
+    changed = reconcile_review_status_from_audit(db, report)
+    changed = backfill_ai_review_fields(
+        report,
+        face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
+    ) or changed
+    if changed:
         db.commit()
 
     user = db.query(User).filter(User.user_id == report.user_id).first()
@@ -367,6 +381,17 @@ def get_kyc_report_detail(
     )
 
 
+@router.post("/admin/{report_id}/review")
+def review_kyc_report_post(
+    report_id: str,
+    body: AdminKYCReviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """POST alias for review — some proxies block PATCH."""
+    return _review_kyc_report_core(report_id, body, current_user, db)
+
+
 @router.patch("/admin/{report_id}/review")
 def review_kyc_report(
     report_id: str,
@@ -375,51 +400,210 @@ def review_kyc_report(
     db: Session = Depends(get_db),
 ):
     """Approve or reject a KYC report. Sets user.is_verified on approval."""
+    return _review_kyc_report_core(report_id, body, current_user, db)
+
+
+@router.post("/admin/bulk-review")
+def bulk_review_kyc_reports(
+    report_ids: list[str],
+    body: AdminKYCReviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Bulk approve or reject multiple KYC reports at once."""
     _require_admin(current_user)
 
-    report = db.query(KYCVerificationReport).filter(
-        KYCVerificationReport.report_id == report_id
-    ).first()
-    if not report:
-        raise HTTPException(404, "KYC report not found")
-
-    if report.overall_status not in (KYCStatus.PROCESSING, KYCStatus.PENDING_ADMIN_REVIEW):
-        raise HTTPException(
-            409,
-            f"Report is already in final status: {report.overall_status}. Cannot re-review.",
-        )
-
-    admin_id = bin_to_uuid(current_user.user_id)
-
-    report.overall_status = KYCStatus.APPROVED if body.approved else KYCStatus.REJECTED
-    report.reviewed_at = datetime.now(timezone.utc)
-    report.reviewed_by_user_id = current_user.user_id
-    report.admin_feedback = body.admin_feedback
-    report.admin_override_reason = body.override_reason
-
-    # On approval, mark user as verified
-    if body.approved:
-        user = db.query(User).filter(User.user_id == report.user_id).first()
-        if user:
-            user.is_verified = True
-            db.flush()
-
-    write_audit(
-        db,
-        action="KYC_REVIEWED",
-        user_id=admin_id,
-        target_entity="kyc_verification_report",
-        target_entity_id=report_id,
-        new_payload={
-            "approved": body.approved,
-            "admin_feedback": body.admin_feedback,
-            "override_reason": body.override_reason,
-        },
-    )
-    db.commit()
+    results = {"approved": [], "rejected": [], "failed": []}
+    for report_id in report_ids:
+        try:
+            result = _review_kyc_report_core(report_id, body, current_user, db)
+            if body.approved:
+                results["approved"].append(report_id)
+            else:
+                results["rejected"].append(report_id)
+        except HTTPException as exc:
+            results["failed"].append({"report_id": report_id, "error": exc.detail})
+        except Exception as exc:
+            results["failed"].append({"report_id": report_id, "error": str(exc)})
 
     return {
-        "message": f"KYC report {'approved' if body.approved else 'rejected'} successfully.",
-        "report_id": report_id,
-        "status": report.overall_status,
+        "message": f"Bulk review complete. Approved: {len(results['approved'])}, Rejected: {len(results['rejected'])}, Failed: {len(results['failed'])}",
+        "results": results,
     }
+
+
+@router.get("/admin/export")
+def export_kyc_reports(
+    status: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export all KYC reports as CSV for admin analysis."""
+    _require_admin(current_user)
+
+    import csv
+    import io
+    from fastapi.responses import StreamingResponse
+
+    query = db.query(KYCVerificationReport)
+    if status:
+        try:
+            query = query.filter(KYCVerificationReport.overall_status == KYCStatus(status))
+        except ValueError:
+            raise HTTPException(400, f"Invalid status: {status}")
+
+    reports = query.order_by(KYCVerificationReport.submitted_at.desc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Report ID", "User Email", "User Name", "Status", "Submitted At",
+        "Reviewed At", "Face Match %", "AI Summary", "AI Confidence",
+        "Risk Level", "Rating", "Fail Count"
+    ])
+
+    for r in reports:
+        user = db.query(User).filter(User.user_id == r.user_id).first()
+        fail_count = 0
+        if r.validation_results:
+            fail_count = sum(1 for v in r.validation_results if v.get("status") == "FAIL")
+
+        writer.writerow([
+            bin_to_uuid(r.report_id),
+            user.email if user else "",
+            user.full_name if user else "",
+            r.overall_status.value,
+            r.submitted_at.isoformat() if r.submitted_at else "",
+            r.reviewed_at.isoformat() if r.reviewed_at else "",
+            r.face_match_confidence or 0,
+            r.ai_summary or "",
+            r.ai_confidence_score or 0,
+            r.risk_level or "",
+            r.verification_rating or 0,
+            fail_count,
+        ])
+
+    output.seek(0)
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode("utf-8")),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=kyc_reports.csv"}
+    )
+
+
+@router.get("/health/ai")
+def kyc_ai_health_check():
+    """Check if the KYC AI pipeline (NVIDIA NIM + Face models) is operational."""
+    from app.config import settings
+    from app.services.face_service import _init
+
+    health = {"status": "ok", "services": {}}
+
+    # NVIDIA NIM
+    if settings.NVIDIA_API_KEY and settings.NVIDIA_NIM_ENABLED:
+        health["services"]["nvidia_nim"] = {"status": "configured", "model": "meta/llama-3.2-11b-vision-instruct"}
+    else:
+        health["services"]["nvidia_nim"] = {"status": "not_configured", "message": "NVIDIA_API_KEY missing or NIM disabled"}
+
+    # Face models
+    try:
+        face_ready = _init()
+        if face_ready:
+            health["services"]["face_recognition"] = {"status": "ready", "models": ["YuNet", "SFace"]}
+        else:
+            health["services"]["face_recognition"] = {"status": "not_ready", "message": "ONNX models not loaded"}
+    except Exception as e:
+        health["services"]["face_recognition"] = {"status": "error", "message": str(e)}
+
+    overall_ok = all(s.get("status") in ("configured", "ready") for s in health["services"].values())
+    health["status"] = "ok" if overall_ok else "degraded"
+
+    return health
+
+
+def _review_kyc_report_core(
+    report_id: str,
+    body: AdminKYCReviewRequest,
+    current_user: User,
+    db: Session,
+):
+    """Shared review logic for POST and PATCH."""
+    _require_admin(current_user)
+
+    logger.info("[KYC Review] Admin %s reviewing report %s — approved=%s", 
+                bin_to_uuid(current_user.user_id), report_id, body.approved)
+
+    try:
+        report = db.query(KYCVerificationReport).filter(
+            KYCVerificationReport.report_id == report_id
+        ).first()
+        if not report:
+            logger.warning("[KYC Review] Report %s not found", report_id)
+            raise HTTPException(404, "KYC report not found")
+
+        if report.overall_status not in (KYCStatus.PROCESSING, KYCStatus.PENDING_ADMIN_REVIEW):
+            logger.warning("[KYC Review] Report %s already in status %s", report_id, report.overall_status)
+            raise HTTPException(
+                409,
+                f"Report is already in final status: {report.overall_status}. Cannot re-review.",
+            )
+
+        admin_id = bin_to_uuid(current_user.user_id)
+
+        report.overall_status = KYCStatus.APPROVED if body.approved else KYCStatus.REJECTED
+        report.reviewed_at = datetime.now(timezone.utc)
+        report.reviewed_by_user_id = current_user.user_id
+        report.admin_feedback = body.admin_feedback
+        report.admin_override_reason = body.override_reason
+
+        # On approval, mark user as verified
+        if body.approved:
+            user = db.query(User).filter(User.user_id == report.user_id).first()
+            if user:
+                user.is_verified = True
+                db.flush()
+                logger.info("[KYC Review] User %s marked as verified", bin_to_uuid(user.user_id))
+
+        write_audit(
+            db,
+            action="KYC_REVIEWED",
+            user_id=admin_id,
+            target_entity="kyc_verification_report",
+            target_entity_id=report_id,
+            new_payload={
+                "approved": body.approved,
+                "admin_feedback": body.admin_feedback,
+                "override_reason": body.override_reason,
+            },
+        )
+        db.commit()
+
+        # Send email + in-app notification to the user
+        try:
+            from app.tasks.email_tasks import send_kyc_status_notification
+            user = db.query(User).filter(User.user_id == report.user_id).first()
+            if user and user.email:
+                send_kyc_status_notification.delay(
+                    email=user.email,
+                    full_name=user.full_name,
+                    approved=body.approved,
+                    admin_feedback=body.admin_feedback or "",
+                )
+        except Exception as e:
+            logger.warning("[KYC Review] Failed to enqueue status notification: %s", e)
+
+        logger.info("[KYC Review] Report %s reviewed successfully — %s", 
+                    report_id, report.overall_status.value)
+
+        return {
+            "message": f"KYC report {'approved' if body.approved else 'rejected'} successfully.",
+            "report_id": report_id,
+            "status": report.overall_status.value,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception("[KYC Review] Unexpected error reviewing report %s: %s", report_id, exc)
+        raise HTTPException(500, f"Failed to review KYC report: {str(exc)}")

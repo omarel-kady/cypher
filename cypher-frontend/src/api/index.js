@@ -246,7 +246,10 @@ export const adminApi = {
     resolveDispute: (disputeId, data) => api.patch(`/disputes/${disputeId}/resolve`, data),
     getKYCQueue: (params) => api.get('/kyc/admin/queue', { params }),
     getKYCReport: (reportId) => api.get(`/kyc/admin/${reportId}`),
-    reviewKYCReport: (reportId, data) => api.patch(`/kyc/admin/${reportId}/review`, data),
+    reviewKYCReport: (reportId, data) => api.post(`/kyc/admin/${reportId}/review`, data),
+    bulkReviewKYC: (reportIds, data) => api.post('/kyc/admin/bulk-review', { report_ids: reportIds, ...data }),
+    exportKYC: (status) => api.get('/kyc/admin/export', { params: status ? { status } : {}, responseType: 'blob' }),
+    getKycAiHealth: () => api.get('/kyc/health/ai'),
     getAnalytics: (params) => {
         const queryParams = typeof params === 'number' ? { period: params } : (typeof params === 'object' ? params : undefined);
         return api.get('/admin/analytics', { params: queryParams });

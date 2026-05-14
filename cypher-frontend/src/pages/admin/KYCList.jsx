@@ -1,20 +1,26 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState, StatCard } from '../../components/common.jsx';
 import { 
     ScanFace, CheckCircle, AlertTriangle, Search, Filter, 
-    ShieldAlert, ShieldCheck, Star, ChevronRight, User, Mail
+    ShieldAlert, ShieldCheck, Star, ChevronRight, User, Mail,
+    Download, Zap, CheckSquare, Square, Loader2, Activity
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ScrollReveal } from '../../components/animation';
+import { toast } from 'react-toastify';
 
 export default function KYCList({ isTab }) {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [ratingMin, setRatingMin] = useState('');
     const [ratingMax, setRatingMax] = useState('');
+    const [selectedIds, setSelectedIds] = useState(new Set());
+    const [bulkFeedback, setBulkFeedback] = useState('');
+    const [showBulkPanel, setShowBulkPanel] = useState(false);
 
     const { data: kycData, isLoading } = useQuery({
         queryKey: ['kyc-queue', statusFilter, ratingMin, ratingMax, searchTerm],
@@ -28,6 +34,42 @@ export default function KYCList({ isTab }) {
         }).then(r => r.data),
     });
 
+    const { data: aiHealth } = useQuery({
+        queryKey: ['kyc-ai-health'],
+        queryFn: () => adminApi.getKycAiHealth().then(r => r.data),
+        refetchInterval: 30000,
+    });
+
+    const exportMutation = useMutation({
+        mutationFn: () => adminApi.exportKYC(statusFilter || undefined),
+        onSuccess: (response) => {
+            const blob = new Blob([response.data], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kyc_reports_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            toast.success('KYC reports exported successfully.');
+        },
+        onError: () => toast.error('Failed to export KYC reports.'),
+    });
+
+    const bulkReviewMutation = useMutation({
+        mutationFn: ({ reportIds, approved, feedback }) => 
+            adminApi.bulkReviewKYC(reportIds, { approved, admin_feedback: feedback }),
+        onSuccess: () => {
+            queryClient.invalidateQueries(['kyc-queue']);
+            setSelectedIds(new Set());
+            setShowBulkPanel(false);
+            setBulkFeedback('');
+            toast.success('Bulk review submitted successfully.');
+        },
+        onError: (err) => {
+            toast.error(err?.response?.data?.detail || 'Bulk review failed.');
+        },
+    });
+
     const kycReports = kycData?.items || [];
 
     const stats = {
@@ -38,6 +80,21 @@ export default function KYCList({ isTab }) {
         avgRating: kycReports.length > 0 
             ? (kycReports.reduce((acc, r) => acc + (r.verification_rating || 0), 0) / kycReports.length).toFixed(1)
             : '0.0',
+    };
+
+    const toggleSelect = (id) => {
+        const next = new Set(selectedIds);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        setSelectedIds(next);
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedIds.size === kycReports.length) {
+            setSelectedIds(new Set());
+        } else {
+            setSelectedIds(new Set(kycReports.map(r => r.report_id)));
+        }
     };
 
     const getStatusBadge = (status) => {
@@ -73,6 +130,8 @@ export default function KYCList({ isTab }) {
         return 'text-red-400';
     };
 
+    const aiHealthy = aiHealth?.status === 'ok';
+
     return (
         <div className="space-y-6">
             {!isTab && (
@@ -84,14 +143,28 @@ export default function KYCList({ isTab }) {
                 </ScrollReveal>
             )}
 
-            {/* Stats Cards */}
+            {/* AI Health & Stats */}
             <ScrollReveal once={false} delay={0.08} distance={20}>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                     <StatCard title="Total" value={stats.total} icon={ScanFace} color="indigo" />
                     <StatCard title="Pending Review" value={stats.pending} icon={AlertTriangle} color="yellow" />
                     <StatCard title="Approved" value={stats.approved} icon={CheckCircle} color="green" />
                     <StatCard title="Rejected" value={stats.rejected} icon={ShieldAlert} color="red" />
                     <StatCard title="Avg Rating" value={stats.avgRating} icon={Star} color="blue" />
+                    <div className={`card p-5 border ${aiHealthy ? 'border-emerald-500/20 bg-emerald-950/10' : 'border-amber-500/20 bg-amber-950/10'}`}>
+                        <div className="flex items-center justify-between mb-3">
+                            <span className="text-sm text-[var(--text-3)]">AI Pipeline</span>
+                            <span className={`p-2 rounded-lg border ${aiHealthy ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-400 bg-amber-500/10 border-amber-500/20'}`}>
+                                <Activity className="h-4 w-4" />
+                            </span>
+                        </div>
+                        <div className="text-sm font-semibold" style={{ color: 'var(--text)', fontWeight: 590 }}>
+                            {aiHealthy ? 'Healthy' : 'Degraded'}
+                        </div>
+                        <div className={`text-xs mt-1 ${aiHealthy ? 'text-emerald-500' : 'text-amber-500'}`}>
+                            {aiHealthy ? 'All systems operational' : 'Some AI services unavailable'}
+                        </div>
+                    </div>
                 </div>
             </ScrollReveal>
 
@@ -153,6 +226,14 @@ export default function KYCList({ isTab }) {
                                 <option value="10">≤10</option>
                             </select>
                         </div>
+                        <button
+                            onClick={() => exportMutation.mutate()}
+                            disabled={exportMutation.isPending}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-indigo-500/30 hover:bg-indigo-500/10 text-sm text-white transition-all disabled:opacity-50"
+                        >
+                            {exportMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                            Export CSV
+                        </button>
                         {(searchTerm || statusFilter || ratingMin || ratingMax) && (
                             <button
                                 onClick={() => { setSearchTerm(''); setStatusFilter(''); setRatingMin(''); setRatingMax(''); }}
@@ -164,6 +245,74 @@ export default function KYCList({ isTab }) {
                     </div>
                 </div>
             </ScrollReveal>
+
+            {/* Bulk Actions Panel */}
+            {selectedIds.size > 0 && (
+                <ScrollReveal once={false} delay={0.05} distance={10}>
+                    <div className="bg-indigo-950/20 border border-indigo-500/20 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <CheckSquare className="h-5 w-5 text-indigo-400" />
+                            <span className="text-sm font-bold text-white">{selectedIds.size} selected</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            {!showBulkPanel ? (
+                                <>
+                                    <button
+                                        onClick={() => setShowBulkPanel(true)}
+                                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition-colors"
+                                    >
+                                        <Zap className="h-4 w-4" /> Bulk Review
+                                    </button>
+                                    <button
+                                        onClick={() => setSelectedIds(new Set())}
+                                        className="text-xs text-gray-400 hover:text-white transition-colors"
+                                    >
+                                        Clear
+                                    </button>
+                                </>
+                            ) : (
+                                <div className="flex items-center gap-3">
+                                    <input
+                                        type="text"
+                                        placeholder="Bulk feedback / reason..."
+                                        value={bulkFeedback}
+                                        onChange={(e) => setBulkFeedback(e.target.value)}
+                                        className="bg-[#0b0d14] border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 w-64"
+                                    />
+                                    <button
+                                        onClick={() => bulkReviewMutation.mutate({ reportIds: Array.from(selectedIds), approved: true, feedback: bulkFeedback || 'Bulk approved.' })}
+                                        disabled={bulkReviewMutation.isPending}
+                                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-colors disabled:opacity-50"
+                                    >
+                                        {bulkReviewMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                                        Approve All
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            if (!bulkFeedback.trim()) {
+                                                toast.warning('Please provide feedback for bulk rejection.');
+                                                return;
+                                            }
+                                            bulkReviewMutation.mutate({ reportIds: Array.from(selectedIds), approved: false, feedback: bulkFeedback });
+                                        }}
+                                        disabled={bulkReviewMutation.isPending}
+                                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold transition-colors disabled:opacity-50"
+                                    >
+                                        {bulkReviewMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
+                                        Reject All
+                                    </button>
+                                    <button
+                                        onClick={() => setShowBulkPanel(false)}
+                                        className="text-xs text-gray-400 hover:text-white transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </ScrollReveal>
+            )}
 
             {/* Table */}
             <ScrollReveal once={false} delay={0.15} distance={20}>
@@ -181,6 +330,11 @@ export default function KYCList({ isTab }) {
                             <table className="w-full text-left text-sm whitespace-nowrap">
                                 <thead className="bg-white/[0.03] text-gray-400 border-b border-white/5">
                                     <tr>
+                                        <th className="px-4 py-4">
+                                            <button onClick={toggleSelectAll} className="text-gray-400 hover:text-white transition-colors">
+                                                {selectedIds.size === kycReports.length && kycReports.length > 0 ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                                            </button>
+                                        </th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">User</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Status</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">AI Rating</th>
@@ -196,6 +350,14 @@ export default function KYCList({ isTab }) {
                                             onClick={() => navigate(`/admin/kyc/${r.report_id}`)}
                                             className="hover:bg-white/[0.03] transition-colors cursor-pointer group"
                                         >
+                                            <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
+                                                <button 
+                                                    onClick={() => toggleSelect(r.report_id)}
+                                                    className="text-gray-400 hover:text-white transition-colors"
+                                                >
+                                                    {selectedIds.has(r.report_id) ? <CheckSquare className="h-4 w-4 text-indigo-400" /> : <Square className="h-4 w-4" />}
+                                                </button>
+                                            </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-9 h-9 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 border border-indigo-500/20">
