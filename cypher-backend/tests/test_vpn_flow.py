@@ -375,3 +375,70 @@ def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypa
     assert response["message"] == "Report submitted"
     report = db.query(Vulnerability_Report).filter(Vulnerability_Report.program_id == bundle["program"].program_id).one()
     assert report.status == ReportStatus.SUBMITTED
+
+
+def test_admin_session_detail_includes_audit_telemetry_and_compliance(db, monkeypatch):
+    bundle = seed_researcher_bundle(db)
+
+    monkeypatch.setattr("app.services.vpn_service._wg_easy_session", lambda: None)
+    monkeypatch.setattr("app.services.hybrid_vpn_service._wg_easy_session", lambda: None)
+
+    vpn_router.setup_testing(
+        vpn_router.SetupTestingRequest(program_id=bundle["program"].program_id),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    db.refresh(bundle["engagement"])
+    totp_code = pyotp.TOTP(bundle["engagement"].testing_totp_secret).now()
+    vpn_router.confirm_vpn_mfa(
+        vpn_router.ConfirmMFARequest(program_id=bundle["program"].program_id, mfa_code=totp_code),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    vpn_router.submit_device_compliance(
+        vpn_router.ComplianceRequest(
+            program_id=bundle["program"].program_id,
+            antivirus_up_to_date=True,
+            os_patch_compliant=True,
+            disk_encryption=True,
+            firewall_active=True,
+            os_name="Linux",
+            client_version="Chrome 136",
+            client_telemetry={"browser_name": "Chrome", "public_ip": "203.0.113.42"},
+        ),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    connect_response = vpn_router.vpn_connect(
+        vpn_router.ConnectRequest(
+            program_id=bundle["program"].program_id,
+            source_ip="203.0.113.42",
+            client_telemetry={"browser_name": "Chrome", "public_ip": "203.0.113.42", "network_effective_type": "4g"},
+        ),
+        request=make_request(),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+    session_id = connect_response["session_id"]
+
+    vpn_router.vpn_disconnect(
+        vpn_router.DisconnectRequest(
+            session_id=session_id,
+            bytes_transferred=4096,
+            bytes_downloaded=4096,
+            client_telemetry={"browser_observed_transfer_bytes": 4096, "browser_observed_request_count": 3},
+        ),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    detail = vpn_router.admin_session_detail(session_id, current_user=bundle["admin_user"], db=db)
+
+    assert detail["program_title"] == bundle["program"].title
+    assert detail["researcher_email"] == bundle["researcher_user"].email
+    assert detail["start_audit"]["payload"]["client_telemetry"]["network_effective_type"] == "4g"
+    assert detail["end_audit"]["payload"]["client_telemetry"]["browser_observed_request_count"] == 3
+    assert detail["compliance_snapshot"]["client_version"] == "Chrome 136"

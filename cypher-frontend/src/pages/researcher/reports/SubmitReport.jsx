@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, applicationsApi, programsApi } from '../../../api';
 import { PageHeader, LoadingSpinner, ErrorMsg } from '../../../components/common';
@@ -443,6 +443,7 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
 /* ── Main page ───────────────────────────────────────────────── */
 export default function SubmitReport() {
     const { id: editReportId } = useParams();
+    const location = useLocation();
     const [isLoading, setIsLoading] = useState(false);
     const [isDraftSaving, setIsDraftSaving] = useState(false);
     const [attachments, setAttachments] = useState([]);
@@ -452,13 +453,14 @@ export default function SubmitReport() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [duplicates, setDuplicates] = useState([]);
+    const routeProgramId = location.state?.programId || '';
 
-    const { register, control, handleSubmit, watch, reset, getValues, formState: { errors } } = useForm({
+    const { register, control, handleSubmit, watch, reset, getValues, setValue, formState: { errors } } = useForm({
         resolver: zodResolver(reportSchema),
         mode: 'onSubmit', // Only validate on submit
         reValidateMode: 'onChange',
         defaultValues: {
-            program_id: '',
+            program_id: routeProgramId,
             title: '',
             bugs: [{
                 bug_type: '', severity: 'MEDIUM', bug_summary: '', bug_description: '',
@@ -473,6 +475,12 @@ export default function SubmitReport() {
 
     const watchedTitle = watch('title');
     const watchedProgramId = watch('program_id');
+
+    useEffect(() => {
+        if (routeProgramId && !editReportId) {
+            setValue('program_id', routeProgramId, { shouldValidate: true, shouldDirty: false });
+        }
+    }, [editReportId, routeProgramId, setValue]);
 
     useEffect(() => {
         if (!watchedTitle || watchedTitle.length < 10 || !watchedProgramId) {
@@ -515,7 +523,7 @@ export default function SubmitReport() {
     });
 
     const { data: applicationState, isLoading: isAppsLoading } = useQuery({
-        queryKey: ['myApplications'],
+        queryKey: ['reportSubmissionApplications'],
         queryFn: async () => {
             const res = await applicationsApi.myApplications();
             const all = res.data || [];
