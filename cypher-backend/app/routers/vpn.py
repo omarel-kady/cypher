@@ -18,7 +18,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.finance import Ledger_Entry, LedgerReferenceType, Wallet
-from app.models.meta import VPN_Session_Log, VPN_Device_Compliance
+from app.models.meta import Audit_Log, VPN_Session_Log, VPN_Device_Compliance
 from app.models.org import Organization, Organization_Member
 from app.models.program import Program
 from app.models.user import Researcher, User, UserType
@@ -89,6 +89,7 @@ class TerminateSessionRequest(BaseModel):
 class ConnectRequest(BaseModel):
     program_id: str
     source_ip: Optional[str] = None
+    client_telemetry: Optional[dict] = None
 
 
 class SetupTestingRequest(BaseModel):
@@ -109,6 +110,7 @@ class ComplianceRequest(BaseModel):
     firewall_active: bool
     os_name: Optional[str] = None
     client_version: Optional[str] = None
+    client_telemetry: Optional[dict] = None
 
 
 class DisconnectRequest(BaseModel):
@@ -116,6 +118,7 @@ class DisconnectRequest(BaseModel):
     bytes_transferred: Optional[int] = 0
     bytes_uploaded: Optional[int] = 0
     bytes_downloaded: Optional[int] = 0
+    client_telemetry: Optional[dict] = None
 
 
 class AdminRevokeRequest(BaseModel):
@@ -156,6 +159,19 @@ def _researcher_context(db: Session, user: User, program_id: str) -> tuple[Progr
     if not pr:
         raise HTTPException(403, "You are not attached to this program")
     return program, researcher, pr
+
+
+def _request_ip(request: Optional[Request]) -> Optional[str]:
+    if not request:
+        return None
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+    return request.client.host if request.client else None
+
+
+def _request_user_agent(request: Optional[Request]) -> Optional[str]:
+    return request.headers.get("user-agent") if request else None
 
 
 def _latest_compliance_dict(db: Session, user: User, pr: Program_Researcher) -> dict:
@@ -434,7 +450,7 @@ def confirm_vpn_mfa(body: ConfirmMFARequest, current_user: User = Depends(get_cu
 
 
 @router.post("/vpn/compliance")
-def submit_device_compliance(body: ComplianceRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def submit_device_compliance(body: ComplianceRequest, request: Request = None, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.RESEARCHER)
     program, researcher, pr = _researcher_context(db, current_user, body.program_id)
     raise_if_researcher_not_ready(db, current_user, researcher)
@@ -472,6 +488,8 @@ def submit_device_compliance(body: ComplianceRequest, current_user: User = Depen
         target_entity="program_researcher",
         target_entity_id=bin_to_uuid(pr.program_researcher_id),
         new_payload=result,
+        ip_address=_request_ip(request),
+        user_agent=_request_user_agent(request),
     )
     db.commit()
 
@@ -623,6 +641,15 @@ def admin_billing(current_user: User = Depends(get_current_user), db: Session = 
     return [{"organization_id": bin_to_uuid(org_id), "org_name": name, "entry_count": count, "total_charged": float(total), "last_charged_at": last.isoformat() if last else None} for org_id, name, count, total, last in rows]
 
 
+@router.get("/admin/vpn/sessions/{session_id}")
+def admin_session_detail(session_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_role(current_user, UserType.ADMIN)
+    session = db.query(VPN_Session_Log).filter(VPN_Session_Log.session_id == uuid_to_bin(session_id)).first()
+    if not session:
+        raise HTTPException(404, "Session not found")
+    return _vpn_session_detail(db, session)
+
+
 @router.get("/admin/vpn/health")
 def vpn_system_health(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.ADMIN)
@@ -672,13 +699,92 @@ def _session_to_dict(s: VPN_Session_Log) -> dict:
     }
 
 
+def _audit_log_to_dict(entry: Optional[Audit_Log]) -> Optional[dict]:
+    if not entry:
+        return None
+    return {
+        "action": entry.action,
+        "ip_address": entry.ip_address,
+        "user_agent": entry.user_agent,
+        "timestamp": entry.timestamp.isoformat() if entry.timestamp else None,
+        "payload": entry.new_payload,
+    }
+
+
+def _vpn_session_detail(db: Session, session: VPN_Session_Log) -> dict:
+    program_title = None
+    researcher_email = None
+
+    if session.program_researcher_id:
+        pr = db.query(Program_Researcher).filter(Program_Researcher.program_researcher_id == session.program_researcher_id).first()
+        if pr:
+            program = db.query(Program).filter(Program.program_id == pr.program_id).first()
+            researcher = db.query(Researcher).filter(Researcher.researcher_id == pr.researcher_id).first()
+            if program:
+                program_title = program.title
+            if researcher:
+                user = db.query(User).filter(User.user_id == researcher.user_id).first()
+                if user:
+                    researcher_email = user.email
+
+    started_audit = (
+        db.query(Audit_Log)
+        .filter(
+            Audit_Log.target_entity == "vpn_session_log",
+            Audit_Log.target_entity_id == session.session_id,
+            Audit_Log.action == "VPN_SESSION_STARTED",
+        )
+        .order_by(Audit_Log.timestamp.desc())
+        .first()
+    )
+    ended_audit = (
+        db.query(Audit_Log)
+        .filter(
+            Audit_Log.target_entity == "vpn_session_log",
+            Audit_Log.target_entity_id == session.session_id,
+            Audit_Log.action == "VPN_SESSION_ENDED",
+        )
+        .order_by(Audit_Log.timestamp.desc())
+        .first()
+    )
+
+    compliance = None
+    if session.program_researcher_id:
+        compliance = (
+            db.query(VPN_Device_Compliance)
+            .filter(
+                VPN_Device_Compliance.user_id == session.user_id,
+                VPN_Device_Compliance.program_researcher_id == session.program_researcher_id,
+            )
+            .order_by(VPN_Device_Compliance.evaluated_at.desc())
+            .first()
+        )
+
+    return {
+        **_session_to_dict(session),
+        "program_title": program_title,
+        "researcher_email": researcher_email,
+        "start_audit": _audit_log_to_dict(started_audit),
+        "end_audit": _audit_log_to_dict(ended_audit),
+        "compliance_snapshot": {
+            "compliant": compliance.compliant,
+            "failed_checks": compliance.failed_checks or [],
+            "remediation": compliance.remediation,
+            "raw_posture": compliance.raw_posture,
+            "evaluated_at": compliance.evaluated_at.isoformat() if compliance and compliance.evaluated_at else None,
+            "os_name": compliance.os_name if compliance else None,
+            "client_version": compliance.client_version if compliance else None,
+        } if compliance else None,
+    }
+
+
 def jsonish(payload: dict) -> str:
     import json
     return json.dumps(payload, indent=2)
 
 
 @router.post("/vpn/connect", status_code=201)
-def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def vpn_connect(body: ConnectRequest, request: Request = None, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.RESEARCHER)
     researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
     if not researcher:
@@ -709,7 +815,7 @@ def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Dep
     if compliance and compliance.remediation == "Block":
         raise HTTPException(403, "Device compliance check failed. Access blocked.")
 
-    source_ip = body.source_ip or (request.client.host if request.client else "unknown")
+    source_ip = body.source_ip or _request_ip(request) or "unknown"
     now = datetime.now(timezone.utc)
 
     # Known IPs: all previous sessions across all programs (for new-IP detection)
@@ -762,7 +868,13 @@ def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Dep
         target_entity="vpn_session_log",
         target_entity_id=session_id_str,
         ip_address=source_ip,
-        new_payload={"vpn_ip": pr.assigned_ip_address, "anomalies": anomalies, "program_id": body.program_id},
+        user_agent=_request_user_agent(request),
+        new_payload={
+            "vpn_ip": pr.assigned_ip_address,
+            "anomalies": anomalies,
+            "program_id": body.program_id,
+            "client_telemetry": body.client_telemetry,
+        },
     )
     db.commit()
 
@@ -776,7 +888,7 @@ def vpn_connect(body: ConnectRequest, request: Request, current_user: User = Dep
 
 
 @router.post("/vpn/disconnect")
-def vpn_disconnect(body: DisconnectRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def vpn_disconnect(body: DisconnectRequest, request: Request = None, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_role(current_user, UserType.RESEARCHER)
     session = db.query(VPN_Session_Log).filter(
         VPN_Session_Log.session_id == uuid_to_bin(body.session_id),
@@ -813,7 +925,15 @@ def vpn_disconnect(body: DisconnectRequest, current_user: User = Depends(get_cur
         user_id=bin_to_uuid(current_user.user_id),
         target_entity="vpn_session_log",
         target_entity_id=body.session_id,
-        new_payload={"duration_seconds": session.duration_seconds, "bytes_transferred": session.bytes_transferred},
+        ip_address=_request_ip(request),
+        user_agent=_request_user_agent(request),
+        new_payload={
+            "duration_seconds": session.duration_seconds,
+            "bytes_transferred": session.bytes_transferred,
+            "bytes_uploaded": session.bytes_uploaded,
+            "bytes_downloaded": session.bytes_downloaded,
+            "client_telemetry": body.client_telemetry,
+        },
     )
     db.commit()
 

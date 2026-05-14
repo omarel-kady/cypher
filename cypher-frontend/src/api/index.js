@@ -319,6 +319,7 @@ export const adminVpnApi = {
     getRbacMatrix: () => api.get('/admin/vpn/rbac'),
     // Phase 5 — session list & access review
     getSessions: (params) => api.get('/admin/vpn/sessions', { params }),
+    getSessionDetail: (sessionId) => api.get(`/admin/vpn/sessions/${sessionId}`),
     getAccessReview: () => api.get('/admin/vpn/access-review'),
     revokeAccess: (id) => api.post(`/admin/vpn/revoke/${id}`),
 };

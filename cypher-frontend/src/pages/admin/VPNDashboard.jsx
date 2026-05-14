@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { adminVpnApi, hybridVpnApi } from '../../api';
-import { PageHeader, EmptyState } from '../../components/common';
+import { PageHeader, EmptyState, LoadingSpinner } from '../../components/common';
 import {
     Shield, AlertTriangle, CheckCircle, XCircle, Activity,
     Users, RefreshCcw, ChevronDown, ChevronRight, Zap, Globe, Lock, ShieldAlert, Cpu, ArrowRight, Trash2
@@ -28,6 +28,11 @@ export default function AdminVPN() {
         queryKey: ['adminVpnSessions', anomaliesOnly],
         queryFn: () => adminVpnApi.getSessions({ anomalies_only: anomaliesOnly, limit: 100 }).then(r => r.data),
         refetchInterval: 5000,
+    });
+    const { data: sessionDetail, isLoading: sessionDetailLoading } = useQuery({
+        queryKey: ['adminVpnSessionDetail', expandedSession],
+        queryFn: () => adminVpnApi.getSessionDetail(expandedSession).then(r => r.data),
+        enabled: !!expandedSession,
     });
 
     const { data: rbacData, isLoading: rbacLoading } = useQuery({
@@ -197,7 +202,17 @@ export default function AdminVPN() {
                                                             <Detail label="Compliance State" value={s.compliance_status || 'NEUTRAL'} />
                                                             <Detail label="Data Bandwidth" value={s.bytes_transferred ? `${(s.bytes_transferred / 1e6).toFixed(1)} MB FLOW` : '0 FLOW'} />
                                                             <Detail label="Time Connected" value={s.connected_at ? new Date(s.connected_at).toLocaleString() : 'PENDING'} />
-                                                            <Detail label="Signal Strength" value="99.9%" color="emerald" />
+                                                            <Detail label="Signal State" value={s.disconnected_at ? 'CLOSED' : 'OPEN'} color={s.disconnected_at ? 'gray' : 'emerald'} />
+
+                                                            <div className="col-span-full mt-2 rounded-[32px] border border-white/5 bg-white/[0.02] p-6">
+                                                                {sessionDetailLoading ? (
+                                                                    <div className="py-6 flex justify-center"><LoadingSpinner size="md" /></div>
+                                                                ) : sessionDetail?.session_id === s.session_id ? (
+                                                                    <SessionTelemetryDetail detail={sessionDetail} />
+                                                                ) : (
+                                                                    <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">Telemetry unavailable</div>
+                                                                )}
+                                                            </div>
                                                             
                                                             {s.anomaly_flags?.length > 0 && (
                                                                 <div className="col-span-full mt-6 p-8 bg-red-500/5 border border-red-500/10 rounded-[40px] relative overflow-hidden">
@@ -416,4 +431,111 @@ function Detail({ label, value, color = 'gray' }) {
             <p className={`text-xs font-semibold tracking-tight uppercase ${colors[color]}`}>{value}</p>
         </div>
     );
+}
+
+function SessionTelemetryDetail({ detail }) {
+    const compliance = detail.compliance_snapshot;
+    const startTelemetry = detail.start_audit?.payload?.client_telemetry;
+    const endTelemetry = detail.end_audit?.payload?.client_telemetry;
+
+    return (
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <Detail label="Program" value={detail.program_title || 'UNKNOWN'} />
+                <Detail label="Researcher" value={detail.researcher_email || 'UNKNOWN'} />
+                <Detail label="Start IP" value={detail.start_audit?.ip_address || detail.source_ip || 'UNKNOWN'} />
+                <Detail label="End Transfer" value={detail.bytes_downloaded ? `${(detail.bytes_downloaded / 1e6).toFixed(1)} MB DOWN` : '0 MB DOWN'} />
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <TelemetryPanel
+                    title="Connection Telemetry"
+                    audit={detail.start_audit}
+                    telemetry={startTelemetry}
+                    fallbackMessage="No connection audit telemetry was stored for this session."
+                />
+                <TelemetryPanel
+                    title="Disconnect Telemetry"
+                    audit={detail.end_audit}
+                    telemetry={endTelemetry}
+                    fallbackMessage="Session is still active or disconnect telemetry has not been recorded yet."
+                />
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="rounded-[24px] border border-white/5 bg-black/30 p-5 space-y-4">
+                    <div className="text-xs font-semibold text-zinc-200 uppercase tracking-widest">Compliance Snapshot</div>
+                    {compliance ? (
+                        <>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Detail label="Remediation" value={compliance.remediation || 'UNKNOWN'} color={compliance.compliant ? 'emerald' : 'red'} />
+                                <Detail label="Client Version" value={compliance.client_version || 'UNKNOWN'} />
+                                <Detail label="OS" value={compliance.os_name || 'UNKNOWN'} />
+                                <Detail label="Evaluated" value={compliance.evaluated_at ? new Date(compliance.evaluated_at).toLocaleString() : 'UNKNOWN'} />
+                            </div>
+                            <div>
+                                <div className="text-xs font-semibold text-zinc-200 uppercase tracking-widest mb-2">Failed Checks</div>
+                                <div className="flex flex-wrap gap-2">
+                                    {(compliance.failed_checks?.length ? compliance.failed_checks : ['none']).map((check) => (
+                                        <span key={check} className="text-xs font-semibold text-zinc-200 bg-white/5 px-3 py-1 rounded-full border border-white/10 uppercase tracking-widest">{check}</span>
+                                    ))}
+                                </div>
+                            </div>
+                            <JsonBlock title="Raw Posture" value={compliance.raw_posture} />
+                        </>
+                    ) : (
+                        <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">No compliance record for this session.</div>
+                    )}
+                </div>
+
+                <div className="rounded-[24px] border border-white/5 bg-black/30 p-5 space-y-4">
+                    <div className="text-xs font-semibold text-zinc-200 uppercase tracking-widest">Audit Metadata</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Detail label="Start Timestamp" value={detail.start_audit?.timestamp ? new Date(detail.start_audit.timestamp).toLocaleString() : 'UNKNOWN'} />
+                        <Detail label="End Timestamp" value={detail.end_audit?.timestamp ? new Date(detail.end_audit.timestamp).toLocaleString() : 'PENDING'} />
+                        <Detail label="Start Agent" value={shortenUserAgent(detail.start_audit?.user_agent)} />
+                        <Detail label="End Agent" value={shortenUserAgent(detail.end_audit?.user_agent)} />
+                    </div>
+                    <JsonBlock title="Start Payload" value={detail.start_audit?.payload} />
+                    <JsonBlock title="End Payload" value={detail.end_audit?.payload} />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function TelemetryPanel({ title, audit, telemetry, fallbackMessage }) {
+    return (
+        <div className="rounded-[24px] border border-white/5 bg-black/30 p-5 space-y-4">
+            <div className="text-xs font-semibold text-zinc-200 uppercase tracking-widest">{title}</div>
+            {telemetry ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Detail label="Public IP" value={telemetry.public_ip || audit?.ip_address || 'UNKNOWN'} />
+                    <Detail label="Platform" value={telemetry.os_name || 'UNKNOWN'} />
+                    <Detail label="Browser" value={[telemetry.browser_name, telemetry.browser_version].filter(Boolean).join(' ') || 'UNKNOWN'} />
+                    <Detail label="Network" value={telemetry.network_effective_type || 'UNKNOWN'} />
+                    <Detail label="Viewport" value={telemetry.viewport || 'UNKNOWN'} />
+                    <Detail label="Timezone" value={telemetry.timezone || 'UNKNOWN'} />
+                    <Detail label="Request Count" value={telemetry.browser_observed_request_count ?? telemetry.resource_count ?? 'N/A'} />
+                    <Detail label="Observed Transfer" value={telemetry.browser_observed_transfer_bytes ? `${(telemetry.browser_observed_transfer_bytes / 1e6).toFixed(1)} MB` : (telemetry.transfer_size ? `${(telemetry.transfer_size / 1e6).toFixed(1)} MB` : 'N/A')} />
+                </div>
+            ) : (
+                <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">{fallbackMessage}</div>
+            )}
+        </div>
+    );
+}
+
+function JsonBlock({ title, value }) {
+    return (
+        <div>
+            <div className="text-xs font-semibold text-zinc-200 uppercase tracking-widest mb-2">{title}</div>
+            <pre className="rounded-2xl border border-white/5 bg-black/50 p-4 text-xs text-zinc-300 overflow-x-auto whitespace-pre-wrap break-all">{value ? JSON.stringify(value, null, 2) : 'No data'}</pre>
+        </div>
+    );
+}
+
+function shortenUserAgent(userAgent) {
+    if (!userAgent) return 'UNKNOWN';
+    return userAgent.length > 72 ? `${userAgent.slice(0, 69)}...` : userAgent;
 }

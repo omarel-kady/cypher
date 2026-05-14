@@ -35,6 +35,71 @@ const SCOPE_ASSET_TYPE_ICONS = {
     OTHER: Bug,
 };
 
+const APP_CLIENT_VERSION = `vpn-ui/${import.meta.env.MODE}`;
+
+function parseBrowserInfo(userAgent = '') {
+    const rules = [
+        { name: 'Edge', regex: /Edg\/([\d.]+)/ },
+        { name: 'Chrome', regex: /Chrome\/([\d.]+)/ },
+        { name: 'Firefox', regex: /Firefox\/([\d.]+)/ },
+        { name: 'Safari', regex: /Version\/([\d.]+).*Safari/ },
+        { name: 'Opera', regex: /OPR\/([\d.]+)/ },
+    ];
+
+    for (const rule of rules) {
+        const match = userAgent.match(rule.regex);
+        if (match) {
+            return { browser_name: rule.name, browser_version: match[1] };
+        }
+    }
+
+    return { browser_name: 'Unknown', browser_version: null };
+}
+
+function getConnectionTelemetry() {
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    return {
+        network_effective_type: connection?.effectiveType || null,
+        network_downlink_mbps: typeof connection?.downlink === 'number' ? connection.downlink : null,
+        network_rtt_ms: typeof connection?.rtt === 'number' ? connection.rtt : null,
+        network_save_data: typeof connection?.saveData === 'boolean' ? connection.saveData : null,
+    };
+}
+
+function getPerformanceSnapshot() {
+    return performance.getEntriesByType('resource').reduce((totals, entry) => ({
+        transfer_size: totals.transfer_size + (typeof entry.transferSize === 'number' ? entry.transferSize : 0),
+        encoded_body_size: totals.encoded_body_size + (typeof entry.encodedBodySize === 'number' ? entry.encodedBodySize : 0),
+        resource_count: totals.resource_count + 1,
+    }), {
+        transfer_size: 0,
+        encoded_body_size: 0,
+        resource_count: 0,
+    });
+}
+
+function buildClientTelemetry(publicIp = null) {
+    const userAgent = navigator.userAgent || '';
+    const browserInfo = parseBrowserInfo(userAgent);
+    return {
+        ...browserInfo,
+        app_client_version: APP_CLIENT_VERSION,
+        os_name: navigator.userAgentData?.platform || navigator.platform || 'Unknown',
+        user_agent: userAgent,
+        language: navigator.language || null,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+        online: navigator.onLine,
+        public_ip: publicIp,
+        hardware_concurrency: navigator.hardwareConcurrency || null,
+        device_memory_gb: navigator.deviceMemory || null,
+        screen_resolution: window.screen ? `${window.screen.width}x${window.screen.height}` : null,
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        visibility_state: document.visibilityState,
+        collected_at: new Date().toISOString(),
+        ...getConnectionTelemetry(),
+    };
+}
+
 // ─── Step Badge Helper ──────────────────────────────────────────────────────
 const StepBadge = ({ number, title, isComplete, isLocked }) => (
     <div className="flex items-center gap-4 mb-5">
@@ -233,35 +298,97 @@ export default function ResearcherVPN() {
     const [showPassword, setShowPassword] = useState(false);
     const [mfaCode, setMfaCode] = useState('');
     const [activeSessionId, setActiveSessionId] = useState(null);
+    const [publicIp, setPublicIp] = useState(null);
+    const [clientTelemetry, setClientTelemetry] = useState(() => buildClientTelemetry());
+    const [sessionStartedAt, setSessionStartedAt] = useState(null);
+    const [sessionPerfBaseline, setSessionPerfBaseline] = useState(() => getPerformanceSnapshot());
 
     // Telemetry & Diagnostics State
     const [sessionDuration, setSessionDuration] = useState(0);
-    const [bandwidth, setBandwidth] = useState({ rx: 0, tx: 0 });
+    const [sessionMetrics, setSessionMetrics] = useState({ downloadBytes: 0, transferBytes: 0, requestCount: 0 });
     const [diagnosticStatus, setDiagnosticStatus] = useState(null);
     const [diagnosticLogs, setDiagnosticLogs] = useState([]);
     const [showComplianceGuide, setShowComplianceGuide] = useState(null);
 
     const resetSessionTelemetry = () => {
         setSessionDuration(0);
-        setBandwidth({ rx: 0, tx: 0 });
+        setSessionStartedAt(null);
+        setSessionPerfBaseline(getPerformanceSnapshot());
+        setSessionMetrics({ downloadBytes: 0, transferBytes: 0, requestCount: 0 });
         setDiagnosticStatus(null);
         setDiagnosticLogs([]);
     };
 
-    // Session Timer & Telemetry Effect
+    const resolvePublicIp = async () => {
+        if (publicIp) {
+            return publicIp;
+        }
+
+        try {
+            const response = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+            if (!response.ok) {
+                return null;
+            }
+            const data = await response.json();
+            if (data?.ip) {
+                setPublicIp(data.ip);
+                return data.ip;
+            }
+        } catch {
+            return null;
+        }
+
+        return null;
+    };
+
+    const collectClientTelemetry = async () => {
+        const ip = await resolvePublicIp();
+        const telemetry = buildClientTelemetry(ip);
+        setClientTelemetry(telemetry);
+        return telemetry;
+    };
+
+    useEffect(() => {
+        collectClientTelemetry();
+
+        const refreshTelemetry = () => {
+            setClientTelemetry(buildClientTelemetry(publicIp));
+        };
+
+        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        window.addEventListener('online', refreshTelemetry);
+        window.addEventListener('offline', refreshTelemetry);
+        window.addEventListener('resize', refreshTelemetry);
+        document.addEventListener('visibilitychange', refreshTelemetry);
+        connection?.addEventListener?.('change', refreshTelemetry);
+
+        return () => {
+            window.removeEventListener('online', refreshTelemetry);
+            window.removeEventListener('offline', refreshTelemetry);
+            window.removeEventListener('resize', refreshTelemetry);
+            document.removeEventListener('visibilitychange', refreshTelemetry);
+            connection?.removeEventListener?.('change', refreshTelemetry);
+        };
+    }, [publicIp]);
+
     useEffect(() => {
         let interval;
-        if (activeSessionId) {
+        if (activeSessionId && sessionStartedAt) {
             interval = setInterval(() => {
-                setSessionDuration(prev => prev + 1);
-                setBandwidth(prev => ({
-                    rx: prev.rx + Math.floor(Math.random() * 50000), // Random bytes rx
-                    tx: prev.tx + Math.floor(Math.random() * 20000)  // Random bytes tx
-                }));
+                setSessionDuration(Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)));
+
+                const snapshot = getPerformanceSnapshot();
+                setSessionMetrics({
+                    downloadBytes: Math.max(0, snapshot.encoded_body_size - sessionPerfBaseline.encoded_body_size),
+                    transferBytes: Math.max(0, snapshot.transfer_size - sessionPerfBaseline.transfer_size),
+                    requestCount: Math.max(0, snapshot.resource_count - sessionPerfBaseline.resource_count),
+                });
+
+                setClientTelemetry(buildClientTelemetry(publicIp));
             }, 1000);
         }
         return () => clearInterval(interval);
-    }, [activeSessionId]);
+    }, [activeSessionId, publicIp, sessionPerfBaseline, sessionStartedAt]);
 
     // Formatters
     const formatDuration = (seconds) => {
@@ -279,20 +406,37 @@ export default function ResearcherVPN() {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     };
 
-    const runDiagnostics = () => {
+    const runDiagnostics = async () => {
         if (!activeSessionId) return;
+
+        const telemetry = await collectClientTelemetry();
         setDiagnosticStatus('running');
-        setDiagnosticLogs(['Starting network diagnostics...']);
-        
-        setTimeout(() => setDiagnosticLogs(prev => [...prev, 'Checking local interface binding... OK']), 1000);
-        setTimeout(() => setDiagnosticLogs(prev => [...prev, 'Pinging secure gateway 10.100.0.1...']), 2000);
-        setTimeout(() => setDiagnosticLogs(prev => [...prev, 'Reply from 10.100.0.1: bytes=32 time=45ms TTL=64', 'Gateway reachable... OK']), 3500);
-        setTimeout(() => setDiagnosticLogs(prev => [...prev, 'Testing internal DNS resolution...']), 4500);
-        setTimeout(() => {
-            setDiagnosticLogs(prev => [...prev, 'DNS resolution successful. Connection is healthy.']);
+        const logs = [
+            `Browser online: ${telemetry.online ? 'yes' : 'no'}`,
+            `Platform: ${telemetry.os_name || 'unknown'}`,
+            `Browser: ${telemetry.browser_name}${telemetry.browser_version ? ` ${telemetry.browser_version}` : ''}`,
+            `Public IP: ${telemetry.public_ip || 'unavailable'}`,
+            telemetry.network_effective_type
+                ? `Network: ${telemetry.network_effective_type} (${telemetry.network_downlink_mbps ?? '?'} Mbps, RTT ${telemetry.network_rtt_ms ?? '?'} ms)`
+                : 'Network telemetry unavailable in this browser',
+            `Visibility: ${telemetry.visibility_state}`,
+        ];
+
+        try {
+            const response = await refetchVpn();
+            logs.push('VPN access endpoint reachable... OK');
+            if (response.data?.vpn_mode === 'CYPHER_MANAGED') {
+                logs.push(response.data?.vpn_config ? 'WireGuard config available... OK' : 'WireGuard config unavailable... WARN');
+            }
+            setDiagnosticLogs(logs);
             setDiagnosticStatus('success');
-            toast.success('Diagnostics completed. Tunnel is active and routing correctly.');
-        }, 5500);
+            toast.success('Diagnostics completed with real browser and API telemetry.');
+        } catch {
+            logs.push('VPN access endpoint unreachable... ERROR');
+            setDiagnosticLogs(logs);
+            setDiagnosticStatus('error');
+            toast.error('Diagnostics failed to reach the VPN access endpoint.');
+        }
     };
 
     // Phase 3 — posture state
@@ -378,8 +522,15 @@ export default function ResearcherVPN() {
 
     // Phase 3 — submit compliance
     const complianceMutation = useMutation({
-        mutationFn: () =>
-            hybridVpnApi.submitCompliance(selectedProgram, posture),
+        mutationFn: async () => {
+            const telemetry = await collectClientTelemetry();
+            return hybridVpnApi.submitCompliance(selectedProgram, {
+                ...posture,
+                os_name: telemetry.os_name,
+                client_version: `${telemetry.browser_name}${telemetry.browser_version ? ` ${telemetry.browser_version}` : ''}`,
+                client_telemetry: telemetry,
+            });
+        },
         onSuccess: (res) => {
             const d = res.data;
             if (d.compliant) {
@@ -401,10 +552,19 @@ export default function ResearcherVPN() {
 
     // Phase 5 — session connect/disconnect
     const connectMutation = useMutation({
-        mutationFn: () => hybridVpnApi.sessionConnect(selectedProgram, {}),
+        mutationFn: async () => {
+            const telemetry = await collectClientTelemetry();
+            return hybridVpnApi.sessionConnect(selectedProgram, {
+                source_ip: telemetry.public_ip,
+                client_telemetry: telemetry,
+            });
+        },
         onSuccess: (res) => {
             const d = res.data;
             setActiveSessionId(d.session_id);
+            setSessionStartedAt(Date.now());
+            setSessionPerfBaseline(getPerformanceSnapshot());
+            setSessionMetrics({ downloadBytes: 0, transferBytes: 0, requestCount: 0 });
             if (d.anomalies?.length > 0) {
                 toast.warn(`⚠ Anomaly detected: ${d.anomalies[0].rule}`);
             } else {
@@ -416,11 +576,22 @@ export default function ResearcherVPN() {
     });
 
     const disconnectMutation = useMutation({
-        mutationFn: () =>
-            hybridVpnApi.sessionDisconnect(selectedProgram, {
+        mutationFn: async () => {
+            const telemetry = await collectClientTelemetry();
+            return hybridVpnApi.sessionDisconnect(selectedProgram, {
                 session_id: activeSessionId,
-                bytes_transferred: 0,
-            }),
+                bytes_transferred: sessionMetrics.downloadBytes,
+                bytes_uploaded: 0,
+                bytes_downloaded: sessionMetrics.downloadBytes,
+                client_telemetry: {
+                    ...telemetry,
+                    browser_observed_transfer_bytes: sessionMetrics.transferBytes,
+                    browser_observed_download_bytes: sessionMetrics.downloadBytes,
+                    browser_observed_request_count: sessionMetrics.requestCount,
+                    upload_measurement_supported: false,
+                },
+            });
+        },
         onSuccess: () => {
             toast.success('Session disconnected and logged.');
             setActiveSessionId(null);
@@ -861,7 +1032,7 @@ export default function ResearcherVPN() {
                                         )}
                                     </div>
                                     <p className="text-sm text-gray-400 mb-4">
-                                        Declare your device's security posture. Non-compliant devices will be blocked or quarantined.
+                                        Submit security attestations together with real browser and network metadata collected from this device. Browsers cannot inspect antivirus, disk encryption, or firewall state directly, so those controls still require your explicit confirmation.
                                     </p>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -886,6 +1057,36 @@ export default function ResearcherVPN() {
                                                 )}
                                             </div>
                                         ))}
+                                    </div>
+
+                                    <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4 mb-4">
+                                        <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-3">Collected Device Metadata</p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-sm">
+                                            <div>
+                                                <p className="text-gray-500">Platform</p>
+                                                <p className="text-white font-medium">{clientTelemetry.os_name || 'Unknown'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-500">Browser</p>
+                                                <p className="text-white font-medium">{clientTelemetry.browser_name}{clientTelemetry.browser_version ? ` ${clientTelemetry.browser_version}` : ''}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-500">Public IP</p>
+                                                <p className="text-white font-medium">{clientTelemetry.public_ip || 'Resolving...'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-500">Network</p>
+                                                <p className="text-white font-medium">{clientTelemetry.network_effective_type || 'Unavailable'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-500">Viewport</p>
+                                                <p className="text-white font-medium">{clientTelemetry.viewport || 'Unknown'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-500">Timezone</p>
+                                                <p className="text-white font-medium">{clientTelemetry.timezone || 'Unknown'}</p>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <button
@@ -937,7 +1138,7 @@ export default function ResearcherVPN() {
                                         {!activeSessionId ? (
                                             <>
                                                 <p className="text-sm text-gray-400 mb-4">
-                                                    Log your VPN session so the security team can maintain a complete audit trail.
+                                                    Log your VPN session so the security team receives a real audit trail with observed browser/network telemetry from this device.
                                                 </p>
                                                 <button
                                                     onClick={() => connectMutation.mutate()}
@@ -959,17 +1160,21 @@ export default function ResearcherVPN() {
                                                         </p>
                                                     </div>
                                                     <div className="space-y-1 text-center md:text-left">
-                                                        <p className="text-xs text-gray-500 uppercase tracking-wider">RX (Received)</p>
-                                                        <p className="font-mono text-white">{formatBytes(bandwidth.rx)}</p>
+                                                        <p className="text-xs text-gray-500 uppercase tracking-wider">Observed Download</p>
+                                                        <p className="font-mono text-white">{formatBytes(sessionMetrics.downloadBytes)}</p>
                                                     </div>
                                                     <div className="space-y-1 text-center md:text-left">
-                                                        <p className="text-xs text-gray-500 uppercase tracking-wider">TX (Sent)</p>
-                                                        <p className="font-mono text-white">{formatBytes(bandwidth.tx)}</p>
+                                                        <p className="text-xs text-gray-500 uppercase tracking-wider">HTTP Requests</p>
+                                                        <p className="font-mono text-white">{sessionMetrics.requestCount}</p>
                                                     </div>
                                                     <div className="space-y-1 text-center md:text-left">
                                                         <p className="text-xs text-gray-500 uppercase tracking-wider">Health</p>
                                                         {diagnosticStatus === 'success' ? (
-                                                            <p className="text-emerald-400 flex items-center justify-center md:justify-start gap-1"><CheckCircle className="h-4 w-4"/> Good</p>
+                                                            <p className="text-emerald-400 flex items-center justify-center md:justify-start gap-1"><CheckCircle className="h-4 w-4"/> Verified</p>
+                                                        ) : diagnosticStatus === 'error' ? (
+                                                            <button onClick={runDiagnostics} className="text-red-400 hover:text-red-300 text-sm flex items-center justify-center md:justify-start gap-1 w-full mt-0.5">
+                                                                <Search className="h-4 w-4"/> Retry
+                                                            </button>
                                                         ) : (
                                                             <button onClick={runDiagnostics} className="text-indigo-400 hover:text-indigo-300 text-sm flex items-center justify-center md:justify-start gap-1 w-full mt-0.5">
                                                                 <Search className="h-4 w-4"/> Check
@@ -977,6 +1182,10 @@ export default function ResearcherVPN() {
                                                         )}
                                                     </div>
                                                 </div>
+
+                                                <p className="text-xs text-gray-500 -mt-1">
+                                                    Telemetry below is collected from browser-observable runtime data and API activity. Full host security controls and non-browser VPN tunnel traffic cannot be inspected directly from the browser sandbox.
+                                                </p>
 
                                                 {/* Auto-timeout warning */}
                                                 {sessionDuration > 27000 && (
@@ -993,7 +1202,7 @@ export default function ResearcherVPN() {
                                                 {diagnosticStatus && (
                                                     <div className="bg-black border border-gray-800 rounded-lg p-3">
                                                         <p className="text-xs text-gray-500 mb-2 uppercase tracking-widest">Diagnostic Output</p>
-                                                        <div className="font-mono text-xs text-green-400 space-y-1 max-h-32 overflow-y-auto custom-scrollbar">
+                                                        <div className={`font-mono text-xs space-y-1 max-h-32 overflow-y-auto custom-scrollbar ${diagnosticStatus === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                                                             {diagnosticLogs.map((log, i) => (
                                                                 <div key={i} className="flex gap-2">
                                                                     <span className="text-gray-600">❯</span>
