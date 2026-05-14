@@ -143,7 +143,7 @@ def process_kyc_verification(self, report_id: str) -> dict:
         # ------------------------------------------------------------------
         # 3. Cross-validation against researcher profile
         # ------------------------------------------------------------------
-        threshold = getattr(settings, "KYC_FACE_MATCH_THRESHOLD", 85.0)
+        threshold = getattr(settings, "KYC_FACE_MATCH_THRESHOLD", 70.0)
 
         from app.services.kyc_service import validate_kyc_data
         validation_results = validate_kyc_data(

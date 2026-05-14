@@ -282,7 +282,7 @@ def validate_kyc_data(
 def backfill_ai_review_fields(
     report: KYCVerificationReport,
     *,
-    face_threshold: float = 85.0,
+    face_threshold: float = 70.0,
 ) -> bool:
     """
     Reconstruct derived AI review fields for reports created by older workers.

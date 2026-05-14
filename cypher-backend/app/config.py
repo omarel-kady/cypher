@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     TWILIO_VERIFY_SERVICE_SID: str = ""
     # KYC settings
     KYC_MAX_SUBMISSIONS_PER_DAY: int = 3
-    KYC_FACE_MATCH_THRESHOLD: float = 85.0
+    KYC_FACE_MATCH_THRESHOLD: float = 70.0
     
     # Resend email API
     RESEND_API_KEY: str = ""
