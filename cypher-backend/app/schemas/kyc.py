@@ -21,6 +21,7 @@ class OCRExtractedData(BaseModel):
     id_number: Optional[str] = None
     expiry_date: Optional[str] = None
     address: Optional[str] = None
+    city: Optional[str] = None            # City extracted from ID
     nationality: Optional[str] = None
     document_country: Optional[str] = None
     id_type: Optional[str] = None         # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
@@ -90,6 +91,12 @@ class KYCStatusResponse(BaseModel):
     validation_results: Optional[List[ValidationResult]] = None
     face_match_confidence: Optional[float] = None
     admin_feedback: Optional[str] = None
+    ai_summary: Optional[str] = None
+    ai_notes: Optional[str] = None
+    ai_confidence_score: Optional[float] = None
+    verification_rating: Optional[float] = None
+    risk_level: Optional[str] = None
+    detailed_reasoning: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -111,6 +118,11 @@ class AdminKYCListItem(BaseModel):
     submitted_at: datetime
     face_match_confidence: Optional[float] = None
     fail_count: int = 0   # number of FAIL validation results
+    ai_summary: Optional[str] = None
+    ai_notes: Optional[str] = None
+    ai_confidence_score: Optional[float] = None
+    risk_level: Optional[str] = None
+    verification_rating: Optional[float] = None
 
 
 class AdminKYCReportDetail(BaseModel):
@@ -126,6 +138,12 @@ class AdminKYCReportDetail(BaseModel):
     ocr_extracted_data: Optional[OCRExtractedData] = None
     face_match_confidence: Optional[float] = None
     validation_results: Optional[List[ValidationResult]] = None
+    ai_summary: Optional[str] = None
+    ai_notes: Optional[str] = None
+    ai_confidence_score: Optional[float] = None
+    risk_level: Optional[str] = None
+    verification_rating: Optional[float] = None
+    detailed_reasoning: Optional[str] = None
     # Status
     overall_status: str
     submitted_at: datetime

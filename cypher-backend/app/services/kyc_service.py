@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import re
 from datetime import date, datetime, timezone
 from typing import List, Optional, Dict, Any
 
@@ -31,19 +32,28 @@ def _strip_data_url(b64: str) -> str:
     return b64
 
 
+def _sanitize_email_for_path(email: str) -> str:
+    """Sanitize email address for safe filesystem use."""
+    safe = re.sub(r'[^a-zA-Z0-9._-]', '_', email or 'unknown')
+    return safe[:64]  # limit length
+
+
 def decode_and_save_images(
     user_id: str,
+    user_email: str,
     selfie_b64: str,
     id_front_b64: Optional[str] = None,
     id_back_b64: Optional[str] = None,
 ) -> tuple:
     """
     Decode and persist selfie + optional ID front/back images to disk.
+    Images are stored in uploads/kyc/{sanitized_email}/{user_id}/ for easy identification.
 
     Returns:
         (selfie_path, id_front_path, id_back_path) — paths to saved JPEGs; front/back may be None.
     """
-    kyc_dir = os.path.join(settings.UPLOAD_DIR, "kyc", user_id)
+    safe_email = _sanitize_email_for_path(user_email)
+    kyc_dir = os.path.join(settings.UPLOAD_DIR, "kyc", safe_email, user_id)
     os.makedirs(kyc_dir, exist_ok=True)
 
     # Selfie (always required)
@@ -78,6 +88,7 @@ def decode_and_save_images(
         with open(id_back_path, "wb") as f:
             f.write(base64.b64decode(clean))
 
+    logger.info("[KYC] Images saved for user %s (%s) → %s", user_id, user_email, kyc_dir)
     return selfie_path, id_front_path, id_back_path
 
 
@@ -93,6 +104,7 @@ def create_initial_report(
     id_back_path: Optional[str] = None,
     id_front_b64: Optional[str] = None,
     id_back_b64: Optional[str] = None,
+    selfie_b64: Optional[str] = None,
 ) -> KYCVerificationReport:
     """Create a KYCVerificationReport in PROCESSING state and persist to DB."""
     report = KYCVerificationReport(
@@ -103,6 +115,7 @@ def create_initial_report(
         id_back_path=id_back_path,
         id_front_b64=id_front_b64,
         id_back_b64=id_back_b64,
+        selfie_b64=selfie_b64,
         overall_status=KYCStatus.PROCESSING,
         submitted_at=datetime.now(timezone.utc),
     )
@@ -263,6 +276,105 @@ def validate_kyc_data(
             })
 
     return results
+
+
+def backfill_ai_review_fields(
+    report: KYCVerificationReport,
+    *,
+    face_threshold: float = 85.0,
+) -> bool:
+    """
+    Reconstruct derived AI review fields for reports created by older workers.
+
+    Some existing rows already contain OCR output and validation results but are
+    missing summary fields such as risk/rating/reasoning. This helper rebuilds
+    those fields deterministically from the persisted validation data.
+    """
+    validation_results = report.validation_results or []
+    if not validation_results:
+        return False
+
+    fail_count = sum(1 for r in validation_results if r.get("status") == "FAIL")
+    warn_count = sum(1 for r in validation_results if r.get("status") == "WARN")
+    pass_count = sum(1 for r in validation_results if r.get("status") == "PASS")
+
+    face_confidence = float(report.face_match_confidence or 0.0)
+    ai_confidence = float(report.ai_confidence_score or 0.0)
+
+    rating = 10.0
+    rating -= fail_count * 2.5
+    rating -= warn_count * 0.5
+    if face_confidence < face_threshold:
+        rating -= 4.0
+    rating = max(0.0, min(10.0, rating))
+
+    if rating >= 8.0:
+        risk_level = "LOW"
+        derived_summary = "GOOD"
+    elif rating >= 5.0:
+        risk_level = "MEDIUM"
+        derived_summary = "MODERATE"
+    else:
+        risk_level = "HIGH"
+        derived_summary = "BAD"
+
+    reasoning_lines = [
+        "=== KYC AI Verification Report ===",
+        f"Face Match: {face_confidence:.1f}% (threshold: {face_threshold:.0f}%) - {'PASS' if face_confidence >= face_threshold else 'FAIL'}",
+        f"AI OCR Confidence: {ai_confidence:.1f}%",
+        f"Validation Results: {pass_count} PASS, {warn_count} WARN, {fail_count} FAIL",
+        "",
+        "Field-by-field breakdown:",
+    ]
+
+    status_marker = {
+        "PASS": "[PASS]",
+        "WARN": "[WARN]",
+        "FAIL": "[FAIL]",
+        "SKIPPED": "[SKIPPED]",
+    }
+    for vr in validation_results:
+        marker = status_marker.get(vr.get("status"), "[UNKNOWN]")
+        label = vr.get("field") or "Unknown"
+        note = vr.get("note") or vr.get("status") or "No details"
+        reasoning_lines.append(f"  {marker} {label}: {note}")
+
+    if fail_count > 0:
+        reasoning_lines.append("")
+        reasoning_lines.append(f"{fail_count} critical failure(s) detected. Manual review strongly recommended.")
+    elif warn_count > 0:
+        reasoning_lines.append("")
+        reasoning_lines.append(f"{warn_count} warning(s) detected. Review advised.")
+    else:
+        reasoning_lines.append("")
+        reasoning_lines.append("All checks passed. Submission looks genuine.")
+
+    changed = False
+
+    if report.verification_rating is None:
+        report.verification_rating = rating
+        changed = True
+    if not report.risk_level:
+        report.risk_level = risk_level
+        changed = True
+    if not report.ai_summary:
+        report.ai_summary = derived_summary
+        changed = True
+    if report.ai_confidence_score is None:
+        report.ai_confidence_score = ai_confidence
+        changed = True
+    if not report.ai_notes:
+        report.ai_notes = (
+            "Recovered from persisted validation results."
+            if ai_confidence == 0.0
+            else "Recovered from persisted validation results and OCR output."
+        )
+        changed = True
+    if not report.detailed_reasoning:
+        report.detailed_reasoning = "\n".join(reasoning_lines)
+        changed = True
+
+    return changed
 
 
 def count_submissions_today(db: Session, user_id: str) -> int:

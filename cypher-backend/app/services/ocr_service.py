@@ -39,12 +39,14 @@ You must return EXACTLY this JSON structure:
     "id_number": "ID/document number or null",
     "expiry_date": "YYYY-MM-DD format or null",
     "nationality": "nationality as written or null",
-    "document_country": "2-letter ISO country code",
-    "id_type": "NATIONAL_ID or PASSPORT or DRIVER_LICENSE",
-    "address": "address if visible or null"
+    "document_country": "2-letter ISO country code or null",
+    "id_type": "NATIONAL_ID or PASSPORT or DRIVER_LICENSE or null",
+    "address": "full address if visible or null",
+    "city": "city name if visible or null"
   }},
   "ai_validation": {{
     "summary": "GOOD, MODERATE, or BAD",
+    "confidence_score": 85.5,
     "notes": "Overall assessment of the document match",
     "field_checks": [
       {{
@@ -58,7 +60,8 @@ You must return EXACTLY this JSON structure:
   }}
 }}
 Note on "status" in field_checks: Use "PASS" if the OCR matches the claimed data (allow for minor spelling differences or name re-ordering). Use "FAIL" if there's a clear mismatch. Use "SKIPPED" if the field is not present on the ID or could not be read. Use "WARN" if it's a partial match.
-Make sure to include field_checks for: "Full Name", "Name on ID", "Date of Birth", "Gender", "ID Number", "Nationality", and "Address" based on what's in the User's Claimed Data.
+Make sure to include field_checks for: "Full Name", "Name on ID", "Date of Birth", "Gender", "ID Number", "Nationality", "Address", and "City" based on what's in the User's Claimed Data.
+The confidence_score must be a number between 0.0 and 100.0 representing your overall confidence in the verification.
 """
 
 def _strip_data_url(b64: str) -> str:
@@ -120,6 +123,36 @@ def _combine_images_vertically(b64_1: str, b64_2: str) -> str:
         logger.error("Failed to stitch images: %s", e)
         return b64_1
 
+def _repair_json(text: str) -> str:
+    """Attempt to repair common LLM JSON cutoffs."""
+    text = text.strip()
+    # Remove markdown fences
+    if text.startswith("```"):
+        parts = text.split("```")
+        text = parts[1] if len(parts) > 1 else text
+        if text.startswith("json"):
+            text = text[4:].strip()
+    # Try to find JSON object
+    import re
+    json_match = re.search(r'\{.*\}', text, re.DOTALL)
+    if json_match:
+        text = json_match.group()
+    # Fix common truncation patterns
+    if not text.endswith("}"):
+        # Count braces
+        open_braces = text.count("{")
+        close_braces = text.count("}")
+        if close_braces < open_braces:
+            text += "}" * (open_braces - close_braces)
+    if not text.endswith("]") and text.count("[") > text.count("]"):
+        text += "]" * (text.count("[") - text.count("]"))
+    # Final brace balance
+    open_braces = text.count("{")
+    close_braces = text.count("}")
+    if close_braces < open_braces:
+        text += "}" * (open_braces - close_braces)
+    return text
+
 def analyze_id_document(
     front_b64: Optional[str], 
     back_b64: Optional[str], 
@@ -129,7 +162,15 @@ def analyze_id_document(
     Call NVIDIA NIM vision model to extract structured identity data and validate against user claims.
     Accepts both front and back images simultaneously for a complete assessment.
     """
-    empty_result = {"extracted": {}, "ai_validation": {"summary": "BAD", "notes": "No OCR run", "field_checks": []}}
+    empty_result = {
+        "extracted": {},
+        "ai_validation": {
+            "summary": "BAD",
+            "confidence_score": 0.0,
+            "notes": "No OCR run — NVIDIA NIM unavailable or misconfigured",
+            "field_checks": []
+        }
+    }
     
     if not front_b64 and not back_b64:
         logger.warning("No image data provided for OCR.")
@@ -139,8 +180,12 @@ def analyze_id_document(
         from openai import OpenAI
         from app.config import settings
 
-        if not settings.NVIDIA_API_KEY or not settings.NVIDIA_NIM_ENABLED:
-            logger.warning("NVIDIA NIM not configured or disabled — skipping OCR AI validation")
+        if not settings.NVIDIA_API_KEY:
+            logger.warning("NVIDIA_API_KEY not set — skipping OCR AI validation")
+            return empty_result
+
+        if not settings.NVIDIA_NIM_ENABLED:
+            logger.warning("NVIDIA_NIM_ENABLED is False — skipping OCR AI validation")
             return empty_result
 
         client = OpenAI(
@@ -156,6 +201,7 @@ def analyze_id_document(
             clean_front = _detect_and_convert_pdf(front_b64)
             clean_back = _detect_and_convert_pdf(back_b64)
             final_image_b64 = _combine_images_vertically(clean_front, clean_back)
+            logger.info("OCR — stitched front + back images vertically")
         elif front_b64:
             final_image_b64 = _detect_and_convert_pdf(front_b64)
         elif back_b64:
@@ -168,7 +214,7 @@ def analyze_id_document(
             
         content_items.append({"type": "text", "text": prompt_text})
 
-        logger.info("OCR & Validation — calling NVIDIA NIM vision API with %d images", len(content_items) - 1)
+        logger.info("OCR & Validation — calling NVIDIA NIM vision API (meta/llama-3.2-11b-vision-instruct)")
         response = client.chat.completions.create(
             model="meta/llama-3.2-11b-vision-instruct",
             messages=[{
@@ -180,40 +226,19 @@ def analyze_id_document(
         )
 
         text = response.choices[0].message.content.strip()
-
-        # Strip markdown code fences if present
-        if text.startswith("```"):
-            parts = text.split("```")
-            text = parts[1] if len(parts) > 1 else text
-            if text.startswith("json"):
-                text = text[4:]
-        text = text.strip()
-
-        # Try to find JSON object in the response
-        import re
-        json_match = re.search(r'\{.*\}', text, re.DOTALL)
-        if json_match:
-            text = json_match.group()
+        text = _repair_json(text)
 
         try:
             result = json.loads(text)
-            logger.info("NVIDIA NIM AI Validation complete. Summary: %s", result.get("ai_validation", {}).get("summary"))
+            summary = result.get("ai_validation", {}).get("summary", "BAD")
+            confidence = result.get("ai_validation", {}).get("confidence_score", 0.0)
+            logger.info("NVIDIA NIM AI Validation complete. Summary: %s | Confidence: %.1f%%", summary, confidence)
             return result
         except json.JSONDecodeError as jde:
-            # Try to repair missing closing brace for LLM cutoffs
-            try:
-                if not text.endswith("}}"):
-                    if text.endswith("] }"):
-                        result = json.loads(text + "}")
-                        logger.info("NVIDIA NIM AI Validation complete (Repaired JSON). Summary: %s", result.get("ai_validation", {}).get("summary"))
-                        return result
-            except Exception:
-                pass
-            
-            logger.error("Failed to parse JSON. Raw LLM output: %s", response.choices[0].message.content)
-            raise jde
+            logger.error("Failed to parse JSON after repair. Raw LLM output: %s", text[:2000])
+            logger.error("JSON parse error: %s", jde)
+            return empty_result
 
     except Exception as e:
         logger.error("NVIDIA NIM OCR & Validation failed: %s", e)
         return empty_result
-

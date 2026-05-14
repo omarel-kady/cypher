@@ -10,7 +10,7 @@ import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
     Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X, Sun, Moon,
-    UsersRound, TrendingUp, BrainCircuit, Home, Trophy
+    UsersRound, TrendingUp, BrainCircuit, Home, Trophy, ScanFace
 } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';

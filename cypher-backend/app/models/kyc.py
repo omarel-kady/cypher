@@ -29,6 +29,7 @@ class KYCVerificationReport(Base):
     # can access images without needing shared filesystem access
     id_front_b64 = Column(Text, nullable=True)
     id_back_b64 = Column(Text, nullable=True)
+    selfie_b64 = Column(Text, nullable=True)
 
     # AI/OCR results (stored as JSON)
     ocr_extracted_data = Column(JSON, nullable=True)       # OCRExtractedData dict
@@ -41,6 +42,14 @@ class KYCVerificationReport(Base):
         default=KYCStatus.PROCESSING,
         nullable=False,
     )
+
+    # AI report fields
+    ai_summary = Column(String(50), nullable=True)          # GOOD, MODERATE, BAD
+    ai_notes = Column(Text, nullable=True)
+    ai_confidence_score = Column(Float, nullable=True)      # 0.0 - 100.0
+    risk_level = Column(String(50), nullable=True)          # LOW, MEDIUM, HIGH
+    verification_rating = Column(Float, nullable=True)      # 0.0 - 10.0
+    detailed_reasoning = Column(Text, nullable=True)        # Detailed AI reasoning
 
     # Timestamps
     submitted_at = Column(

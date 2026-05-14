@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     # KYC settings
     KYC_MAX_SUBMISSIONS_PER_DAY: int = 3
     KYC_FACE_MATCH_THRESHOLD: float = 85.0
-    KYC_ENABLE_REAL_OCR: bool = False
     
     # Resend email API
     RESEND_API_KEY: str = ""
