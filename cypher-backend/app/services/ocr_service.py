@@ -11,6 +11,7 @@ Supports both raw image base64 and PDF base64 (first page auto-converted).
 import base64
 import json
 import logging
+import re
 from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -151,6 +152,9 @@ def _repair_json(text: str) -> str:
     close_braces = text.count("}")
     if close_braces < open_braces:
         text += "}" * (open_braces - close_braces)
+    # Some model responses contain malformed unicode escapes such as "\u062t".
+    # Strip only the invalid "\u" prefix so JSON parsing can still succeed.
+    text = re.sub(r'\\u(?![0-9a-fA-F]{4})', 'u', text)
     return text
 
 def analyze_id_document(
