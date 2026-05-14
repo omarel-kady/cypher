@@ -18,7 +18,7 @@
  */
 import { useMemo } from 'react';
 import {
-  Shield, MapPin, User, Calendar,
+  Shield, MapPin, User, Calendar, Globe,
   CheckCircle, XCircle, AlertTriangle, ArrowLeft, ChevronRight,
 } from 'lucide-react';
 
@@ -120,7 +120,14 @@ function ValidationBanner({ match, matchLabel, mismatchLabel, idValue, userValue
 }
 
 /* ── Main component ────────────────────────────────────────────────────── */
-export default function EgyptianIDConfirmStep({ idNumber, enteredDob, enteredGender, onNext, onBack }) {
+export default function EgyptianIDConfirmStep({
+  idNumber,
+  enteredDob,
+  enteredGender,
+  nationality,
+  onNext,
+  onBack,
+}) {
   const parsed = useMemo(() => parseEgyptianID(idNumber), [idNumber]);
 
   /* ── Parse failed ── */
@@ -192,8 +199,22 @@ export default function EgyptianIDConfirmStep({ idNumber, enteredDob, enteredGen
         <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-2">
           Extracted from ID number
         </p>
+        
+        {/* 14-Digit ID Box Display */}
+        <div className="flex gap-1 mb-6 justify-center">
+          {idNumber.split('').map((digit, idx) => (
+            <div 
+              key={idx} 
+              className="w-5 h-8 flex items-center justify-center border border-white/10 bg-white/[0.03] rounded-sm text-xs font-mono font-bold text-indigo-400 shadow-inner"
+            >
+              {digit}
+            </div>
+          ))}
+        </div>
+
         <InfoRow icon={Calendar} label="Date of Birth" value={parsed.dob} status={dobMatch ? 'pass' : 'fail'} />
         <InfoRow icon={User}     label="Gender"        value={parsed.gender} status={genderMatch ? 'pass' : 'fail'} />
+        <InfoRow icon={Globe}    label="Nationality"   value={nationality?.toUpperCase()} />
         <InfoRow icon={MapPin}   label="Governorate"   value={parsed.governorate} />
       </div>
 

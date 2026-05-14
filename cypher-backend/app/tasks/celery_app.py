@@ -44,4 +44,8 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
     result_expires=3600,
     task_acks_late=True,
+    # Stop Celery from spamming Redis with gossip/events
+    worker_send_task_events=False,
+    task_send_sent_event=False,
+    worker_enable_remote_control=False,
 )

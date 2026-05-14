@@ -37,18 +37,27 @@ export default function FaceDetectionOverlay({
   const activeRef   = useRef(active);
 
   const [modelsReady, setModelsReady] = useState(areModelsLoaded());
+  const [loading,     setLoading]     = useState(false);
   const [modelError,  setModelError]  = useState(false);
 
-  // ── Load models once ────────────────────────────────────────────────────
+  // ── Load models ──────────────────────────────────────────────────────────
   useEffect(() => {
-    if (modelsReady) return;
+    if (modelsReady || loading) return;
+    
+    setLoading(true);
+    setModelError(false);
+
     loadModels()
-      .then(() => setModelsReady(true))
+      .then(() => {
+        setModelsReady(true);
+        setLoading(false);
+      })
       .catch((err) => {
         console.error('[FaceDetection] model load error', err);
         setModelError(true);
+        setLoading(false);
       });
-  }, [modelsReady]);
+  }, [modelsReady, loading]);
 
   // Keep activeRef in sync so the rAF loop can read it without stale closure
   useEffect(() => {

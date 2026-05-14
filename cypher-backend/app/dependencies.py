@@ -10,6 +10,11 @@ from app.utils.security import decode_token
 from app.models.user import User, UserType
 from app.utils.uuid_helpers import uuid_to_bin
 
+# In-memory cache to reduce Redis hits for session validation.
+# Stores {user_id: (session_id, timestamp)}
+_SESSION_CACHE = {}
+_SESSION_CACHE_TTL = 10  # seconds
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 
@@ -33,24 +38,31 @@ def get_current_user(
             raise credentials_exception
             
         if session_id:
-            try:
-                redis_client = get_redis_client()
-                stored_session = redis_client.get(f"user:session:{user_id}")
-                
-                # Strict check: session must exist and match
-                if not stored_session or stored_session != session_id:
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Session expired",
-                        headers={"WWW-Authenticate": "Bearer"},
-                    )
-            except HTTPException:
-                raise
-            except Exception as e:
-                # Log the error but fail open only if it's a Redis connection issue, 
-                # though usually we'd want to fail closed for security.
-                # For now, we'll keep the fail-open fallback to avoid site-wide downtime on Redis blips.
-                pass 
+            now = datetime.now(timezone.utc).timestamp()
+            cached = _SESSION_CACHE.get(user_id)
+            
+            # If cached and fresh, skip Redis
+            if cached and cached[0] == session_id and (now - cached[1]) < _SESSION_CACHE_TTL:
+                pass
+            else:
+                try:
+                    redis_client = get_redis_client()
+                    stored_session = redis_client.get(f"user:session:{user_id}")
+                    
+                    if not stored_session or stored_session != session_id:
+                        raise HTTPException(
+                            status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Session expired",
+                            headers={"WWW-Authenticate": "Bearer"},
+                        )
+                    
+                    # Update cache on success
+                    _SESSION_CACHE[user_id] = (session_id, now)
+                except HTTPException:
+                    raise
+                except Exception:
+                    # Fail open on Redis errors to prevent site downtime
+                    pass
     except JWTError:
         raise credentials_exception
 
@@ -81,13 +93,21 @@ def get_optional_user(
             return None
             
         if session_id:
-            try:
-                redis_client = get_redis_client()
-                stored_session = redis_client.get(f"user:session:{user_id}")
-                if stored_session and stored_session != session_id:
-                    return None
-            except Exception:
+            now = datetime.now(timezone.utc).timestamp()
+            cached = _SESSION_CACHE.get(user_id)
+            
+            if cached and cached[0] == session_id and (now - cached[1]) < _SESSION_CACHE_TTL:
                 pass
+            else:
+                try:
+                    redis_client = get_redis_client()
+                    stored_session = redis_client.get(f"user:session:{user_id}")
+                    if stored_session and stored_session != session_id:
+                        return None
+                    if stored_session:
+                        _SESSION_CACHE[user_id] = (session_id, now)
+                except Exception:
+                    pass
                 
         user = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
         return user if user and user.is_active and user.deleted_at is None else None

@@ -254,6 +254,41 @@ def send_platform_announcement(email: str, subject: str, message: str, channel: 
         _create_in_app_notification(email, subject, message)
 
 
+@celery_app.task(name="send_kyc_status_notification")
+def send_kyc_status_notification(email: str, full_name: str, approved: bool, admin_feedback: str):
+    """Notify user that their KYC identity verification has been reviewed."""
+    logger.info(f"[EMAIL] Sending KYC status notification to {email}: approved={approved}")
+    try:
+        from app.services.email_service import send_email
+        status_word = "Approved" if approved else "Rejected"
+        subject = f"Identity Verification {status_word} — Cypher Platform"
+        body = (
+            f"Hi {full_name or 'User'},\n\n"
+            f"Your identity verification (KYC) submission has been {status_word.lower()}.\n\n"
+        )
+        if admin_feedback:
+            body += f"Admin feedback: {admin_feedback}\n\n"
+        if approved:
+            body += (
+                "Your account is now fully verified. You can participate in bug bounty programs "
+                "and receive payments.\n\n"
+            )
+        else:
+            body += (
+                "You may submit a new KYC verification after reviewing the feedback above. "
+                "Please ensure your ID documents are clear and all information matches.\n\n"
+            )
+        body += "— The Cypher Platform Team"
+        send_email(to=email, subject=subject, body=body)
+        _create_in_app_notification(
+            email,
+            f"KYC {status_word}",
+            f"Your identity verification has been {status_word.lower()}."
+        )
+    except Exception as e:
+        logger.error(f"Failed to send KYC status notification to {email}: {e}")
+
+
 @celery_app.task(name="send_edit_permission_result")
 def send_edit_permission_result(researcher_email: str, report_title: str, approved: bool, note: str):
     """Notify a researcher of the outcome of their edit permission request."""

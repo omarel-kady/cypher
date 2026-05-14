@@ -94,6 +94,8 @@ import AdminDisputes from './pages/admin/Disputes';
 import AdminVPNDashboard from './pages/admin/VPNDashboard';
 import AdminReports from './pages/admin/Reports';
 import AdminReportDetail from './pages/admin/ReportDetail';
+import AdminKYCList from './pages/admin/KYCList';
+import AdminKYCDetail from './pages/admin/KYCDetail';
 import AdminOrganizations from './pages/admin/Organizations';
 import AdminFinance from './pages/admin/Finance';
 import AdminNotifications from './pages/admin/Notifications';
@@ -252,6 +254,7 @@ function InitialRouter() {
               <Route path="organizations" element={<AdminOrganizations />} />
               <Route path="finance" element={<AdminFinance />} />
               <Route path="documents" element={<AdminDocuments />} />
+              <Route path="kyc/:id" element={<AdminKYCDetail />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="disputes" element={<AdminDisputes />} />
               <Route path="notifications" element={<AdminNotifications />} />

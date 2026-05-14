@@ -11,8 +11,10 @@ import { useState } from 'react';
 import { ScrollReveal } from '../../components/animation';
 import KYCReportCard from '../../components/kyc/KYCReportCard';
 
+import KYCList from './KYCList';
+
 const BASE_URL = 'http://localhost:8000';
-const TABS = ['Document Validation', 'KYC Verifications'];
+const TABS = ['Document Validation', 'Identity (KYC)'];
 
 // ── AI score badge ───────────────────────────────────────────────────────────
 function AiScoreBadge({ score }) {
@@ -210,7 +212,6 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
 export default function DocumentVerification() {
     const [activeTab, setActiveTab]         = useState('Document Validation');
     const [isProcessing, setIsProcessing]   = useState(false);
-    const [selectedKYCReport, setSelectedKYCReport] = useState(null);
     const queryClient = useQueryClient();
 
     // Admin doc queue
@@ -237,21 +238,7 @@ export default function DocumentVerification() {
         }
     };
 
-    // KYC queue
-    const { data: kycData, isLoading: kycLoading, refetch: refetchKYC } = useQuery({
-        queryKey: ['kyc-queue'],
-        queryFn: () => adminApi.getKYCQueue({ page: 1, page_size: 50 }).then(r => r.data),
-        enabled: activeTab === 'KYC Verifications',
-    });
-
-    const { data: kycDetail, isLoading: kycDetailLoading } = useQuery({
-        queryKey: ['kyc-report', selectedKYCReport],
-        queryFn: () => adminApi.getKYCReport(selectedKYCReport).then(r => r.data),
-        enabled: !!selectedKYCReport,
-    });
-
     const documents  = documentsData?.items ?? [];
-    const kycReports = kycData?.items ?? [];
 
     // Score breakdown for the header
     const aiBreakdown = {
@@ -282,15 +269,12 @@ export default function DocumentVerification() {
                                 : 'text-gray-500 hover:text-gray-300'
                         }`}
                     >
-                        {t === 'KYC Verifications' && <ScanFace className="h-4 w-4" />}
                         {t === 'Document Validation' && <ShieldCheck className="h-4 w-4" />}
                         {t}
                         {t === 'Document Validation' && documents.length > 0 && (
                             <span className="bg-indigo-600 text-white text-xs px-1.5 py-0.5 rounded-full font-bold">{documents.length}</span>
                         )}
-                        {t === 'KYC Verifications' && kycData?.total > 0 && (
-                            <span className="bg-amber-600 text-white text-xs px-1.5 py-0.5 rounded-full font-bold">{kycData.total}</span>
-                        )}
+                        {t === 'Identity (KYC)' && <ScanFace className="h-4 w-4 ml-1" />}
                     </button>
                 ))}
             </div>
@@ -351,96 +335,9 @@ export default function DocumentVerification() {
                 </div>
             )}
 
-            {/* ── KYC Verifications Tab ── */}
-            {activeTab === 'KYC Verifications' && (
-                <>
-                    {selectedKYCReport && (
-                        <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
-                            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedKYCReport(null)} />
-                            <div className="relative w-full max-w-5xl bg-[#0f1011] border border-white/10 rounded-2xl shadow-2xl overflow-hidden" style={{ maxHeight: '90vh' }}>
-                                {kycDetailLoading ? (
-                                    <div className="flex justify-center items-center py-24"><LoadingSpinner size="lg" /></div>
-                                ) : kycDetail ? (
-                                    <KYCReportCard
-                                        report={kycDetail}
-                                        onClose={() => { setSelectedKYCReport(null); refetchKYC(); }}
-                                    />
-                                ) : (
-                                    <p className="text-red-400 p-6">Failed to load report.</p>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="card overflow-hidden">
-                        <div className="p-5 border-b border-gray-800 bg-gray-900/50 flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                                <ScanFace className="h-5 w-5 text-indigo-400" /> KYC Submissions
-                            </h3>
-                            <span className="bg-amber-900/50 text-amber-300 py-1 px-3 rounded-full text-xs font-bold border border-amber-500/30">
-                                {kycReports.length} pending review
-                            </span>
-                        </div>
-
-                        {kycLoading ? (
-                            <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>
-                        ) : kycReports.length === 0 ? (
-                            <EmptyState icon={CheckCircle} title="Queue is empty" description="All KYC submissions have been reviewed." />
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm whitespace-nowrap">
-                                    <thead className="bg-gray-800/50 text-gray-400 border-b border-gray-800">
-                                        <tr>
-                                            <th className="px-6 py-4 font-medium">User</th>
-                                            <th className="px-6 py-4 font-medium">Submitted</th>
-                                            <th className="px-6 py-4 font-medium">Face Match</th>
-                                            <th className="px-6 py-4 font-medium">AI Flags</th>
-                                            <th className="px-6 py-4 font-medium text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-800">
-                                        {kycReports.map(r => (
-                                            <tr key={r.report_id} className="hover:bg-gray-800/20 transition-colors">
-                                                <td className="px-6 py-4">
-                                                    <div className="font-medium text-white">{r.user_full_name}</div>
-                                                    <div className="text-gray-500 text-xs">{r.user_email}</div>
-                                                </td>
-                                                <td className="px-6 py-4 text-gray-400 text-xs">{new Date(r.submitted_at).toLocaleString()}</td>
-                                                <td className="px-6 py-4">
-                                                    {r.face_match_confidence != null ? (
-                                                        <span className={`font-bold ${r.face_match_confidence >= 85 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                            {r.face_match_confidence.toFixed(1)}%
-                                                        </span>
-                                                    ) : <span className="text-gray-600 italic text-xs">Processing…</span>}
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    {r.fail_count > 0 ? (
-                                                        <span className="flex items-center gap-1 text-red-400 text-xs font-semibold">
-                                                            <AlertTriangle className="h-3.5 w-3.5" />
-                                                            {r.fail_count} FAIL{r.fail_count > 1 ? 'S' : ''}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-emerald-400 text-xs font-semibold flex items-center gap-1">
-                                                            <CheckCircle className="h-3.5 w-3.5" /> Clean
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 text-right">
-                                                    <button
-                                                        onClick={() => setSelectedKYCReport(r.report_id)}
-                                                        className="btn bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-600/30 py-1.5 px-4 text-xs font-semibold"
-                                                    >
-                                                        Review
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-                </>
+            {/* ── Identity (KYC) Tab ── */}
+            {activeTab === 'Identity (KYC)' && (
+                <KYCList isTab={true} />
             )}
         </div>
     );

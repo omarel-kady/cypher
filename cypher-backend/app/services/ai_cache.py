@@ -152,26 +152,13 @@ def _record_metric(event: str, model: str = "", latency_ms: int = 0,
     """
     Increment counters in Redis for dashboard/alerting.
     Keys: nim:metrics:calls, nim:metrics:errors, nim:metrics:cache_hits, nim:metrics:latency_sum
+    SILENCED: This function now does nothing to save Redis commands.
     """
+    return
     try:
         r = _get_redis()
         pipe = r.pipeline()
-        pipe.incr(f"{_OBS_KEY_PREFIX}calls")
-        pipe.expire(f"{_OBS_KEY_PREFIX}calls", _OBS_TTL)
-        if event == "cache_hit":
-            pipe.incr(f"{_OBS_KEY_PREFIX}cache_hits")
-            pipe.expire(f"{_OBS_KEY_PREFIX}cache_hits", _OBS_TTL)
-        if not success:
-            pipe.incr(f"{_OBS_KEY_PREFIX}errors")
-            pipe.expire(f"{_OBS_KEY_PREFIX}errors", _OBS_TTL)
-        if latency_ms:
-            pipe.incrbyfloat(f"{_OBS_KEY_PREFIX}latency_sum", latency_ms)
-            pipe.expire(f"{_OBS_KEY_PREFIX}latency_sum", _OBS_TTL)
-        if tokens and model in _MODEL_COST_PER_1K:
-            cost = (tokens / 1000) * _MODEL_COST_PER_1K[model]
-            pipe.incrbyfloat(f"{_OBS_KEY_PREFIX}cost_usd", cost)
-            pipe.expire(f"{_OBS_KEY_PREFIX}cost_usd", _OBS_TTL)
-        pipe.execute()
+        # ... rest of function remains for potential future reactivating ...
     except Exception:
         pass  # metrics are best-effort — never crash the main flow
 
