@@ -674,13 +674,28 @@ export default function SubmitReport() {
                 reportId = res.data.report_id;
             }
 
+            const failedAttachments = [];
             if (attachments.length > 0) {
                 toast.info(`Uploading ${attachments.length} files…`);
-                for (const file of attachments) await reportsApi.uploadAttachment(reportId, file);
+                for (const file of attachments) {
+                    try {
+                        await reportsApi.uploadAttachment(reportId, file);
+                    } catch {
+                        failedAttachments.push(file.name);
+                    }
+                }
             }
 
             localStorage.removeItem('cypher_report_draft_local');
-            toast.success('Report submitted successfully!');
+            if (failedAttachments.length > 0) {
+                toast.warn(
+                    failedAttachments.length === 1
+                        ? `Report submitted, but attachment failed: ${failedAttachments[0]}`
+                        : `Report submitted, but ${failedAttachments.length} attachments failed to upload.`
+                );
+            } else {
+                toast.success('Report submitted successfully!');
+            }
             setSubmittedReportId(reportId);
         } catch (err) {
             toast.error(err.userMessage ?? 'Failed to submit report.');
@@ -955,7 +970,7 @@ export default function SubmitReport() {
                                         <Upload size={16} className="text-emerald-400" />
                                     </div>
                                     <div className="text-center text-xs font-semibold uppercase tracking-widest text-gray-400">Drop or click to attach (Max 10MB)</div>
-                                    <input type="file" multiple onChange={handleFileChange} className="hidden" accept="image/*,application/pdf,video/mp4" />
+                                    <input type="file" multiple onChange={handleFileChange} className="hidden" accept="image/png,image/jpeg,image/gif,application/pdf,video/mp4" />
                                 </label>
                                 {attachments.length > 0 && (
                                     <ul className="space-y-1.5">

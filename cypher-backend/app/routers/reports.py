@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks, Query, Response
 import re
@@ -12,7 +12,6 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program, ProgramStatus, Scope
 from app.models.application import Program_Researcher, ProgramResearcherStatus
-from app.models.meta import VPN_Session_Log
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
 from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus
 from app.services.researcher_readiness import (
@@ -198,19 +197,6 @@ def create_report(
 
     is_draft = body.is_draft
     if not is_draft:
-        if getattr(program, "vpn_required_for_submission", False):
-            cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
-            # Join through Program_Researcher to ensure the session belongs to THIS program
-            pr_subq = db.query(Program_Researcher.program_researcher_id).filter(
-                Program_Researcher.researcher_id == researcher.researcher_id,
-                Program_Researcher.program_id == program.program_id,
-            ).scalar_subquery()
-            has_recent_session = db.query(VPN_Session_Log).filter(
-                VPN_Session_Log.program_researcher_id == pr_subq,
-                VPN_Session_Log.connected_at >= cutoff,
-            ).first()
-            if not has_recent_session:
-                raise HTTPException(403, detail={"code": "VPN_SESSION_REQUIRED", "userMessage": "This program requires an active VPN session within the last 24 hours before submitting a report."})
         _validate_submission_payload(db, program, body)
 
     report = Vulnerability_Report(
@@ -648,9 +634,9 @@ async def upload_attachment(
     if not report or report.researcher_id != researcher.researcher_id:
         raise HTTPException(404, "Report not found or access denied")
 
-    allowed_types = ["image/png", "image/jpeg", "image/gif", "application/pdf"]
+    allowed_types = ["image/png", "image/jpeg", "image/gif", "application/pdf", "video/mp4"]
     if file.content_type not in allowed_types:
-        raise HTTPException(400, f"File type not allowed. Allowed: png, jpeg, gif, pdf")
+        raise HTTPException(400, f"File type not allowed. Allowed: png, jpeg, gif, pdf, mp4")
 
     contents = await file.read()
     max_size = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024

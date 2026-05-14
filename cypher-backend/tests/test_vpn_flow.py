@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pyotp
 import pytest
@@ -11,7 +11,7 @@ from app.models.kyc import KYCStatus, KYCVerificationReport
 from app.models.meta import VPN_Session_Log
 from app.models.org import Organization, Organization_Member
 from app.models.program import Program, ProgramStatus, Scope
-from app.models.report import ReportStatus, Vulnerability_Report
+from app.models.report import Attachment, ReportStatus, Vulnerability_Report
 from app.models.user import Researcher, User, UserType
 from app.models.vpn import VPNCredentialType, VPNMode
 from app.routers import reports as reports_router
@@ -321,7 +321,7 @@ def test_org_managed_download_normalizes_openvpn_extension(db):
     assert response.headers["Content-Disposition"] == 'attachment; filename="vpn.ovpn"'
 
 
-def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypatch):
+def test_report_submission_does_not_require_recent_vpn_session(db, monkeypatch):
     bundle = seed_researcher_bundle(db, vpn_required_for_submission=True)
     monkeypatch.setattr("app.tasks.ai_tasks.set_ai_job_status", lambda *args, **kwargs: None)
     monkeypatch.setattr("app.tasks.ai_tasks.analyze_report_ai.delay", lambda *args, **kwargs: None)
@@ -341,31 +341,6 @@ def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypa
         ],
     )
 
-    with pytest.raises(HTTPException) as exc_info:
-        reports_router.create_report(
-            request_body,
-            BackgroundTasks(),
-            current_user=bundle["researcher_user"],
-            db=db,
-        )
-    assert exc_info.value.status_code == 403
-    assert exc_info.value.detail["code"] == "VPN_SESSION_REQUIRED"
-
-    db.add(
-        VPN_Session_Log(
-            session_id=generate_uuid_bin(),
-            user_id=bundle["researcher_user"].user_id,
-            program_researcher_id=bundle["engagement"].program_researcher_id,
-            vpn_username="cph_gate",
-            source_ip="203.0.113.7",
-            assigned_vpn_ip="10.100.0.55",
-            connected_at=datetime.now(timezone.utc) - timedelta(hours=1),
-            compliance_status="Allow",
-            mfa_verified=True,
-        )
-    )
-    db.commit()
-
     response = reports_router.create_report(
         request_body,
         BackgroundTasks(),
@@ -375,6 +350,49 @@ def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypa
     assert response["message"] == "Report submitted"
     report = db.query(Vulnerability_Report).filter(Vulnerability_Report.program_id == bundle["program"].program_id).one()
     assert report.status == ReportStatus.SUBMITTED
+
+
+def test_report_attachment_upload_accepts_mp4(client, db, monkeypatch, tmp_path):
+    bundle = seed_researcher_bundle(db)
+    client.current_user["value"] = bundle["researcher_user"]
+
+    monkeypatch.setattr("app.tasks.ai_tasks.set_ai_job_status", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.tasks.ai_tasks.analyze_report_ai.delay", lambda *args, **kwargs: None)
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+    response = reports_router.create_report(
+        reports_router.CreateReportRequest(
+            program_id=bundle["program"].program_id,
+            title="Stored XSS in dashboard",
+            overview="A report that should satisfy attachment upload validation.",
+            bugs=[
+                reports_router.BugRequest(
+                    bug_type="XSS",
+                    bug_description="This description is intentionally long enough to satisfy validation.",
+                    asset_identifier="app.internal",
+                    asset_domain="app.internal",
+                    endpoint_url="https://app.internal/dashboard",
+                )
+            ],
+        ),
+        BackgroundTasks(),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    report_id = response["report_id"]
+    upload_response = client.post(
+        f"/reports/{report_id}/attachments",
+        files={"file": ("exploit-demo.mp4", b"fake mp4 payload", "video/mp4")},
+    )
+
+    assert upload_response.status_code == 201
+    payload = upload_response.json()
+    assert payload["message"] == "Attachment uploaded"
+
+    attachment = db.query(Attachment).filter(Attachment.file_name == "exploit-demo.mp4").one()
+    assert attachment.file_type == "video/mp4"
+    assert attachment.file_name == "exploit-demo.mp4"
 
 
 def test_admin_session_detail_includes_audit_telemetry_and_compliance(db, monkeypatch):

@@ -88,7 +88,11 @@ api.interceptors.response.use(
         // Extract FastAPI error detail
         const detail = error.response?.data?.detail;
         const message =
-            (Array.isArray(detail) ? detail.map((e) => e.msg).join(', ') : detail) ||
+            (Array.isArray(detail)
+                ? detail.map((e) => e.msg).join(', ')
+                : typeof detail === 'object' && detail !== null
+                    ? detail.userMessage || detail.message || JSON.stringify(detail)
+                    : detail) ||
             error.message ||
             'An unexpected error occurred';
 
