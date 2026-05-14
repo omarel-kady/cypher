@@ -1,0 +1,8 @@
+Host cypher-bastion-demo
+    HostName bastion.cypher-demo.local
+    Port 22
+    User researcher_demo
+    IdentityFile ~/.ssh/cypher_demo
+    ServerAliveInterval 30
+
+# Demo fixture only. Not a real credential.

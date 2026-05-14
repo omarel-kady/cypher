@@ -1,0 +1,6 @@
+-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEZGVtbwAAAAAAAAABAAAAlwAAAAdzc2gtcn
+NhAAAAAwEAAQAAAIEA0demoprivatekeyfixtureonlynotreal1234567890abcdef
+-----END OPENSSH PRIVATE KEY-----
+
+Demo fixture only. Not a real key.
