@@ -237,7 +237,9 @@ def test_org_managed_credentials_reveal_and_one_time_revoke(db):
             program_id=bundle["program"].program_id,
             vpn_type=VPNCredentialType.WIREGUARD,
             title="Internal Tunnel",
-            payload_json={"config": "client-config"},
+            payload_json={
+                "config": "[Interface]\nPrivateKey = researcher-private-key\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = server-public-key\nAllowedIPs = 10.0.0.0/24\nEndpoint = vpn.example.com:51820\n"
+            },
             one_time_view=True,
         ),
         current_user=bundle["org_user"],
@@ -255,7 +257,7 @@ def test_org_managed_credentials_reveal_and_one_time_revoke(db):
         current_user=bundle["researcher_user"],
         db=db,
     )
-    assert reveal_response["payload"]["config"] == "client-config"
+    assert "[Interface]" in reveal_response["payload"]["config"]
     assert reveal_response["credential"]["revoked_at"] is not None
 
     with pytest.raises(HTTPException) as exc_info:
@@ -269,6 +271,54 @@ def test_org_managed_credentials_reveal_and_one_time_revoke(db):
             db=db,
         )
     assert exc_info.value.status_code == 404
+
+
+def test_org_managed_openvpn_upload_rejects_encrypted_blob_text(db):
+    bundle = seed_researcher_bundle(db, vpn_mode=VPNMode.ORG_MANAGED)
+
+    with pytest.raises(HTTPException) as exc_info:
+        vpn_router.upload_credential(
+            vpn_router.UploadCredentialRequest(
+                program_id=bundle["program"].program_id,
+                vpn_type=VPNCredentialType.OPENVPN,
+                title="Broken OpenVPN",
+                payload_json={
+                    "config": "gAAAAABqBRPeDvtRAHraoT_s9s-37wQzj-cZQlzcKpDxka5w83H6uyOEzcFLXKHuhz_oapIuTAKFF7ykZHdyAO_V5t4UhMSHv-0g=="
+                },
+            ),
+            current_user=bundle["org_user"],
+            db=db,
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail["code"] == "INVALID_OPENVPN_CONFIG"
+
+
+def test_org_managed_download_normalizes_openvpn_extension(db):
+    bundle = seed_researcher_bundle(db, vpn_mode=VPNMode.ORG_MANAGED)
+
+    upload_response = vpn_router.upload_credential(
+        vpn_router.UploadCredentialRequest(
+            program_id=bundle["program"].program_id,
+            vpn_type=VPNCredentialType.OPENVPN,
+            title="Cypher Demo VPN Access",
+            payload_json={
+                "config": "client\nproto udp\nremote vpn.cypher-demo.local 1194\ndev tun\nremote-cert-tls server\n<ca>\nDEMO\n</ca>\n"
+            },
+            file_name="vpn.conf",
+        ),
+        current_user=bundle["org_user"],
+        db=db,
+    )
+
+    response = vpn_router.download_credential(
+        upload_response["credential_id"],
+        vpn_router.DownloadCredentialRequest(program_id=bundle["program"].program_id),
+        current_user=bundle["researcher_user"],
+        db=db,
+    )
+
+    assert response.headers["Content-Disposition"] == 'attachment; filename="vpn.ovpn"'
 
 
 def test_report_submission_requires_recent_same_program_vpn_session(db, monkeypatch):

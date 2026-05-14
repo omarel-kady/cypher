@@ -26,10 +26,12 @@ from app.models.vpn import VPNCredentialType, VPNMode, VPNProvisioningStatus, VP
 from app.services.hybrid_vpn_service import (
     assert_vpn_access_eligible,
     check_reveal_rate_limit,
+    credential_download_name,
     credential_metadata,
     decrypt_payload,
     encrypt_payload,
     get_vpn_provider,
+    validate_credential_payload,
     validate_upload,
 )
 from app.services.researcher_readiness import raise_if_researcher_not_ready
@@ -219,6 +221,7 @@ def upload_credential(body: UploadCredentialRequest, current_user: User = Depend
         file_name = validate_upload(body.file_name or "vpn.conf", raw)
         file_size = len(raw)
         payload = {**payload, "file_content": raw.decode("utf-8", errors="replace")}
+    validate_credential_payload(body.vpn_type, payload)
 
     credential = VPN_Credential(
         credential_id=generate_uuid_bin(),
@@ -541,7 +544,7 @@ def download_credential(credential_id: str, body: DownloadCredentialRequest = Do
     credential.download_count += 1
     write_audit(db, "VPN_CREDENTIAL_DOWNLOADED", bin_to_uuid(current_user.user_id), "vpn_credential", credential_id, new_payload={"program_id": body.program_id})
     db.commit()
-    filename = credential.file_name or "vpn.conf"
+    filename = credential_download_name(credential.vpn_type, credential.file_name, credential.title)
     return Response(content=content, media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 

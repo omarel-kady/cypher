@@ -3,6 +3,7 @@ import logging
 import secrets
 import base64
 import hashlib
+import os
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -18,7 +19,7 @@ from app.models.application import NDAStatus, Program_Researcher, ProgramResearc
 from app.models.finance import Ledger_Entry, LedgerEntryType, LedgerReferenceType, Wallet
 from app.models.program import Program
 from app.models.user import Researcher, User
-from app.models.vpn import VPNMode, VPN_Credential
+from app.models.vpn import VPNCredentialType, VPNMode, VPN_Credential
 from app.services.vpn_service import (
     ROLE_ALLOWED_IPS,
     generate_totp_secret,
@@ -35,6 +36,10 @@ logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {".ovpn", ".conf", ".txt"}
 BLOCKED_EXTENSIONS = {".exe", ".bat", ".ps1", ".sh", ".py", ".rb", ".cmd", ".vbs", ".jar"}
+EXPECTED_FILE_EXTENSIONS = {
+    "OPENVPN": ".ovpn",
+    "WIREGUARD": ".conf",
+}
 
 
 def _cipher() -> Fernet:
@@ -127,6 +132,57 @@ def validate_upload(filename: str, content: bytes, max_size_mb: int = 5) -> str:
     if len(content) > max_size_mb * 1024 * 1024:
         raise HTTPException(400, detail=f"File exceeds {max_size_mb}MB limit")
     return name
+
+
+def _looks_like_openvpn_config(text: str) -> bool:
+    normalized = text.lower()
+    required_markers = ("client", "remote ")
+    optional_markers = ("<ca>", "proto ", "dev ", "auth-user-pass", "remote-cert-tls")
+    return all(marker in normalized for marker in required_markers) and any(marker in normalized for marker in optional_markers)
+
+
+def _looks_like_wireguard_config(text: str) -> bool:
+    normalized = text.lower()
+    return "[interface]" in normalized and "[peer]" in normalized and "privatekey" in normalized
+
+
+def validate_credential_payload(vpn_type, payload: dict) -> None:
+    config_text = payload.get("file_content") or payload.get("config")
+    if not isinstance(config_text, str) or not config_text.strip():
+        return
+
+    stripped = config_text.strip()
+    if vpn_type == VPNCredentialType.OPENVPN and not _looks_like_openvpn_config(stripped):
+        raise HTTPException(
+            400,
+            detail={
+                "code": "INVALID_OPENVPN_CONFIG",
+                "userMessage": "OpenVPN credentials must contain a plaintext .ovpn profile, not encrypted blob text.",
+            },
+        )
+
+    if vpn_type == VPNCredentialType.WIREGUARD and not _looks_like_wireguard_config(stripped):
+        raise HTTPException(
+            400,
+            detail={
+                "code": "INVALID_WIREGUARD_CONFIG",
+                "userMessage": "WireGuard credentials must contain a plaintext config with [Interface] and [Peer] sections.",
+            },
+        )
+
+
+def credential_download_name(vpn_type, file_name: str | None, title: str | None = None) -> str:
+    preferred_ext = EXPECTED_FILE_EXTENSIONS.get(vpn_type.value if hasattr(vpn_type, "value") else str(vpn_type))
+    fallback_name = file_name or title or "vpn"
+    base_name = Path(fallback_name).name or "vpn"
+
+    if not preferred_ext:
+        return base_name
+
+    stem, ext = os.path.splitext(base_name)
+    if ext.lower() == preferred_ext:
+        return base_name
+    return f"{stem or 'vpn'}{preferred_ext}"
 
 
 def assert_vpn_access_eligible(pr: Program_Researcher, user: User) -> None:
