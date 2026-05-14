@@ -33,7 +33,8 @@ class KYCVerificationReport(Base):
 
     # AI/OCR results (stored as JSON)
     ocr_extracted_data = Column(JSON, nullable=True)       # OCRExtractedData dict
-    face_match_confidence = Column(Float, nullable=True)   # 0.0–100.0
+    face_match_confidence = Column(Float, nullable=True)   # 0.0–100.0 (backend check)
+    browser_liveness_score = Column(Float, nullable=True)  # 0.0–1.0 (frontend check)
     validation_results = Column(JSON, nullable=True)       # List[ValidationResult] dicts
 
     # Status tracking

@@ -18,7 +18,7 @@
  */
 import { useMemo } from 'react';
 import {
-  Shield, MapPin, User, Calendar,
+  Shield, MapPin, User, Calendar, Globe,
   CheckCircle, XCircle, AlertTriangle, ArrowLeft, ChevronRight,
 } from 'lucide-react';
 
@@ -120,7 +120,14 @@ function ValidationBanner({ match, matchLabel, mismatchLabel, idValue, userValue
 }
 
 /* ── Main component ────────────────────────────────────────────────────── */
-export default function EgyptianIDConfirmStep({ idNumber, enteredDob, enteredGender, onNext, onBack }) {
+export default function EgyptianIDConfirmStep({
+  idNumber,
+  enteredDob,
+  enteredGender,
+  nationality,
+  onNext,
+  onBack,
+}) {
   const parsed = useMemo(() => parseEgyptianID(idNumber), [idNumber]);
 
   /* ── Parse failed ── */

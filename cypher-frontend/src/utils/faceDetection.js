@@ -10,8 +10,10 @@ import * as faceapi from '@vladmandic/face-api';
 
 // ---------------------------------------------------------------------------
 // Model source — served from /public/models (no CDN latency)
+// Fallback to CDN if local files fail
 // ---------------------------------------------------------------------------
-const MODEL_URL = '/models';
+const LOCAL_MODEL_URL = '/models';
+const CDN_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
 let modelsLoaded = false;
 let loadingPromise = null;
@@ -24,15 +26,26 @@ export async function loadModels() {
   if (modelsLoaded) return;
   if (loadingPromise) return loadingPromise;
 
-  loadingPromise = Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-  ])
+  const tryLoad = async (url) => {
+    console.log(`[FaceDetection] Attempting to load models from: ${url}`);
+    return Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(url),
+      faceapi.nets.faceLandmark68TinyNet.loadFromUri(url),
+      faceapi.nets.faceRecognitionNet.loadFromUri(url),
+    ]);
+  };
+
+  loadingPromise = tryLoad(LOCAL_MODEL_URL)
+    .catch((err) => {
+      console.warn('[FaceDetection] Local models failed to load, trying CDN fallback...', err);
+      return tryLoad(CDN_MODEL_URL);
+    })
     .then(() => {
+      console.log('[FaceDetection] Models loaded successfully');
       modelsLoaded = true;
     })
     .catch((err) => {
+      console.error('[FaceDetection] All model sources failed', err);
       loadingPromise = null; // allow retry
       throw err;
     });

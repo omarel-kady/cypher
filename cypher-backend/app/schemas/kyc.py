@@ -56,6 +56,7 @@ class KYCVerificationCreate(BaseModel):
     full_name_on_id:   Optional[str] = None   # name exactly as printed on the ID
     address:           Optional[str] = None
     full_name_arabic:  Optional[str] = None   # Arabic name on the ID
+    liveness_score:    Optional[float] = None # 0.0 - 1.0 from browser-side check
 
     @field_validator("selfie_b64", "id_front_b64", "id_back_b64", mode="before")
     @classmethod

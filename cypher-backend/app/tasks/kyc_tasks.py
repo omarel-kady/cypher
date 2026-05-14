@@ -202,8 +202,16 @@ def process_kyc_verification(self, report_id: str) -> dict:
 
         detailed_reasoning = "\n".join(reasoning_lines)
 
-        report.ai_summary = ai_validation.get("summary") if ai_validation else "MODERATE"
-        report.ai_notes = ai_validation.get("notes") if ai_validation else "OCR validation not completed fully."
+        # Ensure we always have non-empty notes and summary to prevent backfill overwrites
+        ai_assessment = "OCR validation was not completed fully."
+        ai_summary_val = "MODERATE"
+        
+        if ai_validation:
+            ai_assessment = ai_validation.get("notes") or "AI provided no specific assessment notes."
+            ai_summary_val = ai_validation.get("summary") or "MODERATE"
+            
+        report.ai_summary = ai_summary_val
+        report.ai_notes = ai_assessment
         report.ai_confidence_score = ai_confidence
         report.risk_level = risk_level
         report.verification_rating = rating

@@ -106,6 +106,7 @@ def create_initial_report(
     id_front_b64: Optional[str] = None,
     id_back_b64: Optional[str] = None,
     selfie_b64: Optional[str] = None,
+    browser_liveness_score: Optional[float] = None,
 ) -> KYCVerificationReport:
     """Create a KYCVerificationReport in PROCESSING state and persist to DB."""
     report = KYCVerificationReport(
@@ -117,6 +118,7 @@ def create_initial_report(
         id_front_b64=id_front_b64,
         id_back_b64=id_back_b64,
         selfie_b64=selfie_b64,
+        browser_liveness_score=browser_liveness_score,
         overall_status=KYCStatus.PROCESSING,
         submitted_at=datetime.now(timezone.utc),
     )
@@ -247,12 +249,27 @@ def validate_kyc_data(
                 eg_gender = parsed["gender"]
                 user_gender = _normalize(researcher_or_org.gender)
                 results.append({
-                    "field": "ID Gender Cross-check",
-                    "user_value": researcher_or_org.gender,
-                    "ocr_value": eg_gender,
+                    "field": "Gender (from ID#)",
+                    "user_value": researcher_or_org.gender.upper(),
+                    "ocr_value": eg_gender.upper(),
                     "status": "PASS" if user_gender == _normalize(eg_gender) else "FAIL",
-                    "note": None,
+                    "note": "Extracted from 14-digit ID pattern",
                 })
+
+    # ---- Gender Cross-check (Generic OCR) ----
+    if researcher_or_org and hasattr(researcher_or_org, 'gender') and researcher_or_org.gender:
+        claimed_gender = _normalize(researcher_or_org.gender)
+        ocr_gender = _normalize(ocr_data.get("gender"))
+        
+        # Only add if not already covered by the structural check
+        if ocr_gender and not any("Gender" in r.get("field", "") for r in results):
+            results.append({
+                "field": "Gender",
+                "user_value": researcher_or_org.gender.upper(),
+                "ocr_value": ocr_gender.upper(),
+                "status": "PASS" if claimed_gender == ocr_gender else "FAIL",
+                "note": None if claimed_gender == ocr_gender else "Gender mismatch",
+            })
 
     # ---- Nationality / Country Match ----
     # Compare researcher.nationality (2-letter code) against OCR document_country or nationality

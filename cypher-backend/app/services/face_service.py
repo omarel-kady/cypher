@@ -147,22 +147,12 @@ def _warp_face(img_rgb: np.ndarray, landmarks: np.ndarray) -> np.ndarray:
 # ── YuNet decoder ─────────────────────────────────────────────────────────────
 _STRIDES     = [8, 16, 32]
 _INPUT_SZ    = 640
-_CONF_THRESH = 0.45
+_CONF_THRESH = 0.30
 
 
 def _yunet_run(bgr640: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
     """
     Run YuNet on a (640,640,3) uint8 BGR image.
-
-    YuNet outputs 12 tensors in flat (1, N, C) format — NOT (H, W, C).
-    Output order: cls_8, cls_16, cls_32,
-                  obj_8, obj_16, obj_32,
-                  bbox_8, bbox_16, bbox_32,
-                  kps_8, kps_16, kps_32
-
-    Returns:
-        box       — (x, y, w, h) of best face in 640×640 space, or None
-        landmarks — (5, 2) keypoints in 640×640 space, or None
     """
     blob = bgr640.astype(np.float32).transpose(2, 0, 1)[np.newaxis]  # (1,3,640,640)
     outs = _yunet.run(None, {"input": blob})
@@ -172,15 +162,23 @@ def _yunet_run(bgr640: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[np.nd
     best_kps   = None
 
     for i, stride in enumerate(_STRIDES):
-        fmap = _INPUT_SZ // stride          # e.g. 80 for stride=8
+        fmap = _INPUT_SZ // stride
 
-        # Each output is [1, fmap*fmap, C] — squeeze to [N] or [N, C]
-        cls  = outs[i  ].squeeze()          # (N,)   confidence
-        obj  = outs[i+3].squeeze()          # (N,)   objectness
-        bbox = outs[i+6].squeeze()          # (N, 4) l/t/r/b offsets
-        kps  = outs[i+9].squeeze()          # (N, 10) keypoint offsets
+        # Check if output is empty
+        if i+9 >= len(outs): break
+        
+        cls  = outs[i  ].squeeze()
+        obj  = outs[i+3].squeeze()
+        bbox = outs[i+6].squeeze()
+        kps  = outs[i+9].squeeze()
 
-        score_map = cls * obj               # element-wise score
+        score_map = cls * obj
+
+        # Handle scalars if single prediction
+        if score_map.ndim == 0:
+            score_map = np.array([score_map])
+            bbox = bbox[np.newaxis]
+            kps = kps[np.newaxis]
 
         idxs = np.where(score_map >= _CONF_THRESH)[0]
         for idx in idxs:
@@ -188,7 +186,6 @@ def _yunet_run(bgr640: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[np.nd
             if score <= best_score:
                 continue
 
-            # Anchor centre from flat index (row-major)
             rx = int(idx % fmap)
             ry = int(idx // fmap)
             cx = (rx + 0.5) * stride
@@ -200,13 +197,12 @@ def _yunet_run(bgr640: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[np.nd
             w  = max(1.0, x2 - x1)
             h  = max(1.0, y2 - y1)
 
-            # Decode 5 keypoints: offset from anchor centre × stride
             kp_raw = kps[idx].reshape(5, 2) * stride
             kp_abs = kp_raw + np.array([cx, cy])
 
             best_score = score
             best_box   = (int(x1), int(y1), int(w), int(h))
-            best_kps   = kp_abs.astype(np.float64)   # (5,2)
+            best_kps   = kp_abs.astype(np.float64)
 
     return best_box, best_kps
 
@@ -215,9 +211,8 @@ def _yunet_run(bgr640: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[np.nd
 
 def _sface_embed(face_rgb: np.ndarray) -> np.ndarray:
     """128-d L2-normalised embedding from a 112×112 RGB uint8 face chip."""
-    # SFace expects BGR
     bgr  = face_rgb[:, :, ::-1].copy()
-    blob = bgr.astype(np.float32).transpose(2, 0, 1)[np.newaxis]  # (1,3,112,112)
+    blob = bgr.astype(np.float32).transpose(2, 0, 1)[np.newaxis]
     emb  = _sface.run(None, {"data": blob})[0].flatten()
     norm = np.linalg.norm(emb) + 1e-8
     return (emb / norm).astype(np.float32)
@@ -230,28 +225,49 @@ def _embed(path: str) -> Optional[np.ndarray]:
     img = Image.open(path).convert("RGB")
     ow, oh = img.size
 
-    # Resize to YuNet input
+    # 1. Try global detection
     r640 = img.resize((_INPUT_SZ, _INPUT_SZ), Image.BILINEAR)
     bgr640 = np.array(r640, dtype=np.uint8)[:, :, ::-1].copy()
-
     box, kps = _yunet_run(bgr640)
 
+    # 2. If global fails and image is wide (typical ID card), try regional zoom (right 60%)
+    if kps is None and ow > oh:
+        logger.debug("[face_service] Global detection failed on landscape image — trying right-half zoom")
+        # Crop right 60% of the image (common location for photos on IDs like Egyptian National ID)
+        crop_left = int(ow * 0.4)
+        right_crop = img.crop((crop_left, 0, ow, oh))
+        cw, ch = right_crop.size
+        
+        cr640 = right_crop.resize((_INPUT_SZ, _INPUT_SZ), Image.BILINEAR)
+        cbgr640 = np.array(cr640, dtype=np.uint8)[:, :, ::-1].copy()
+        cbox, ckps = _yunet_run(cbgr640)
+        
+        if ckps is not None:
+            # Scale landmarks back to regional resolution then to global resolution
+            sx = cw / _INPUT_SZ
+            sy = ch / _INPUT_SZ
+            ckps_orig = ckps * np.array([sx, sy])
+            # Add back the offset from the crop
+            kps_orig = ckps_orig + np.array([crop_left, 0])
+            
+            img_rgb = np.array(img, dtype=np.uint8)
+            face    = _warp_face(img_rgb, kps_orig)
+            return _sface_embed(face)
+
     if kps is not None and box is not None:
-        # Scale landmarks back to original resolution
         sx = ow / _INPUT_SZ
         sy = oh / _INPUT_SZ
         kps_orig = kps * np.array([sx, sy])
-
         img_rgb = np.array(img, dtype=np.uint8)
         face    = _warp_face(img_rgb, kps_orig)
         return _sface_embed(face)
 
-    # Fallback for portraits where YuNet misses (low-res, side profile, etc.)
+    # Fallback: centre crop
     logger.debug("[face_service] No face detected in %s — using centre crop", path)
-    # Centre-crop the image to a square, then resize
     side   = min(ow, oh)
     left   = (ow - side) // 2
     top    = (oh - side) // 2
     crop   = img.crop((left, top, left + side, top + side))
     face_rgb = np.array(crop.resize((112, 112), Image.BILINEAR), dtype=np.uint8)
     return _sface_embed(face_rgb)
+

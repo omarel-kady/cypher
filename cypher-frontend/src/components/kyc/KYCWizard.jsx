@@ -484,6 +484,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
       full_name_on_id:  personalInfo?.full_name_on_id,
       address:          personalInfo?.address,
       full_name_arabic: personalInfo?.full_name_arabic,
+      liveness_score:   peakScore,
     }),
     onSuccess: () => {
       toast.success('Verification submitted! You will be notified after admin review.');
@@ -555,7 +556,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
               idNumber={personalInfo.id_number}
               enteredDob={personalInfo.date_of_birth}
               enteredGender={personalInfo.gender}
-              enteredCity={personalInfo.city}
+              nationality={personalInfo.nationality}
               onNext={() => setStep(3)}
               onBack={() => setStep(1)}
             />

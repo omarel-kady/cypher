@@ -131,6 +131,7 @@ async def submit_kyc_verification(
         id_front_b64=body.id_front_b64,
         id_back_b64=body.id_back_b64,
         selfie_b64=body.selfie_b64,
+        browser_liveness_score=body.liveness_score,
     )
     report_id = bin_to_uuid(report.report_id)
 
@@ -610,3 +611,33 @@ def _review_kyc_report_core(
         db.rollback()
         logger.exception("[KYC Review] Unexpected error reviewing report %s: %s", report_id, exc)
         raise HTTPException(500, f"Failed to review KYC report: {str(exc)}")
+
+
+@router.post("/reports/{report_id}/retrigger")
+async def retrigger_kyc_analysis(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Retrigger the AI analysis (OCR + Face Matching) for a specific report.
+    Only accessible by admins.
+    """
+    _require_admin(current_user)
+
+    report = db.query(KYCVerificationReport).filter(
+        KYCVerificationReport.report_id == report_id
+    ).first()
+    if not report:
+        raise HTTPException(404, "KYC report not found")
+
+    # Reset status to PROCESSING so the UI shows it's working
+    report.overall_status = KYCStatus.PROCESSING
+    db.commit()
+
+    # Trigger the Celery task
+    from app.tasks.kyc_tasks import process_kyc_verification
+    process_kyc_verification.delay(report_id)
+
+    logger.info("[KYC Admin] Retriggered AI analysis for report %s", report_id)
+    return {"message": "AI analysis retriggered successfully", "report_id": report_id}

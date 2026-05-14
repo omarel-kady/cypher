@@ -79,6 +79,15 @@ export default function KYCDetail() {
         enabled: !!id,
     });
 
+    const retriggerMutation = useMutation({
+        mutationFn: () => adminApi.retriggerKYCAnalysis(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries(['kyc-report', id]);
+            toast.success('AI analysis retriggered. Please wait a few moments.');
+        },
+        onError: (err) => toast.error(`Retrigger failed: ${err.message}`)
+    });
+
     const reviewMutation = useMutation({
         mutationFn: ({ approved, feedback }) => adminApi.reviewKYCReport(id, { approved, admin_feedback: feedback }),
         onSuccess: () => {
@@ -103,8 +112,23 @@ export default function KYCDetail() {
             {/* Sub-Header / Breadcrumb Area */}
             <div className="flex shrink-0 items-center justify-between border-b border-white/5 bg-[#0d0e12] px-6 py-4">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/admin/documents')} className="group flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors">
+                    <button
+                        onClick={() => navigate('/admin/documents')}
+                        className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-sm font-medium text-gray-300 transition-all hover:bg-white/10"
+                    >
                         <ArrowLeft size={16} /> Back to Queue
+                    </button>
+                    <button
+                        onClick={() => retriggerMutation.mutate()}
+                        disabled={retriggerMutation.isPending || report.overall_status === 'PROCESSING'}
+                        className="flex items-center gap-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-400 transition-all hover:bg-indigo-500/20 disabled:opacity-50"
+                    >
+                        {retriggerMutation.isPending || report.overall_status === 'PROCESSING' ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                            <BrainCircuit size={16} />
+                        )}
+                        Retrigger AI Analysis
                     </button>
                     <div className="h-4 w-px bg-white/10" />
                     <div>
