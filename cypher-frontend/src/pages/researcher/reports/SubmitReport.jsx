@@ -64,7 +64,10 @@ const reportSchema = z.object({
         asset_domain: z.string().optional(),
         vulnerable_parameter: z.string().optional(),
         cwe_type: z.string().optional(),
-        endpoint_url: z.string().url('Invalid URL format').or(z.literal('')).optional(),
+        endpoint_url: z.string().trim().refine(
+            (value) => !value || value.startsWith('/') || /^https?:\/\//i.test(value),
+            'Enter a full URL or a relative path starting with /'
+        ).optional(),
     })).min(1, 'At least one bug is required'),
 });
 
@@ -207,13 +210,13 @@ function SeverityPills({ value, onChange }) {
 }
 
 /* ── Card shell ──────────────────────────────────────────────── */
-function Card({ icon: Icon, title, accent = 'indigo', children }) {
+function Card({ icon: Icon, title, accent = 'indigo', allowOverflow = false, children }) {
     const a = {
         indigo:  'border-indigo-500/20 text-indigo-400',
         emerald: 'border-emerald-500/20 text-emerald-400',
     };
     return (
-        <div className={`border ${a[accent].split(' ')[0]} rounded-2xl bg-white/[0.02] overflow-hidden`}>
+        <div className={`border ${a[accent].split(' ')[0]} rounded-2xl bg-white/[0.02] ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`}>
             <div className={`flex items-center gap-3 px-6 py-4 border-b ${a[accent].split(' ')[0]} bg-white/[0.015]`}>
                 <Icon size={14} className={a[accent].split(' ')[1]} />
                 <span className="text-xs font-semibold text-white uppercase tracking-widest">{title}</span>
@@ -239,10 +242,11 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
     }, [errors?.bugs?.[index]]);
 
     return (
-        <div className="border border-white/5 rounded-[24px] overflow-hidden transition-all">
+        <div className={`border rounded-[24px] overflow-hidden transition-all ${errors?.bugs?.[index] ? 'border-red-500/30 shadow-[0_0_0_1px_rgba(239,68,68,0.1)]' : 'border-white/5'}`}>
             <button
                 type="button"
                 onClick={() => setOpen(p => !p)}
+                data-bug-card={index}
                 className={`w-full flex items-center justify-between px-6 py-4 bg-white/[0.025] hover:bg-white/[0.04] transition-all border-b border-white/5 ${errors?.bugs?.[index] ? 'border-red-500/30' : ''}`}
             >
                 <div className="flex items-center gap-3">
@@ -345,15 +349,16 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                                     control={control}
                                     name={`bugs.${index}.bug_type`}
                                     render={({ field }) => (
-                                        <PremiumDropdown
-                                            placeholder="-- Select Type --"
-                                            options={VULNERABILITY_TYPES}
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            icon={ShieldAlert}
-                                        />
-                                    )}
-                                />
+                                            <PremiumDropdown
+                                                placeholder="-- Select Type --"
+                                                options={VULNERABILITY_TYPES}
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                icon={ShieldAlert}
+                                                hasError={!!errors?.bugs?.[index]?.bug_type}
+                                            />
+                                        )}
+                                    />
                                 <ErrorMsg message={errors?.bugs?.[index]?.bug_type?.message} />
                             </div>
                             <div>
@@ -453,6 +458,7 @@ export default function SubmitReport() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [duplicates, setDuplicates] = useState([]);
+    const [submitErrorSummary, setSubmitErrorSummary] = useState('');
     const routeProgramId = location.state?.programId || '';
 
     const { register, control, handleSubmit, watch, reset, getValues, setValue, formState: { errors } } = useForm({
@@ -657,6 +663,7 @@ export default function SubmitReport() {
 
     const onFormSubmit = async (data) => {
         try {
+            setSubmitErrorSummary('');
             setIsLoading(true);
             let reportId = editReportId;
             const payload = { ...prepareData(data), is_draft: false };
@@ -680,6 +687,49 @@ export default function SubmitReport() {
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const getFirstErrorEntry = (value, path = '') => {
+        if (!value || typeof value !== 'object') {
+            return null;
+        }
+
+        if (typeof value.message === 'string' && value.message) {
+            return { path, message: value.message };
+        }
+
+        if (Array.isArray(value)) {
+            for (let index = 0; index < value.length; index += 1) {
+                const result = getFirstErrorEntry(value[index], path ? `${path}.${index}` : `${index}`);
+                if (result) return result;
+            }
+            return null;
+        }
+
+        for (const [key, nested] of Object.entries(value)) {
+            const result = getFirstErrorEntry(nested, path ? `${path}.${key}` : key);
+            if (result) return result;
+        }
+
+        return null;
+    };
+
+    const scrollToErrorField = (path) => {
+        const field = document.querySelector(`[name="${path}"]`);
+        if (field) {
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus?.();
+            return;
+        }
+
+        const bugMatch = path.match(/^bugs\.(\d+)/);
+        if (bugMatch) {
+            const bugHeader = document.querySelector(`[data-bug-card="${bugMatch[1]}"]`);
+            bugHeader?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // Polling for AI analysis (Duplicate detection)
@@ -719,9 +769,17 @@ export default function SubmitReport() {
     }, [submittedReportId, navigate]);
 
     const onFormErrors = (errors) => {
-        toast.error('Please check the form for errors.');
+        const firstError = getFirstErrorEntry(errors);
+        const message = firstError?.message || 'Please check the form for errors.';
+        setSubmitErrorSummary(message);
+        toast.error(message);
+        if (firstError?.path) {
+            scrollToErrorField(firstError.path);
+        }
         console.log('Form Errors:', errors);
     };
+
+    const submitForm = handleSubmit(onFormSubmit, onFormErrors);
 
     if (isAppsLoading || isEditLoading) return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
 
@@ -807,6 +865,18 @@ export default function SubmitReport() {
                 subtitle="Fill in report details and evidence. You can save your progress as a draft and continue later."
             />
 
+            {submitErrorSummary && (
+                <div className="mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-200">
+                    <div className="flex items-start gap-3">
+                        <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-400" />
+                        <div>
+                            <p className="font-semibold text-red-300">Report submission needs attention</p>
+                            <p className="mt-1 text-red-200/90">{submitErrorSummary}</p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Duplicate Warning */}
             <AnimatePresence>
                 {duplicates.length > 0 && (
@@ -837,10 +907,16 @@ export default function SubmitReport() {
                 )}
             </AnimatePresence>
 
-            <form onSubmit={handleSubmit(onFormSubmit, onFormErrors)}>
+            <form
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    submitForm();
+                }}
+            >
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
                     <div className="lg:col-span-2 flex flex-col gap-4 lg:sticky lg:top-6">
-                        <Card icon={FileText} title="Report Details" accent="indigo">
+                        <Card icon={FileText} title="Report Details" accent="indigo" allowOverflow>
                             <div className="space-y-4">
                                 <div>
                                     <label className={LBL}>Target Program</label>
@@ -858,6 +934,7 @@ export default function SubmitReport() {
                                                 onChange={field.onChange}
                                                 icon={Bug}
                                                 disabled={!!editReportId}
+                                                hasError={!!errors.program_id}
                                             />
                                         )}
                                     />
@@ -912,7 +989,15 @@ export default function SubmitReport() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 mt-8 pt-6 border-t border-white/5">
-                    <button type="submit" disabled={isLoading} className="btn btn-primary flex-1 flex items-center justify-center gap-2 text-xs disabled:opacity-50">
+                    <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => {
+                            setSubmitErrorSummary('');
+                            submitForm();
+                        }}
+                        className="btn btn-primary flex-1 flex items-center justify-center gap-2 text-xs disabled:opacity-50"
+                    >
                         {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : <ShieldAlert size={14} />}
                         {editReportId ? 'Submit Final Report' : 'Submit Report'}
                     </button>

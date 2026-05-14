@@ -92,7 +92,7 @@ export function PremiumCard({ children, className = "", title, icon: Icon, actio
     );
 }
 
-export function PremiumDropdown({ options, value, onChange, placeholder, icon: Icon, className = "", buttonClassName = "" }) {
+export function PremiumDropdown({ options, value, onChange, placeholder, icon: Icon, className = "", buttonClassName = "", disabled = false, hasError = false }) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
 
@@ -112,17 +112,26 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
         <div className={`relative ${className}`} ref={containerRef}>
             <button
                 type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className={`w-full flex items-center justify-between px-5 py-4 bg-[#0a0a0b] border border-white/10 rounded-2xl text-xs font-semibold text-white hover:border-indigo-500/50 hover:bg-white/[0.02] transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 uppercase tracking-widest ${buttonClassName}`}
+                onClick={() => {
+                    if (!disabled) {
+                        setIsOpen(!isOpen);
+                    }
+                }}
+                disabled={disabled}
+                className={`w-full flex items-center justify-between px-5 py-4 bg-[#0a0a0b] border rounded-2xl text-xs font-semibold text-white transition-all outline-none focus:ring-2 uppercase tracking-widest ${
+                    hasError
+                        ? 'border-red-500/50 focus:ring-red-500/20'
+                        : 'border-white/10 hover:border-indigo-500/50 focus:ring-indigo-500/20'
+                } ${disabled ? 'cursor-not-allowed opacity-60' : 'hover:bg-white/[0.02]'} ${buttonClassName}`}
             >
                 <div className="flex items-center gap-4 min-w-0">
                     {Icon && <Icon size={14} className="text-indigo-500 shrink-0" />}
                     <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
                 </div>
-                <ChevronDown size={14} className={`text-zinc-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`transition-transform duration-300 ${hasError ? 'text-red-400' : 'text-zinc-600'} ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {isOpen && (
+            {isOpen && !disabled && (
                 <div
                     className="absolute z-[100] left-0 right-0 mt-3 bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden animate-fade-in-up"
                 >
