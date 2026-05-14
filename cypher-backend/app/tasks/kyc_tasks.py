@@ -55,11 +55,17 @@ def process_kyc_verification(self, report_id: str) -> dict:
         ).first()
 
         # ------------------------------------------------------------------
-        # 1. Face match: ID front photo vs live selfie
+        # 1. Face match: Prioritize Browser-side score (Liveness/Detection)
         # ------------------------------------------------------------------
-        face_confidence: float = 0.0
-        face_note = "Face comparison not performed"
+        # User requested to use the score shown to them in the browser (browser_liveness_score)
+        # as the primary verification metric instead of strict server-side ID matching.
+        face_confidence: float = report.browser_liveness_score or 0.0
+        face_note = f"Browser face detection score: {face_confidence:.1f}%"
 
+        # We still perform server-side match for administrative context/notes, 
+        # but it won't be the primary rating driver anymore.
+        server_face_match = 0.0
+        
         # Try filesystem paths first, fallback to base64 temp files
         selfie_path_for_face = report.selfie_path
         front_path_for_face = report.id_front_path
@@ -70,7 +76,6 @@ def process_kyc_verification(self, report_id: str) -> dict:
                 fd, selfie_path_for_face = tempfile.mkstemp(suffix=".jpg")
                 os.write(fd, base64.b64decode(report.selfie_b64.split(",", 1)[1] if "," in report.selfie_b64 else report.selfie_b64))
                 os.close(fd)
-                logger.info("[KYC %s] Wrote selfie to temp file for face comparison", report_id)
             except Exception as e:
                 logger.warning("[KYC %s] Failed to write selfie temp file: %s", report_id, e)
                 selfie_path_for_face = None
@@ -80,7 +85,6 @@ def process_kyc_verification(self, report_id: str) -> dict:
                 fd, front_path_for_face = tempfile.mkstemp(suffix=".jpg")
                 os.write(fd, base64.b64decode(report.id_front_b64.split(",", 1)[1] if "," in report.id_front_b64 else report.id_front_b64))
                 os.close(fd)
-                logger.info("[KYC %s] Wrote ID front to temp file for face comparison", report_id)
             except Exception as e:
                 logger.warning("[KYC %s] Failed to write ID front temp file: %s", report_id, e)
                 front_path_for_face = None
@@ -88,15 +92,14 @@ def process_kyc_verification(self, report_id: str) -> dict:
         if front_path_for_face and selfie_path_for_face:
             try:
                 from app.services.face_service import compare_faces
-                face_confidence = compare_faces(front_path_for_face, selfie_path_for_face)
-                face_note = f"Face match confidence: {face_confidence:.1f}%"
-                logger.info("[KYC %s] Face match confidence: %.1f%%", report_id, face_confidence)
+                server_face_match = compare_faces(front_path_for_face, selfie_path_for_face)
+                logger.info("[KYC %s] Server-side face match (ref): %.1f%%", report_id, server_face_match)
+                # If browser score is missing, fallback to server score
+                if face_confidence == 0:
+                    face_confidence = server_face_match
+                    face_note = f"Server-side match: {face_confidence:.1f}%"
             except Exception as exc:
-                face_note = f"Face match error: {exc}"
-                logger.warning("[KYC %s] Face match skipped: %s", report_id, exc)
-        else:
-            face_note = "Missing image files for face comparison"
-            logger.warning("[KYC %s] Missing image paths — face match skipped", report_id)
+                logger.warning("[KYC %s] Server-side face match error: %s", report_id, exc)
 
         # Cleanup temp files
         for temp_path in [selfie_path_for_face, front_path_for_face]:
@@ -129,7 +132,8 @@ def process_kyc_verification(self, report_id: str) -> dict:
         ocr_result = analyze_id_document(
             front_b64=report.id_front_b64, 
             back_b64=report.id_back_b64, 
-            expected_data=expected_data
+            expected_data=expected_data,
+            selfie_b64=report.selfie_b64
         )
 
         ocr_data = ocr_result.get("extracted", {})
@@ -158,17 +162,31 @@ def process_kyc_verification(self, report_id: str) -> dict:
         # ------------------------------------------------------------------
         # 4. Compute rating, risk, and detailed reasoning
         # ------------------------------------------------------------------
-        fail_count = sum(1 for r in validation_results if r.get("status") == "FAIL")
-        warn_count = sum(1 for r in validation_results if r.get("status") == "WARN")
-        pass_count = sum(1 for r in validation_results if r.get("status") == "PASS")
+        # AI Face match score fallback: If browser score is missing/low but AI is confident
+        ai_face_score = ai_validation.get("face_match_confidence", 0.0)
+        if face_confidence < threshold and ai_face_score >= 80.0:
+            face_confidence = ai_face_score
+            face_note = f"AI Vision face match: {face_confidence:.1f}%"
+            # Re-sync facial match result in the validation_results list
+            for r in validation_results:
+                if r["field"] == "Facial Match":
+                    r["ocr_value"] = f"{face_confidence:.1f}%"
+                    r["status"] = "PASS"
+                    break
 
-        rating = 10.0
-        rating -= fail_count * 2.5
-        rating -= warn_count * 0.5
-        if face_confidence < threshold:
-            rating -= 4.0
-
-        rating = max(0.0, min(10.0, rating))
+        # Points-based rating: PASS=1.0, WARN=0.5, FAIL=0.0
+        total_points = 0.0
+        for vr in validation_results:
+            status = vr.get("status")
+            if status == "PASS":
+                total_points += 1.0
+            elif status == "WARN":
+                total_points += 0.5
+            # FAIL = 0.0
+        
+        num_checks = len(validation_results)
+        rating = (total_points / num_checks * 10.0) if num_checks > 0 else 0.0
+        rating = round(rating, 1)
 
         if rating >= 8.0:
             risk_level = "LOW"
@@ -176,6 +194,11 @@ def process_kyc_verification(self, report_id: str) -> dict:
             risk_level = "MEDIUM"
         else:
             risk_level = "HIGH"
+
+        # Count results for reasoning
+        fail_count = sum(1 for r in validation_results if r.get("status") == "FAIL")
+        warn_count = sum(1 for r in validation_results if r.get("status") == "WARN")
+        pass_count = sum(1 for r in validation_results if r.get("status") == "PASS")
 
         # Build detailed reasoning
         reasoning_lines = []

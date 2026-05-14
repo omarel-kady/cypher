@@ -17,10 +17,11 @@ from typing import Dict, Any, Optional
 logger = logging.getLogger(__name__)
 
 VALIDATION_PROMPT = """You are a strict document OCR specialist and Identity Verification AI.
-You have three tasks:
+You have four tasks:
 1. Extract ALL visible text fields from the provided identity document image(s) (Front and/or Back).
-2. Compare the extracted fields against the User's Claimed Data provided below.
-3. **Authenticity Assessment**: Check the document for any signs of tampering, photoshopping, inconsistent fonts, blurry text on clear backgrounds, or non-standard formatting. Determine if the document appears to be a real physical card or a digital manipulation.
+2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text are identical, the status MUST be "PASS".**
+3. **Face Match (Selfie vs ID)**: If a selfie image is provided (it will be stitched to the bottom or right), compare the face in the selfie against the photo on the identity document. Determine if they appear to be the same person.
+4. **Authenticity Assessment**: Check the document for any signs of tampering, photoshopping, inconsistent fonts, blurry text on clear backgrounds, or non-standard formatting. Determine if the document appears to be a real physical card or a digital manipulation.
 
 User's Claimed Data:
 {expected_data}
@@ -46,8 +47,10 @@ You must return EXACTLY this JSON structure:
   }},
   "ai_validation": {{
     "summary": "GOOD, MODERATE, or BAD",
+    "face_match_summary": "MATCH, POTENTIAL_MISMATCH, or NO_FACE_DETECTED",
+    "face_match_confidence": 95.0,
     "confidence_score": 85.5,
-    "notes": "Provide a detailed summary of the document's authenticity and data match. Mention if any tampering was detected or if the document looks legitimate.",
+    "notes": "Provide a detailed summary of the document's authenticity, the face match, and the data match. Mention if any tampering was detected or if the document looks legitimate.",
     "field_checks": [
       {{
         "field": "Full Name",
@@ -160,7 +163,8 @@ def _repair_json(text: str) -> str:
 def analyze_id_document(
     front_b64: Optional[str], 
     back_b64: Optional[str], 
-    expected_data: Dict[str, Any]
+    expected_data: Dict[str, Any],
+    selfie_b64: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Call NVIDIA NIM vision model to extract structured identity data and validate against user claims.
@@ -199,17 +203,25 @@ def analyze_id_document(
 
         prompt_text = VALIDATION_PROMPT.format(expected_data=json.dumps(expected_data, indent=2))
         
-        # Llama 3.2 vision on NIM only allows 1 image per prompt, so we stitch them if both exist
+        # Llama 3.2 vision on NIM only allows 1 image per prompt, so we stitch them if multiple exist
         final_image_b64 = None
-        if front_b64 and back_b64:
-            clean_front = _detect_and_convert_pdf(front_b64)
-            clean_back = _detect_and_convert_pdf(back_b64)
-            final_image_b64 = _combine_images_vertically(clean_front, clean_back)
-            logger.info("OCR — stitched front + back images vertically")
-        elif front_b64:
-            final_image_b64 = _detect_and_convert_pdf(front_b64)
-        elif back_b64:
-            final_image_b64 = _detect_and_convert_pdf(back_b64)
+        images_to_stitch = []
+        if front_b64:
+            images_to_stitch.append(_detect_and_convert_pdf(front_b64))
+        if back_b64:
+            images_to_stitch.append(_detect_and_convert_pdf(back_b64))
+        if selfie_b64:
+            images_to_stitch.append(_detect_and_convert_pdf(selfie_b64))
+
+        if len(images_to_stitch) > 1:
+            # We stitch them together. If 3 images, we'll stitch them sequentially.
+            current = images_to_stitch[0]
+            for i in range(1, len(images_to_stitch)):
+                current = _combine_images_vertically(current, images_to_stitch[i])
+            final_image_b64 = current
+            logger.info("OCR — stitched %d images vertically", len(images_to_stitch))
+        elif len(images_to_stitch) == 1:
+            final_image_b64 = images_to_stitch[0]
 
         content_items = [{
             "type": "image_url",

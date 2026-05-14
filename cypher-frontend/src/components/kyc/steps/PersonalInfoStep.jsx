@@ -29,6 +29,7 @@ export default function PersonalInfoStep({ onNext }) {
   const [gender,        setGender]        = useState('');
   const [fullNameOnId,  setFullNameOnId]  = useState('');
   const [address,       setAddress]       = useState('');
+  const [city,          setCity]          = useState('');
   const [arabicName,    setArabicName]    = useState('');
   const [error,         setError]         = useState(null);
 
@@ -95,6 +96,7 @@ export default function PersonalInfoStep({ onNext }) {
       gender,
       full_name_on_id: fullNameOnId.trim(),
       address: address.trim() || undefined,
+      city: city.trim() || undefined,
       full_name_arabic: arabicName.trim() || undefined,
     });
   };
@@ -321,23 +323,42 @@ export default function PersonalInfoStep({ onNext }) {
         )}
       </div>
 
-      {/* ── Row 5: Address ───────────────────────────────────────── */}
-      <div className="kyc-field">
-        <label className="kyc-field__label">
-          <MapPin size={13} className="inline mr-1" />
-          Address
-        </label>
-        <div className="kyc-field__input-wrap">
-          <textarea
-            className="kyc-field__textarea"
-            placeholder="Enter your address as it appears on your ID (optional)"
-            value={address}
-            onChange={e => { setAddress(e.target.value); setError(null); }}
-            rows={2}
-          />
+      {/* ── Row 5: Address & City ───────────────────────────────────── */}
+      <div className="kyc-form-row">
+        {/* Address */}
+        <div className="kyc-field" style={{ flex: 2 }}>
+          <label className="kyc-field__label">
+            <MapPin size={13} className="inline mr-1" />
+            Address
+          </label>
+          <div className="kyc-field__input-wrap">
+            <textarea
+              className="kyc-field__textarea"
+              placeholder="Enter your address as it appears on your ID (optional)"
+              value={address}
+              onChange={e => { setAddress(e.target.value); setError(null); }}
+              rows={1}
+              style={{ minHeight: '42px', paddingTop: '10px' }}
+            />
+          </div>
         </div>
-        <p className="kyc-field__hint">Optional — helps verify address on document</p>
+
+        {/* City */}
+        <div className="kyc-field" style={{ flex: 1 }}>
+          <label className="kyc-field__label">City</label>
+          <div className="kyc-field__input-wrap">
+            <MapPin size={15} className="kyc-field__icon" />
+            <input
+              type="text"
+              className="kyc-field__input"
+              placeholder="e.g. Cairo"
+              value={city}
+              onChange={e => { setCity(e.target.value); setError(null); }}
+            />
+          </div>
+        </div>
       </div>
+      <p className="kyc-field__hint mb-6" style={{ marginTop: '-12px' }}>Optional — helps verify location on document</p>
 
       {/* Error */}
       {error && (

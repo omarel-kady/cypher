@@ -48,9 +48,8 @@ export default function ValidationTable({ results }) {
         <thead>
           <tr className="bg-gray-800/60 text-left text-gray-400 border-b border-gray-700">
             <th className="px-5 py-3 font-medium">Check Point</th>
-            <th className="px-5 py-3 font-medium">User Entered</th>
-            <th className="px-5 py-3 font-medium">OCR / AI Read</th>
-            <th className="px-5 py-3 font-medium">Status</th>
+            <th className="px-5 py-3 font-medium">User Data</th>
+            <th className="px-5 py-3 font-medium text-right">Status</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-800">
@@ -62,16 +61,13 @@ export default function ValidationTable({ results }) {
                 <td className="px-5 py-3 text-gray-400 font-mono text-xs">
                   {row.user_value ?? <span className="text-gray-600 italic">—</span>}
                 </td>
-                <td className="px-5 py-3 text-gray-300 font-mono text-xs">
-                  {row.ocr_value ?? <span className="text-gray-600 italic">—</span>}
-                </td>
                 <td className="px-5 py-3">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-end gap-1.5">
                     {cfg.icon}
                     <span className={`font-semibold text-xs ${cfg.labelClass}`}>{cfg.label}</span>
                   </div>
                   {row.note && (
-                    <p className="text-xs text-gray-500 mt-0.5">{row.note}</p>
+                    <p className="text-xs text-right text-gray-500 mt-0.5">{row.note}</p>
                   )}
                 </td>
               </tr>
