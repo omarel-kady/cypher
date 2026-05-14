@@ -274,18 +274,48 @@ export default function PersonalInfoStep({ onNext }) {
         {fieldConfig && (
           <div className="kyc-field" style={{ flex: 1 }}>
             <label className="kyc-field__label">{fieldConfig.label}</label>
-            <div className="kyc-field__input-wrap">
-              <CreditCard size={15} className="kyc-field__icon" />
-              <input
-                type="text"
-                className="kyc-field__input"
-                placeholder={fieldConfig.hint}
-                value={idNumber}
-                onChange={handleIdNumberChange}
-                maxLength={fieldConfig.maxLength}
-                autoComplete="off"
-              />
-            </div>
+            
+            {fieldConfig.maxLength === 14 ? (
+              <div className="kyc-digit-group">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="kyc-digit-input-hidden"
+                  value={idNumber}
+                  onChange={handleIdNumberChange}
+                  onFocus={() => setError(null)}
+                  maxLength={14}
+                  autoComplete="off"
+                />
+                {Array.from({ length: 14 }).map((_, idx) => {
+                  const digit = idNumber[idx] || '';
+                  const isActive = idNumber.length === idx;
+                  const isFilled = digit !== '';
+                  return (
+                    <div 
+                      key={idx} 
+                      className={`kyc-digit-box ${isActive ? 'kyc-digit-box--active' : ''} ${isFilled ? 'kyc-digit-box--filled' : ''}`}
+                    >
+                      {digit || <span className="kyc-digit-box__placeholder">•</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="kyc-field__input-wrap">
+                <CreditCard size={15} className="kyc-field__icon" />
+                <input
+                  type="text"
+                  className="kyc-field__input"
+                  placeholder={fieldConfig.hint}
+                  value={idNumber}
+                  onChange={handleIdNumberChange}
+                  maxLength={fieldConfig.maxLength}
+                  autoComplete="off"
+                />
+              </div>
+            )}
             <p className="kyc-field__hint">{fieldConfig.hint}</p>
           </div>
         )}

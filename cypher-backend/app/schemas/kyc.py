@@ -130,6 +130,8 @@ class AdminKYCReportDetail(BaseModel):
     user_id: str
     user_email: Optional[str] = None
     user_full_name: Optional[str] = None
+    nationality: Optional[str] = None
+    gender: Optional[str] = None
     # Image URLs (served via /static/...)
     id_front_url: Optional[str] = None
     id_back_url: Optional[str] = None

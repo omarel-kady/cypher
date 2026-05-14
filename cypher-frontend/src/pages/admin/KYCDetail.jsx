@@ -131,9 +131,10 @@ export default function KYCDetail() {
 
             {/* Main Dashboard Content */}
             <div className="flex flex-1 min-h-0 overflow-hidden">
-                {/* Left: Comparison Table */}
-                <div className="flex-1 overflow-y-auto p-6 bg-[#0a0b0d] custom-scrollbar">
-                    <div className="rounded-xl border border-white/5 bg-[#0d0e12] overflow-hidden shadow-sm">
+                {/* Left: Comparison Table & Summary */}
+                <div className="flex-1 overflow-y-auto p-6 bg-[#0a0b0d] custom-scrollbar flex flex-col gap-6">
+                    {/* Table */}
+                    <div className="rounded-xl border border-white/5 bg-[#0d0e12] overflow-hidden shadow-sm shrink-0">
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="border-b border-white/5 bg-white/[0.02]">
@@ -145,18 +146,42 @@ export default function KYCDetail() {
                             </thead>
                             <tbody className="divide-y divide-white/5">
                                 {validationResults.length > 0 ? (
-                                    validationResults.map((v, i) => (
-                                        <tr key={i} className="hover:bg-white/[0.01] transition-colors group">
-                                            <td className="px-4 py-3 text-xs font-bold text-gray-400 uppercase tracking-tight">{v.field?.replace(/_/g, ' ')}</td>
-                                            <td className="px-4 py-3 text-sm font-medium text-gray-300">{v.user_value || '—'}</td>
-                                            <td className="px-4 py-3 text-sm font-medium text-gray-300">{v.ocr_value || '—'}</td>
-                                            <td className="px-4 py-3 text-center">
-                                                {v.status === 'PASS' ? <span className="text-emerald-500 font-bold text-lg">✓</span> : 
-                                                 v.status === 'FAIL' ? <span className="text-red-500 font-bold text-lg">✕</span> : 
-                                                 <span className="text-amber-500 font-bold text-lg">!</span>}
-                                            </td>
-                                        </tr>
-                                    ))
+                                    validationResults.map((v, i) => {
+                                        const isIdNumber = v.field?.toLowerCase().includes('id_number') || v.field?.toLowerCase().includes('national id');
+                                        
+                                        const renderValue = (val) => {
+                                            if (!val) return '—';
+                                            if (isIdNumber && val.length === 14) {
+                                                return (
+                                                    <div className="flex gap-0.5">
+                                                        {val.split('').map((digit, idx) => (
+                                                            <div key={idx} className="w-5 h-7 flex items-center justify-center border border-white/10 bg-white/[0.03] rounded-sm text-[11px] font-mono font-bold text-indigo-400 shadow-inner">
+                                                                {digit}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                );
+                                            }
+                                            return val;
+                                        };
+
+                                        return (
+                                            <tr key={i} className="hover:bg-white/[0.01] transition-colors group">
+                                                <td className="px-4 py-3 text-xs font-bold text-gray-400 uppercase tracking-tight">{v.field?.replace(/_/g, ' ')}</td>
+                                                <td className="px-4 py-3 text-sm font-medium text-gray-300">
+                                                    {renderValue(v.user_value)}
+                                                </td>
+                                                <td className="px-4 py-3 text-sm font-medium text-gray-300">
+                                                    {renderValue(v.ocr_value)}
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    {v.status === 'PASS' ? <span className="text-emerald-500 font-bold text-lg">✓</span> : 
+                                                     v.status === 'FAIL' ? <span className="text-red-500 font-bold text-lg">✕</span> : 
+                                                     <span className="text-amber-500 font-bold text-lg">!</span>}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 ) : (
                                     <tr>
                                         <td colSpan="4" className="px-4 py-10 text-center text-xs text-gray-600 italic">No automated validation data available for this report.</td>
@@ -165,17 +190,71 @@ export default function KYCDetail() {
                             </tbody>
                         </table>
                     </div>
+
+                    {/* AI Summary and Actions */}
+                    <div className="space-y-6 shrink-0 mt-auto pt-6 border-t border-white/5">
+                        <div className="space-y-3">
+                            <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-2 pl-1">
+                                <BrainCircuit size={12} className="text-indigo-400"/> AI Assessment Notes
+                            </h3>
+                            <div className="bg-[#0d0e12] border border-white/5 rounded-xl p-5 font-mono text-[11px] leading-relaxed text-gray-400 max-h-40 overflow-y-auto custom-scrollbar shadow-sm">
+                                {report.ai_notes || report.detailed_reasoning || "No assessment notes available."}
+                            </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="bg-white/[0.01] rounded-xl border border-white/5 p-5">
+                            {!isFinalized ? (
+                                <div className="space-y-4">
+                                    <textarea
+                                        value={adminFeedback}
+                                        onChange={(e) => setAdminFeedback(e.target.value)}
+                                        placeholder="Rejection reason (required for reject)..."
+                                        className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:border-indigo-500 focus:outline-none min-h-[60px] transition-colors placeholder:text-gray-600"
+                                    />
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <button
+                                            onClick={() => reviewMutation.mutate({ approved: true, feedback: 'Identity verified manually.' })}
+                                            disabled={reviewMutation.isPending}
+                                            className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] uppercase tracking-widest py-3 rounded-xl transition-all disabled:opacity-50 shadow-lg shadow-emerald-900/10"
+                                        >
+                                            {reviewMutation.isPending ? <Loader2 size={16} className="animate-spin"/> : <Check size={16}/>}
+                                            Approve
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                if (!adminFeedback.trim()) return toast.warning('Please provide a reason for rejection.');
+                                                reviewMutation.mutate({ approved: false, feedback: adminFeedback });
+                                            }}
+                                            disabled={reviewMutation.isPending}
+                                            className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-black text-[10px] uppercase tracking-widest py-3 rounded-xl transition-all disabled:opacity-50 shadow-lg shadow-red-900/10"
+                                        >
+                                            {reviewMutation.isPending ? <Loader2 size={16} className="animate-spin"/> : <X size={16}/>}
+                                            Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className={`p-4 rounded-xl border flex items-center gap-3 ${
+                                    report.overall_status === 'APPROVED' ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400' : 'border-red-500/20 bg-red-500/5 text-red-400'
+                                }`}>
+                                    {report.overall_status === 'APPROVED' ? <ShieldCheck size={20}/> : <ShieldAlert size={20}/>}
+                                    <div className="text-xs font-black uppercase tracking-widest">Case {report.overall_status}</div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
-                {/* Right Side: Visuals and Actions */}
-                <div className="w-[400px] shrink-0 border-l border-white/5 bg-[#0d0e12] flex flex-col overflow-hidden">
+                {/* Right Side: Visuals ONLY */}
+                <div className="w-[450px] shrink-0 border-l border-white/5 bg-[#0d0e12] flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar">
                         {/* Images */}
                         <div className="space-y-4">
                             <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-2">
                                 <Maximize2 size={12}/> Identity Documents
                             </h3>
-                            <div className="space-y-3">
+                            <div className="grid grid-cols-1 gap-4">
                                 {[
                                     { id: 'selfie', url: report.selfie_url, label: 'Live Selfie' },
                                     { id: 'front', url: report.id_front_url, label: 'ID Front' },
@@ -194,67 +273,10 @@ export default function KYCDetail() {
                                         <div className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest text-white backdrop-blur-sm border border-white/10">
                                             {img.label}
                                         </div>
-                                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <div className="bg-indigo-600/20 p-2 rounded-full backdrop-blur-sm">
-                                                <Maximize2 size={16} className="text-white" />
-                                            </div>
-                                        </div>
                                     </div>
                                 ))}
                             </div>
                         </div>
-
-                        {/* AI Summary */}
-                        <div className="space-y-3">
-                            <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-2">
-                                <BrainCircuit size={12} className="text-indigo-400"/> AI Assessment
-                            </h3>
-                            <div className="bg-black/40 border border-white/5 rounded-xl p-4 font-mono text-[11px] leading-relaxed text-gray-400 max-h-60 overflow-y-auto custom-scrollbar">
-                                {report.ai_notes || report.detailed_reasoning || "No assessment notes available."}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Action Bar */}
-                    <div className="p-5 border-t border-white/5 bg-white/[0.01]">
-                        {!isFinalized ? (
-                            <div className="space-y-4">
-                                <textarea
-                                    value={adminFeedback}
-                                    onChange={(e) => setAdminFeedback(e.target.value)}
-                                    placeholder="Rejection reason (required for reject)..."
-                                    className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:border-indigo-500 focus:outline-none min-h-[80px] transition-colors placeholder:text-gray-600"
-                                />
-                                <div className="grid grid-cols-2 gap-3">
-                                    <button
-                                        onClick={() => reviewMutation.mutate({ approved: true, feedback: 'Identity verified manually.' })}
-                                        disabled={reviewMutation.isPending}
-                                        className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] uppercase tracking-widest py-3 rounded-xl transition-all disabled:opacity-50 shadow-lg shadow-emerald-900/10"
-                                    >
-                                        {reviewMutation.isPending ? <Loader2 size={16} className="animate-spin"/> : <Check size={16}/>}
-                                        Approve
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            if (!adminFeedback.trim()) return toast.warning('Please provide a reason for rejection.');
-                                            reviewMutation.mutate({ approved: false, feedback: adminFeedback });
-                                        }}
-                                        disabled={reviewMutation.isPending}
-                                        className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-black text-[10px] uppercase tracking-widest py-3 rounded-xl transition-all disabled:opacity-50 shadow-lg shadow-red-900/10"
-                                    >
-                                        {reviewMutation.isPending ? <Loader2 size={16} className="animate-spin"/> : <X size={16}/>}
-                                        Reject
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className={`p-4 rounded-xl border flex items-center gap-3 ${
-                                report.overall_status === 'APPROVED' ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-400' : 'border-red-500/20 bg-red-500/5 text-red-400'
-                            }`}>
-                                {report.overall_status === 'APPROVED' ? <ShieldCheck size={20}/> : <ShieldAlert size={20}/>}
-                                <div className="text-xs font-black uppercase tracking-widest">Case {report.overall_status}</div>
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>

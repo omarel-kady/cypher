@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.kyc import KYCVerificationReport, KYCStatus
-from app.models.user import User, UserType
+from app.models.user import User, UserType, Researcher
 from app.schemas.kyc import (
     KYCVerificationCreate,
     KYCVerificationResponse,
@@ -161,18 +161,18 @@ async def submit_kyc_verification(
                 researcher.full_name_arabic = body.full_name_arabic
             db.flush()
 
-    # Enqueue async processing task
-    from app.tasks.kyc_tasks import process_kyc_verification
-    process_kyc_verification.delay(report_id)
-
     write_audit(
         db,
         action="KYC_SUBMITTED",
-        user_id=user_id,
+        user_id=current_user.user_id,
         target_entity="kyc_verification_report",
         target_entity_id=report_id,
     )
     db.commit()
+
+    # Enqueue async processing task
+    from app.tasks.kyc_tasks import process_kyc_verification
+    process_kyc_verification.delay(report_id)
 
     return KYCVerificationResponse(
         report_id=report_id,
@@ -346,6 +346,7 @@ def get_kyc_report_detail(
         db.commit()
 
     user = db.query(User).filter(User.user_id == report.user_id).first()
+    researcher = db.query(Researcher).filter(Researcher.user_id == report.user_id).first()
 
     ocr_data = None
     if report.ocr_extracted_data:
@@ -360,6 +361,8 @@ def get_kyc_report_detail(
         user_id=bin_to_uuid(report.user_id),
         user_email=user.email if user else None,
         user_full_name=user.full_name if user else None,
+        nationality=researcher.nationality if researcher else None,
+        gender=researcher.gender if researcher else None,
         id_front_url=_image_url(report.id_front_path),
         id_back_url=_image_url(report.id_back_path),
         selfie_url=_image_url(report.selfie_path),

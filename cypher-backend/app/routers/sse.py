@@ -13,25 +13,26 @@ router = APIRouter(tags=["SSE"])
 
 
 async def _sse_pubsub_stream(channel: str):
-    """Shared helper: subscribes to a Redis pub/sub channel and yields SSE frames."""
+    """Shared helper: subscribes to a Redis pub/sub channel and yields SSE frames.
+    Uses listen() which blocks on the socket, consuming ZERO commands while waiting.
+    """
     r = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
     pubsub = r.pubsub()
     await pubsub.subscribe(channel)
     _log.info("SSE stream opened on channel %s", channel)
+    
+    stream = pubsub.listen()
     try:
         while True:
             try:
-                message = await asyncio.wait_for(
-                    pubsub.get_message(ignore_subscribe_messages=True, timeout=15),
-                    timeout=16,
-                )
+                # Wait for message or send heartbeat every 25s
+                message = await asyncio.wait_for(anext(stream), timeout=25)
+                if message and message.get("type") == "message":
+                    yield f"data: {message['data']}\n\n"
             except asyncio.TimeoutError:
                 yield ": ping\n\n"
-                continue
-            if message and message.get("type") == "message":
-                yield f"data: {message['data']}\n\n"
-            else:
-                yield ": ping\n\n"
+            except StopAsyncIteration:
+                break
     except asyncio.CancelledError:
         _log.info("SSE stream cancelled on channel %s", channel)
     finally:
@@ -48,6 +49,7 @@ def _sse_response(gen):
 
 
 @router.get("/notifications/stream")
+@router.get("/stream")
 async def notification_stream(token: str = Query(...)):
     """SSE endpoint — clients pass JWT as ?token= since EventSource can't set headers."""
     from app.utils.security import decode_token
@@ -133,83 +135,3 @@ async def report_comment_stream(report_id: str, token: str = Query(...)):
             yield frame
 
     return _sse_response(event_generator())
-
-
-
-@router.get("/stream")
-async def notification_stream(token: str = Query(...)):
-    """SSE endpoint — clients pass JWT as ?token= since EventSource can't set headers."""
-    from app.utils.security import decode_token
-    from jose import JWTError
-
-    try:
-        payload = decode_token(token)
-        user_id_str = payload.get("sub")
-        token_type = payload.get("type")
-        if not user_id_str or token_type != "access":
-            raise HTTPException(401, "Invalid token")
-    except JWTError:
-        raise HTTPException(401, "Invalid token")
-
-    async def event_generator():
-        try:
-            from app.database import SessionLocal
-            from app.models.user import User
-            from app.utils.uuid_helpers import uuid_to_bin
-
-            db = SessionLocal()
-            try:
-                user = db.query(User).filter(
-                    User.user_id == uuid_to_bin(user_id_str)
-                ).first()
-                if not user or not user.is_active:
-                    yield "event: error\ndata: unauthorized\n\n"
-                    return
-            finally:
-                db.close()
-
-            r = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
-            pubsub = r.pubsub()
-            channel = f"notifications:{user_id_str}"
-            await pubsub.subscribe(channel)
-            _log.info("SSE stream opened for user %s on channel %s", user_id_str, channel)
-
-            try:
-                while True:
-                    try:
-                        message = await asyncio.wait_for(
-                            pubsub.get_message(
-                                ignore_subscribe_messages=True,
-                                timeout=15,
-                            ),
-                            timeout=16,
-                        )
-                    except asyncio.TimeoutError:
-                        # Send heartbeat comment to keep connection alive
-                        yield ": ping\n\n"
-                        continue
-
-                    if message and message.get("type") == "message":
-                        yield f"data: {message['data']}\n\n"
-                    else:
-                        # No message in window — send heartbeat
-                        yield ": ping\n\n"
-            except asyncio.CancelledError:
-                _log.info("SSE stream cancelled for user %s", user_id_str)
-            finally:
-                await pubsub.unsubscribe(channel)
-                await r.aclose()
-
-        except Exception as e:
-            _log.error("SSE error for user %s: %s", user_id_str, e)
-            yield f"event: error\ndata: {str(e)}\n\n"
-
-    return StreamingResponse(
-        event_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
-    )

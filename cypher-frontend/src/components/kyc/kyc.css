@@ -233,6 +233,55 @@
   box-shadow: 0 0 12px rgba(99,102,241,0.1);
 }
 
+/* ── Digit Box Input (OTP Style) ── */
+.kyc-digit-group {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  position: relative;
+}
+.kyc-digit-box {
+  flex: 1;
+  aspect-ratio: 4/5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #818cf8;
+  transition: all 0.2s;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.4);
+}
+@media (min-width: 640px) {
+  .kyc-digit-box { font-size: 15px; }
+}
+.kyc-digit-box--active {
+  border-color: rgba(99,102,241,0.5);
+  background: rgba(99,102,241,0.08);
+  box-shadow: 0 0 12px rgba(99,102,241,0.15), inset 0 1px 4px rgba(0,0,0,0.4);
+  color: #fff;
+}
+.kyc-digit-box--filled {
+  border-color: rgba(255,255,255,0.15);
+  color: #fff;
+}
+.kyc-digit-box__placeholder {
+  color: #333;
+}
+.kyc-digit-input-hidden {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 10;
+}
+
 /* ── Dropdown ── */
 .kyc-dropdown {
   position: absolute; top: 100%; left: 0; right: 0;
