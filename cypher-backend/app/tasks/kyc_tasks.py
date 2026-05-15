@@ -73,10 +73,9 @@ def process_kyc_verification(self, report_id: str) -> dict:
         expected_data = {k: v for k, v in expected_data.items() if v}
 
         ocr_result = analyze_id_document(
-            front_b64=report.id_front_b64, 
-            back_b64=report.id_back_b64, 
+            front_b64=report.id_front_b64,
+            back_b64=report.id_back_b64,
             expected_data=expected_data,
-            selfie_b64=report.selfie_b64
         )
 
         ocr_data = ocr_result.get("extracted", {})
@@ -87,14 +86,11 @@ def process_kyc_verification(self, report_id: str) -> dict:
         logger.info("[KYC %s] OCR AI complete. Summary: %s | Confidence: %.1f%%", 
                     report_id, ai_validation.get("summary") if ai_validation else "N/A", ai_confidence)
 
-        # 2. Get Face Match / Liveness Score
-        # The user wants to use the number shown to them during the scan (liveness score)
-        scan_score = float(report.browser_liveness_score or 0.0)
-        ai_face_score = float(report.face_match_confidence or 0.0)
-        
-        # Use the higher of the two, but prioritize what the user saw
-        face_confidence = max(scan_score, ai_face_score)
-        face_match_result = face_confidence >= 80.0
+        # 2. Facial Match — use ONLY the browser liveness score (what the user saw live on camera)
+        # browser_liveness_score is stored as 0.0–1.0, convert to 0–100 for display
+        raw_liveness = float(report.browser_liveness_score or 0.0)
+        face_confidence = round(raw_liveness * 100.0, 1)   # e.g. 0.87 → 87.0
+        FACE_THRESHOLD  = 55.0                              # liveness detection threshold
 
         from app.services.kyc_service import validate_kyc_data
         validation_results = validate_kyc_data(
@@ -102,17 +98,9 @@ def process_kyc_verification(self, report_id: str) -> dict:
             researcher_or_org=researcher,
             ocr_data=ocr_data,
             face_confidence=face_confidence,
-            face_threshold=80.0,
+            face_threshold=FACE_THRESHOLD,
             ai_validation=ai_validation,
         )
-
-        # Update the note to be specific about the scan match
-        for r in validation_results:
-            if r["field"] == "Facial Match":
-                r["ocr_value"] = f"{face_confidence:.1f}%"
-                r["status"] = "PASS" if face_match_result else "FAIL"
-                r["note"] = "Based on liveness scan percentage"
-                break
 
         # 3. Final Assessment: Accepted if YES >= NO
         # We count all results that aren't skipped or informational

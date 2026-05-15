@@ -201,9 +201,42 @@ export default function KYCDetail() {
                                 {validationResults.length > 0 ? (
                                     validationResults.map((v, i) => {
                                         const isIdNumber = v.field?.toLowerCase().includes('id_number') || v.field?.toLowerCase().includes('national id');
+                                        const isFacialMatch = v.field?.toLowerCase().includes('facial match');
+
+                                        // Parse facial score from strings like "72.5%" → 72.5
+                                        const parseFacialScore = (val) => {
+                                            if (!val) return null;
+                                            const num = parseFloat(String(val).replace('%', ''));
+                                            return isNaN(num) ? null : num;
+                                        };
                                         
-                                        const renderValue = (val) => {
+                                        const renderValue = (val, isFacial = false) => {
                                             if (!val) return <span className="text-gray-700 italic">No data</span>;
+                                            if (isFacial) {
+                                                const score = parseFacialScore(val);
+                                                if (score !== null) {
+                                                    const color = score >= 70 ? 'emerald' : score >= 40 ? 'amber' : 'red';
+                                                    const colorMap = {
+                                                        emerald: { text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', bar: 'bg-emerald-500' },
+                                                        amber:   { text: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/30',   bar: 'bg-amber-500'   },
+                                                        red:     { text: 'text-red-400',      bg: 'bg-red-500/10',      border: 'border-red-500/30',      bar: 'bg-red-500'     },
+                                                    };
+                                                    const c = colorMap[color];
+                                                    return (
+                                                        <div className={`inline-flex flex-col gap-1 px-3 py-1.5 rounded-lg border ${c.bg} ${c.border}`}>
+                                                            <span className={`text-base font-black leading-none tabular-nums ${c.text}`}>
+                                                                {score.toFixed(1)}%
+                                                            </span>
+                                                            <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                                                <div
+                                                                    className={`h-full rounded-full transition-all ${c.bar}`}
+                                                                    style={{ width: `${Math.min(score, 100)}%` }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                }
+                                            }
                                             if (isIdNumber && val.length === 14) {
                                                 return (
                                                     <div className="flex gap-0.5">
@@ -225,7 +258,7 @@ export default function KYCDetail() {
                                                     {renderValue(v.user_value)}
                                                 </td>
                                                 <td className="px-4 py-3 text-sm font-medium text-gray-300">
-                                                    {renderValue(v.ocr_value)}
+                                                    {renderValue(v.ocr_value, isFacialMatch)}
                                                 </td>
                                                 <td className="px-4 py-3 text-center">
                                                     {v.status === 'PASS' ? (

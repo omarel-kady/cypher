@@ -181,7 +181,7 @@ def validate_kyc_data(
         "user_value": "Live Selfie",
         "ocr_value": f"{face_confidence:.1f}%",
         "status": "PASS" if face_confidence >= face_threshold else "FAIL",
-        "note": f"Threshold: {face_threshold:.0f}%",
+        "note": f"Browser liveness score (threshold: {face_threshold:.0f}%)",
     })
 
     # ---- AI Field Validations ----
@@ -203,71 +203,21 @@ def validate_kyc_data(
             "note": "AI validation was not performed or failed.",
         })
 
-    # ---- Egyptian ID structural validation ----
-    if (
-        researcher_or_org
-        and isinstance(researcher_or_org, Researcher)
-        and _normalize(getattr(researcher_or_org, "nationality", None)) == "eg"
-        and researcher_or_org.id_number
-    ):
-        from app.utils.egyptian_id import parse_egyptian_id, validate_egyptian_id_structure
-
-        is_valid, description = validate_egyptian_id_structure(researcher_or_org.id_number)
-        results.append({
-            "field": "Egyptian ID Structure",
-            "user_value": researcher_or_org.id_number,
-            "ocr_value": description,
-            "status": "PASS" if is_valid else "FAIL",
-            "note": None if is_valid else description,
-        })
-
-        # ---- Egyptian ID DOB cross-check ----
-        if is_valid:
-            parsed = parse_egyptian_id(researcher_or_org.id_number)
-            researcher_dob = _date_str(researcher_or_org.date_of_birth) if researcher_or_org else None
-            id_dob = parsed["date_of_birth"] if parsed else None
-            if id_dob:
-                results.append({
-                    "field": "ID DOB Cross-check",
-                    "user_value": researcher_dob,
-                    "ocr_value": id_dob,
-                    "status": (
-                        "PASS" if researcher_dob == id_dob
-                        else "SKIPPED" if not researcher_dob
-                        else "FAIL"
-                    ),
-                    "note": (
-                        "DOB not on file" if not researcher_dob
-                        else None if researcher_dob == id_dob
-                        else f"ID encodes {id_dob} but profile has {researcher_dob}"
-                    ),
-                })
-
-            # Egyptian ID gender cross-check
-            if parsed and parsed.get("gender") and researcher_or_org.gender:
-                eg_gender = parsed["gender"]
-                user_gender = _normalize(researcher_or_org.gender)
-                results.append({
-                    "field": "Gender (from ID#)",
-                    "user_value": researcher_or_org.gender.upper(),
-                    "ocr_value": eg_gender.upper(),
-                    "status": "PASS" if user_gender == _normalize(eg_gender) else "FAIL",
-                    "note": "Extracted from 14-digit ID pattern",
-                })
-
-    # ---- Gender Cross-check (Generic OCR) ----
+    # ---- Gender Cross-check (User Claimed vs AI Extracted from image) ----
+    # NOTE: Egyptian ID structure/DOB/gender are already validated by the Python library
+    # in the KYC wizard frontend — the user cannot proceed past that step with invalid data.
+    # Here we only compare what the user *claimed* vs what the AI *read from the physical card*.
     if researcher_or_org and hasattr(researcher_or_org, 'gender') and researcher_or_org.gender:
         claimed_gender = _normalize(researcher_or_org.gender)
         ocr_gender = _normalize(ocr_data.get("gender"))
-        
-        # Only add if not already covered by the structural check
-        if ocr_gender and not any("Gender" in r.get("field", "") for r in results):
+
+        if ocr_gender and not any(r.get("field") == "Gender" for r in results):
             results.append({
                 "field": "Gender",
                 "user_value": researcher_or_org.gender.upper(),
                 "ocr_value": ocr_gender.upper(),
                 "status": "PASS" if claimed_gender == ocr_gender else "FAIL",
-                "note": None if claimed_gender == ocr_gender else "Gender mismatch",
+                "note": None if claimed_gender == ocr_gender else "Gender mismatch between claim and card",
             })
 
     # ---- Nationality / Country Match ----

@@ -17,11 +17,10 @@ from typing import Dict, Any, Optional
 logger = logging.getLogger(__name__)
 
 VALIDATION_PROMPT = """You are a strict document OCR specialist and Identity Verification AI.
-You have four tasks:
+You have two tasks:
 1. Extract ALL visible text fields from the provided identity document image(s) (Front and/or Back).
-2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text are identical, the status MUST be "PASS".**
-3. **Face Match (Selfie vs ID)**: If a selfie image is provided (it will be stitched to the bottom or right), compare the face in the selfie against the photo on the identity document. Determine if they appear to be the same person.
-4. **Authenticity Assessment**: Check the document for any signs of tampering, photoshopping, inconsistent fonts, blurry text on clear backgrounds, or non-standard formatting. Determine if the document appears to be a real physical card or a digital manipulation.
+2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text are identical, the status MUST be "PASS". Allow for minor spelling differences or name re-ordering.**
+3. **Authenticity Assessment**: Check the document for any signs of tampering, photoshopping, inconsistent fonts, blurry text on clear backgrounds, or non-standard formatting. Determine if the document appears to be a real physical card or a digital manipulation.
 
 User's Claimed Data:
 {expected_data}
@@ -161,14 +160,13 @@ def _repair_json(text: str) -> str:
     return text
 
 def analyze_id_document(
-    front_b64: Optional[str], 
-    back_b64: Optional[str], 
+    front_b64: Optional[str],
+    back_b64: Optional[str],
     expected_data: Dict[str, Any],
-    selfie_b64: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Call NVIDIA NIM vision model to extract structured identity data and validate against user claims.
-    Accepts both front and back images simultaneously for a complete assessment.
+    Sends only ID front + back images (no selfie — face liveness is handled separately in the browser).
     """
     empty_result = {
         "extracted": {},
@@ -203,25 +201,19 @@ def analyze_id_document(
 
         prompt_text = VALIDATION_PROMPT.format(expected_data=json.dumps(expected_data, indent=2))
         
-        # Llama 3.2 vision on NIM only allows 1 image per prompt, so we stitch them if multiple exist
+        # NIM vision accepts 1 image — stitch front + back side-by-side if both present
         final_image_b64 = None
-        images_to_stitch = []
-        if front_b64:
-            images_to_stitch.append(_detect_and_convert_pdf(front_b64))
-        if back_b64:
-            images_to_stitch.append(_detect_and_convert_pdf(back_b64))
-        if selfie_b64:
-            images_to_stitch.append(_detect_and_convert_pdf(selfie_b64))
-
-        if len(images_to_stitch) > 1:
-            # We stitch them together. If 3 images, we'll stitch them sequentially.
-            current = images_to_stitch[0]
-            for i in range(1, len(images_to_stitch)):
-                current = _combine_images_vertically(current, images_to_stitch[i])
-            final_image_b64 = current
-            logger.info("OCR — stitched %d images vertically", len(images_to_stitch))
-        elif len(images_to_stitch) == 1:
-            final_image_b64 = images_to_stitch[0]
+        if front_b64 and back_b64:
+            front_clean = _detect_and_convert_pdf(front_b64)
+            back_clean  = _detect_and_convert_pdf(back_b64)
+            final_image_b64 = _combine_images_vertically(front_clean, back_clean)
+            logger.info("OCR — stitched ID front + back vertically")
+        elif front_b64:
+            final_image_b64 = _detect_and_convert_pdf(front_b64)
+            logger.info("OCR — using ID front only")
+        elif back_b64:
+            final_image_b64 = _detect_and_convert_pdf(back_b64)
+            logger.info("OCR — using ID back only")
 
         content_items = [{
             "type": "image_url",
@@ -237,7 +229,7 @@ def analyze_id_document(
                 "role": "user",
                 "content": content_items,
             }],
-            max_tokens=1500,
+            max_tokens=2000,
             temperature=0.1,
         )
 
