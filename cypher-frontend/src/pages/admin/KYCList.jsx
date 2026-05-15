@@ -16,19 +16,15 @@ export default function KYCList({ isTab }) {
     const queryClient = useQueryClient();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
-    const [ratingMin, setRatingMin] = useState('');
-    const [ratingMax, setRatingMax] = useState('');
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [bulkFeedback, setBulkFeedback] = useState('');
     const [showBulkPanel, setShowBulkPanel] = useState(false);
 
     const { data: kycData, isLoading } = useQuery({
-        queryKey: ['kyc-queue', statusFilter, ratingMin, ratingMax, searchTerm],
+        queryKey: ['kyc-queue', statusFilter, searchTerm],
         queryFn: () => adminApi.getKYCQueue({ 
             status: statusFilter || undefined, 
             search: searchTerm || undefined,
-            rating_min: ratingMin || undefined,
-            rating_max: ratingMax || undefined,
             page: 1, 
             page_size: 100 
         }).then(r => r.data),
@@ -77,9 +73,6 @@ export default function KYCList({ isTab }) {
         pending: kycReports.filter(r => r.overall_status === 'PENDING_ADMIN_REVIEW').length,
         approved: kycReports.filter(r => r.overall_status === 'APPROVED').length,
         rejected: kycReports.filter(r => r.overall_status === 'REJECTED').length,
-        avgRating: kycReports.length > 0 
-            ? (kycReports.reduce((acc, r) => acc + (r.verification_rating || 0), 0) / kycReports.length).toFixed(1)
-            : '0.0',
     };
 
     const toggleSelect = (id) => {
@@ -118,11 +111,6 @@ export default function KYCList({ isTab }) {
         );
     };
 
-    const getRatingColor = (rating) => {
-        if (rating >= 8) return 'text-emerald-400';
-        if (rating >= 5) return 'text-amber-400';
-        return 'text-red-400';
-    };
 
     const getRiskColor = (risk) => {
         if (risk === 'LOW') return 'text-emerald-400';
@@ -150,7 +138,7 @@ export default function KYCList({ isTab }) {
                     <StatCard title="Pending Review" value={stats.pending} icon={AlertTriangle} color="yellow" />
                     <StatCard title="Approved" value={stats.approved} icon={CheckCircle} color="green" />
                     <StatCard title="Rejected" value={stats.rejected} icon={ShieldAlert} color="red" />
-                    <StatCard title="Avg Rating" value={stats.avgRating} icon={Star} color="blue" />
+                    <StatCard title="Approval Rate" value={`${((stats.approved / (stats.approved + stats.rejected || 1)) * 100).toFixed(0)}%`} icon={Star} color="blue" />
                     <div className={`card p-5 border ${aiHealthy ? 'border-emerald-500/20 bg-emerald-950/10' : 'border-amber-500/20 bg-amber-950/10'}`}>
                         <div className="flex items-center justify-between mb-3">
                             <span className="text-sm text-[var(--text-3)]">AI Pipeline</span>
@@ -196,36 +184,6 @@ export default function KYCList({ isTab }) {
                                 <option value="PROCESSING">Processing</option>
                             </select>
                         </div>
-                        <div className="relative w-full sm:w-auto min-w-[140px]">
-                            <Star className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4" />
-                            <select
-                                value={ratingMin}
-                                onChange={(e) => setRatingMin(e.target.value)}
-                                className="w-full bg-[#0b0d14] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 appearance-none transition-colors"
-                            >
-                                <option value="">Min Rating</option>
-                                <option value="0">0+</option>
-                                <option value="3">3+</option>
-                                <option value="5">5+</option>
-                                <option value="7">7+</option>
-                                <option value="9">9+</option>
-                            </select>
-                        </div>
-                        <div className="relative w-full sm:w-auto min-w-[140px]">
-                            <Star className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4" />
-                            <select
-                                value={ratingMax}
-                                onChange={(e) => setRatingMax(e.target.value)}
-                                className="w-full bg-[#0b0d14] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 appearance-none transition-colors"
-                            >
-                                <option value="">Max Rating</option>
-                                <option value="3">≤3</option>
-                                <option value="5">≤5</option>
-                                <option value="7">≤7</option>
-                                <option value="9">≤9</option>
-                                <option value="10">≤10</option>
-                            </select>
-                        </div>
                         <button
                             onClick={() => exportMutation.mutate()}
                             disabled={exportMutation.isPending}
@@ -234,9 +192,9 @@ export default function KYCList({ isTab }) {
                             {exportMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                             Export CSV
                         </button>
-                        {(searchTerm || statusFilter || ratingMin || ratingMax) && (
+                        {(searchTerm || statusFilter) && (
                             <button
-                                onClick={() => { setSearchTerm(''); setStatusFilter(''); setRatingMin(''); setRatingMax(''); }}
+                                onClick={() => { setSearchTerm(''); setStatusFilter(''); }}
                                 className="text-xs text-gray-400 hover:text-white underline transition-colors"
                             >
                                 Clear filters
@@ -337,7 +295,7 @@ export default function KYCList({ isTab }) {
                                         </th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">User</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Status</th>
-                                        <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">AI Rating</th>
+                                        <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">AI Result</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Risk</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider text-right">Submitted</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider text-right">Action</th>
@@ -376,36 +334,29 @@ export default function KYCList({ isTab }) {
                                                 {getStatusBadge(r.overall_status)}
                                             </td>
                                             <td className="px-6 py-4">
-                                                {r.verification_rating != null ? (
+                                                {r.ai_summary ? (
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-16 h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                                                            <div 
-                                                                className={`h-full rounded-full ${r.verification_rating >= 8 ? 'bg-emerald-400' : r.verification_rating >= 5 ? 'bg-amber-400' : 'bg-red-400'}`}
-                                                                style={{ width: `${(r.verification_rating / 10) * 100}%` }}
-                                                            />
-                                                        </div>
-                                                        <span className={`font-bold text-sm ${getRatingColor(r.verification_rating)}`}>
-                                                            {r.verification_rating.toFixed(1)}
+                                                        <span className={`font-black text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border ${
+                                                            r.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' : 'bg-red-500/5 text-red-400 border-red-500/20'
+                                                        }`}>
+                                                            {r.ai_summary}
                                                         </span>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-gray-600 italic text-xs">Processing...</span>
+                                                    <span className="text-gray-600 italic text-[10px] uppercase">Processing...</span>
                                                 )}
                                             </td>
                                             <td className="px-6 py-4">
                                                 {r.risk_level ? (
-                                                    <span className={`text-xs font-bold uppercase tracking-wider ${getRiskColor(r.risk_level)}`}>
+                                                    <span className={`text-[10px] font-black uppercase tracking-widest ${getRiskColor(r.risk_level)}`}>
                                                         {r.risk_level}
                                                     </span>
                                                 ) : (
                                                     <span className="text-gray-600">—</span>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 text-right text-gray-500 text-xs">
+                                            <td className="px-6 py-4 text-right text-gray-500 text-xs font-mono">
                                                 {new Date(r.submitted_at).toLocaleDateString()}
-                                                <div className="text-gray-600 text-[10px] mt-0.5">
-                                                    {new Date(r.submitted_at).toLocaleTimeString()}
-                                                </div>
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <ChevronRight className="h-4 w-4 text-gray-600 group-hover:text-indigo-400 transition-colors inline-block" />

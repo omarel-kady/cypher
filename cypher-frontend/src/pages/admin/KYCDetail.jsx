@@ -137,18 +137,19 @@ export default function KYCDetail() {
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
+                    <div className={`rounded-full px-4 py-1.5 text-xs font-black tracking-widest uppercase border-2 ${
+                        report.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.1)]' :
+                        report.ai_summary === 'REJECTED' ? 'bg-red-500/10 text-red-400 border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.1)]' : 
+                        'bg-amber-500/10 text-amber-400 border-amber-500/40'
+                    }`}>
+                        {report.ai_summary || report.overall_status}
+                    </div>
                     <div className={`rounded-full px-3 py-1 text-[10px] font-black tracking-tighter uppercase ${
                         report.risk_level === 'LOW' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
                         report.risk_level === 'MEDIUM' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
                         'bg-red-500/10 text-red-400 border border-red-500/20'
                     }`}>
                         {report.risk_level} Risk
-                    </div>
-                    <div className={`rounded-full px-3 py-1 text-[10px] font-black tracking-tighter uppercase border ${
-                        report.overall_status === 'APPROVED' ? 'border-emerald-500/20 text-emerald-400' :
-                        report.overall_status === 'REJECTED' ? 'border-red-500/20 text-red-400' : 'border-amber-500/20 text-amber-400'
-                    }`}>
-                        {report.overall_status}
                     </div>
                 </div>
             </div>
@@ -157,14 +158,42 @@ export default function KYCDetail() {
             <div className="flex flex-1 min-h-0 overflow-hidden">
                 {/* Left: Comparison Table & Summary */}
                 <div className="flex-1 overflow-y-auto p-6 bg-[#0a0b0d] custom-scrollbar flex flex-col gap-6">
+                    {/* Stats summary */}
+                    <div className="grid grid-cols-2 gap-4 shrink-0">
+                        <div className="bg-[#0d0e12] border border-white/5 rounded-xl p-4 flex items-center justify-between">
+                            <span className="text-[10px] font-black uppercase text-gray-500">Field Matches</span>
+                            <div className="flex items-center gap-3">
+                                <div className="flex flex-col items-end">
+                                    <span className="text-emerald-400 font-black text-lg leading-none">
+                                        {validationResults.filter(v => v.status === 'PASS').length}
+                                    </span>
+                                    <span className="text-[8px] text-gray-600 uppercase font-bold">YES</span>
+                                </div>
+                                <div className="h-6 w-px bg-white/10" />
+                                <div className="flex flex-col items-end">
+                                    <span className="text-red-400 font-black text-lg leading-none">
+                                        {validationResults.filter(v => v.status === 'FAIL').length}
+                                    </span>
+                                    <span className="text-[8px] text-gray-600 uppercase font-bold">NO</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="bg-[#0d0e12] border border-white/5 rounded-xl p-4 flex items-center justify-between">
+                            <span className="text-[10px] font-black uppercase text-gray-500">Overall Assessment</span>
+                            <span className={`font-black text-xs tracking-widest ${report.ai_summary === 'ACCEPTED' ? 'text-emerald-400' : 'text-red-400'}`}>
+                                {report.ai_summary === 'ACCEPTED' ? '✓ SYSTEM ACCEPTED' : '✕ SYSTEM REJECTED'}
+                            </span>
+                        </div>
+                    </div>
+
                     {/* Table */}
                     <div className="rounded-xl border border-white/5 bg-[#0d0e12] overflow-hidden shadow-sm shrink-0">
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="border-b border-white/5 bg-white/[0.02]">
                                     <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">Field</th>
-                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">User Claimed</th>
-                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">OCR Extracted</th>
+                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">User Entered</th>
+                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">ID Extracted</th>
                                     <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-gray-500">Match</th>
                                 </tr>
                             </thead>
@@ -174,7 +203,7 @@ export default function KYCDetail() {
                                         const isIdNumber = v.field?.toLowerCase().includes('id_number') || v.field?.toLowerCase().includes('national id');
                                         
                                         const renderValue = (val) => {
-                                            if (!val) return '—';
+                                            if (!val) return <span className="text-gray-700 italic">No data</span>;
                                             if (isIdNumber && val.length === 14) {
                                                 return (
                                                     <div className="flex gap-0.5">
@@ -199,9 +228,22 @@ export default function KYCDetail() {
                                                     {renderValue(v.ocr_value)}
                                                 </td>
                                                 <td className="px-4 py-3 text-center">
-                                                    {v.status === 'PASS' ? <span className="text-emerald-500 font-bold text-lg">✓</span> : 
-                                                     v.status === 'FAIL' ? <span className="text-red-500 font-bold text-lg">✕</span> : 
-                                                     <span className="text-amber-500 font-bold text-lg">!</span>}
+                                                    {v.status === 'PASS' ? (
+                                                        <div className="flex items-center justify-center gap-1.5">
+                                                            <Check className="text-emerald-500" size={14} />
+                                                            <span className="text-[10px] font-black text-emerald-500 uppercase">YES</span>
+                                                        </div>
+                                                    ) : v.status === 'FAIL' ? (
+                                                        <div className="flex items-center justify-center gap-1.5">
+                                                            <X className="text-red-500" size={14} />
+                                                            <span className="text-[10px] font-black text-red-500 uppercase">NO</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex items-center justify-center gap-1.5">
+                                                            <span className="text-amber-500 text-lg">!</span>
+                                                            <span className="text-[10px] font-black text-amber-500 uppercase">?</span>
+                                                        </div>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );

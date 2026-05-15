@@ -26,8 +26,6 @@ from app.services.kyc_service import (
     decode_and_save_images,
     create_initial_report,
     count_submissions_today,
-    backfill_ai_review_fields,
-    reconcile_review_status_from_audit,
 )
 from app.utils.audit import write_audit
 from app.utils.uuid_helpers import bin_to_uuid
@@ -198,13 +196,6 @@ def get_my_kyc_status(
     if not report:
         raise HTTPException(404, "No KYC verification found for this account.")
 
-    changed = reconcile_review_status_from_audit(db, report)
-    changed = backfill_ai_review_fields(
-        report,
-        face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
-    ) or changed
-    if changed:
-        db.commit()
 
     # Parse stored JSON lists back to Pydantic models
     validation_results = None
@@ -236,8 +227,6 @@ def get_my_kyc_status(
 def list_kyc_queue(
     status: Optional[str] = Query(None, description="Filter by status, e.g. PENDING_ADMIN_REVIEW"),
     search: Optional[str] = Query(None, description="Search by user email or full name"),
-    rating_min: Optional[float] = Query(None, ge=0, le=10, description="Minimum verification rating"),
-    rating_max: Optional[float] = Query(None, ge=0, le=10, description="Maximum verification rating"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -258,10 +247,6 @@ def list_kyc_queue(
             KYCVerificationReport.overall_status == KYCStatus.PENDING_ADMIN_REVIEW
         )
 
-    if rating_min is not None:
-        query = query.filter(KYCVerificationReport.verification_rating >= rating_min)
-    if rating_max is not None:
-        query = query.filter(KYCVerificationReport.verification_rating <= rating_max)
 
     query = query.order_by(KYCVerificationReport.submitted_at.asc())
     
@@ -269,13 +254,7 @@ def list_kyc_queue(
     reports = query.all()
 
     items = []
-    rows_changed = False
     for r in reports:
-        rows_changed = reconcile_review_status_from_audit(db, r) or rows_changed
-        rows_changed = backfill_ai_review_fields(
-            r,
-            face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
-        ) or rows_changed
         user = db.query(User).filter(User.user_id == r.user_id).first()
         fail_count = 0
         if r.validation_results:
@@ -302,11 +281,8 @@ def list_kyc_queue(
             "ai_notes": r.ai_notes,
             "ai_confidence_score": r.ai_confidence_score,
             "risk_level": r.risk_level,
-            "verification_rating": r.verification_rating,
         })
 
-    if rows_changed:
-        db.commit()
 
     total = len(items)
     # Apply pagination after search filter
@@ -338,13 +314,6 @@ def get_kyc_report_detail(
     if not report:
         raise HTTPException(404, "KYC report not found")
 
-    changed = reconcile_review_status_from_audit(db, report)
-    changed = backfill_ai_review_fields(
-        report,
-        face_threshold=settings.KYC_FACE_MATCH_THRESHOLD,
-    ) or changed
-    if changed:
-        db.commit()
 
     user = db.query(User).filter(User.user_id == report.user_id).first()
     researcher = db.query(Researcher).filter(Researcher.user_id == report.user_id).first()

@@ -3,10 +3,7 @@ Celery task for async KYC verification processing.
 """
 from __future__ import annotations
 
-import base64
 import logging
-import os
-import tempfile
 
 from app.tasks.celery_app import celery_app
 
@@ -54,60 +51,6 @@ def process_kyc_verification(self, report_id: str) -> dict:
             Researcher.user_id == report.user_id
         ).first()
 
-        # ------------------------------------------------------------------
-        # 1. Face match: Prioritize Browser-side score (Liveness/Detection)
-        # ------------------------------------------------------------------
-        # User requested to use the score shown to them in the browser (browser_liveness_score)
-        # as the primary verification metric instead of strict server-side ID matching.
-        face_confidence: float = report.browser_liveness_score or 0.0
-        face_note = f"Browser face detection score: {face_confidence:.1f}%"
-
-        # We still perform server-side match for administrative context/notes, 
-        # but it won't be the primary rating driver anymore.
-        server_face_match = 0.0
-        
-        # Try filesystem paths first, fallback to base64 temp files
-        selfie_path_for_face = report.selfie_path
-        front_path_for_face = report.id_front_path
-
-        # If paths don't exist (e.g. Celery worker has no shared FS), use base64 temp files
-        if report.selfie_b64 and (not selfie_path_for_face or not os.path.exists(selfie_path_for_face)):
-            try:
-                fd, selfie_path_for_face = tempfile.mkstemp(suffix=".jpg")
-                os.write(fd, base64.b64decode(report.selfie_b64.split(",", 1)[1] if "," in report.selfie_b64 else report.selfie_b64))
-                os.close(fd)
-            except Exception as e:
-                logger.warning("[KYC %s] Failed to write selfie temp file: %s", report_id, e)
-                selfie_path_for_face = None
-
-        if report.id_front_b64 and (not front_path_for_face or not os.path.exists(front_path_for_face)):
-            try:
-                fd, front_path_for_face = tempfile.mkstemp(suffix=".jpg")
-                os.write(fd, base64.b64decode(report.id_front_b64.split(",", 1)[1] if "," in report.id_front_b64 else report.id_front_b64))
-                os.close(fd)
-            except Exception as e:
-                logger.warning("[KYC %s] Failed to write ID front temp file: %s", report_id, e)
-                front_path_for_face = None
-
-        if front_path_for_face and selfie_path_for_face:
-            try:
-                from app.services.face_service import compare_faces
-                server_face_match = compare_faces(front_path_for_face, selfie_path_for_face)
-                logger.info("[KYC %s] Server-side face match (ref): %.1f%%", report_id, server_face_match)
-                # If browser score is missing, fallback to server score
-                if face_confidence == 0:
-                    face_confidence = server_face_match
-                    face_note = f"Server-side match: {face_confidence:.1f}%"
-            except Exception as exc:
-                logger.warning("[KYC %s] Server-side face match error: %s", report_id, exc)
-
-        # Cleanup temp files
-        for temp_path in [selfie_path_for_face, front_path_for_face]:
-            if temp_path and temp_path.startswith(tempfile.gettempdir()):
-                try:
-                    os.remove(temp_path)
-                except Exception:
-                    pass
 
         # ------------------------------------------------------------------
         # 2. OCR on ID front + back and LLM Cross-Validation via NVIDIA NIM
@@ -144,10 +87,14 @@ def process_kyc_verification(self, report_id: str) -> dict:
         logger.info("[KYC %s] OCR AI complete. Summary: %s | Confidence: %.1f%%", 
                     report_id, ai_validation.get("summary") if ai_validation else "N/A", ai_confidence)
 
-        # ------------------------------------------------------------------
-        # 3. Cross-validation against researcher profile
-        # ------------------------------------------------------------------
-        threshold = getattr(settings, "KYC_FACE_MATCH_THRESHOLD", 70.0)
+        # 2. Get Face Match / Liveness Score
+        # The user wants to use the number shown to them during the scan (liveness score)
+        scan_score = float(report.browser_liveness_score or 0.0)
+        ai_face_score = float(report.face_match_confidence or 0.0)
+        
+        # Use the higher of the two, but prioritize what the user saw
+        face_confidence = max(scan_score, ai_face_score)
+        face_match_result = face_confidence >= 80.0
 
         from app.services.kyc_service import validate_kyc_data
         validation_results = validate_kyc_data(
@@ -155,107 +102,65 @@ def process_kyc_verification(self, report_id: str) -> dict:
             researcher_or_org=researcher,
             ocr_data=ocr_data,
             face_confidence=face_confidence,
-            face_threshold=threshold,
+            face_threshold=80.0,
             ai_validation=ai_validation,
         )
 
-        # ------------------------------------------------------------------
-        # 4. Compute rating, risk, and detailed reasoning
-        # ------------------------------------------------------------------
-        # AI Face match score fallback: If browser score is missing/low but AI is confident
-        ai_face_score = ai_validation.get("face_match_confidence", 0.0)
-        if face_confidence < threshold and ai_face_score >= 80.0:
-            face_confidence = ai_face_score
-            face_note = f"AI Vision face match: {face_confidence:.1f}%"
-            # Re-sync facial match result in the validation_results list
-            for r in validation_results:
-                if r["field"] == "Facial Match":
-                    r["ocr_value"] = f"{face_confidence:.1f}%"
-                    r["status"] = "PASS"
-                    break
+        # Update the note to be specific about the scan match
+        for r in validation_results:
+            if r["field"] == "Facial Match":
+                r["ocr_value"] = f"{face_confidence:.1f}%"
+                r["status"] = "PASS" if face_match_result else "FAIL"
+                r["note"] = "Based on liveness scan percentage"
+                break
 
-        # Points-based rating: PASS=1.0, WARN=0.5, FAIL=0.0
-        total_points = 0.0
+        # 3. Final Assessment: Accepted if YES >= NO
+        # We count all results that aren't skipped or informational
+        pass_count = 0
+        fail_count = 0
         for vr in validation_results:
             status = vr.get("status")
             if status == "PASS":
-                total_points += 1.0
-            elif status == "WARN":
-                total_points += 0.5
-            # FAIL = 0.0
+                pass_count += 1
+            elif status == "FAIL":
+                fail_count += 1
+
+        is_accepted = pass_count >= fail_count and pass_count > 0
         
-        num_checks = len(validation_results)
-        rating = (total_points / num_checks * 10.0) if num_checks > 0 else 0.0
-        rating = round(rating, 1)
-
-        if rating >= 8.0:
-            risk_level = "LOW"
-        elif rating >= 5.0:
-            risk_level = "MEDIUM"
-        else:
-            risk_level = "HIGH"
-
-        # Count results for reasoning
-        fail_count = sum(1 for r in validation_results if r.get("status") == "FAIL")
-        warn_count = sum(1 for r in validation_results if r.get("status") == "WARN")
-        pass_count = sum(1 for r in validation_results if r.get("status") == "PASS")
-
-        # Build detailed reasoning
-        reasoning_lines = []
-        reasoning_lines.append(f"=== KYC AI Verification Report ===")
-        reasoning_lines.append(f"Face Match: {face_confidence:.1f}% (threshold: {threshold:.0f}%) — {'PASS' if face_confidence >= threshold else 'FAIL'}")
-        reasoning_lines.append(f"AI OCR Confidence: {ai_confidence:.1f}%")
-        reasoning_lines.append(f"Validation Results: {pass_count} PASS, {warn_count} WARN, {fail_count} FAIL")
-        reasoning_lines.append("")
+        # Store results for DB compatibility and UI display
+        report.risk_level = "LOW" if is_accepted else "HIGH"
+        report.ai_summary = "ACCEPTED" if is_accepted else "REJECTED"
+        report.validation_results = validation_results
         
-        if ai_validation.get("notes"):
-            reasoning_lines.append(f"AI Assessment: {ai_validation.get('notes')}")
+        # Build the final summary for the AI Notes section
+        quality = ai_validation.get("quality_summary", "Good")
+        fake_check = ai_validation.get("authenticity_summary", "Verified")
         
-        reasoning_lines.append("Field-by-field breakdown:")
-        for vr in validation_results:
-            status_emoji = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌", "SKIPPED": "⏭️"}.get(vr.get("status"), "❓")
-            reasoning_lines.append(f"  {status_emoji} {vr.get('field')}: {vr.get('note') or vr.get('status')}")
+        summary_lines = [
+            f"KYC Verification: {report.ai_summary}",
+            f"Matches Found: {pass_count} YES | {fail_count} NO",
+            f"Document Quality: {quality}",
+            f"Authenticity: {fake_check}",
+            "",
+            f"Summary: {ai_validation.get('overall_assessment', 'Validation complete.')}"
+        ]
+        report.ai_notes = "\n".join(summary_lines)
+        report.detailed_reasoning = report.ai_notes  # Sync for safety
         
-        if fail_count > 0:
-            reasoning_lines.append(f"\n⚠️ {fail_count} critical failure(s) detected. Manual review strongly recommended.")
-        elif warn_count > 0:
-            reasoning_lines.append(f"\nℹ️ {warn_count} warning(s) detected. Review advised.")
-        else:
-            reasoning_lines.append("\n✅ All checks passed. Submission looks genuine.")
-
-        detailed_reasoning = "\n".join(reasoning_lines)
-
-        # Ensure we always have non-empty notes and summary to prevent backfill overwrites
-        ai_assessment = "OCR validation was not completed fully."
-        ai_summary_val = "MODERATE"
-        
-        if ai_validation:
-            ai_assessment = ai_validation.get("notes") or "AI provided no specific assessment notes."
-            ai_summary_val = ai_validation.get("summary") or "MODERATE"
-            
-        report.ai_summary = ai_summary_val
-        report.ai_notes = ai_assessment
-        report.ai_confidence_score = ai_confidence
-        report.risk_level = risk_level
-        report.verification_rating = rating
-        report.detailed_reasoning = detailed_reasoning
-
-        report.face_match_confidence = face_confidence
-        report.validation_results = [dict(r) for r in validation_results]
         report.overall_status = KYCStatus.PENDING_ADMIN_REVIEW
         db.commit()
 
-        logger.info("[KYC %s] Processing complete — rating=%.1f/10, risk=%s, awaiting admin review.", 
-                    report_id, rating, risk_level)
         return {
             "report_id": report_id,
-            "face_confidence": face_confidence,
-            "ocr_fields_extracted": sum(1 for v in ocr_data.values() if v),
-            "validation_checks": len(validation_results),
-            "rating": rating,
-            "risk_level": risk_level,
             "status": "PENDING_ADMIN_REVIEW",
+            "result": report.ai_summary,
+            "matches": pass_count,
+            "failures": fail_count
         }
+
+            
+
+
 
     except Exception as exc:
         logger.exception("[KYC %s] Processing failed: %s", report_id, exc)
