@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, paymentsApi } from '../../../api';
 import { PageHeader, StatusBadge } from '../../../components/common';
-import { Wallet, CheckCircle, Clock, AlertCircle, CreditCard, ShieldCheck, ArrowRight, Loader2, Shield, Zap, X, Landmark } from 'lucide-react';
+import { Wallet, CheckCircle, Clock, AlertCircle, CreditCard, ShieldCheck, ArrowRight, Loader2, Shield, Zap, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
@@ -10,22 +10,92 @@ import { ScrollReveal } from '../../../components/animation';
 import { formatMoney } from '../../../utils/money';
 
 const DEFAULT_FUNDING_FORM = {
-    payment_method: 'MEEZA_CARD',
+    payment_method: 'CREDIT_CARD',
     cardholder_name: '',
+    bank_name: '',
     card_number: '',
     expiry_month: '',
     expiry_year: '',
     cvv: '',
-    gateway_reference: '',
-    bank_name: '',
-    bank_reference: '',
 };
 
 const PAYMENT_METHODS = [
-    { value: 'MEEZA_CARD', label: 'Meeza Card', icon: CreditCard },
-    { value: 'LOCAL_BANK_GATEWAY', label: 'Local Gateway', icon: ShieldCheck },
-    { value: 'BANK_TRANSFER', label: 'Bank Transfer', icon: Landmark },
+    { value: 'CREDIT_CARD', label: 'Visa Card', icon: CreditCard },
 ];
+
+function formatPreviewCardNumber(value) {
+    const digits = String(value || '').replace(/\D/g, '').slice(0, 16);
+    const padded = `${digits}${'•'.repeat(Math.max(0, 16 - digits.length))}`;
+    return padded.match(/.{1,4}/g)?.join(' ') || '•••• •••• •••• ••••';
+}
+
+function formatPreviewExpiry(month, year) {
+    const cleanMonth = String(month || '').replace(/\D/g, '').slice(0, 2);
+    const cleanYear = String(year || '').replace(/\D/g, '').slice(-2);
+    const mm = cleanMonth || 'MM';
+    const yy = cleanYear || 'YY';
+    return `${mm}/${yy}`;
+}
+
+function formatPreviewName(value) {
+    const name = String(value || '').trim().toUpperCase();
+    return name || 'CARDHOLDER NAME';
+}
+
+function PaymentCardPreview({ cardholderName, bankName, cardNumber, expiryMonth, expiryYear, cvv }) {
+    return (
+        <div className="payment-card-preview mx-auto lg:mx-0">
+            <div className="payment-card-preview__inner">
+                <div className="payment-card-preview__face payment-card-preview__face--front">
+                    <div className="payment-card-preview__glow" />
+                    <div className="payment-card-preview__front-top">
+                        <div>
+                            <p className="payment-card-preview__label">Cypher Pay</p>
+                            <p className="payment-card-preview__brand">VISA</p>
+                        </div>
+                        <div className="payment-card-preview__contactless" aria-hidden="true">
+                            <span />
+                            <span />
+                            <span />
+                        </div>
+                    </div>
+
+                    <div className="payment-card-preview__chip" aria-hidden="true">
+                        <span />
+                        <span />
+                    </div>
+
+                    <div className="payment-card-preview__number">
+                        {formatPreviewCardNumber(cardNumber)}
+                    </div>
+
+                    <div className="payment-card-preview__front-bottom">
+                        <div>
+                            <p className="payment-card-preview__micro-label">Card Holder</p>
+                            <p className="payment-card-preview__name">{formatPreviewName(cardholderName)}</p>
+                        </div>
+                        <div className="text-right">
+                            <p className="payment-card-preview__micro-label">Valid Thru</p>
+                            <p className="payment-card-preview__expiry">{formatPreviewExpiry(expiryMonth, expiryYear)}</p>
+                        </div>
+                    </div>
+                    <p className="payment-card-preview__issuer">{String(bankName || '').trim() || 'ISSUING BANK'}</p>
+                </div>
+
+                <div className="payment-card-preview__face payment-card-preview__face--back">
+                    <div className="payment-card-preview__stripe" />
+                    <div className="payment-card-preview__signature-row">
+                        <div className="payment-card-preview__signature" />
+                        <div className="payment-card-preview__cvv">{String(cvv || '').slice(0, 4) || '***'}</div>
+                    </div>
+                    <p className="payment-card-preview__back-note">
+                        Secure escrow funding processed through Visa only.
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function isLuhnValid(cardNumber) {
     const digits = String(cardNumber || '').replace(/\D/g, '');
@@ -101,40 +171,28 @@ export default function OrgPayments() {
                 payment_method: fundingForm.payment_method,
             };
 
-            if (fundingForm.payment_method === 'MEEZA_CARD') {
-                if (!isLuhnValid(fundingForm.card_number)) {
-                    toast.error('Enter a valid Meeza card number.');
-                    return;
-                }
-                if (!fundingForm.cardholder_name || !fundingForm.card_number || !fundingForm.expiry_month || !fundingForm.expiry_year || !fundingForm.cvv) {
-                    toast.error('Complete all Meeza card details before authorizing the hold.');
-                    return;
-                }
-                Object.assign(payload, {
-                    cardholder_name: fundingForm.cardholder_name.trim(),
-                    card_number: fundingForm.card_number,
-                    expiry_month: Number(fundingForm.expiry_month),
-                    expiry_year: Number(fundingForm.expiry_year),
-                    cvv: fundingForm.cvv,
-                });
+            if (!isLuhnValid(fundingForm.card_number)) {
+                toast.error('Enter a valid Visa card number.');
+                return;
+            }
+            if (!String(fundingForm.card_number || '').replace(/\D/g, '').startsWith('4')) {
+                toast.error('Only Visa cards are supported.');
+                return;
+            }
+            if (!fundingForm.cardholder_name || !fundingForm.bank_name || !fundingForm.card_number || !fundingForm.expiry_month || !fundingForm.expiry_year || !fundingForm.cvv) {
+                toast.error('Complete all Visa card and bank details before authorizing the hold.');
+                return;
             }
 
-            if (fundingForm.payment_method === 'LOCAL_BANK_GATEWAY') {
-                if (!fundingForm.gateway_reference.trim()) {
-                    toast.error('Enter the local bank gateway reference.');
-                    return;
-                }
-                payload.gateway_reference = fundingForm.gateway_reference.trim();
-            }
-
-            if (fundingForm.payment_method === 'BANK_TRANSFER') {
-                if (!fundingForm.bank_name.trim() || !fundingForm.bank_reference.trim()) {
-                    toast.error('Enter the Egyptian bank name and transfer reference.');
-                    return;
-                }
-                payload.bank_name = fundingForm.bank_name.trim();
-                payload.bank_reference = fundingForm.bank_reference.trim();
-            }
+            Object.assign(payload, {
+                cardholder_name: fundingForm.cardholder_name.trim(),
+                bank_name: fundingForm.bank_name.trim(),
+                card_number: fundingForm.card_number,
+                expiry_month: Number(fundingForm.expiry_month),
+                expiry_year: Number(fundingForm.expiry_year),
+                cvv: fundingForm.cvv,
+                card_type: 'VISA',
+            });
 
             setIsProcessing(true);
             await paymentsApi.holdEscrow(payload);
@@ -383,32 +441,61 @@ export default function OrgPayments() {
             </div>
 
             {showFundModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
-                    <div className="bg-[#0a0a0c] border border-white/10 rounded-2xl p-5 max-w-lg w-full shadow-2xl relative overflow-hidden">
-                        <div className="relative z-10">
-                            <div className="flex items-center justify-between mb-6">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xl p-3 sm:p-5 overflow-y-auto">
+                    <div className="bg-[#0a0a0c] border border-white/10 rounded-[28px] max-w-3xl w-full shadow-[0_30px_80px_rgba(0,0,0,0.55)] relative overflow-hidden max-h-[92vh]">
+                        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(56,189,248,0.08),transparent_30%)]" />
+                        <div className="relative z-10 flex flex-col max-h-[92vh]">
+                            <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-4 border-b border-white/5 shrink-0">
                                 <div>
-                                    <h3 className="text-sm font-semibold text-white mb-1">Authorize Escrow</h3>
-                                    <p className="text-xs text-gray-500">End-to-end encrypted transaction</p>
+                                    <h3 className="text-lg font-semibold text-white mb-1">Authorize Escrow</h3>
+                                    <p className="text-sm text-indigo-300/70">End-to-end encrypted transaction</p>
                                 </div>
                                 <button onClick={() => setShowFundModal(false)} className="p-3 hover:bg-white/5 rounded-2xl text-gray-500 hover:text-white transition-all">
                                     <X size={20} />
                                 </button>
                             </div>
 
-                            <form onSubmit={handleFundPool} className="space-y-6">
-                                <div className="p-4 bg-indigo-600/10 border border-indigo-500/30 rounded-xl flex items-center justify-between shadow-inner">
-                                    <div>
-                                        <div className="text-xs text-gray-500 mb-1">Transaction Value</div>
-                                        <div className="text-3xl font-black text-white font-mono italic tracking-widest">{formatMoney(fundingEscrow?.amount || 0, { minimumFractionDigits: 2 })}</div>
+                            <form onSubmit={handleFundPool} className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] min-h-0">
+                                <div className="p-4 sm:p-5 lg:border-r lg:border-white/5 bg-gradient-to-br from-indigo-500/5 via-transparent to-sky-500/5 overflow-y-auto">
+                                    <div className="p-4 bg-indigo-600/10 border border-indigo-500/30 rounded-2xl flex items-center justify-between shadow-inner">
+                                        <div>
+                                            <div className="text-xs text-gray-500 mb-1">Transaction Value</div>
+                                            <div className="text-xl sm:text-2xl font-black text-white font-mono italic tracking-widest">{formatMoney(fundingEscrow?.amount || 0, { minimumFractionDigits: 2 })}</div>
+                                        </div>
+                                        <div className="text-right pl-4">
+                                            <div className="text-xs text-gray-500 mb-1">Payable To</div>
+                                            <div className="text-xs font-mono font-bold text-indigo-300 break-all">@{fundingEscrow?.researcher_username}</div>
+                                        </div>
                                     </div>
-                                    <div className="text-right">
-                                        <div className="text-xs text-gray-500 mb-1">Payable To</div>
-                                        <div className="text-xs font-mono font-bold text-indigo-300">@{fundingEscrow?.researcher_username}</div>
+
+                                    <div className="mt-4 rounded-[28px] border border-white/5 bg-white/[0.02] p-4 sm:p-5">
+                                        <div className="flex items-center justify-between gap-4 mb-4">
+                                            <div>
+                                                <p className="text-xs font-semibold uppercase tracking-widest text-indigo-300/70">Live Card Preview</p>
+                                                <p className="mt-1 text-sm text-gray-400">A focused Visa preview matched to the escrow form.</p>
+                                            </div>
+                                            <div className="hidden sm:flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
+                                                <ShieldCheck size={12} /> Encrypted
+                                            </div>
+                                        </div>
+
+                                        <PaymentCardPreview
+                                            cardholderName={fundingForm.cardholder_name}
+                                            bankName={fundingForm.bank_name}
+                                            cardNumber={fundingForm.card_number}
+                                            expiryMonth={fundingForm.expiry_month}
+                                            expiryYear={fundingForm.expiry_year}
+                                            cvv={fundingForm.cvv}
+                                        />
+                                        <div className="mt-4 rounded-2xl border border-white/5 bg-black/20 px-4 py-3">
+                                            <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Issuer Note</p>
+                                            <p className="mt-1 text-sm text-gray-300 leading-relaxed">Use the exact issuing bank name shown in your finance records to avoid settlement mismatches.</p>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="space-y-4">
+                                <div className="min-h-0 overflow-y-auto p-4 sm:p-5 flex flex-col">
+                                <div className="space-y-5 flex-1">
                                     <div className="flex items-center justify-between px-1">
                                         <label className="text-xs text-gray-500 flex items-center gap-1.5 ml-1">
                                             <ShieldCheck size={13} /> Secure Channel
@@ -417,15 +504,13 @@ export default function OrgPayments() {
                                             <button
                                                 type="button"
                                                 onClick={() => setFundingForm({
-                                                    payment_method: 'MEEZA_CARD',
+                                                    payment_method: 'CREDIT_CARD',
                                                     cardholder_name: 'CYPHER_TEST_ACCOUNT',
+                                                    bank_name: 'NATIONAL BANK OF EGYPT',
                                                     card_number: '4242 4242 4242 4242',
                                                     expiry_month: '12',
                                                     expiry_year: '2028',
                                                     cvv: '123',
-                                                    gateway_reference: '',
-                                                    bank_name: '',
-                                                    bank_reference: '',
                                                 })}
                                                 className="text-[9px] text-emerald-400 hover:text-emerald-300 font-black uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20 transition-all"
                                             >
@@ -434,7 +519,7 @@ export default function OrgPayments() {
                                         )}
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <div className="grid grid-cols-1 gap-2">
                                         {PAYMENT_METHODS.map(({ value, label, icon: Icon }) => (
                                             <button
                                                 key={value}
@@ -442,7 +527,7 @@ export default function OrgPayments() {
                                                 onClick={() => updateFundingForm('payment_method', value)}
                                                 className={`flex items-center justify-center gap-2 px-3 py-3 rounded-2xl border text-[10px] font-black uppercase tracking-widest transition-all ${
                                                     fundingForm.payment_method === value
-                                                        ? 'bg-indigo-600/20 border-indigo-500/50 text-white'
+                                                        ? 'bg-indigo-600/20 border-indigo-500/50 text-white shadow-[0_0_0_1px_rgba(99,102,241,0.2)]'
                                                         : 'bg-black/40 border-white/5 text-zinc-500 hover:text-white hover:border-white/15'
                                                 }`}
                                             >
@@ -451,83 +536,69 @@ export default function OrgPayments() {
                                         ))}
                                     </div>
 
-                                    {fundingForm.payment_method === 'MEEZA_CARD' && (
-                                        <div className="space-y-3">
-                                            <div className="relative">
-                                                <input
-                                                    className="input w-full"
-                                                    placeholder="Meeza cardholder name"
-                                                    value={fundingForm.cardholder_name}
-                                                    onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
-                                                />
-                                            </div>
-                                            <div className="relative">
-                                                <input
-                                                    className="input w-full font-mono"
-                                                    placeholder="0000 0000 0000 0000"
-                                                    value={fundingForm.card_number}
-                                                    onChange={(e) => updateFundingForm('card_number', e.target.value)}
-                                                />
-                                                <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-700" size={16} />
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-3">
-                                                <input
-                                                    className="input w-full text-center"
-                                                    placeholder="MM"
-                                                    maxLength={2}
-                                                    value={fundingForm.expiry_month}
-                                                    onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
-                                                />
-                                                <input
-                                                    className="input w-full text-center"
-                                                    placeholder="YYYY"
-                                                    maxLength={4}
-                                                    value={fundingForm.expiry_year}
-                                                    onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
-                                                />
-                                                <input
-                                                    className="input w-full font-mono text-center"
-                                                    placeholder="CVV"
-                                                    maxLength={4}
-                                                    value={fundingForm.cvv}
-                                                    onChange={(e) => updateFundingForm('cvv', e.target.value)}
-                                                />
-                                            </div>
+                                    <div className="rounded-[24px] border border-white/5 bg-white/[0.02] p-4 sm:p-5 space-y-4">
+                                        <div>
+                                            <p className="text-xs font-semibold uppercase tracking-widest text-white">Payment Details</p>
+                                            <p className="mt-1 text-sm text-gray-500">Use the exact cardholder and issuing bank details associated with the Visa card.</p>
                                         </div>
-                                    )}
 
-                                    {fundingForm.payment_method === 'LOCAL_BANK_GATEWAY' && (
-                                        <input
-                                            className="input w-full font-mono"
-                                            placeholder="Local gateway reference"
-                                            value={fundingForm.gateway_reference}
-                                            onChange={(e) => updateFundingForm('gateway_reference', e.target.value)}
-                                        />
-                                    )}
-
-                                    {fundingForm.payment_method === 'BANK_TRANSFER' && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="relative">
                                             <input
                                                 className="input w-full"
-                                                placeholder="Egyptian bank name"
+                                                placeholder="Visa cardholder name"
+                                                value={fundingForm.cardholder_name}
+                                                onChange={(e) => updateFundingForm('cardholder_name', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <input
+                                                className="input w-full"
+                                                placeholder="Issuing bank name"
                                                 value={fundingForm.bank_name}
                                                 onChange={(e) => updateFundingForm('bank_name', e.target.value)}
                                             />
+                                            <p className="px-1 text-xs text-gray-500">Example: National Bank of Egypt, Banque Misr, CIB.</p>
+                                        </div>
+                                        <div className="relative">
                                             <input
                                                 className="input w-full font-mono"
-                                                placeholder="Transfer reference"
-                                                value={fundingForm.bank_reference}
-                                                onChange={(e) => updateFundingForm('bank_reference', e.target.value)}
+                                                placeholder="4000 0000 0000 0000"
+                                                value={fundingForm.card_number}
+                                                onChange={(e) => updateFundingForm('card_number', e.target.value)}
+                                            />
+                                            <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-700" size={16} />
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-3">
+                                            <input
+                                                className="input w-full text-center"
+                                                placeholder="MM"
+                                                maxLength={2}
+                                                value={fundingForm.expiry_month}
+                                                onChange={(e) => updateFundingForm('expiry_month', e.target.value)}
+                                            />
+                                            <input
+                                                className="input w-full text-center"
+                                                placeholder="YYYY"
+                                                maxLength={4}
+                                                value={fundingForm.expiry_year}
+                                                onChange={(e) => updateFundingForm('expiry_year', e.target.value)}
+                                            />
+                                            <input
+                                                className="input w-full font-mono text-center"
+                                                placeholder="CVV"
+                                                maxLength={4}
+                                                value={fundingForm.cvv}
+                                                onChange={(e) => updateFundingForm('cvv', e.target.value)}
                                             />
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
 
-                                <div className="flex flex-col gap-3 mt-6 pt-6 border-t border-white/5">
+                                <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-white/5 sticky bottom-0 bg-[#0a0a0c]">
                                     <button
                                         type="submit"
                                         disabled={isProcessing}
-                                        className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs"
+                                        className="btn btn-primary w-full flex items-center justify-center gap-2 text-xs rounded-2xl py-3.5"
                                     >
                                         {isProcessing ? (
                                             <Loader2 className="animate-spin" size={16} />
@@ -541,10 +612,11 @@ export default function OrgPayments() {
                                     <button
                                         type="button"
                                         onClick={() => setShowFundModal(false)}
-                                        className="btn btn-secondary w-full text-xs"
+                                        className="btn btn-secondary w-full text-xs rounded-2xl py-3.5"
                                     >
                                         Cancel
                                     </button>
+                                </div>
                                 </div>
                             </form>
                         </div>
