@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, forwardRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { authApi } from '../../api';
 import { useForm } from 'react-hook-form';
@@ -371,7 +371,7 @@ function SlidingPanelContainer({ isOrg }) {
 }
 
 // ── Fancy Input with hover/focus glow ────────────────────────────────────────
-function FancyInput({ label, error, accentColor = '#7170ff', icon: Icon, onClickIcon, inputRef, wrapperClass = '', ...props }) {
+function FancyInputComponent({ label, error, accentColor = '#7170ff', icon: Icon, onClickIcon, wrapperClass = '', ...props }, ref) {
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const active = focused || hovered;
@@ -396,7 +396,7 @@ function FancyInput({ label, error, accentColor = '#7170ff', icon: Icon, onClick
       >
         <input
           {...props}
-          ref={inputRef}
+          ref={ref}
           onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
           onBlur={(e)  => { setFocused(false); props.onBlur?.(e); }}
           className={`input w-full transition-all duration-200 ${props.className || ''}`}
@@ -440,6 +440,7 @@ function FancyInput({ label, error, accentColor = '#7170ff', icon: Icon, onClick
     </div>
   );
 }
+const FancyInput = forwardRef(FancyInputComponent);
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function Register() {
@@ -465,6 +466,11 @@ export default function Register() {
     defaultValues: {
       user_type:        hasInviteFromUrl ? 'ORG_MEMBER' : 'RESEARCHER',
       email:            urlEmail,
+      full_name:        '',
+      username:         '',
+      password:         '',
+      confirm_password: '',
+      org_name:         '',
       invitation_code:  urlCode,
       invitation_token: urlToken,
       tos_accepted:     false,

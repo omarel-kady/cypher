@@ -95,7 +95,6 @@ class KYCStatusResponse(BaseModel):
     ai_summary: Optional[str] = None
     ai_notes: Optional[str] = None
     ai_confidence_score: Optional[float] = None
-    verification_rating: Optional[float] = None
     risk_level: Optional[str] = None
     detailed_reasoning: Optional[str] = None
 
@@ -123,7 +122,6 @@ class AdminKYCListItem(BaseModel):
     ai_notes: Optional[str] = None
     ai_confidence_score: Optional[float] = None
     risk_level: Optional[str] = None
-    verification_rating: Optional[float] = None
 
 
 class AdminKYCReportDetail(BaseModel):
@@ -145,7 +143,6 @@ class AdminKYCReportDetail(BaseModel):
     ai_notes: Optional[str] = None
     ai_confidence_score: Optional[float] = None
     risk_level: Optional[str] = None
-    verification_rating: Optional[float] = None
     detailed_reasoning: Optional[str] = None
     # Status
     overall_status: str

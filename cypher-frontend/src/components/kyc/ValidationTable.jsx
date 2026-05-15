@@ -34,12 +34,7 @@ const STATUS_CONFIG = {
  *   results: ValidationResult[]  — from the KYC report detail API
  */
 export default function ValidationTable({ results }) {
-  const filteredResults = useMemo(() => {
-    const skipFields = ['Address', 'City', 'Document Expiry'];
-    return results.filter(r => !skipFields.includes(r.field));
-  }, [results]);
-
-  if (!filteredResults || filteredResults.length === 0) {
+  if (!results || results.length === 0) {
     return (
       <p className="text-gray-500 text-sm py-4 text-center">
         No validation results available yet. AI processing may still be running.
@@ -52,19 +47,23 @@ export default function ValidationTable({ results }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="bg-gray-800/60 text-left text-gray-400 border-b border-gray-700">
-            <th className="px-5 py-3 font-medium">Check Point</th>
-            <th className="px-5 py-3 font-medium">User Data</th>
-            <th className="px-5 py-3 font-medium text-right">Status</th>
+            <th className="px-5 py-3 font-medium">FIELD</th>
+            <th className="px-5 py-3 font-medium">USER CLAIMED</th>
+            <th className="px-5 py-3 font-medium">OCR EXTRACTED</th>
+            <th className="px-5 py-3 font-medium text-right">MATCH</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-800">
-          {filteredResults.map((row, idx) => {
+          {results.map((row, idx) => {
             const cfg = STATUS_CONFIG[row.status] ?? STATUS_CONFIG.SKIPPED;
             return (
               <tr key={idx} className={`transition-colors ${cfg.rowClass}`}>
-                <td className="px-5 py-3 font-medium text-gray-200">{row.field}</td>
+                <td className="px-5 py-3 font-medium text-gray-200">{row.field.toUpperCase()}</td>
                 <td className="px-5 py-3 text-gray-400 font-mono text-xs">
                   {row.user_value ?? <span className="text-gray-600 italic">—</span>}
+                </td>
+                <td className="px-5 py-3 text-gray-300 font-mono text-xs">
+                  {row.ocr_value ?? <span className="text-gray-600 italic">—</span>}
                 </td>
                 <td className="px-5 py-3">
                   <div className="flex items-center justify-end gap-1.5">
