@@ -31,7 +31,7 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 
 class DownPaymentRequest(BaseModel):
     report_id: str
-    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
+    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
     card_type: Optional[CardType] = None
     cardholder_name: Optional[str] = None
     card_number: Optional[str] = None
@@ -45,7 +45,7 @@ class DownPaymentRequest(BaseModel):
 
 
 class EgyptianPaymentDetails(BaseModel):
-    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
+    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
     card_type: Optional[CardType] = None
     cardholder_name: Optional[str] = None
     card_number: Optional[str] = None
@@ -63,7 +63,7 @@ class FinalPaymentRequest(BaseModel):
 
 class HoldEscrowRequest(BaseModel):
     invoice_id: str
-    payment_method: PaymentMethod = PaymentMethod.MEEZA_CARD
+    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
     card_type: Optional[CardType] = None
     cardholder_name: Optional[str] = None
     card_number: Optional[str] = None
@@ -293,6 +293,8 @@ def _infer_card_type(card_number: str) -> Optional[CardType]:
 def _validate_card_fields(body: EgyptianPaymentDetails, *, require_global_network: bool) -> str:
     if not all([body.cardholder_name, body.card_number, body.expiry_month, body.expiry_year, body.cvv]):
         raise HTTPException(400, "Cardholder name, number, expiry, and CVV are required")
+    if not body.bank_name or not body.bank_name.strip():
+        raise HTTPException(400, "Issuing bank name is required")
 
     card_number = _digits_only(body.card_number)
     cvv = _digits_only(body.cvv)
@@ -303,11 +305,11 @@ def _validate_card_fields(body: EgyptianPaymentDetails, *, require_global_networ
 
     inferred_card_type = _infer_card_type(card_number)
     if require_global_network:
-        if not inferred_card_type:
-            raise HTTPException(400, "Only Visa and Mastercard are supported for card escrow funding")
-        if body.card_type and body.card_type != inferred_card_type:
-            body.card_type = inferred_card_type
-        body.card_type = inferred_card_type
+        if inferred_card_type != CardType.VISA:
+            raise HTTPException(400, "Only Visa cards are supported for card escrow funding")
+        if body.card_type and body.card_type != CardType.VISA:
+            raise HTTPException(400, "Only Visa cards are supported for card escrow funding")
+        body.card_type = CardType.VISA
 
     current_utc = datetime.now(timezone.utc)
     expiry_month = int(body.expiry_month)
@@ -324,23 +326,13 @@ def _validate_card_fields(body: EgyptianPaymentDetails, *, require_global_networ
     body.card_number = card_number
     body.cvv = cvv
     body.expiry_year = expiry_year
-    return f"{body.payment_method.value} ****{card_number[-4:]}"
+    return f"VISA {body.bank_name.strip().upper()} ****{card_number[-4:]}"
 
 
 def _validate_egyptian_payment_details(body: EgyptianPaymentDetails) -> str:
-    if body.payment_method == PaymentMethod.MEEZA_CARD:
-        return _validate_card_fields(body, require_global_network=False)
     if body.payment_method == PaymentMethod.CREDIT_CARD:
         return _validate_card_fields(body, require_global_network=True)
-    if body.payment_method == PaymentMethod.LOCAL_BANK_GATEWAY:
-        if not (body.gateway_reference and body.gateway_reference.strip()):
-            raise HTTPException(400, "Local bank gateway reference is required")
-        return f"LOCAL_GATEWAY {body.gateway_reference.strip()[-8:]}"
-    if body.payment_method == PaymentMethod.BANK_TRANSFER:
-        if not (body.bank_name and body.bank_reference):
-            raise HTTPException(400, "Bank name and transfer reference are required")
-        return f"{body.bank_name.strip()} transfer {body.bank_reference.strip()[-8:]}"
-    raise HTTPException(400, "Unsupported Egyptian payment method")
+    raise HTTPException(400, "Only Visa credit cards are supported for payments")
 
 
 def _payment_details_from_down_payment(body: DownPaymentRequest) -> EgyptianPaymentDetails:
