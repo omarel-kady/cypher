@@ -25,6 +25,7 @@
     "date-fns": "^4.1.0",
     "firebase": "^11.10.0",
     "framer-motion": "^12.38.0",
+    "fuse.js": "^7.3.0",
     "gsap": "^3.15.0",
     "i18next": "^26.0.8",
     "i18next-browser-languagedetector": "^8.2.1",

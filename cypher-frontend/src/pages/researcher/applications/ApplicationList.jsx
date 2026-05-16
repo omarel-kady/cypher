@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumDropdown } from '../../../components/PremiumUI';
 import { formatMoney } from '../../../utils/money';
+import { fuzzyFilter } from '../../../utils/fuzzySearch';
 
 const ALL_STATUSES = ['PENDING', 'SELECTED', 'ACCEPTED', 'ACTIVE', 'PENDING_ESCROW', 'WITHDRAWN', 'REJECTED'];
 
@@ -261,7 +262,7 @@ function NDASignModal({ appId, ndaData, loading: isLoadingData, onSigned, onClos
 // ---------------------------------------------------------------------------
 // Filter bar
 // ---------------------------------------------------------------------------
-function FilterBar({ filters, onChange, programOptions }) {
+function FilterBar({ filters, onChange }) {
     const hasActive = filters.search || filters.status || filters.dateFrom || filters.dateTo;
 
     const clear = () => onChange({ search: '', status: '', dateFrom: '', dateTo: '' });
@@ -353,11 +354,11 @@ export default function ResearcherApplicationList() {
 
     const filtered = useMemo(() => {
         if (!applications) return [];
-        return applications.filter(app => {
-            if (filters.search) {
-                const title = (app.program_title || '').toLowerCase();
-                if (!title.includes(filters.search.toLowerCase())) return false;
-            }
+        const searchMatched = fuzzyFilter(applications, filters.search, {
+            keys: ['program_title', 'status', 'program_id'],
+        });
+
+        return searchMatched.filter(app => {
             if (filters.status && app.status !== filters.status) return false;
             if (filters.dateFrom) {
                 const appDate = new Date(app.created_at);

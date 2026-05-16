@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, applicationsApi, usersApi, orgsApi } from '../../../api';
 import { PageHeader, EmptyState } from '../../../components/common';
@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import { PremiumCard, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
 import { ScrollReveal } from '../../../components/animation';
 import { Link, useSearchParams } from 'react-router-dom';
+import { fuzzyFilter } from '../../../utils/fuzzySearch';
 
 // ---------------------------------------------------------------------------
 // Next-action config per application status
@@ -100,10 +101,9 @@ function ActionBox({ icon: Icon, label, count, color, bgColor, borderColor, onCl
 // ---------------------------------------------------------------------------
 // Stat pill
 // ---------------------------------------------------------------------------
-function StatPill({ icon: Icon, label, value, color = 'text-indigo-400' }) {
+function StatPill({ label, value, color = 'text-indigo-400' }) {
     return (
         <div className="flex items-center gap-1.5 px-3 py-1 bg-white/[0.03] border border-white/5 rounded-full">
-            <Icon size={12} className={color} />
             <span className="text-xs font-semibold text-gray-400/80 uppercase tracking-widest">{label}:</span>
             <span className={`text-xs font-semibold uppercase tracking-widest ${color}`}>{value ?? '—'}</span>
         </div>
@@ -268,7 +268,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
 function ResearcherBrowserModal({ programs, existingApplications, onClose, onInvited }) {
     const [page, setPage] = useState(1);
     const [selectedProgramId, setSelectedProgramId] = useState(programs[0]?.program_id || '');
-    const [invitedIds, setInvitedIds] = useState(() => {
+    const [, setInvitedIds] = useState(() => {
         const active = (existingApplications || [])
             .filter(a => !['REJECTED', 'WITHDRAWN'].includes(String(a.status)))
             .map(a => a.researcher?.researcher_id)
@@ -343,7 +343,6 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                         researchers.length === 0 ? (
                             <EmptyState icon={Users} title="No researchers found" description="Registry is empty." />
                         ) : researchers.map(r => {
-                            const isInvitedForCurrent = false; // We could track per program, but for now simple
                             return (
                                 <div key={r.researcher_id}
                                     className="flex items-center gap-6 p-6 rounded-[28px] border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition-all group">
@@ -353,8 +352,8 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
                                     <div className="flex-1 min-w-0">
                                         <div className="text-base font-semibold text-white font-mono uppercase tracking-tight truncate mb-2">{r.hacker_alias}</div>
                                         <div className="flex flex-wrap gap-2">
-                                            <StatPill icon={Star} label="REP" value={r.reputation_score} color="text-amber-400" />
-                                            <StatPill icon={Bug} label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
+                                            <StatPill label="REP" value={r.reputation_score} color="text-amber-400" />
+                                            <StatPill label="BUGS" value={r.bugs_found ?? 0} color="text-emerald-400" />
                                         </div>
                                     </div>
                                     <button onClick={() => handleInvite(r.researcher_id)}
@@ -391,7 +390,7 @@ function ResearcherBrowserModal({ programs, existingApplications, onClose, onInv
 // ---------------------------------------------------------------------------
 export default function OrgApplicationList() {
     const [searchParams] = useSearchParams();
-    const [filterProgram, setFilterProgram] = useState(searchParams.get('program') || '');
+    const [filterProgram, setFilterProgram] = useState(() => searchParams.get('program') || '');
     const [filterStatus, setFilterStatus] = useState('');
     const [filterSearch, setFilterSearch] = useState('');
     const [showBrowser, setShowBrowser] = useState(false);
@@ -411,12 +410,6 @@ export default function OrgApplicationList() {
         enabled: !!orgId,
         refetchInterval: 60000,
     });
-
-    // Update filter when URL param changes
-    useEffect(() => {
-        const progId = searchParams.get('program');
-        if (progId) setFilterProgram(progId);
-    }, [searchParams]);
 
     const { data: applications, isLoading } = useQuery({
         queryKey: ['orgApplicationsAll'],
@@ -444,21 +437,24 @@ export default function OrgApplicationList() {
 
     const filtered = useMemo(() => {
         if (!applications) return [];
-        return applications.filter(a => {
+        const searchMatched = fuzzyFilter(applications, filterSearch, {
+            keys: [
+                'program_title',
+                'status',
+                'researcher.hacker_alias',
+                'researcher.real_name',
+                'researcher.real_email',
+            ],
+        });
+
+        return searchMatched.filter(a => {
             const status = normaliseStatus(a.status);
             if (filterProgram && a.program_id !== filterProgram) return false;
             const effectiveStatus = activeBox || filterStatus;
             if (effectiveStatus && status !== effectiveStatus) return false;
-            if (filterSearch) {
-                const alias = (a.researcher?.hacker_alias || '').toLowerCase();
-                const name = (a.researcher?.real_name || '').toLowerCase();
-                const prog = (a.program_title || '').toLowerCase();
-                const q = filterSearch.toLowerCase();
-                if (!alias.includes(q) && !name.includes(q) && !prog.includes(q)) return false;
-            }
             return true;
         });
-    }, [applications, filterProgram, filterStatus, filterSearch, activeBox]);
+    }, [activeBox, applications, filterProgram, filterSearch, filterStatus]);
 
     const handleAction = async (appId, action) => {
         try {
@@ -487,8 +483,6 @@ export default function OrgApplicationList() {
         setFilterSearch('');
         setActiveBox(null);
     };
-
-    const hasFilters = filterProgram || filterStatus || filterSearch || activeBox;
 
     if (isLoading) {
         return (
@@ -568,6 +562,21 @@ export default function OrgApplicationList() {
                     ]}
                     value={filterProgram}
                     onChange={val => { setFilterProgram(val); setActiveBox(null); }}
+                />
+
+                <PremiumDropdown
+                    placeholder="All Statuses"
+                    icon={Filter}
+                    className="min-w-[200px]"
+                    options={[
+                        { label: 'All Statuses', value: '' },
+                        ...Object.keys(NEXT_ACTION).map((status) => ({
+                            label: status.replaceAll('_', ' '),
+                            value: status,
+                        })),
+                    ]}
+                    value={filterStatus}
+                    onChange={val => { setFilterStatus(val); setActiveBox(null); }}
                 />
 
                 {privatePrograms.length > 0 && (

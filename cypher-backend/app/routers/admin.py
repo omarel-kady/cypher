@@ -12,8 +12,9 @@ from app.models.meta import Audit_Log, Abuse_Score
 from app.models.report import Vulnerability_Report, ReportStatus, Bug
 from app.models.review import Dispute, DisputeStatus, Review
 from app.models.triage import Triage
+from app.utils.search import fuzzy_filter_items
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid, generate_uuid_bin
-from sqlalchemy import func, cast, Date
+from sqlalchemy import func, cast, Date, String
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -263,7 +264,10 @@ def list_users(
     if search:
         like = f"%{search}%"
         query = query.filter(
-            (User.email.ilike(like)) | (User.username.ilike(like)) | (User.full_name.ilike(like))
+            (User.email.ilike(like))
+            | (User.username.ilike(like))
+            | (User.full_name.ilike(like))
+            | (cast(User.user_type, String).ilike(like))
         )
     if status == "active":
         query = query.filter(User.is_active == True)
@@ -271,8 +275,17 @@ def list_users(
         query = query.filter(User.is_active == False)
 
     query = query.order_by(User.created_at.desc())
-    total = query.count()
-    users = query.offset((page - 1) * page_size).limit(page_size).all()
+    if search:
+        matched_users = fuzzy_filter_items(
+            query.all(),
+            search,
+            lambda user: [user.email, user.username, user.full_name, user.user_type],
+        )
+        total = len(matched_users)
+        users = matched_users[(page - 1) * page_size: page * page_size]
+    else:
+        total = query.count()
+        users = query.offset((page - 1) * page_size).limit(page_size).all()
 
     return {
         "items": [
@@ -355,7 +368,12 @@ def get_audit_logs(
     if action:
         query = query.filter(Audit_Log.action == action)
     if search:
-        query = query.filter(Audit_Log.action.ilike(f"%{search}%"))
+        query = query.filter(
+            Audit_Log.action.ilike(f"%{search}%")
+            | Audit_Log.target_entity.ilike(f"%{search}%")
+            | User.full_name.ilike(f"%{search}%")
+            | User.email.ilike(f"%{search}%")
+        )
     if user_id:
         query = query.filter(Audit_Log.user_id == uuid_to_bin(user_id))
     if date_from:
@@ -363,8 +381,17 @@ def get_audit_logs(
     if date_to:
         query = query.filter(Audit_Log.timestamp <= datetime.fromisoformat(date_to))
 
-    total = query.count()
-    rows = query.offset((page - 1) * page_size).limit(page_size).all()
+    if search:
+        matched_rows = fuzzy_filter_items(
+            query.all(),
+            search,
+            lambda row: [row[0].action, row[0].target_entity, row[1], row[2], row[0].old_payload, row[0].new_payload],
+        )
+        total = len(matched_rows)
+        rows = matched_rows[(page - 1) * page_size: page * page_size]
+    else:
+        total = query.count()
+        rows = query.offset((page - 1) * page_size).limit(page_size).all()
 
     return {
         "items": [
@@ -775,26 +802,47 @@ def admin_list_reports(
     from app.models.triage import Triage
 
     query = (
-        db.query(Vulnerability_Report, Researcher, Program)
+        db.query(Vulnerability_Report, Researcher, Program, User)
         .join(Researcher, Vulnerability_Report.researcher_id == Researcher.researcher_id)
+        .join(User, Researcher.user_id == User.user_id)
         .join(Program, Vulnerability_Report.program_id == Program.program_id)
     )
     if status:
         query = query.filter(Vulnerability_Report.status == status)
     if search:
         query = query.filter(
-            Vulnerability_Report.title.ilike(f"%{search}%") |
-            Program.title.ilike(f"%{search}%")
+            Vulnerability_Report.title.ilike(f"%{search}%")
+            | Program.title.ilike(f"%{search}%")
+            | User.full_name.ilike(f"%{search}%")
+            | User.username.ilike(f"%{search}%")
         )
 
-    total = query.count()
-    rows = query.order_by(Vulnerability_Report.created_at.desc()).offset(
-        (page - 1) * page_size
-    ).limit(page_size).all()
+    rows = query.order_by(Vulnerability_Report.created_at.desc()).all()
+    if search:
+        rows = fuzzy_filter_items(
+            rows,
+            search,
+            lambda row: [
+                row[0].title,
+                row[2].title,
+                row[3].full_name,
+                row[3].username,
+                row[3].email,
+                row[1].expertise_area,
+                [[
+                    bug.bug_title,
+                    bug.bug_type,
+                    bug.bug_summary,
+                    bug.asset_identifier,
+                    bug.asset_domain,
+                    bug.endpoint_url,
+                ]
+                for bug in db.query(Bug).filter(Bug.report_id == row[0].report_id).all()],
+            ],
+        )
 
     items = []
-    for report, researcher, program in rows:
-        # Get highest severity bug for filtering
+    for report, researcher, program, researcher_user in rows:
         bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
         if severity:
             has_sev = any(str(b.final_severity) == severity or str(b.reported_severity) == severity for b in bugs)
@@ -803,7 +851,6 @@ def admin_list_reports(
         triage = db.query(Triage).join(Bug, Triage.bug_id == Bug.bug_id).filter(
             Bug.report_id == report.report_id
         ).first()
-        researcher_user = db.query(User).filter(User.user_id == researcher.user_id).first()
         items.append({
             "report_id": bin_to_uuid(report.report_id),
             "title": report.title,
@@ -818,6 +865,9 @@ def admin_list_reports(
             "submitted_at": report.submitted_at,
             "triage_decision": str(triage.triage_decision) if triage and triage.triage_decision else None,
         })
+
+    total = len(items)
+    items = items[(page - 1) * page_size: page * page_size]
 
     return {"items": items, "total": total, "page": page, "page_size": page_size,
             "pages": (total + page_size - 1) // page_size}
@@ -871,13 +921,25 @@ def admin_list_organizations(
         query = query.filter(Organization.verified_status == verified_status)
     if search:
         query = query.filter(
-            Organization.name.ilike(f"%{search}%") | User.email.ilike(f"%{search}%")
+            Organization.name.ilike(f"%{search}%")
+            | User.email.ilike(f"%{search}%")
+            | User.full_name.ilike(f"%{search}%")
+            | Organization.industry.ilike(f"%{search}%")
+            | Organization.country.ilike(f"%{search}%")
         )
 
-    total = query.count()
-    rows = query.order_by(Organization.created_at.desc()).offset(
-        (page - 1) * page_size
-    ).limit(page_size).all()
+    ordered_rows = query.order_by(Organization.created_at.desc()).all()
+    if search:
+        rows = fuzzy_filter_items(
+            ordered_rows,
+            search,
+            lambda row: [row[0].name, row[0].industry, row[0].country, row[1].email, row[1].full_name],
+        )
+    else:
+        rows = ordered_rows
+
+    total = len(rows)
+    rows = rows[(page - 1) * page_size: page * page_size]
 
     items = []
     for org, owner in rows:

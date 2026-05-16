@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, usersApi } from '../../api';
 import { Users, UserPlus, Search, Loader2 } from 'lucide-react';
@@ -12,10 +12,16 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
     const queryClient = useQueryClient();
     const user = useAuthStore((state) => state.user);
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedQuery, setDebouncedQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
 
     const userResearcherId = user?.researcher?.researcher_id ?? user?.researcher_id;
     const normalizedSearchQuery = searchQuery.trim().replace(/^@+/, '');
+
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedQuery(normalizedSearchQuery), 250);
+        return () => clearTimeout(timer);
+    }, [normalizedSearchQuery]);
 
     const { data: collaborators, isLoading } = useQuery({
         queryKey: ['reportCollaborators', reportId],
@@ -66,18 +72,11 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
         onError: (err) => toast.error(err.userMessage || 'Failed to update split'),
     });
 
-    const handleSearch = (e) => {
-        const rawValue = e.target.value;
-        const normalizedValue = rawValue.trim().replace(/^@+/, '');
-
-        setSearchQuery(rawValue);
-
-        if (normalizedValue.length >= 2) {
-            searchMutation.mutate(normalizedValue);
-        } else {
-            setSearchResults([]);
+    useEffect(() => {
+        if (debouncedQuery.length >= 2) {
+            searchMutation.mutate(debouncedQuery);
         }
-    };
+    }, [debouncedQuery, searchMutation]);
 
     const showSearchDropdown = isOwner && normalizedSearchQuery.length >= 2;
     const showEmptyState = !searchMutation.isPending && visibleSearchResults.length === 0;
@@ -162,11 +161,17 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                 <div className="relative z-20">
                     <div className="relative">
                         <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-600" size={18} />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={handleSearch}
-                            placeholder="Search researchers to invite..."
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => {
+                                    const nextValue = e.target.value;
+                                    setSearchQuery(nextValue);
+                                    if (nextValue.trim().replace(/^@+/, '').length < 2) {
+                                        setSearchResults([]);
+                                    }
+                                }}
+                                placeholder="Search researchers to invite..."
                             className="w-full bg-black/60 border border-white/5 rounded-[24px] pl-14 pr-6 py-4 text-sm text-white placeholder:text-zinc-700 outline-none focus:border-indigo-500/50 transition-all shadow-inner"
                         />
                         {searchMutation.isPending && (

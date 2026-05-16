@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState, StatCard } from '../../components/common.jsx';
@@ -15,16 +15,24 @@ export default function KYCList({ isTab }) {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
+    const [riskFilter, setRiskFilter] = useState('');
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [bulkFeedback, setBulkFeedback] = useState('');
     const [showBulkPanel, setShowBulkPanel] = useState(false);
 
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm.trim()), 250);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
     const { data: kycData, isLoading } = useQuery({
-        queryKey: ['kyc-queue', statusFilter, searchTerm],
+        queryKey: ['kyc-queue', statusFilter, riskFilter, debouncedSearchTerm],
         queryFn: () => adminApi.getKYCQueue({ 
             status: statusFilter || undefined, 
-            search: searchTerm || undefined,
+            risk_level: riskFilter || undefined,
+            search: debouncedSearchTerm || undefined,
             page: 1, 
             page_size: 100 
         }).then(r => r.data),
@@ -184,6 +192,19 @@ export default function KYCList({ isTab }) {
                                 <option value="PROCESSING">Processing</option>
                             </select>
                         </div>
+                        <div className="relative w-full sm:w-auto min-w-[160px]">
+                            <ShieldAlert className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4" />
+                            <select
+                                value={riskFilter}
+                                onChange={(e) => setRiskFilter(e.target.value)}
+                                className="w-full bg-[#0b0d14] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 appearance-none transition-colors"
+                            >
+                                <option value="">All Risk Levels</option>
+                                <option value="LOW">Low Risk</option>
+                                <option value="MEDIUM">Medium Risk</option>
+                                <option value="HIGH">High Risk</option>
+                            </select>
+                        </div>
                         <button
                             onClick={() => exportMutation.mutate()}
                             disabled={exportMutation.isPending}
@@ -192,9 +213,9 @@ export default function KYCList({ isTab }) {
                             {exportMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                             Export CSV
                         </button>
-                        {(searchTerm || statusFilter) && (
+                        {(searchTerm || statusFilter || riskFilter) && (
                             <button
-                                onClick={() => { setSearchTerm(''); setStatusFilter(''); }}
+                                onClick={() => { setSearchTerm(''); setStatusFilter(''); setRiskFilter(''); }}
                                 className="text-xs text-gray-400 hover:text-white underline transition-colors"
                             >
                                 Clear filters

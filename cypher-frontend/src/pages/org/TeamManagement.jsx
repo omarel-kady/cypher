@@ -12,6 +12,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { PageHeader, EmptyState, EncryptButton } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { ScrollReveal } from '../../components/animation';
+import { fuzzyFilter } from '../../utils/fuzzySearch';
 
 function StatusDot({ lastLogin }) {
     const now = Date.now();
@@ -170,11 +171,8 @@ export default function TeamManagement() {
     const hexCodes = invitations.filter(i => i.hex_code && i.status === 'PENDING');
     const pendingInvitesCount = invitations.filter(i => i.status === 'PENDING').length;
 
-    const filteredMembers = members.filter(m => {
-        const q = searchQuery.toLowerCase();
-        return (m.full_name || '').toLowerCase().includes(q) || 
-               (m.username || '').toLowerCase().includes(q) || 
-               (m.email || '').toLowerCase().includes(q);
+    const filteredMembers = fuzzyFilter(members, searchQuery, {
+        keys: ['full_name', 'username', 'email'],
     });
     
     if (loadingMembers) {

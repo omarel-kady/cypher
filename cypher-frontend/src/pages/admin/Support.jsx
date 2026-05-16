@@ -35,6 +35,7 @@ export default function Support() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialSearch = searchParams.get('search') || ''
   const [search,       setSearch]       = useState(initialSearch)
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch)
   const [typeFilter,   setTypeFilter]   = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
   const [selectedUser, setSelectedUser] = useState(null)
@@ -43,10 +44,23 @@ export default function Support() {
   const [emailReason,  setEmailReason]  = useState('')
   const qc = useQueryClient()
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim())
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
+    const next = {}
+    if (debouncedSearch) next.search = debouncedSearch
+    setSearchParams(next, { replace: true })
+  }, [debouncedSearch, setSearchParams])
+
   const { data: usersData, isLoading: usersLoading, error: usersError } = useQuery({
-    queryKey: ['admin-support-users', search, typeFilter, statusFilter],
+    queryKey: ['admin-support-users', debouncedSearch, typeFilter, statusFilter],
     queryFn:  () => adminApi.getUsers({
-      search:    search || undefined,
+      search:    debouncedSearch || undefined,
       page_size: 20,
       user_type: typeFilter   !== 'All' ? typeFilter   : undefined,
       status:    statusFilter !== 'All' ? statusFilter : undefined,
@@ -109,7 +123,6 @@ export default function Support() {
             placeholder="Search by email or username…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && setSearchParams({ search })}
           />
         </div>
 
@@ -145,7 +158,7 @@ export default function Support() {
           <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
         </div>
 
-        <button onClick={() => setSearchParams({ search })} className="btn btn-primary flex items-center gap-2 text-xs shrink-0">
+        <button onClick={() => setDebouncedSearch(search.trim())} className="btn btn-primary flex items-center gap-2 text-xs shrink-0">
           <Search size={13} /> Search
         </button>
       </div>

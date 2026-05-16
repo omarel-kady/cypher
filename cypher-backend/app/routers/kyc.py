@@ -27,6 +27,7 @@ from app.services.kyc_service import (
     create_initial_report,
     count_submissions_today,
 )
+from app.utils.search import fuzzy_filter_items
 from app.utils.audit import write_audit
 from app.utils.uuid_helpers import bin_to_uuid
 from app.config import settings
@@ -227,6 +228,7 @@ def get_my_kyc_status(
 def list_kyc_queue(
     status: Optional[str] = Query(None, description="Filter by status, e.g. PENDING_ADMIN_REVIEW"),
     search: Optional[str] = Query(None, description="Search by user email or full name"),
+    risk_level: Optional[str] = Query(None, description="Filter by KYC risk level"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -246,27 +248,38 @@ def list_kyc_queue(
         query = query.filter(
             KYCVerificationReport.overall_status == KYCStatus.PENDING_ADMIN_REVIEW
         )
+    if risk_level:
+        query = query.filter(KYCVerificationReport.risk_level == risk_level)
 
 
     query = query.order_by(KYCVerificationReport.submitted_at.asc())
-    
-    # We need to fetch and filter by user email/name in Python because it involves a join
+
     reports = query.all()
+    if search:
+        user_lookup = {
+            report.user_id: db.query(User).filter(User.user_id == report.user_id).first()
+            for report in reports
+        }
+        reports = fuzzy_filter_items(
+            reports,
+            search,
+            lambda report: [
+                user_lookup.get(report.user_id).email if user_lookup.get(report.user_id) else None,
+                user_lookup.get(report.user_id).full_name if user_lookup.get(report.user_id) else None,
+                user_lookup.get(report.user_id).username if user_lookup.get(report.user_id) else None,
+                report.ai_summary,
+                report.risk_level,
+            ],
+        )
+    else:
+        user_lookup = {}
 
     items = []
     for r in reports:
-        user = db.query(User).filter(User.user_id == r.user_id).first()
+        user = user_lookup.get(r.user_id) or db.query(User).filter(User.user_id == r.user_id).first()
         fail_count = 0
         if r.validation_results:
             fail_count = sum(1 for v in r.validation_results if v.get("status") == "FAIL")
-
-        # Search filter
-        if search:
-            search_lower = search.lower()
-            user_email = (user.email or "").lower()
-            user_name = (user.full_name or "").lower()
-            if search_lower not in user_email and search_lower not in user_name:
-                continue
 
         items.append({
             "report_id": bin_to_uuid(r.report_id),

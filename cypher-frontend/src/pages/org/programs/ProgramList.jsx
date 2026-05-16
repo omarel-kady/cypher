@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, orgsApi } from '../../../api';
 import { PageHeader, StatusBadge, EmptyState, EncryptButton } from '../../../components/common';
@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
 import { ScrollReveal } from '../../../components/animation';
+import { fuzzyFilter } from '../../../utils/fuzzySearch';
 
 function DeleteConfirmModal({ program, onConfirm, onCancel, loading }) {
     return (
@@ -111,7 +112,6 @@ function PremiumProgramCard({ prog, onDelete }) {
 }
 
 export default function OrgProgramList() {
-    const [page, setPage] = useState(1);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -133,10 +133,23 @@ export default function OrgProgramList() {
     });
 
     const { data, isLoading } = useQuery({
-        queryKey: ['orgPrograms', page],
+        queryKey: ['orgPrograms'],
         queryFn: async () => {
-            const res = await programsApi.list({ page, page_size: 20 });
-            return res.data;
+            const first = await programsApi.list({ page: 1, page_size: 100 });
+            const firstData = first.data;
+            if ((firstData.pages || 1) <= 1) return firstData;
+
+            const rest = await Promise.all(
+                Array.from({ length: firstData.pages - 1 }, (_, index) =>
+                    programsApi.list({ page: index + 2, page_size: 100 })
+                )
+            );
+
+            return {
+                ...firstData,
+                items: [...(firstData.items || []), ...rest.flatMap((response) => response.data?.items || [])],
+                pages: 1,
+            };
         }
     });
 
@@ -154,6 +167,22 @@ export default function OrgProgramList() {
         }
     };
 
+    const programs = useMemo(() => data?.items || [], [data]);
+    const activeCount = programs.filter(p => p.status === 'PUBLISHED').length;
+    const privateCount = programs.filter(p => p.visibility === 'PRIVATE').length;
+
+    const filteredPrograms = useMemo(() => {
+        const searchMatched = fuzzyFilter(programs, searchQuery, {
+            keys: ['title', 'program_id', 'program_type', 'status', 'visibility', 'tags'],
+        });
+
+        return searchMatched.filter((p) => {
+            if (categoryFilter === 'active') return p.status === 'PUBLISHED';
+            if (categoryFilter === 'private') return p.visibility === 'PRIVATE';
+            return true;
+        });
+    }, [categoryFilter, programs, searchQuery]);
+
     if (isLoading) {
         return (
             <div className="space-y-6">
@@ -166,23 +195,6 @@ export default function OrgProgramList() {
             </div>
         );
     }
-
-    const programs = data?.items || [];
-    const activeCount = programs.filter(p => p.status === 'PUBLISHED').length;
-    const privateCount = programs.filter(p => p.visibility === 'PRIVATE').length;
-
-    const filteredPrograms = programs.filter(p => {
-        // Search filter
-        const matchesSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                             p.program_id.toLowerCase().includes(searchQuery.toLowerCase());
-        if (!matchesSearch) return false;
-
-        // Category filter
-        if (categoryFilter === 'active') return p.status === 'PUBLISHED';
-        if (categoryFilter === 'private') return p.visibility === 'PRIVATE';
-        
-        return true;
-    });
 
     return (
         <div className="pb-20 space-y-6 leading-none">

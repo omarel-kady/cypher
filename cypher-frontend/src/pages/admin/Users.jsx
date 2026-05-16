@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { Users, ShieldAlert, CheckCircle, XCircle, Search, Mail, UserCheck, ShieldOff, Zap, ArrowRight, Loader2, Clock, Activity, Ban, Send } from 'lucide-react'
@@ -6,8 +6,9 @@ import { adminApi } from '../../api/index'
 import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { ScrollReveal, StaggerChildren } from '../../components/animation'
+import { fuzzyFilter } from '../../utils/fuzzySearch'
 
 const STATUS_TABS = [
     { label: 'All Users', value: 'All' },
@@ -107,7 +108,7 @@ export default function AdminUsers() {
             page,
             page_size: 20,
             search: debouncedSearch || undefined,
-            is_active: activeTab === 'All' ? undefined : (activeTab === 'ACTIVE'),
+            status: activeTab === 'All' ? undefined : activeTab.toLowerCase(),
         }),
         placeholderData: (prev) => prev,
     })
@@ -126,15 +127,33 @@ export default function AdminUsers() {
         queryFn: () => adminApi.getOnlineUsers().then(r => r.data),
         refetchInterval: 30000,
     })
-    const onlineUsers = onlineData?.online_users || [];
+    const onlineUsers = useMemo(() => onlineData?.online_users || [], [onlineData]);
 
     const users = data?.data?.items ?? []
     const total = data?.data?.total ?? 0
     const pages = data?.data?.pages ?? 1
 
-    const displayUsers = showOnlineOnly
-        ? onlineUsers.map(u => ({ is_active: true, created_at: new Date().toISOString(), abuse_score: 0, logo_url: null, ...u }))
-        : users
+    const filteredOnlineUsers = useMemo(() => {
+        const normalized = onlineUsers.map((user) => ({
+            is_active: true,
+            created_at: new Date().toISOString(),
+            abuse_score: 0,
+            logo_url: null,
+            ...user,
+        }))
+
+        const statusFiltered = normalized.filter((user) => {
+            if (activeTab === 'BANNED') return false
+            if (activeTab === 'ACTIVE') return user.is_active
+            return true
+        })
+
+        return fuzzyFilter(statusFiltered, debouncedSearch, {
+            keys: ['email', 'username', 'full_name', 'user_type'],
+        })
+    }, [activeTab, debouncedSearch, onlineUsers])
+
+    const displayUsers = showOnlineOnly ? filteredOnlineUsers : users
 
     const bannedCount = statsData?.banned_users_count ?? 0
     const newLast7 = statsData?.new_users_last_7_days ?? 0

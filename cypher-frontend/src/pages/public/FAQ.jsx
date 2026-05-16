@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Search, Shield, ArrowRight, MessageCircle } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal } from '../../components/animation';
+import { fuzzyFilter } from '../../utils/fuzzySearch';
 
 function GridBackground() {
   return (
@@ -189,12 +190,12 @@ export default function FAQ() {
   const [search, setSearch] = useState('');
 
   const activeItems = faqCategories.find(c => c.id === activeCategory)?.items ?? [];
+  const searchItems = useMemo(
+    () => faqCategories.flatMap(c => c.items.map(item => ({ ...item, category: c.label }))),
+    []
+  );
   const filteredItems = search.trim()
-    ? faqCategories.flatMap(c => c.items).filter(
-        item =>
-          item.q.toLowerCase().includes(search.toLowerCase()) ||
-          item.a.toLowerCase().includes(search.toLowerCase())
-      )
+    ? fuzzyFilter(searchItems, search, { keys: ['q', 'a', 'category'] })
     : activeItems;
 
   return (

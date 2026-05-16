@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, programsApi } from '../../../api';
 import { PageHeader, StatusBadge, SeverityBadge, EmptyState, EncryptButton } from '../../../components/common';
@@ -13,6 +13,7 @@ import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { PremiumStatBox, PremiumShimmer, PremiumDropdown } from '../../../components/PremiumUI';
 import { formatMoney } from '../../../utils/money';
+import { fuzzyFilter } from '../../../utils/fuzzySearch';
 
 // ── Severity helpers ──────────────────────────────────────────────────────────
 const SEV_RING = {
@@ -80,7 +81,7 @@ function SeverityBar({ bugs, compact = false }) {
 
     return (
         <div className="flex items-center gap-2 flex-wrap">
-            {items.map(({ key, label, color, text, border }) => (
+            {items.map(({ key, color, text, border }) => (
                 <div key={key} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${border} bg-black/30`}>
                     <span className={`h-2 w-2 rounded-full ${color}`} />
                     <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${text}`}>
@@ -461,7 +462,7 @@ export default function OrgReportReview() {
 
     const { data: reportsData, isLoading } = useQuery({
         queryKey: ['orgReports'],
-        queryFn: async () => (await reportsApi.list({ page: 1, page_size: 100 })).data,
+        queryFn: async () => (await reportsApi.list({ page: 1, page_size: 500 })).data,
     });
 
     const { data: programsData } = useQuery({
@@ -472,12 +473,17 @@ export default function OrgReportReview() {
     const programsList = programsData?.items || [];
     const reports = (reportsData?.items || []).filter(r => ['ACCEPTED', 'RESOLVED'].includes(r.status));
 
-    const filtered = reports.filter(r => {
-        if (search && !r.title?.toLowerCase().includes(search.toLowerCase()) && !r.researcher_alias?.toLowerCase().includes(search.toLowerCase())) return false;
-        if (filterProgram && r.program_id !== filterProgram) return false;
-        if (filterSeverity && !r.bugs?.some(b => (b.final_severity || b.reported_severity) === filterSeverity)) return false;
-        return true;
-    });
+    const filtered = useMemo(() => {
+        const searchMatched = fuzzyFilter(reports, search, {
+            keys: ['title', 'researcher_alias', 'program_title', 'bugs'],
+        });
+
+        return searchMatched.filter(r => {
+            if (filterProgram && r.program_id !== filterProgram) return false;
+            if (filterSeverity && !r.bugs?.some(b => (b.final_severity || b.reported_severity) === filterSeverity)) return false;
+            return true;
+        });
+    }, [filterProgram, filterSeverity, reports, search]);
 
     const handleAccept = async (reportId) => {
         try {

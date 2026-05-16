@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -188,17 +188,23 @@ export default function Reports() {
     const [activeTab, setActiveTab] = useState('All');
     const [severity,  setSeverity]  = useState('');
     const [search,    setSearch]    = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [page,      setPage]      = useState(1);
     const navigate = useNavigate();
 
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+        return () => clearTimeout(timer);
+    }, [search]);
+
     const { data, isLoading } = useQuery({
-        queryKey: ['admin-reports', activeTab, severity, search, page],
+        queryKey: ['admin-reports', activeTab, severity, debouncedSearch, page],
         queryFn: () => adminApi.getReports({
             page,
             page_size: 20,
             status:    activeTab === 'All' ? undefined : activeTab,
             severity:  severity  || undefined,
-            search:    search    || undefined,
+            search:    debouncedSearch || undefined,
         }),
     });
 

@@ -12,6 +12,7 @@ from app.models.report import Vulnerability_Report, Bug, ReportStatus, BugStatus
 from app.models.triage import Triage, Similar_Bug, TriageDecision, TriageReviewStatus, CypherAIVerification, AIVerificationStatus
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.utils.search import fuzzy_filter_items
 from app.models.user import Researcher as ResearcherModel
 from app.models.org import Organization_Member
 from app.services import triage_service, ai_vpn_tester
@@ -191,12 +192,29 @@ def get_triage_queue(
             or_(
                 Vulnerability_Report.title.ilike(f"%{search}%"),
                 User.full_name.ilike(f"%{search}%"),
-                User.email.ilike(f"%{search}%")
+                User.email.ilike(f"%{search}%"),
+                User.username.ilike(f"%{search}%")
             )
         )
 
-    total = query.count()
-    reports = query.order_by(Vulnerability_Report.submitted_at.asc()).offset((page - 1) * page_size).limit(page_size).all()
+    ordered_query = query.order_by(Vulnerability_Report.submitted_at.asc())
+    if search:
+        matched_reports = fuzzy_filter_items(
+            ordered_query.all(),
+            search,
+            lambda report: [
+                report.title,
+                report.status,
+                db.query(User.full_name).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
+                db.query(User.email).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
+                db.query(User.username).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
+            ],
+        )
+        total = len(matched_reports)
+        reports = matched_reports[(page - 1) * page_size: page * page_size]
+    else:
+        total = ordered_query.count()
+        reports = ordered_query.offset((page - 1) * page_size).limit(page_size).all()
 
     result = []
     for r in reports:

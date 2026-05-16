@@ -15,6 +15,7 @@ from app.models.report import Vulnerability_Report
 from app.models.report import Bug, BugStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.phone import normalize_phone
+from app.utils.search import fuzzy_filter_items
 from app.utils.audit import write_audit
 from app.config import settings
 from app.database import get_redis_client
@@ -979,25 +980,34 @@ def search_researchers(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Search for researchers by username or full name."""
-    results = db.query(User).join(
+    """Search for researchers by username, name, skills, or profile metadata."""
+    rows = db.query(User, Researcher).join(
         Researcher, User.user_id == Researcher.user_id
     ).filter(
         User.user_type == UserType.RESEARCHER,
-        (User.username.ilike(f"%{q}%")) | (User.full_name.ilike(f"%{q}%"))
-    ).limit(10).all()
-    
+    ).limit(200).all()
+
+    results = fuzzy_filter_items(
+        rows,
+        q,
+        lambda row: [
+            row[0].username,
+            row[0].full_name,
+            row[0].email,
+            row[1].country,
+            row[1].expertise_area,
+            row[1].skills_json,
+            row[1].vulnerability_types,
+        ],
+    )[:10]
+
     output = []
-    for u in results:
-        # Get the researcher record (User.researcher is a list because it's a relationship)
-        # Assuming 1:1, but the relationship might be defined as 1:M in sqlalchemy
-        r = db.query(Researcher).filter(Researcher.user_id == u.user_id).first()
-        if r:
-            output.append({
-                "researcher_id": str(bin_to_uuid(r.researcher_id)),
-                "username": u.username,
-                "full_name": u.full_name,
-                "profile_pic_url": r.profile_pic_url,
-                "badge_tier": "Bronze", # Optional: could compute real badge here
-            })
+    for u, r in results:
+        output.append({
+            "researcher_id": str(bin_to_uuid(r.researcher_id)),
+            "username": u.username,
+            "full_name": u.full_name,
+            "profile_pic_url": r.profile_pic_url,
+            "badge_tier": "Bronze", # Optional: could compute real badge here
+        })
     return output

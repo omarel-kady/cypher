@@ -17,6 +17,7 @@ from app.models.vpn import VPNMode
 from app.models.org import Organization, Organization_Member, InvitationStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.services.researcher_readiness import raise_if_researcher_not_ready
+from app.utils.search import fuzzy_filter_items
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.services.vpn_service import revoke_access
@@ -222,6 +223,7 @@ def list_programs(
     page_size: int = Query(20, ge=1, le=100),
     status: Optional[ProgramStatus] = None,
     visibility: Optional[ProgramVisibility] = None,
+    program_type: Optional[str] = None,
     search: Optional[str] = None,
     min_bounty: Optional[float] = None,
     max_bounty: Optional[float] = None,
@@ -249,7 +251,6 @@ def list_programs(
                     ).all()
                 ]
                 if invited_program_ids:
-                    from sqlalchemy import or_
                     query = query.filter(
                         or_(public_filter, Program.program_id.in_(invited_program_ids))
                     )
@@ -274,11 +275,14 @@ def list_programs(
         query = query.filter(Program.status == status)
     if visibility:
         query = query.filter(Program.visibility == visibility)
+    if program_type:
+        query = query.filter(Program.program_type == program_type)
     if search:
         query = query.filter(or_(
             Program.title.ilike(f"%{search}%"),
             Program.description.ilike(f"%{search}%"),
             cast(Program.tags, String).ilike(f"%{search}%"),
+            Program.program_type.ilike(f"%{search}%"),
         ))
     if min_bounty is not None or max_bounty is not None:
         query = query.join(Program_Reward_Config, Program_Reward_Config.program_id == Program.program_id)
@@ -287,8 +291,24 @@ def list_programs(
         if max_bounty is not None:
             query = query.filter(Program_Reward_Config.low_bounty_min <= max_bounty)
 
-    total = query.count()
-    programs = query.offset((page - 1) * page_size).limit(page_size).all()
+    if search:
+        matched_programs = fuzzy_filter_items(
+            query.order_by(Program.created_at.desc()).all(),
+            search,
+            lambda program: [
+                program.title,
+                program.description,
+                program.program_type,
+                program.tags,
+                program.visibility,
+                program.status,
+            ],
+        )
+        total = len(matched_programs)
+        programs = matched_programs[(page - 1) * page_size: page * page_size]
+    else:
+        total = query.count()
+        programs = query.offset((page - 1) * page_size).limit(page_size).all()
 
     def _enrich(p):
         d = _program_to_dict(p)
