@@ -6,7 +6,7 @@ import { adminApi } from '../../api/index'
 import { PageHeader, EmptyState, StatusBadge } from '../../components/common'
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI'
 import { toast } from 'react-toastify'
-import { AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ScrollReveal, StaggerChildren } from '../../components/animation'
 import { fuzzyFilter } from '../../utils/fuzzySearch'
 

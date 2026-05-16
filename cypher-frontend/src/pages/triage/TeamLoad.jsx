@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { triageApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
-import { PageHeader, EmptyState } from '../../components/common.jsx';
+import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI';
 import { Users, Activity, CheckCircle, AlertCircle, RotateCcw, ChevronDown, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 
 function LoadBar({ value, max = 20 }) {
     const pct = Math.min(100, Math.round((value / max) * 100));
@@ -23,19 +24,32 @@ function LoadBar({ value, max = 20 }) {
     );
 }
 
-function ReassignModal({ reports, onAssign, onClose, members }) {
+function ReassignModal({ onAssign, onClose, members = [] }) {
     const [selectedReport, setSelectedReport] = useState('');
-    const [selectedStaff, setSelectedStaff]   = useState('');
+    const [selectedStaff, setSelectedStaff] = useState('');
 
     const handleSubmit = () => {
         if (!selectedReport || !selectedStaff) return;
-        onAssign(selectedReport, selectedStaff);
+        onAssign({ report_id: selectedReport, staff_id: selectedStaff });
         onClose();
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
-            <div className="w-full max-w-md rounded-2xl p-5 space-y-6" style={{ background: 'rgba(12,13,15,0.95)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={onClose}
+                className="absolute inset-0 bg-black/80 backdrop-blur-md" 
+            />
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="relative w-full max-w-md rounded-[32px] p-8 space-y-8 shadow-2xl" 
+                style={{ background: 'rgba(12,13,15,0.98)', border: '1px solid rgba(255,255,255,0.1)' }}
+            >
                 <h3 className="text-sm font-semibold text-white">Reassign Report</h3>
 
                 <div className="space-y-4">
@@ -57,7 +71,7 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
                                 className="input w-full appearance-none cursor-pointer"
                             >
                                 <option value="">Select team member...</option>
-                                {members.filter(m => m.is_active).map(m => (
+                                {members?.filter(m => m.is_active).map(m => (
                                     <option key={m.staff_id} value={m.staff_id}>
                                         {m.full_name} (@{m.username}) — Load: {m.current_load}
                                     </option>
@@ -83,7 +97,7 @@ function ReassignModal({ reports, onAssign, onClose, members }) {
                         Cancel
                     </button>
                 </div>
-            </div>
+            </motion.div>
         </div>
     );
 }
@@ -94,14 +108,16 @@ export default function TeamLoad() {
     const isAdmin = user?.user_type === 'ADMIN';
     const qc = useQueryClient();
 
-    const { data: members = [], isLoading } = useQuery({
+    const { data, isLoading } = useQuery({
         queryKey: ['triageTeamMembers'],
         queryFn: () => triageApi.getTeamMembers().then(r => r.data),
         refetchInterval: 30000,
     });
 
+    const members = data?.members || data?.items || (Array.isArray(data) ? data : []);
+
     const assignMutation = useMutation({
-        mutationFn: ({ reportId, staffId }) => triageApi.assignReport(reportId, staffId),
+        mutationFn: ({ report_id, staff_id }) => triageApi.assignReport(report_id, staff_id),
         onSuccess: () => {
             toast.success('Report reassigned successfully');
             qc.invalidateQueries({ queryKey: ['triageTeamMembers'] });
@@ -121,9 +137,10 @@ export default function TeamLoad() {
         );
     }
 
-    const totalLoad     = members.reduce((s, m) => s + m.current_load, 0);
-    const totalReviewed = members.reduce((s, m) => s + m.total_reviewed, 0);
-    const activeCount   = members.filter(m => m.is_active).length;
+    const safeMembers = Array.isArray(members) ? members : [];
+    const totalLoad     = safeMembers.reduce((s, m) => s + (m.current_load || 0), 0);
+    const totalReviewed = safeMembers.reduce((s, m) => s + (m.total_reviewed || 0), 0);
+    const activeCount   = safeMembers.filter(m => m.is_active).length;
 
     return (
         <div className="pb-20 space-y-6">
@@ -142,106 +159,96 @@ export default function TeamLoad() {
                 }
             />
 
-            {/* Summary strip */}
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
                     { label: 'Active Analysts', value: activeCount, icon: Users, color: 'indigo' },
                     { label: 'Active Reports', value: totalLoad, icon: Activity, color: 'amber' },
                     { label: 'Total Reviewed', value: totalReviewed, icon: CheckCircle, color: 'emerald' },
-                ].map(({ label, value, icon: Icon, color }) => (
-                    <div key={label} className="flex items-center gap-4 p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
-                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${color}-900/30 border border-${color}-800/30`}>
+                ].map(({ label, value, icon: Icon, color }, i) => (
+                    <motion.div 
+                        key={label}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        className="flex items-center gap-4 p-5 rounded-3xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all"
+                    >
+                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${color}-900/30 border border-${color}-800/30 shadow-[0_0_20px_rgba(0,0,0,0.2)]`}>
                             <Icon size={20} className={`text-${color}-400`} />
                         </div>
                         <div>
-                            <div className="text-2xl font-semibold text-white">{value}</div>
-                            <div className="text-xs text-gray-500 ml-1">{label}</div>
+                            <div className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-1">{label}</div>
+                            <div className="text-2xl font-black text-white tracking-tighter tabular-nums">{value}</div>
                         </div>
-                    </div>
+                    </motion.div>
                 ))}
             </div>
 
-            {/* Member cards */}
             <PremiumCard title="Analyst Workload" icon={Users}>
-                {members.length === 0 ? (
+                {safeMembers.length === 0 ? (
                     <EmptyState icon={Users} title="No Triage Staff" description="No triage analysts have been added to the team yet." />
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {members.map((member) => (
-                            <div
-                                key={member.staff_id}
-                                className="p-5 rounded-2xl border transition-all hover:border-indigo-500/20"
-                                style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
-                            >
-                                {/* Header */}
-                                <div className="flex items-center gap-4 mb-5">
-                                    <div className="w-11 h-11 rounded-2xl flex items-center justify-center font-semibold text-lg"
-                                        style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.25)', color: '#818cf8' }}>
-                                        {member.full_name?.charAt(0) ?? '?'}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <div className="text-sm font-semibold text-white tracking-tight truncate">{member.full_name}</div>
-                                            {member.role === 'LEADER' && <Shield size={12} className="text-amber-500" />}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <AnimatePresence mode="popLayout">
+                            {safeMembers.map((member, i) => (
+                                <motion.div
+                                    key={member.staff_id}
+                                    layout
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.9 }}
+                                    transition={{ duration: 0.3, delay: i * 0.05 }}
+                                >
+                                    <PremiumCard 
+                                        title={member.full_name}
+                                        icon={Shield}
+                                        className="h-full hover:border-indigo-500/30 transition-colors"
+                                        actions={
+                                            <div className="flex items-center gap-2">
+                                                <div className={`w-1.5 h-1.5 rounded-full ${member.is_active ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-gray-600'}`} />
+                                                <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">{member.is_active ? 'Online' : 'Offline'}</span>
+                                            </div>
+                                        }
+                                    >
+                                        <div className="text-xs text-gray-500 mb-4 font-mono">@{member.username}</div>
+                                        
+                                        <div className="mb-4">
+                                            <div className="flex justify-between mb-2">
+                                                <span className="text-xs text-gray-500 ml-1">Current Load</span>
+                                            </div>
+                                            <LoadBar value={member.current_load} />
                                         </div>
-                                        <div className="text-xs text-gray-500 ml-1">
-                                            @{member.username} • {member.permission_level?.replace('_', ' ') || 'STANDARD'}
+
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+                                                <div className="text-lg font-semibold text-white">{member.total_reviewed}</div>
+                                                <div className="text-xs text-gray-500">Reviewed</div>
+                                            </div>
+                                            <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+                                                <div className="text-lg font-semibold text-white">
+                                                    {member.total_reviewed > 0
+                                                        ? `${Math.round((member.total_reviewed / (member.total_reviewed + member.current_load)) * 100)}%`
+                                                        : '—'}
+                                                </div>
+                                                <div className="text-xs text-gray-500">Completion</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-widest ${
-                                        member.is_active
-                                            ? 'bg-emerald-900/30 border border-emerald-800/30 text-emerald-400'
-                                            : 'bg-gray-800/30 border border-gray-700/30 text-gray-500'
-                                    }`}>
-                                        <div className={`w-1.5 h-1.5 rounded-full ${member.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-gray-600'}`} />
-                                        {member.is_active ? 'ACTIVE' : 'OFFLINE'}
-                                    </div>
-                                </div>
-
-                                {/* Load bar */}
-                                <div className="mb-4">
-                                    <div className="flex justify-between mb-2">
-                                        <span className="text-xs text-gray-500 ml-1">Current Load</span>
-                                        <span className="text-xs text-gray-500">{member.current_load} active</span>
-                                    </div>
-                                    <LoadBar value={member.current_load} />
-                                </div>
-
-                                {/* Stats */}
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
-                                        <div className="text-lg font-semibold text-white">{member.total_reviewed}</div>
-                                        <div className="text-xs text-gray-500 ml-1">Total Reviewed</div>
-                                    </div>
-                                    <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
-                                        <div className="text-lg font-semibold text-white">
-                                            {member.total_reviewed > 0
-                                                ? `${Math.round((member.total_reviewed / (member.total_reviewed + member.current_load)) * 100)}%`
-                                                : '—'}
-                                        </div>
-                                        <div className="text-xs text-gray-500 ml-1">Completion</div>
-                                    </div>
-                                </div>
-
-                                {/* Hire date */}
-                                {member.hire_date && (
-                                    <div className="mt-3 text-xs text-gray-500 text-center ml-1">
-                                        Joined {new Date(member.hire_date).toLocaleDateString()}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
+                                    </PremiumCard>
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                     </div>
                 )}
             </PremiumCard>
 
-            {showModal && (
-                <ReassignModal
-                    members={members}
-                    onAssign={(reportId, staffId) => assignMutation.mutate({ reportId, staffId })}
-                    onClose={() => setShowModal(false)}
-                />
-            )}
+            <AnimatePresence>
+                {showModal && (
+                    <ReassignModal
+                        members={safeMembers}
+                        onAssign={(data) => assignMutation.mutate(data)}
+                        onClose={() => setShowModal(false)}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 }
