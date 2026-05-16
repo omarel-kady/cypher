@@ -19,6 +19,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    op.execute('SET statement_timeout TO 0')
     op.add_column(
         'bug',
         sa.Column('final_bounty_amount', sa.DECIMAL(precision=10, scale=2), nullable=True),
@@ -35,6 +36,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute('SET statement_timeout TO 0')
     op.drop_column('vulnerability_report', 'latest_org_feedback')
     op.drop_column('vulnerability_report', 'retriage_round')
     op.drop_column('bug', 'final_bounty_amount')
