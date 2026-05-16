@@ -80,35 +80,32 @@ export default function PremiumDatePicker({ value, onChange, placeholder = 'Sele
     const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
     const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
 
-    /* ── Header ── */
     const renderHeader = () => (
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.02]">
             <button type="button" onClick={prevMonth}
-                className="p-2 hover:bg-white/10 rounded-xl text-gray-500 hover:text-white transition-all">
-                <ChevronLeft size={15} />
+                className="p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
+                <ChevronLeft size={16} />
             </button>
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-white">
+            <span className="text-xs font-semibold uppercase tracking-widest text-white">
                 {format(currentMonth, 'MMMM yyyy')}
             </span>
             <button type="button" onClick={nextMonth}
-                className="p-2 hover:bg-white/10 rounded-xl text-gray-500 hover:text-white transition-all">
-                <ChevronRight size={15} />
+                className="p-1 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
+                <ChevronRight size={16} />
             </button>
         </div>
     );
 
-    /* ── Day names ── */
     const renderDays = () => (
-        <div className="grid grid-cols-7 px-3 pt-3 pb-1">
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-                <div key={i} className="text-[10px] font-bold text-gray-600 uppercase tracking-widest text-center py-1">
+        <div className="grid grid-cols-7 mb-2 px-2">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+                <div key={i} className="text-xs font-semibold text-gray-600 uppercase tracking-widest text-center py-2">
                     {d}
                 </div>
             ))}
         </div>
     );
 
-    /* ── Date cells ── */
     const renderCells = () => {
         const monthStart = startOfMonth(currentMonth);
         const monthEnd = endOfMonth(monthStart);
@@ -134,27 +131,34 @@ export default function PremiumDatePicker({ value, onChange, placeholder = 'Sele
                         onClick={() => onDateClick(cloneDay)}
                         disabled={isPast}
                         className={`
-                            relative h-9 w-full flex items-center justify-center rounded-xl text-xs font-semibold transition-all
-                            ${!isCurrentMonth ? 'text-gray-800 pointer-events-none' : ''}
-                            ${isCurrentMonth && !isSelected && !isPast ? 'text-gray-400 hover:bg-indigo-500/10 hover:text-indigo-300' : ''}
+                            relative h-9 w-9 flex items-center justify-center rounded-xl text-xs transition-all
+                            ${!isCurrentMonth ? 'text-gray-700' : ''}
+                            ${isCurrentMonth && !isSelected && !isPast ? 'text-gray-400 hover:bg-white/5 hover:text-white' : ''}
                             ${isSelected ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30' : ''}
-                            ${isPast ? 'opacity-20 cursor-not-allowed' : ''}
-                            ${isToday && !isSelected ? 'ring-1 ring-indigo-500/40 text-indigo-400' : ''}
+                            ${isPast ? 'opacity-20 cursor-not-allowed hover:bg-transparent' : 'cursor-pointer'}
+                            ${isToday && !isSelected ? 'border border-indigo-500/30' : ''}
                         `}
                     >
-                        {format(day, 'd')}
+                        <span className="relative z-10">{format(day, 'd')}</span>
+                        {isSelected && (
+                            <motion.div
+                                layoutId="activeDay"
+                                className="absolute inset-0 bg-indigo-600 rounded-xl"
+                                transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                            />
+                        )}
                     </button>
                 );
                 day = addDays(day, 1);
             }
             rows.push(
-                <div className="grid grid-cols-7 gap-0.5 px-3 mb-0.5" key={day.toString()}>
+                <div className="grid grid-cols-7 gap-1 px-2 mb-1" key={day.toString()}>
                     {days}
                 </div>
             );
             days = [];
         }
-        return <div className="pb-1">{rows}</div>;
+        return <div className="pb-2">{rows}</div>;
     };
 
     /* ── Dropdown via portal ── */
@@ -168,30 +172,29 @@ export default function PremiumDatePicker({ value, onChange, placeholder = 'Sele
                     exit={{ opacity: 0, y: 8, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                     style={dropdownStyle}
-                    className="bg-[#0c0c0f] border border-white/10 rounded-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.9)] overflow-hidden backdrop-blur-2xl"
+                    className="bg-[#0a0a0c] border border-white/10 rounded-[24px] shadow-2xl overflow-hidden backdrop-blur-xl"
                 >
                     {renderHeader()}
                     {renderDays()}
                     {renderCells()}
 
-                    {/* Quick actions */}
-                    <div className="flex gap-2 p-3 pt-2 border-t border-white/5">
+                    <div className="p-3 border-t border-white/5 flex justify-between gap-2">
                         <button type="button"
                             onClick={() => onDateClick(startOfToday())}
-                            className="flex-1 py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all border border-indigo-500/10">
+                            className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all">
                             Today
                         </button>
                         {value && (
                             <button type="button"
                                 onClick={() => { onChange(''); setIsOpen(false); }}
-                                className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all">
+                                className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all">
                                 Clear
                             </button>
                         )}
                         <button type="button"
                             onClick={() => setIsOpen(false)}
-                            className="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all">
-                            Done
+                            className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-400 hover:text-white uppercase tracking-widest rounded-xl transition-all">
+                            Close
                         </button>
                     </div>
                 </motion.div>
@@ -202,39 +205,34 @@ export default function PremiumDatePicker({ value, onChange, placeholder = 'Sele
     return (
         <div className="relative w-full" ref={triggerRef}>
             {label && (
-                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-[0.15em] mb-2">
+                <label className="block text-xs font-semibold text-gray-300 uppercase tracking-widest mb-2">
                     {label}
                 </label>
             )}
 
-            <button
-                type="button"
-                onClick={() => setIsOpen(prev => !prev)}
-                className={`
-                    w-full flex items-center gap-3 px-4 py-4 rounded-2xl border text-left transition-all duration-200 outline-none group
-                    ${isOpen
-                        ? 'border-indigo-500/60 bg-indigo-500/5 shadow-[0_0_0_3px_rgba(99,102,241,0.08)]'
-                        : 'border-white/8 bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]'
-                    }
-                `}
-            >
-                <CalendarIcon
-                    size={15}
-                    className={`shrink-0 transition-colors ${isOpen ? 'text-indigo-400' : 'text-gray-600 group-hover:text-gray-400'}`}
-                />
-                <span className={`flex-1 truncate text-sm font-semibold ${value ? 'text-white' : 'text-gray-600'}`}>
-                    {value ? format(new Date(value), 'MMM d, yyyy') : placeholder}
-                </span>
+            <div className="relative group">
+                <CalendarIcon size={14} className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isOpen ? 'text-indigo-400' : 'text-gray-500'}`} />
+                <button
+                    type="button"
+                    onClick={() => setIsOpen(prev => !prev)}
+                    className={`
+                        w-full bg-black/50 border rounded-2xl pl-11 pr-10 py-3.5 text-sm text-left transition-all outline-none
+                        ${isOpen ? 'border-indigo-500/60 bg-black/70' : 'border-white/10 hover:border-white/20'}
+                        ${value ? 'text-white font-bold' : 'text-gray-500'}
+                    `}
+                >
+                    {value ? format(new Date(value), 'PPP') : placeholder}
+                </button>
                 {value && (
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onChange(''); }}
-                        className="shrink-0 p-0.5 text-gray-700 hover:text-gray-300 transition-colors rounded-md"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600 hover:text-white transition-colors"
                     >
-                        <X size={12} />
+                        <X size={14} />
                     </button>
                 )}
-            </button>
+            </div>
 
             {createPortal(dropdown, document.body)}
         </div>

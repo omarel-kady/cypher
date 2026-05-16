@@ -17,8 +17,8 @@ import { ScrollReveal, StaggerChildren } from '../../components/animation';
 import { formatMoney } from '../../utils/money';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
-const CARD = 'bg-[#0b0d14] border border-white/10 rounded-[24px] p-5';
-const LABEL = 'text-[10px] font-semibold uppercase tracking-widest text-gray-500';
+const CARD = 'bg-[#111214] border border-white/5 rounded-[32px] p-6';
+const LABEL = 'text-xs font-semibold uppercase tracking-widest text-gray-500';
 const GRID_COLOR = 'rgba(255,255,255,0.05)';
 const AXIS_COLOR = 'rgba(255,255,255,0.25)';
 

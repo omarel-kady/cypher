@@ -53,8 +53,8 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-gray-500 font-extrabold text-xs sm:text-[10px] uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
-                <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-gray-400 transition-all drop-shadow-lg">{value}</div>
+                <h3 className="text-indigo-400 font-extrabold text-xs sm:text-xs uppercase tracking-[0.25em] mb-1 sm:mb-2 leading-none">{title}</h3>
+                <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">
@@ -71,23 +71,29 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
+            <div className="absolute bottom-4 right-6 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0">
+                <ArrowRight size={14} className="text-gray-400" />
+            </div>
         </div>
     );
 }
 
 export function PremiumCard({ children, className = "", title, icon: Icon, actions }) {
     return (
-        <div className={`bg-[#111214] border border-white/5 p-5 rounded-[24px] overflow-hidden ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
+            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             {(title || actions) && (
-                <div className="flex items-center justify-between gap-4 mb-4">
-                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                        {Icon && <Icon className="text-indigo-400 w-4 h-4" />}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-10">
+                    <h3 className="text-white font-semibold text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
+                        {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8" />}
                         {title}
                     </h3>
                     {actions && <div className="flex items-center gap-2">{actions}</div>}
                 </div>
             )}
-            {children}
+            <div className="relative z-10">
+                {children}
+            </div>
         </div>
     );
 }

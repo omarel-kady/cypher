@@ -736,9 +736,8 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Small breathing room at bottom */
-  padding-bottom: 32px;
-  background: #111214;
+  /* Extra bottom padding for the floating dock and breathing room */
+  padding-bottom: 140px;
 }
 
 .dash-page {
@@ -749,7 +748,7 @@
 
 @media (min-width: 768px) {
   .dash-page {
-    padding: 28px 28px 80px;
+    padding: 28px 28px 0;
   }
 }
 
@@ -1329,13 +1328,13 @@ select.select-ghost:hover {
   .reveal-up {
     animation: move-up linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 100%;
+    animation-range: entry 0% cover 40%;
   }
 
   .reveal-down {
     animation: move-down linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 100%;
+    animation-range: entry 0% cover 40%;
   }
 }
 

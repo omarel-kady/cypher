@@ -16,8 +16,8 @@ import { ScrollReveal } from '../../components/animation';
 import { formatMoney } from '../../utils/money';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
-const CARD = 'bg-[#0b0d14] border border-white/10 rounded-[24px] p-5';
-const LABEL = 'text-[10px] font-semibold uppercase tracking-widest text-gray-500';
+const CARD = 'bg-[#111214] border border-white/5 rounded-[32px] p-6';
+const LABEL = 'text-xs font-semibold uppercase tracking-widest text-gray-500';
 const GRID_COLOR = 'rgba(255,255,255,0.05)';
 const AXIS_COLOR = 'rgba(255,255,255,0.25)';
 
@@ -58,7 +58,7 @@ function KpiTile({ title, value, icon, color, trend }) {
     const c = COLOR_MAP[color] ?? COLOR_MAP.indigo;
     const Ico = icon;
     return (
-        <div className="bg-[#0b0d14] border border-white/10 rounded-[20px] p-4 flex flex-col gap-3 hover:border-white/20 transition-colors">
+        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-5 flex flex-col gap-3 hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.35)] transition-all">
             <div className="flex items-center gap-2">
                 <div className={`w-8 h-8 rounded-xl ${c.bg} border ${c.border} flex items-center justify-center flex-shrink-0`}>
                     <Ico size={14} className={c.icon} />

@@ -77,7 +77,7 @@ function PieTooltip({ active, payload }) {
 /* ── Card shell ──────────────────────────────────────────────── */
 function ChartCard({ title, subtitle, icon: Icon, children, className = '' }) {
     return (
-        <div className={`bg-[#0b0d14] border border-white/10 rounded-[24px] p-5 flex flex-col gap-4 ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 rounded-[32px] p-6 flex flex-col gap-4 ${className}`}>
             <div className="flex items-center justify-between">
                 <div>
                     <div className="flex items-center gap-2">
