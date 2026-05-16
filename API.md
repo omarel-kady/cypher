@@ -129,7 +129,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 | `GET` | `/reports/{report_id}` | Required | Get full report with bugs, attachments, triage info, and researcher profile |
 | `PATCH` | `/reports/{report_id}` | Required (RESEARCHER) | Edit report while in DRAFT or NEEDS_INFO status |
 | `DELETE` | `/reports/{report_id}` | Required (RESEARCHER) | Delete a DRAFT report |
-| `PATCH` | `/reports/{report_id}/org-review` | Required (ORG_MEMBER) | Org review decision on an accepted report (ACCEPT → RESOLVED; REJECT → DISPUTED) |
+| `PATCH` | `/reports/{report_id}/org-review` | Required (ORG_MEMBER) | Org review decision on an accepted report (ACCEPT releases held payout; REJECT reopens the report for researcher edits and full re-triage) |
 | `POST` | `/reports/{report_id}/request-edit` | Required (RESEARCHER) | Request admin permission to edit a locked report |
 | `GET` | `/reports/{report_id}/comments` | Required | List comments (staff-only internal comments filtered by role) |
 | `POST` | `/reports/{report_id}/attachments` | Required (RESEARCHER) | Upload a file attachment |
@@ -144,7 +144,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `GET` | `/triage/queue` | Required (STAFF, ADMIN) | List reports pending triage with bug review progress and AI flags |
-| `POST` | `/triage/{report_id}/bugs/{bug_id}/review` | Required (STAFF, ADMIN) | Review a single bug (ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO) with optional severity override |
+| `POST` | `/triage/{report_id}/bugs/{bug_id}/review` | Required (STAFF, ADMIN) | Review a single bug (ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO); accepted bugs now require `final_severity` and an exact `final_bounty_amount` within the program tier range |
 | `POST` | `/triage/{report_id}/review` | Required (STAFF, ADMIN) | Finalize the entire report after all bugs are reviewed |
 | `POST` | `/triage/{report_id}/set-severity` | Required (STAFF, ADMIN) | Override AI-suggested severity and CVSS score for a bug |
 | `GET` | `/triage/{report_id}/similar` | Required (STAFF, ADMIN) | Get similar bugs detected by AI for each bug in the report |
@@ -164,14 +164,14 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 
 ## Payments — `/payments`
 
-Payment and escrow endpoints for org members. After a researcher signs an NDA their status is `PENDING_ESCROW`; the org must fund escrow (`hold-escrow`) to move the researcher to ACTIVE.
+Payment and escrow endpoints for org members. After a researcher signs an NDA their status is `PENDING_ESCROW`; the org must fund escrow (`hold-escrow`) to move the researcher to ACTIVE. For accepted reports, the same final bounty invoice is funded first to unlock full report details, then only released to the researcher wallet after org confirmation or an admin ruling in the researcher's favor.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `GET` | `/payments/pending-escrows` | Required (ORG_MEMBER) | List researchers awaiting escrow funding |
 | `POST` | `/payments/hold-escrow` | Required (ORG_MEMBER) | Fund escrow (Mastercard/Visa, Luhn-validated); flips researcher to ACTIVE and generates VPN credentials |
-| `POST` | `/payments/down-payment` | Required (ORG_MEMBER) | Record 20% down payment on an accepted report; creates a HELD invoice |
-| `POST` | `/payments/final-payment` | Required (ORG_MEMBER) | Release full bounty to researcher wallet for all confirmed bugs in an invoice |
+| `POST` | `/payments/down-payment` | Required (ORG_MEMBER) | Fund the current final bounty invoice for an accepted report; creates a HELD payment and unlocks the full report without paying the researcher yet |
+| `POST` | `/payments/final-payment` | Required (ORG_MEMBER) | Release a funded invoice to the researcher wallet (legacy/manual path; normal flow is org confirmation on the report) |
 | `GET` | `/payments/invoices/{invoice_id}` | Required (ORG_MEMBER, ADMIN) | Get invoice details |
 
 ---

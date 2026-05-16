@@ -13,10 +13,17 @@ from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program, ProgramStatus, Scope
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
-from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus
+from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus, PaymentStatus
 from app.services.researcher_readiness import (
     raise_if_not_active_engagement,
     raise_if_researcher_not_ready,
+)
+from app.services import triage_service
+from app.services.bounty_payout import (
+    get_invoice_payment,
+    get_latest_report_invoice,
+    prepare_report_bounty_invoice,
+    release_report_bounty_payout,
 )
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
@@ -83,6 +90,42 @@ def _get_researcher(db: Session, user: User) -> ResearcherModel:
     if not r:
         raise HTTPException(404, "Researcher profile not found")
     return r
+
+
+def _get_org_member(db: Session, user: User):
+    from app.models.org import Organization_Member
+
+    return db.query(Organization_Member).filter(
+        Organization_Member.user_id == user.user_id,
+        Organization_Member.is_active == True,
+    ).first()
+
+
+def _assert_org_can_access_report(db: Session, user: User, report: Vulnerability_Report) -> None:
+    member = _get_org_member(db, user)
+    if not member:
+        raise HTTPException(403, "No active organization membership found")
+    program = db.query(Program).filter(Program.program_id == report.program_id).first()
+    if not program or program.organization_id != member.organization_id:
+        raise HTTPException(403, "Report does not belong to your organization's program")
+
+
+def _report_short_summary(db: Session, report: Vulnerability_Report, bug: Bug | None = None) -> str | None:
+    if bug and bug.bug_summary:
+        return bug.bug_summary
+    from app.models.triage import Triage
+
+    triage = db.query(Triage).join(Bug, Triage.bug_id == Bug.bug_id).filter(Bug.report_id == report.report_id).first()
+    if triage and triage.ai_summary:
+        return triage.ai_summary
+    return report.overview
+
+
+def _payment_unlock_state(db: Session, report: Vulnerability_Report) -> tuple[bool, Invoice | None]:
+    invoice = get_latest_report_invoice(db, report)
+    payment = get_invoice_payment(db, invoice)
+    unlocked = bool(payment and payment.status in [PaymentStatus.HELD, PaymentStatus.COMPLETED])
+    return unlocked, invoice
 
 
 def _is_active_researcher(db: Session, researcher_id: bytes, program_id: bytes) -> bool:
@@ -157,20 +200,22 @@ def _report_to_dict(report: Vulnerability_Report, include_technical: bool = True
         "program_id": bin_to_uuid(report.program_id),
         "program_title": program_title,
         "title": report.title,
-        "overview": report.overview,
+        "overview": report.overview if include_technical else None,
         "total_bugs_submitted": report.total_bugs_submitted,
         "status": report.status,
         "is_locked": report.is_locked,
         "created_at": report.created_at,
         "submitted_at": report.submitted_at,
         "updated_at": report.updated_at,
+        "retriage_round": getattr(report, "retriage_round", 0),
+        "latest_org_feedback": getattr(report, "latest_org_feedback", None),
         "quality_score_overall": getattr(report, "quality_score_overall", None),
         "quality_score_reproducibility": getattr(report, "quality_score_reproducibility", None),
         "quality_score_evidence": getattr(report, "quality_score_evidence", None),
         "quality_score_clarity": getattr(report, "quality_score_clarity", None),
     }
     if not include_technical:
-        d["_note"] = "Full technical details available after invoice payment"
+        d["_note"] = "Full technical details available after invoice funding"
     return d
 
 
@@ -308,8 +353,16 @@ def list_reports(
         prog_title = prog.title if prog else None
         alias = _hacker_alias(bin_to_uuid(r.researcher_id))
 
-        d = _report_to_dict(r, include_technical=True,
+        include_technical = True
+        active_invoice = None
+        if current_user.user_type == UserType.ORG_MEMBER:
+            include_technical, active_invoice = _payment_unlock_state(db, r)
+
+        d = _report_to_dict(r, include_technical=include_technical,
                             researcher_alias=alias, program_title=prog_title)
+        if current_user.user_type == UserType.ORG_MEMBER:
+            d["payment_unlocked"] = include_technical
+            d["invoice_id"] = bin_to_uuid(active_invoice.invoice_id) if active_invoice else None
 
         # Attach bugs with triage AI data
         bugs = db.query(Bug).filter(Bug.report_id == r.report_id).all()
@@ -319,31 +372,37 @@ def list_reports(
                 "bug_id": bin_to_uuid(bug.bug_id),
                 "bug_title": bug.bug_title,
                 "bug_type": bug.bug_type,
-                "cwe_type": bug.cwe_type,
                 "reported_severity": bug.reported_severity,
                 "final_severity": bug.final_severity,
-                "final_cvss_score": bug.final_cvss_score,
                 "status": bug.status,
-                "asset_domain": bug.asset_domain,
-                "affected_component": bug.affected_component,
-                "vulnerable_parameter": bug.vulnerable_parameter,
-                "bug_summary": bug.bug_summary,
-                "reproduction_steps": bug.reproduction_steps,
-                "impact": bug.impact,
-                "recommendation": bug.recommendation,
+                "short_summary": _report_short_summary(db, r, bug),
             }
+            if include_technical:
+                b.update({
+                    "cwe_type": bug.cwe_type,
+                    "final_cvss_score": bug.final_cvss_score,
+                    "final_bounty_amount": str(bug.final_bounty_amount) if bug.final_bounty_amount is not None else None,
+                    "asset_domain": bug.asset_domain,
+                    "affected_component": bug.affected_component,
+                    "vulnerable_parameter": bug.vulnerable_parameter,
+                    "bug_summary": bug.bug_summary,
+                    "reproduction_steps": bug.reproduction_steps,
+                    "impact": bug.impact,
+                    "recommendation": bug.recommendation,
+                })
             # Attach AI triage data
             triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
             if triage:
-                b["triage"] = {
-                    "ai_severity": triage.ai_severity,
-                    "ai_cvss": triage.ai_cvss,
-                    "ai_similarity": triage.ai_similarity,
-                    "ai_summary": triage.ai_summary,
-                    "triage_decision": triage.triage_decision,
-                    "triage_comment": triage.triage_comment,
-                    "review_status": triage.review_status,
-                }
+                if include_technical or current_user.user_type in [UserType.STAFF, UserType.ADMIN, UserType.RESEARCHER]:
+                    b["triage"] = {
+                        "ai_severity": triage.ai_severity,
+                        "ai_cvss": triage.ai_cvss,
+                        "ai_similarity": triage.ai_similarity,
+                        "ai_summary": triage.ai_summary,
+                        "triage_decision": triage.triage_decision,
+                        "triage_comment": triage.triage_comment,
+                        "review_status": triage.review_status,
+                    }
             bug_list.append(b)
         d["bugs"] = bug_list
         items.append(d)
@@ -370,24 +429,24 @@ def get_report(
         raise HTTPException(404, "Report not found")
 
     include_technical = True
+    active_invoice = None
+
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = _get_researcher(db, current_user)
+        if report.researcher_id != researcher.researcher_id:
+            raise HTTPException(403, "Access denied")
 
     if current_user.user_type == UserType.ORG_MEMBER:
-        # Check invoice paid
-        invoice = db.query(Invoice).filter(
-            Invoice.report_id == report.report_id,
-            Invoice.status == InvoiceStatus.PAID,
-        ).first()
-        include_technical = invoice is not None
+        _assert_org_can_access_report(db, current_user, report)
+        include_technical, active_invoice = _payment_unlock_state(db, report)
 
     result = _report_to_dict(report, include_technical)
     result["payment_unlocked"] = include_technical
+    result["invoice_id"] = bin_to_uuid(active_invoice.invoice_id) if active_invoice else None
 
     if not include_technical and current_user.user_type == UserType.ORG_MEMBER:
-        from app.models.triage import Triage
-        triage = db.query(Triage).join(
-            Bug, Triage.bug_id == Bug.bug_id
-        ).filter(Bug.report_id == report.report_id).first()
-        result["preview_summary"] = triage.ai_summary if triage else None
+        bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+        result["preview_summary"] = _report_short_summary(db, report, bugs[0] if bugs else None)
 
     # Include bugs
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
@@ -399,8 +458,8 @@ def get_report(
             "bug_type": bug.bug_type,
             "reported_severity": bug.reported_severity,
             "final_severity": bug.final_severity,
-            "final_cvss_score": bug.final_cvss_score,
             "status": bug.status,
+            "short_summary": _report_short_summary(db, report, bug),
         }
         if include_technical:
             b["bug_description"] = bug.bug_description
@@ -415,6 +474,8 @@ def get_report(
             b["asset_identifier"] = bug.asset_identifier
             b["cwe_type"] = bug.cwe_type
             b["endpoint_url"] = bug.endpoint_url
+            b["final_cvss_score"] = bug.final_cvss_score
+            b["final_bounty_amount"] = str(bug.final_bounty_amount) if bug.final_bounty_amount is not None else None
         bug_list.append(b)
 
     result["bugs"] = bug_list
@@ -606,6 +667,7 @@ def update_report(
         report.status = ReportStatus.SUBMITTED
         report.is_locked = True
         report.submitted_at = datetime.now(timezone.utc)
+        report.latest_org_feedback = None
 
     report.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -686,6 +748,19 @@ def get_attachment(
     att = db.query(Attachment).filter(Attachment.attachment_id == uuid_to_bin(attachment_id)).first()
     if not att:
         raise HTTPException(404, "Attachment not found")
+    report = db.query(Vulnerability_Report).filter(Vulnerability_Report.report_id == att.report_id).first()
+    if not report or bin_to_uuid(report.report_id) != report_id:
+        raise HTTPException(404, "Report not found")
+
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = _get_researcher(db, current_user)
+        if report.researcher_id != researcher.researcher_id:
+            raise HTTPException(403, "Access denied")
+    elif current_user.user_type == UserType.ORG_MEMBER:
+        _assert_org_can_access_report(db, current_user, report)
+        include_technical, _ = _payment_unlock_state(db, report)
+        if not include_technical:
+            raise HTTPException(402, "Invoice funding required before attachments can be viewed")
     # In production, return a signed URL. For now, return file path info.
     return {
         "attachment_id": attachment_id,
@@ -720,41 +795,39 @@ def org_review_report(
     if report.status != ReportStatus.ACCEPTED:
         raise HTTPException(400, f"Report must be in ACCEPTED status for org review (current: {report.status.value})")
 
-    # Verify the org member owns the program this report belongs to
-    from app.models.org import Organization_Member
-    member = db.query(Organization_Member).filter(
-        Organization_Member.user_id == current_user.user_id,
-        Organization_Member.is_active == True,
-    ).first()
-    if not member:
-        raise HTTPException(403, "No active organization membership found")
+    _assert_org_can_access_report(db, current_user, report)
 
-    program = db.query(Program).filter(Program.program_id == report.program_id).first()
-    if not program or program.organization_id != member.organization_id:
-        raise HTTPException(403, "Report does not belong to your organization's program")
-
-    # Enforce down payment gate
-    paid_invoice = db.query(Invoice).filter(
-        Invoice.report_id == report.report_id,
-        Invoice.status == InvoiceStatus.PAID,
-    ).first()
-    if not paid_invoice:
-        raise HTTPException(402, "Down payment required before reviewing findings")
+    invoice = get_latest_report_invoice(db, report)
+    payment = get_invoice_payment(db, invoice)
+    if not invoice or not payment or payment.status not in [PaymentStatus.HELD, PaymentStatus.COMPLETED]:
+        raise HTTPException(402, "Invoice funding required before reviewing findings")
 
     if body.decision == "ACCEPT":
-        report.status = ReportStatus.RESOLVED
+        prepared = prepare_report_bounty_invoice(db, report)
+        latest_invoice = prepared.invoice
+        latest_payment = get_invoice_payment(db, latest_invoice)
+        if not latest_invoice or latest_invoice.invoice_id != invoice.invoice_id:
+            raise HTTPException(409, "Bounty amount changed after re-triage. Review and fund the updated invoice before confirming.")
+        if not latest_payment or latest_payment.status not in [PaymentStatus.HELD, PaymentStatus.COMPLETED]:
+            raise HTTPException(409, "The latest invoice must be funded before confirmation")
+        try:
+            release_report_bounty_payout(db, report, invoice=latest_invoice)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
     else:
-        report.status = ReportStatus.DISPUTED
-        # Create a Dispute record so admin can see and rule on it
+        if not body.rejection_reason or not body.rejection_reason.strip():
+            raise HTTPException(400, "rejection_reason is required when disputing a report")
+        report.latest_org_feedback = body.rejection_reason.strip()
         from app.models.review import Dispute, DisputeStatus
         dispute = Dispute(
             dispute_id=generate_uuid_bin(),
             created_by_user_id=current_user.user_id,
             report_id=report.report_id,
-            reason=body.rejection_reason or "Organization rejected triaged report",
+            reason=report.latest_org_feedback,
             status=DisputeStatus.PENDING,
         )
         db.add(dispute)
+        triage_service.reset_report_for_retriage(db, report)
 
     report.updated_at = datetime.now(timezone.utc)
     db.commit()

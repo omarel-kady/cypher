@@ -28,7 +28,10 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - A researcher must reach **ACTIVE** status (completed 3-way handshake + signed NDA) before submitting reports to a program.
 - The platform deducts a **10% fee** from every bounty payout. Researchers receive 90%; the org pays 100% + platform fee.
 - Financial transactions use a **double-entry ledger** — every debit has a corresponding credit; no money is created or destroyed outside ledger entries.
+- For accepted reports, the organization can only see **severity + short summary** until it funds the final bounty invoice. Funding unlocks the full report, but the researcher wallet is credited only after org confirmation or an admin ruling for the researcher.
 - Reports cannot be edited once status leaves **DRAFT**. Org review and triage decisions are append-only.
+
+Exception: if an organization disputes an accepted report, the report is reopened in `NEEDS_INFO`, the researcher can read the org feedback, edit the report, and the full triage process restarts from scratch.
 - MFA lockout is enforced after **5 failed attempts** — a 15-minute cooldown is mandatory before retry.
 - Organizations must pass **admin document verification** before their programs go live.
 
@@ -78,6 +81,7 @@ Cypher is a full-stack bug bounty and vulnerability disclosure platform. It conn
 - **Twilio credentials required** for SMS/WhatsApp MFA — without them, OTP delivery falls back to console logging.
 - **SMTP credentials required** for email — without them, email tasks fall back to console logging (no crash).
 - **AI analysis is not deep learning** — TF-IDF + keyword matching + NVIDIA NIM LLM (deepseek-r1); it suggests severity and generates summaries/remediation, but staff always have final say.
+- **Accepted bug payouts are triage-selected** — triage staff choose an exact `final_bounty_amount`, and the backend enforces that it falls inside the configured reward range for the chosen final severity.
 - **UUID handling** — `uuid_helpers.py` provides `bin_to_uuid()` and `uuid_to_bin()` helpers which are pass-throughs on PostgreSQL but must always be used at API boundaries for portability and to ensure IDs are serialized as strings (never raw bytes).
 - **Reputation is eventually consistent** — recalculated via async Celery task; it may lag slightly after a new review.
 - The `.env` file must be present and correctly configured; missing env vars will cause startup failures, not graceful degradation.

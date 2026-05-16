@@ -86,8 +86,8 @@
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `vulnerability_report` | Report container | `report_id` (PK), `researcher_id` (FK→researcher), `program_id` (FK→program), `title`, `overview`, `total_bugs_submitted`, `account_details` (AES-256 encrypted, LargeBinary), `is_locked`, `assigned_staff_id` (FK→staff, nullable), `status` (DRAFT/SUBMITTED/IN_REVIEW/NEEDS_INFO/ACCEPTED/REJECTED/RESOLVED/DISPUTED), `created_at`, `submitted_at`, `updated_at` |
-| `bug` | Individual vulnerability | `bug_id` (PK), `report_id` (FK→vulnerability_report), `bug_title`, `bug_type`, `bug_summary`, `bug_description`, `asset_domain`, `asset_identifier`, `affected_component`, `vulnerable_parameter`, `reproduction_steps`, `poc_details`, `impact`, `recommendation`, `endpoint_url`, `cwe_type`, `reported_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `final_severity`, `final_cvss_score`, `status` (NEW/IN_REVIEW/CONFIRMED/FIXED/WONT_FIX/DUPLICATE), `contributed_to_training`, `created_at`, `finalized_at` |
+| `vulnerability_report` | Report container | `report_id` (PK), `researcher_id` (FK→researcher), `program_id` (FK→program), `title`, `overview`, `total_bugs_submitted`, `account_details` (AES-256 encrypted, LargeBinary), `is_locked`, `assigned_staff_id` (FK→staff, nullable), `retriage_round`, `latest_org_feedback`, `status` (DRAFT/SUBMITTED/IN_REVIEW/NEEDS_INFO/ACCEPTED/REJECTED/RESOLVED/DISPUTED), `created_at`, `submitted_at`, `updated_at` |
+| `bug` | Individual vulnerability | `bug_id` (PK), `report_id` (FK→vulnerability_report), `bug_title`, `bug_type`, `bug_summary`, `bug_description`, `asset_domain`, `asset_identifier`, `affected_component`, `vulnerable_parameter`, `reproduction_steps`, `poc_details`, `impact`, `recommendation`, `endpoint_url`, `cwe_type`, `reported_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `final_severity`, `final_cvss_score`, `final_bounty_amount`, `status` (NEW/IN_REVIEW/CONFIRMED/FIXED/WONT_FIX/DUPLICATE), `contributed_to_training`, `created_at`, `finalized_at` |
 | `attachment` | Report file uploads | `attachment_id` (PK), `report_id` (FK→vulnerability_report), `file_name`, `file_path`, `file_size`, `file_type`, `uploaded_at` |
 | `report_comment` | Comments on reports | `comment_id` (PK), `report_id` (FK→vulnerability_report), `triage_team_id` (FK→triage_team, nullable), `comment_text`, `audience` (PUBLIC/INTERNAL), `created_at` |
 
@@ -113,8 +113,8 @@
 |-------|---------|------------|
 | `wallet` | Balance ledger per entity | `wallet_id` (PK), `user_id` (FK→user, nullable), `organization_id` (FK→organization, nullable), `current_balance` (DECIMAL 15,2), `currency_code` (FK→currency), `last_updated_at`, `is_active` |
 | `ledger_entry` | Double-entry transaction log | `ledger_id` (PK), `wallet_id` (FK→wallet), `entry_type` (CREDIT/DEBIT), `amount`, `reference_type` (BOUNTY_PAYOUT/WITHDRAWAL/PLATFORM_FEE/DEPOSIT), `reference_id`, `balance_after`, `created_at` |
-| `invoice` | Aggregated billing per report/program | `invoice_id` (PK), `organization_id`, `program_id`, `researcher_id` (FK→researcher, nullable), `report_id` (FK→vulnerability_report, nullable), `total_bug_count`, `accepted_bug_count`, `total_bounty_amount`, `researcher_bounty_amount`, `currency`, `status` (DRAFT/SENT/PAID/OVERDUE/CANCELLED), `issued_at`, `paid_at` |
-| `payment` | Payment records | `payment_id` (PK), `invoice_id` (FK→invoice), `amount`, `currency`, `payment_method` (CREDIT_CARD/BANK_TRANSFER/IBAN), `card_type` (VISA/MASTERCARD/AMEX), `status` (PENDING/HELD/COMPLETED/FAILED/REFUNDED), `transaction_reference`, `created_at`, `due_date` |
+| `invoice` | Aggregated billing per report/program | `invoice_id` (PK), `organization_id`, `program_id`, `researcher_id` (FK→researcher, nullable), `report_id` (FK→vulnerability_report, nullable), `total_bug_count`, `accepted_bug_count`, `total_bounty_amount`, `researcher_bounty_amount`, `currency`, `status` (DRAFT/SENT/PAID/OVERDUE/CANCELLED). For accepted reports, triage prepares a DRAFT final-bounty invoice; org funding moves it to the unlock/held state; payout release later marks it PAID. |
+| `payment` | Payment records | `payment_id` (PK), `invoice_id` (FK→invoice), `amount`, `currency`, `payment_method` (CREDIT_CARD/BANK_TRANSFER/IBAN), `card_type` (VISA/MASTERCARD/AMEX), `status` (PENDING/HELD/COMPLETED/FAILED/REFUNDED), `transaction_reference`, `created_at`, `due_date`. `HELD` means the org funded the invoice and unlocked the full report, but the researcher wallet is still untouched. |
 | `bounty_payout` | Per-bug bounty allocation | `payout_id` (PK), `bug_id` (FK→bug), `invoice_id`, `researcher_id`, `researcher_amount`, `platform_fee`, `currency`, `created_at` |
 | `withdrawal` | Researcher withdrawal requests | `withdrawal_id` (PK), `wallet_id` (FK→wallet), `amount`, `currency`, `method` (BANK_TRANSFER/MOBILE_WALLET), `account_details` (encrypted JSON text), `status` (PENDING/PROCESSING/COMPLETED/FAILED/CANCELLED), `created_at`, `processed_at` |
 | `currency` | Currency reference | `currency_code` (PK, e.g. USD), `name`, `symbol` |
@@ -209,9 +209,14 @@ PENDING_ADMIN_APPROVAL → APPROVED → RUNNING → COMPLETED
 ### `invoice.status`
 ```
 DRAFT → SENT → PAID
-             → OVERDUE
-             → CANCELLED
+              → OVERDUE
+              → CANCELLED
 ```
+
+Accepted-report meaning:
+- `DRAFT`: triage prepared or refreshed the latest final-bounty invoice
+- `SENT` + payment `HELD`: org funded the invoice and can see full report details
+- `PAID` + payment `COMPLETED`: researcher payout released
 
 ### `withdrawal.status`
 ```

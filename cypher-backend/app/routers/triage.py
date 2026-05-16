@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.database import get_db
 from app.dependencies import get_current_user
+from app.models.program import Program, Program_Reward_Config
 from app.models.user import User, UserType, Staff
 from app.models.report import Vulnerability_Report, Bug, ReportStatus, BugStatus, Severity
 from app.models.triage import Triage, Similar_Bug, TriageDecision, TriageReviewStatus, CypherAIVerification, AIVerificationStatus
@@ -16,7 +17,7 @@ from app.utils.search import fuzzy_filter_items
 from app.models.user import Researcher as ResearcherModel
 from app.models.org import Organization_Member
 from app.services import triage_service, ai_vpn_tester
-from app.services.bounty_payout import execute_report_bounty_payout
+from app.services.bounty_payout import prepare_report_bounty_invoice
 import logging
 
 _log = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ class BugReviewRequest(BaseModel):
     action: TriageDecision
     final_severity: Optional[Severity] = None
     final_cvss_score: Optional[float] = None
+    final_bounty_amount: Optional[float] = None
     comment: Optional[str] = None
 
 
@@ -105,6 +107,21 @@ def _notify_report_status(db: Session, report: "Vulnerability_Report", new_statu
                     )
     except Exception as e:
         _log.warning("Failed to dispatch report status notifications: %s", e)
+
+
+def _reward_bounds_for_severity(config: Program_Reward_Config | None, severity: Severity | None) -> tuple[float, float]:
+    if severity == Severity.NONE:
+        return 0.0, 0.0
+    if not config or severity is None:
+        return 0.0, float("inf")
+    mapping = {
+        Severity.LOW: (config.low_bounty_min, config.low_bounty_max),
+        Severity.MEDIUM: (config.medium_bounty_min, config.medium_bounty_max),
+        Severity.HIGH: (config.high_bounty_min, config.high_bounty_max),
+        Severity.CRITICAL: (config.critical_bounty_min, config.critical_bounty_max),
+    }
+    low, high = mapping.get(severity, (0, 0))
+    return float(low or 0), float(high or 0)
 
 
 def _staff_display(db: Session, staff_id) -> dict | None:
@@ -279,6 +296,25 @@ def review_bug(
     if body.final_cvss_score is not None and (body.final_cvss_score < 0.0 or body.final_cvss_score > 10.0):
         raise HTTPException(400, "CVSS score must be between 0.0 and 10.0")
 
+    if body.action == TriageDecision.ACCEPTED:
+        if body.final_severity is None:
+            raise HTTPException(400, "final_severity is required for accepted bugs")
+        if body.final_bounty_amount is None:
+            raise HTTPException(400, "final_bounty_amount is required for accepted bugs")
+        program = db.query(Program).filter(Program.program_id == report.program_id).first()
+        reward_config = (
+            db.query(Program_Reward_Config)
+            .filter(Program_Reward_Config.program_id == program.program_id)
+            .first()
+            if program
+            else None
+        )
+        low, high = _reward_bounds_for_severity(reward_config, body.final_severity)
+        if body.final_severity == Severity.NONE and float(body.final_bounty_amount) != 0.0:
+            raise HTTPException(400, "NONE severity bugs must have a zero bounty")
+        if body.final_severity != Severity.NONE and not (low <= float(body.final_bounty_amount) <= high):
+            raise HTTPException(400, f"Bounty amount must be between {low:.2f} and {high:.2f} for {body.final_severity.value}")
+
     if body.action == TriageDecision.NEEDS_INFO:
         bug.status = BugStatus.IN_REVIEW
         report.status = ReportStatus.NEEDS_INFO
@@ -291,6 +327,8 @@ def review_bug(
         bug.final_severity = body.final_severity
     if body.final_cvss_score is not None:
         bug.final_cvss_score = str(body.final_cvss_score)
+    if body.final_bounty_amount is not None:
+        bug.final_bounty_amount = body.final_bounty_amount
     if body.action != TriageDecision.NEEDS_INFO:
         bug.finalized_at = datetime.now(timezone.utc)
 
@@ -317,6 +355,7 @@ def review_bug(
             "action": body.action,
             "final_severity": body.final_severity,
             "final_cvss_score": body.final_cvss_score,
+            "final_bounty_amount": body.final_bounty_amount,
             "comment": body.comment,
         },
     )
@@ -382,10 +421,10 @@ def review_report(
 
     payout_result = None
     if body.action == TriageDecision.ACCEPTED:
-        payout_result = execute_report_bounty_payout(db, report)
+        payout_result = prepare_report_bounty_invoice(db, report)
 
     # Release load when report reaches terminal status
-    if report.status in terminal_statuses:
+    if report.status in [ReportStatus.REJECTED, ReportStatus.RESOLVED]:
         triage_service.release_report_load(db, report)
 
     for bug in bugs:
@@ -406,6 +445,7 @@ def review_report(
                     "automatic_payout": {
                         "total_researcher_payout": str(payout_result.total_researcher_payout),
                         "created_payout_count": payout_result.created_payout_count,
+                        "invoice_id": bin_to_uuid(payout_result.invoice.invoice_id) if payout_result.invoice else None,
                     } if payout_result else None,
                 })
     db.commit()
@@ -442,7 +482,7 @@ def review_report(
 
     response = {"message": f"Report {body.action.value.lower()}", "report_status": report.status.value}
     if payout_result:
-        response["automatic_payout"] = {
+        response["invoice_preview"] = {
             "total_researcher_payout": str(payout_result.total_researcher_payout),
             "created_payout_count": payout_result.created_payout_count,
             "invoice_id": bin_to_uuid(payout_result.invoice.invoice_id) if payout_result.invoice else None,

@@ -9,8 +9,8 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
-from app.models.program import Program, Program_Reward_Config
-from app.models.report import Vulnerability_Report, Bug, BugStatus
+from app.models.program import Program
+from app.models.report import Vulnerability_Report, Bug, BugStatus, ReportStatus
 from app.models.finance import (
     Wallet, Ledger_Entry, Invoice, Payment, Bounty_Payout,
     InvoiceStatus, PaymentStatus, PaymentMethod, CardType, LedgerEntryType, LedgerReferenceType
@@ -21,7 +21,12 @@ from app.utils.audit import write_audit
 from app.config import settings
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.models.vpn import VPNMode, VPNProvisioningStatus, VPN_ProvisioningRequest
-from app.services.bounty_payout import execute_report_bounty_payout
+from app.services.bounty_payout import (
+    get_invoice_payment,
+    get_latest_report_invoice,
+    prepare_report_bounty_invoice,
+    release_report_bounty_payout,
+)
 from app.services.vpn_service import generate_totp_secret, generate_vpn_credentials
 from app.tasks.email_tasks import send_vpn_ready_email
 from app.constants.currency import DEFAULT_CURRENCY_CODE, format_money
@@ -175,72 +180,30 @@ def down_payment(
     if program.organization_id != org.organization_id:
         raise HTTPException(403, "Access denied")
 
+    if report.status != ReportStatus.ACCEPTED:
+        raise HTTPException(409, "Report must be accepted before payment can unlock full details")
+
     _validate_egyptian_payment_details(_payment_details_from_down_payment(body))
 
-    # Check if invoice already exists (prevent double-charging)
-    existing = db.query(Invoice).filter(
-        Invoice.report_id == report.report_id,
-        Invoice.status.in_([InvoiceStatus.SENT, InvoiceStatus.PAID]),
-    ).first()
-    if existing:
+    prepared = prepare_report_bounty_invoice(db, report)
+    invoice = prepared.invoice
+    if not invoice:
+        raise HTTPException(400, "No accepted bugs are available for payment")
+
+    existing_payment = get_invoice_payment(db, invoice)
+    if existing_payment and existing_payment.status in [PaymentStatus.HELD, PaymentStatus.COMPLETED]:
         raise HTTPException(409, detail={
-            "message": "An invoice already exists for this report",
-            "invoice_id": bin_to_uuid(existing.invoice_id),
-            "status": existing.status,
+            "message": "This invoice has already been funded",
+            "invoice_id": bin_to_uuid(invoice.invoice_id),
+            "status": existing_payment.status,
         })
 
-    # Calculate amounts using the program's reward_config
-    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
-    accepted_bugs = [b for b in bugs if b.status == BugStatus.CONFIRMED]
-
-    reward_config = db.query(Program_Reward_Config).filter(
-        Program_Reward_Config.program_id == program.program_id
-    ).first()
-
-    # Down payment = 20% of estimated total bounty based on program reward config
-    # Estimate = number of bugs × average tier midpoint × 20% down-payment rate
-    DOWN_PAYMENT_RATE = 0.20
-    if reward_config:
-        tier_midpoints = []
-        for lo, hi in [
-            (float(reward_config.low_bounty_min), float(reward_config.low_bounty_max)),
-            (float(reward_config.medium_bounty_min), float(reward_config.medium_bounty_max)),
-            (float(reward_config.high_bounty_min), float(reward_config.high_bounty_max)),
-            (float(reward_config.critical_bounty_min), float(reward_config.critical_bounty_max)),
-        ]:
-            if hi > 0:
-                tier_midpoints.append((lo + hi) / 2)
-        avg_bounty = sum(tier_midpoints) / len(tier_midpoints) if tier_midpoints else 2500.0
-    else:
-        avg_bounty = 2500.0  # conservative EGP fallback when no reward config set
-
-    down_amount = round(float(len(bugs)) * avg_bounty * DOWN_PAYMENT_RATE, 2)
-    # Enforce a minimum of 500 EGP/bug so the invoice is never trivially zero
-    min_down = float(len(bugs)) * 500.0
-    if down_amount < min_down:
-        down_amount = min_down
-
-    invoice = Invoice(
-        invoice_id=generate_uuid_bin(),
-        organization_id=org.organization_id,
-        program_id=report.program_id,
-        researcher_id=report.researcher_id,
-        report_id=report.report_id,
-        total_bug_count=len(bugs),
-        accepted_bug_count=len(accepted_bugs),
-        total_bounty_amount=down_amount,
-        researcher_bounty_amount=down_amount * (1 - settings.PLATFORM_FEE_PERCENT / 100),
-        currency=DEFAULT_CURRENCY_CODE,
-        status=InvoiceStatus.SENT,
-        issued_at=datetime.now(timezone.utc),
-    )
-    db.add(invoice)
-    db.flush()
+    invoice.status = InvoiceStatus.SENT
 
     payment = Payment(
         payment_id=generate_uuid_bin(),
         invoice_id=invoice.invoice_id,
-        amount=down_amount,
+        amount=invoice.total_bounty_amount,
         currency=DEFAULT_CURRENCY_CODE,
         payment_method=body.payment_method,
         card_type=body.card_type,
@@ -252,13 +215,13 @@ def down_payment(
 
     write_audit(db, action="DOWN_PAYMENT_CREATED", user_id=bin_to_uuid(current_user.user_id),
                 target_entity="invoice", target_entity_id=bin_to_uuid(invoice.invoice_id),
-                new_payload={"amount": str(down_amount)})
+                new_payload={"amount": str(invoice.total_bounty_amount)})
     db.commit()
 
     return {
-        "message": "Down payment recorded in Egyptian Pounds. Full report details are now accessible.",
+        "message": "Invoice funded. Full report details are now accessible, but the researcher has not been paid yet.",
         "invoice_id": bin_to_uuid(invoice.invoice_id),
-        "amount": down_amount,
+        "amount": invoice.total_bounty_amount,
         "currency": DEFAULT_CURRENCY_CODE,
         "legal_currency_notice": "All Cypher invoices, fees, rewards, escrow holds, receipts, and withdrawals are legally denominated and settled exclusively in Egyptian Pounds (EGP).",
         "status": "HELD",
@@ -655,7 +618,10 @@ def final_payment(
     if not researcher:
         raise HTTPException(500, "Researcher profile not found — cannot process payout")
 
-    payout = execute_report_bounty_payout(db, report)
+    try:
+        payout = release_report_bounty_payout(db, report, invoice=invoice)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
     if payout.total_researcher_payout == 0:
         raise HTTPException(400, "No confirmed bugs to pay bounty for")
 
@@ -670,7 +636,7 @@ def final_payment(
     db.commit()
 
     return {
-        "message": "Final payment processed and bounties credited to researcher wallet",
+        "message": "Final payment processed and bounty released to researcher wallet",
         "total_researcher_payout": str(payout.total_researcher_payout),
         "created_payout_count": payout.created_payout_count,
         "currency": DEFAULT_CURRENCY_CODE,

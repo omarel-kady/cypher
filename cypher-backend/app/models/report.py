@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey, LargeBinary
+    Column, String, Boolean, Enum, DateTime, Integer, Text, ForeignKey, LargeBinary, DECIMAL
 )
 from app.database import Base
 from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
@@ -61,6 +61,8 @@ class Vulnerability_Report(Base):
     status = Column(Enum(ReportStatus), default=ReportStatus.DRAFT, nullable=False)
     is_locked = Column(Boolean, default=False, nullable=False)
     assigned_staff_id = Column(UUIDType, ForeignKey("staff.staff_id"), nullable=True)
+    retriage_round = Column(Integer, default=0, nullable=False)
+    latest_org_feedback = Column(Text, nullable=True)
     # C1: Report quality scoring fields
     quality_score_reproducibility = Column(Integer, nullable=True)
     quality_score_evidence = Column(Integer, nullable=True)
@@ -93,6 +95,7 @@ class Bug(Base):
     reported_severity = Column(Enum(Severity), nullable=True)
     final_severity = Column(Enum(Severity), nullable=True)
     final_cvss_score = Column(String(10), nullable=True)
+    final_bounty_amount = Column(DECIMAL(10, 2), nullable=True)
     status = Column(Enum(BugStatus), default=BugStatus.NEW, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     finalized_at = Column(DateTime, nullable=True)

@@ -8,8 +8,9 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType
 from app.models.review import Review, Dispute, ReviewType, DisputeStatus, AdminVerdict
-from app.models.report import Vulnerability_Report
+from app.models.report import Vulnerability_Report, ReportStatus
 from app.models.admin import Admin as AdminModel
+from app.services.bounty_payout import get_latest_report_invoice, release_report_bounty_payout
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 
@@ -160,39 +161,21 @@ def resolve_dispute(
 
         # If this is a vulnerability report dispute, force payment to researcher
         if dispute.report_id:
-            from app.models.report import ReportStatus
-            from app.models.finance import Invoice, InvoiceStatus, Payment, PaymentStatus
-            from app.models.user import Researcher as ResearcherModel
-            from app.routers.payments import _execute_bounty_payout
-
             report = db.query(Vulnerability_Report).filter(
                 Vulnerability_Report.report_id == dispute.report_id
             ).first()
             if report:
-                report.status = ReportStatus.RESOLVED
-
-                # Find SENT invoice or skip if already PAID
-                invoice = db.query(Invoice).filter(
-                    Invoice.report_id == report.report_id
-                ).first()
-                if invoice and invoice.status != InvoiceStatus.PAID:
-                    # Mark payment as completed
-                    payment = db.query(Payment).filter(
-                        Payment.invoice_id == invoice.invoice_id
-                    ).first()
-                    if payment:
-                        payment.status = PaymentStatus.COMPLETED
-
-                    researcher = db.query(ResearcherModel).filter(
-                        ResearcherModel.researcher_id == report.researcher_id
-                    ).first()
-                    if researcher:
-                        forced_payout = _execute_bounty_payout(db, report, invoice, researcher)
+                invoice = get_latest_report_invoice(db, report)
+                if invoice:
+                    try:
+                        payout = release_report_bounty_payout(db, report, invoice=invoice)
+                    except ValueError as exc:
+                        raise HTTPException(409, str(exc)) from exc
+                    forced_payout = float(payout.total_researcher_payout)
 
     elif body.admin_verdict == AdminVerdict.RESOLVED_ORGANIZATION:
         # If this is a report dispute, mark report as rejected
         if dispute.report_id:
-            from app.models.report import ReportStatus
             report = db.query(Vulnerability_Report).filter(
                 Vulnerability_Report.report_id == dispute.report_id
             ).first()

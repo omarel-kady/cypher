@@ -1,6 +1,9 @@
+from datetime import datetime, timezone
+
 from sqlalchemy.orm import Session
 from app.models.user import Staff, User, StaffType
-from app.models.report import Vulnerability_Report, ReportStatus
+from app.models.report import Vulnerability_Report, ReportStatus, Bug, BugStatus
+from app.models.triage import Triage, TriageReviewStatus
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 import logging
 
@@ -82,6 +85,29 @@ def release_report_load(db: Session, report: Vulnerability_Report) -> None:
             staff.current_load -= 1
         staff.total_reviewed += 1
         db.flush()
+
+
+def reset_report_for_retriage(db: Session, report: Vulnerability_Report) -> None:
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    for bug in bugs:
+        bug.status = BugStatus.NEW
+        bug.final_severity = None
+        bug.final_cvss_score = None
+        bug.final_bounty_amount = None
+        bug.finalized_at = None
+
+        triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+        if triage:
+            triage.triage_decision = None
+            triage.triage_comment = None
+            triage.review_status = TriageReviewStatus.PENDING
+            triage.reviewed_at = None
+
+    report.status = ReportStatus.NEEDS_INFO
+    report.is_locked = False
+    report.retriage_round = int(report.retriage_round or 0) + 1
+    report.updated_at = datetime.now(timezone.utc)
+    db.flush()
 
 
 def get_team_stats(db: Session) -> list[dict]:
