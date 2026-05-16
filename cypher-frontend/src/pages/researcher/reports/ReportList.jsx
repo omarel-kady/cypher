@@ -8,15 +8,7 @@ import { PremiumCard, PremiumStatBox } from '../../../components/PremiumUI';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '../../../store/authStore';
 
-const STATUS_STYLES = {
-    SUBMITTED: 'bg-blue-500/20 text-blue-400',
-    IN_REVIEW: 'bg-yellow-500/20 text-yellow-400',
-    NEEDS_INFO: 'bg-orange-500/20 text-orange-400',
-    ACCEPTED: 'bg-green-500/20 text-green-400',
-    REJECTED: 'bg-red-500/20 text-red-400',
-    RESOLVED: 'bg-gray-500/20 text-gray-400',
-    DRAFT: 'bg-gray-600/20 text-gray-500',
-};
+const MotionDiv = motion.div;
 
 export default function ReportList() {
     const [page, setPage] = useState(1);
@@ -113,7 +105,7 @@ export default function ReportList() {
 
                     <div className="space-y-4">
                         {filteredReports.map((report) => (
-                            <motion.div
+                            <MotionDiv
                                 key={report.report_id}
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -162,7 +154,7 @@ export default function ReportList() {
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </MotionDiv>
                         ))}
                     </div>
 

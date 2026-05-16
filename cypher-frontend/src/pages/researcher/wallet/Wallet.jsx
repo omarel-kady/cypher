@@ -12,10 +12,12 @@ import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PremiumStatBox, PremiumShimmer, PremiumCard } from '../../../components/PremiumUI';
+import { PremiumStatBox, PremiumShimmer, PremiumCard, PremiumDropdown } from '../../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StaggerChildren, ScrollReveal } from '../../../components/animation';
 import { formatMoney } from '../../../utils/money';
+
+const MotionDiv = motion.div;
 
 /* ── Reference type config ─────────────────────────────────────── */
 const REF_TYPE_MAP = {
@@ -25,27 +27,110 @@ const REF_TYPE_MAP = {
     PLATFORM_FEE:   { icon: Percent,       label: 'Fee',      color: '#f59e0b', bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.2)',  glow: 'rgba(245,158,11,0.12)' },
 };
 
+const WITHDRAW_METHOD_OPTIONS = [
+    { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+    { value: 'MOBILE_WALLET', label: 'Mobile Wallet' },
+];
+
+const MOBILE_WALLET_PROVIDER_OPTIONS = [
+    { value: 'Vodafone Cash', label: 'Vodafone Cash' },
+    { value: 'Orange Cash', label: 'Orange Cash' },
+    { value: 'Etisalat Cash', label: 'Etisalat Cash' },
+    { value: 'WE Pay', label: 'WE Pay' },
+];
+
+const EGYPT_MOBILE_PREFIX = '+20';
+
+function detectEgyptianWalletProvider(raw) {
+    const digitsOnly = String(raw || '').replace(/\D/g, '');
+    const normalizedLocal = digitsOnly.startsWith('0')
+        ? digitsOnly
+        : `0${digitsOnly}`;
+    const prefix = normalizedLocal.slice(0, 3);
+
+    if (prefix === '010') return 'Vodafone Cash';
+    if (prefix === '011') return 'Etisalat Cash';
+    if (prefix === '012') return 'Orange Cash';
+    if (prefix === '015') return 'WE Pay';
+    return '';
+}
+
+function isValidEgyptianWalletLocalNumber(raw) {
+    const digitsOnly = String(raw || '').replace(/\D/g, '');
+    return /^1[0125]\d{8}$/.test(digitsOnly) || /^01[0125]\d{8}$/.test(digitsOnly);
+}
+
+function normalizeEgyptianMobileNumber(raw) {
+    const digitsOnly = String(raw || '').replace(/\D/g, '');
+    if (!isValidEgyptianWalletLocalNumber(digitsOnly)) return '';
+    const normalizedDigits = digitsOnly.startsWith('0') ? digitsOnly.slice(1) : digitsOnly;
+    return `${EGYPT_MOBILE_PREFIX}${normalizedDigits}`;
+}
+
 /* ── Withdrawal schema ─────────────────────────────────────────── */
 const withdrawSchema = z.object({
     amount: z.coerce.number().min(1, 'Amount must be at least 1 EGP'),
     method: z.enum(['BANK_TRANSFER', 'MOBILE_WALLET']),
-    account_name: z.string().min(3, 'Account holder name is required'),
+    account_name: z.string().trim().min(3, 'Account holder name is required'),
     bank_name: z.string().optional(),
     iban: z.string().optional(),
     provider: z.string().optional(),
     mobile_number: z.string().optional(),
-}).refine((data) => {
+}).superRefine((data, ctx) => {
     if (data.method === 'BANK_TRANSFER') {
-        return !!data.bank_name && !!data.iban;
+        const bankName = data.bank_name?.trim() || '';
+        const iban = data.iban?.replace(/\s+/g, '').toUpperCase() || '';
+
+        if (!bankName) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Egyptian bank name is required',
+                path: ['bank_name'],
+            });
+        }
+
+        if (!iban) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Egyptian IBAN or local account number is required',
+                path: ['iban'],
+            });
+        }
+
+        }
+    if (data.method === 'MOBILE_WALLET') {
+        const detectedProvider = detectEgyptianWalletProvider(data.mobile_number);
+
+        if (!detectedProvider) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Enter a valid Egyptian mobile number starting with 10, 11, 12, or 15 after +20',
+                path: ['mobile_number'],
+            });
+        }
+
+        if (!isValidEgyptianWalletLocalNumber(data.mobile_number)) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Enter a valid Egyptian mobile number starting with 10, 11, 12, or 15 after +20',
+                path: ['mobile_number'],
+            });
+        }
+
+        if ((data.provider || '') !== detectedProvider) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Wallet provider is detected automatically from the mobile number',
+                path: ['provider'],
+            });
+        }
     }
-    return !!data.provider && !!data.mobile_number;
-}, {
-    message: "Missing required account details",
-    path: ['account_name'],
 });
 
 /* ── Summary action box ────────────────────────────────────────── */
-function ActionBox({ icon: Icon, label, value, color, bgColor, borderColor }) {
+function ActionBox({ icon, label, value, color, bgColor, borderColor }) {
+    const Icon = icon;
+
     return (
         <div className={`relative w-full text-left p-5 rounded-[24px] border ${borderColor} ${bgColor} transition-all group overflow-hidden hover:scale-[1.02]`}>
             <div className={`h-10 w-10 rounded-2xl flex items-center justify-center mb-3 ${bgColor} border ${borderColor}`}>
@@ -65,7 +150,7 @@ function TransactionCard({ entry, index }) {
     const date = new Date(entry.created_at);
 
     return (
-        <motion.div
+        <MotionDiv
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -126,7 +211,7 @@ function TransactionCard({ entry, index }) {
                     </div>
                 </div>
             </div>
-        </motion.div>
+        </MotionDiv>
     );
 }
 
@@ -137,12 +222,23 @@ export default function ResearcherWallet() {
     const [isWithdrawing, setIsWithdrawing] = useState(false);
     const [page, setPage] = useState(1);
 
-    const { register, handleSubmit, watch, reset, formState: { errors } } = useForm({
+    const { register, handleSubmit, watch, reset, setValue, setError, clearErrors, formState: { errors } } = useForm({
         resolver: zodResolver(withdrawSchema),
-        defaultValues: { method: 'BANK_TRANSFER' }
+        defaultValues: {
+            method: 'BANK_TRANSFER',
+            account_name: '',
+            bank_name: '',
+            iban: '',
+            provider: '',
+            mobile_number: '',
+        },
+        mode: 'onBlur',
+        reValidateMode: 'onChange',
     });
 
     const withdrawMethod = watch('method', 'BANK_TRANSFER');
+    const selectedProvider = watch('provider', '');
+    const mobileNumber = watch('mobile_number', '');
 
     // Fetch Wallet
     const { data: walletData, isLoading: isWalletLoading, isError: isWalletError, refetch: refetchWallet } = useQuery({
@@ -175,16 +271,23 @@ export default function ResearcherWallet() {
     const onWithdrawSubmit = async (data) => {
         try {
             setIsWithdrawing(true);
+            clearErrors('amount');
+
+            if (Number(data.amount) > balance) {
+                setError('amount', { type: 'manual', message: 'Amount cannot exceed your available balance' });
+                return;
+            }
+
             const accountDetails = data.method === 'BANK_TRANSFER'
                 ? JSON.stringify({
                     account_name: data.account_name?.trim(),
                     bank_name: data.bank_name?.trim(),
-                    iban: data.iban?.trim(),
+                    iban: data.iban?.replace(/\s+/g, '').toUpperCase(),
                 })
                 : JSON.stringify({
                     account_name: data.account_name?.trim(),
                     provider: data.provider?.trim(),
-                    mobile_number: data.mobile_number?.trim(),
+                    mobile_number: normalizeEgyptianMobileNumber(data.mobile_number),
                 });
 
             const payload = {
@@ -196,13 +299,48 @@ export default function ResearcherWallet() {
             await walletApi.withdraw(payload);
             toast.success(`Capital disbursement initiated: ${formatMoney(data.amount)}`);
             setIsWithdrawModalOpen(false);
-            reset();
+            reset({
+                method: 'BANK_TRANSFER',
+                account_name: '',
+                bank_name: '',
+                iban: '',
+                provider: '',
+                mobile_number: '',
+            });
             queryClient.invalidateQueries({ queryKey: ['wallet'] });
             queryClient.invalidateQueries({ queryKey: ['walletHistory'] });
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Withdrawal request failed');
+            toast.error(err.userMessage || err.response?.data?.detail || 'Withdrawal request failed');
         } finally {
             setIsWithdrawing(false);
+        }
+    };
+
+    const handleMethodChange = (method) => {
+        setValue('method', method, { shouldDirty: true, shouldValidate: true });
+
+        if (method === 'BANK_TRANSFER') {
+            setValue('provider', '', { shouldDirty: true, shouldValidate: false });
+            setValue('mobile_number', '', { shouldDirty: true, shouldValidate: false });
+            clearErrors(['provider', 'mobile_number']);
+            return;
+        }
+
+        setValue('bank_name', '', { shouldDirty: true, shouldValidate: false });
+        setValue('iban', '', { shouldDirty: true, shouldValidate: false });
+        clearErrors(['bank_name', 'iban']);
+    };
+
+    const handleMobileNumberChange = (e) => {
+        const rawDigits = String(e.target.value || '').replace(/\D/g, '');
+        const nextValue = rawDigits.startsWith('0') ? rawDigits.slice(1, 11) : rawDigits.slice(0, 10);
+        const detectedProvider = detectEgyptianWalletProvider(nextValue);
+
+        setValue('mobile_number', nextValue, { shouldDirty: true, shouldValidate: true });
+        setValue('provider', detectedProvider, { shouldDirty: true, shouldValidate: true });
+
+        if (detectedProvider) {
+            clearErrors('provider');
         }
     };
 
@@ -449,14 +587,14 @@ export default function ResearcherWallet() {
             {/* Withdrawal Modal */}
             <AnimatePresence>
                 {isWithdrawModalOpen && (
-                    <motion.div
+                    <MotionDiv
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md"
                         onClick={(e) => { if (e.target === e.currentTarget) setIsWithdrawModalOpen(false); }}
                     >
-                        <motion.div
+                        <MotionDiv
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -497,6 +635,8 @@ export default function ResearcherWallet() {
                                                 {...register('amount')}
                                                 type="number"
                                                 step="0.01"
+                                                min="1"
+                                                max={Math.max(balance, 0)}
                                                 className="input w-full pr-14"
                                                 placeholder="0.00"
                                             />
@@ -508,63 +648,81 @@ export default function ResearcherWallet() {
                                     {/* Method toggle */}
                                     <div>
                                         <label className="block text-xs text-gray-500 mb-2 ml-1">Channel</label>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => reset({ ...watch(), method: 'BANK_TRANSFER' })}
-                                                className={`p-4 rounded-2xl border transition-all text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-2 ${withdrawMethod === 'BANK_TRANSFER' ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/5 text-gray-500 hover:bg-white/[0.07]'}`}
-                                            >
-                                                <Landmark size={16} /> Bank Transfer
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => reset({ ...watch(), method: 'MOBILE_WALLET' })}
-                                                className={`p-4 rounded-2xl border transition-all text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-2 ${withdrawMethod === 'MOBILE_WALLET' ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/20' : 'bg-white/5 border-white/5 text-gray-500 hover:bg-white/[0.07]'}`}
-                                            >
-                                                <Smartphone size={16} /> Mobile Wallet
-                                            </button>
-                                        </div>
+                                        <PremiumDropdown
+                                            options={WITHDRAW_METHOD_OPTIONS}
+                                            value={withdrawMethod}
+                                            onChange={handleMethodChange}
+                                            placeholder="Select withdrawal channel"
+                                            icon={withdrawMethod === 'MOBILE_WALLET' ? Smartphone : Landmark}
+                                        />
                                     </div>
                                 </div>
 
                                 {/* Account details */}
                                 <div className="space-y-4 pt-4 border-t border-white/5">
                                     <label className="block text-xs text-gray-500 mb-1 ml-1">Account Details</label>
-                                    <input
-                                        {...register('account_name')}
-                                        className="input w-full"
-                                        placeholder="Account holder full name"
-                                    />
-                                    <ErrorMsg message={errors.account_name?.message} />
+                                     <input
+                                         {...register('account_name')}
+                                         className="input w-full"
+                                         placeholder="Account holder full name"
+                                     />
+                                     <ErrorMsg message={errors.account_name?.message} />
 
-                                    {withdrawMethod === 'BANK_TRANSFER' ? (
-                                        <div className="space-y-4">
-                                            <input
-                                                {...register('bank_name')}
-                                                className="input w-full"
-                                                placeholder="Egyptian bank name"
-                                            />
-                                            <input
-                                                {...register('iban')}
-                                                className="input w-full"
-                                                placeholder="EG IBAN or local account number"
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="space-y-4">
-                                            <input
-                                                {...register('provider')}
-                                                className="input w-full"
-                                                placeholder="Vodafone Cash, Orange Cash, Etisalat Cash, or WE Pay"
-                                            />
-                                            <input
-                                                {...register('mobile_number')}
-                                                className="input w-full"
-                                                placeholder="Egyptian mobile wallet number"
-                                            />
-                                        </div>
-                                    )}
-                                </div>
+                                     {withdrawMethod === 'BANK_TRANSFER' ? (
+                                         <div className="space-y-4">
+                                             <input
+                                                 {...register('bank_name')}
+                                                 className="input w-full"
+                                                 placeholder="Egyptian bank name"
+                                             />
+                                             <ErrorMsg message={errors.bank_name?.message} />
+                                             <input
+                                                 {...register('iban')}
+                                                 className="input w-full"
+                                                 placeholder="EG IBAN or local account number"
+                                             />
+                                             <ErrorMsg message={errors.iban?.message} />
+                                         </div>
+                                     ) : (
+                                         <div className="space-y-4">
+                                             <input type="hidden" {...register('provider')} />
+                                             <div>
+                                                 <label className="block text-xs text-gray-500 mb-2 ml-1">Detected Provider</label>
+                                                 <div className={`input w-full flex items-center justify-between ${errors.provider ? 'border-red-500/50' : ''}`}>
+                                                     <div className="flex items-center gap-3 min-w-0">
+                                                         <div className="h-8 w-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+                                                             <Smartphone size={14} />
+                                                         </div>
+                                                         <span className={`text-sm font-semibold ${selectedProvider ? 'text-white' : 'text-gray-500'}`}>
+                                                             {selectedProvider || 'Provider will be detected automatically'}
+                                                         </span>
+                                                     </div>
+                                                     {selectedProvider && <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">Auto</span>}
+                                                 </div>
+                                                 <ErrorMsg message={errors.provider?.message} />
+                                             </div>
+                                             <div>
+                                                 <label className="block text-xs text-gray-500 mb-2 ml-1">Egyptian Mobile Number</label>
+                                                 <div className={`flex items-center rounded-md border bg-[var(--surface)] ${errors.mobile_number ? 'border-red-500/50' : 'border-[var(--border)]'} focus-within:border-indigo-500/50`}>
+                                                     <div className="flex items-center gap-2 px-4 py-3 border-r border-white/5 text-sm font-semibold text-white shrink-0">
+                                                         <span>🇪🇬</span>
+                                                         <span>{EGYPT_MOBILE_PREFIX}</span>
+                                                     </div>
+                                                     <input
+                                                         {...register('mobile_number')}
+                                                         value={mobileNumber}
+                                                         onChange={handleMobileNumberChange}
+                                                         inputMode="numeric"
+                                                         className="w-full bg-transparent px-4 py-3 text-sm text-white placeholder:text-zinc-700 outline-none"
+                                                         placeholder="01012345678"
+                                                     />
+                                                 </div>
+                                             </div>
+                                             <p className="text-[11px] text-gray-500 px-1">Enter the number after `+20` starting with `10`, `11`, `12`, or `15`. If you type `010...`, the leading `0` is removed automatically.</p>
+                                             <ErrorMsg message={errors.mobile_number?.message} />
+                                         </div>
+                                     )}
+                                 </div>
 
                                 {/* Actions */}
                                 <div className="flex gap-3 pt-4">
@@ -584,8 +742,8 @@ export default function ResearcherWallet() {
                                     </button>
                                 </div>
                             </form>
-                        </motion.div>
-                    </motion.div>
+                        </MotionDiv>
+                    </MotionDiv>
                 )}
             </AnimatePresence>
         </div>

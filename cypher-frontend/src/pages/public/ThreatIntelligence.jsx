@@ -4,6 +4,8 @@ import { PremiumShimmer } from '../../components/PremiumUI'
 import { TrendingUp, Shield, Users, Bug, AlertCircle } from 'lucide-react'
 import { fadeUp, staggerContainer, staggerItem, viewportOnce } from '../../utils/motionVariants'
 
+const MotionDiv = motion.div
+
 const SEVERITY_COLORS = {
   CRITICAL: '#ef4444',
   HIGH: '#f97316',
@@ -19,7 +21,7 @@ function MiniBar({ label, count, maxCount, color = '#5e6ad2' }) {
     <div className="flex items-center gap-3">
       <div className="w-36 text-xs font-medium text-zinc-400 truncate flex-shrink-0">{label}</div>
       <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
-        <motion.div
+        <MotionDiv
           className="h-full rounded-full"
           style={{ backgroundColor: color }}
           initial={{ width: 0 }}
@@ -55,7 +57,7 @@ export default function ThreatIntelligence() {
     <div className="min-h-screen bg-[#08090a] py-16 px-4">
       <div className="max-w-5xl mx-auto space-y-10">
         {/* Header */}
-        <motion.div variants={fadeUp} initial="hidden" animate="visible" className="text-center">
+        <MotionDiv variants={fadeUp} initial="hidden" animate="visible" className="text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-400 text-xs font-medium uppercase tracking-wider mb-6">
             <TrendingUp className="h-3 w-3" />
             Live Intelligence Feed
@@ -69,10 +71,10 @@ export default function ThreatIntelligence() {
           <p className="text-zinc-400 text-base max-w-2xl mx-auto">
             Anonymized vulnerability trends across the Cypher platform — updated hourly to help security researchers and organizations understand the current threat landscape.
           </p>
-        </motion.div>
+        </MotionDiv>
 
         {/* Stats row */}
-        <motion.div
+        <MotionDiv
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
@@ -83,7 +85,7 @@ export default function ThreatIntelligence() {
             { label: 'Active Researchers', value: stats.active_researchers, icon: Users, color: 'text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/20' },
             { label: 'Resolved Reports', value: stats.resolved_reports, icon: Shield, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
           ].map((s) => (
-            <motion.div
+            <MotionDiv
               key={s.label}
               variants={staggerItem}
               className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6"
@@ -101,14 +103,14 @@ export default function ThreatIntelligence() {
                   {s.value ?? '—'}
                 </div>
               )}
-            </motion.div>
+            </MotionDiv>
           ))}
-        </motion.div>
+        </MotionDiv>
 
         {/* Charts */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Top Bug Types */}
-          <motion.div
+          <MotionDiv
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
@@ -144,10 +146,10 @@ export default function ThreatIntelligence() {
                 ))}
               </div>
             )}
-          </motion.div>
+          </MotionDiv>
 
           {/* Severity Distribution */}
-          <motion.div
+          <MotionDiv
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
@@ -196,7 +198,7 @@ export default function ThreatIntelligence() {
                   ))}
               </div>
             )}
-          </motion.div>
+          </MotionDiv>
         </div>
 
         {/* Footer timestamp */}

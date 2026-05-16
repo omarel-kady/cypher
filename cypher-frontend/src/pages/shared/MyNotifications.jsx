@@ -6,6 +6,8 @@ import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const MotionDiv = motion.div;
+
 export default function MyNotifications() {
     const queryClient = useQueryClient();
 
@@ -104,7 +106,7 @@ export default function MyNotifications() {
     }
 
     const NotificationItem = ({ n, idx }) => (
-        <motion.div
+        <MotionDiv
             layout
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -137,7 +139,7 @@ export default function MyNotifications() {
                     {n.message}
                 </p>
             </div>
-        </motion.div>
+        </MotionDiv>
     );
 
     return (

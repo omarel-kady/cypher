@@ -1,24 +1,41 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { reportsApi, usersApi } from '../../api';
-import { PremiumCard } from '../PremiumUI';
 import { Users, UserPlus, Search, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuthStore } from '../../store/authStore';
+
+const MotionDiv = motion.div;
 
 const CollaboratorPanel = ({ reportId, isOwner }) => {
     const queryClient = useQueryClient();
+    const user = useAuthStore((state) => state.user);
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
+
+    const userResearcherId = user?.researcher?.researcher_id ?? user?.researcher_id;
+    const normalizedSearchQuery = searchQuery.trim().replace(/^@+/, '');
 
     const { data: collaborators, isLoading } = useQuery({
         queryKey: ['reportCollaborators', reportId],
         queryFn: () => reportsApi.getCollaborators(reportId).then((r) => r.data?.collaborators || []),
     });
 
+    const collaboratorIds = useMemo(
+        () => new Set((collaborators || []).map((collab) => collab.researcher_id)),
+        [collaborators]
+    );
+
+    const visibleSearchResults = useMemo(
+        () => searchResults.filter((result) => result.researcher_id !== userResearcherId && !collaboratorIds.has(result.researcher_id)),
+        [collaboratorIds, searchResults, userResearcherId]
+    );
+
     const searchMutation = useMutation({
         mutationFn: (q) => usersApi.searchResearchers(q),
         onSuccess: (response) => setSearchResults(response.data || []),
+        onError: () => setSearchResults([]),
     });
 
     const inviteMutation = useMutation({
@@ -33,7 +50,7 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
             setSearchQuery('');
             setSearchResults([]);
         },
-        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to invite'),
+        onError: (err) => toast.error(err.userMessage || 'Failed to invite'),
     });
 
     const splitMutation = useMutation({
@@ -46,18 +63,24 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
             toast.success('Bounty split updated');
             queryClient.invalidateQueries({ queryKey: ['reportCollaborators', reportId] });
         },
-        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to update split'),
+        onError: (err) => toast.error(err.userMessage || 'Failed to update split'),
     });
 
     const handleSearch = (e) => {
-        const val = e.target.value;
-        setSearchQuery(val);
-        if (val.length > 2) {
-            searchMutation.mutate(val);
+        const rawValue = e.target.value;
+        const normalizedValue = rawValue.trim().replace(/^@+/, '');
+
+        setSearchQuery(rawValue);
+
+        if (normalizedValue.length >= 2) {
+            searchMutation.mutate(normalizedValue);
         } else {
             setSearchResults([]);
         }
     };
+
+    const showSearchDropdown = isOwner && normalizedSearchQuery.length >= 2;
+    const showEmptyState = !searchMutation.isPending && visibleSearchResults.length === 0;
 
     if (isLoading) {
         return (
@@ -68,20 +91,21 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
     }
 
     return (
-        <PremiumCard className="p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-white/5 relative overflow-hidden group">
+        <div className="bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] relative group">
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/[0.03] blur-[100px] pointer-events-none" />
-            
-            <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
-                        <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                        <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">Collaborators</h3>
-                        <p className="text-xs text-indigo-400/60 uppercase tracking-widest font-bold">Split & Team Management</p>
+
+            <div className="relative z-10">
+                <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-4">
+                        <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
+                            <Users className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <h3 className="font-semibold text-white uppercase tracking-tighter text-lg">Collaborators</h3>
+                            <p className="text-xs text-indigo-400/60 uppercase tracking-widest font-bold">Split & Team Management</p>
+                        </div>
                     </div>
                 </div>
-            </div>
 
             {/* List */}
             <div className="space-y-4 mb-10">
@@ -151,41 +175,50 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                     </div>
 
                     <AnimatePresence>
-                        {searchResults.length > 0 && (
-                            <motion.div
+                        {showSearchDropdown && (
+                            <MotionDiv
                                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                 className="absolute top-full left-0 right-0 mt-3 bg-[#16171a] border border-white/10 rounded-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 overflow-hidden"
                             >
-                                <div className="p-2">
-                                    {searchResults.map((r) => (
+                                <div className="max-h-80 overflow-y-auto p-2 custom-scrollbar">
+                                    {visibleSearchResults.map((r) => (
                                         <button
                                             key={r.researcher_id}
                                             onClick={() => inviteMutation.mutate({ researcherId: r.researcher_id, bountySplitPercent: 50 })}
-                                            className="w-full flex items-center justify-between p-4 hover:bg-indigo-500/10 rounded-2xl transition-all text-left group/res"
+                                            disabled={inviteMutation.isPending}
+                                            className="w-full flex items-center justify-between p-4 hover:bg-indigo-500/10 rounded-2xl transition-all text-left group/res disabled:cursor-not-allowed disabled:opacity-60"
                                         >
-                                            <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 text-sm font-semibold">
-                                                    {r.username[0].toUpperCase()}
+                                            <div className="flex items-center gap-4 min-w-0">
+                                                <div className="h-10 w-10 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 text-sm font-semibold shrink-0">
+                                                    {r.username?.[0]?.toUpperCase() || '?'}
                                                 </div>
-                                                <div>
-                                                    <div className="text-sm font-semibold text-white group-hover/res:text-indigo-300 transition-colors">{r.username}</div>
-                                                    <div className="text-xs font-bold text-zinc-600 uppercase tracking-widest">{r.full_name}</div>
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-semibold text-white group-hover/res:text-indigo-300 transition-colors truncate">{r.username}</div>
+                                                    <div className="text-xs font-bold text-zinc-600 uppercase tracking-widest truncate">{r.full_name || 'Researcher'}</div>
                                                 </div>
                                             </div>
-                                            <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center text-zinc-500 group-hover/res:bg-indigo-500 group-hover/res:text-white transition-all">
+                                            <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center text-zinc-500 group-hover/res:bg-indigo-500 group-hover/res:text-white transition-all shrink-0">
                                                 <UserPlus size={16} />
                                             </div>
                                         </button>
                                     ))}
+
+                                    {showEmptyState && (
+                                        <div className="px-5 py-6 text-center">
+                                            <p className="text-sm font-semibold text-white">No inviteable researchers found</p>
+                                            <p className="text-xs text-zinc-500 mt-1">Try a different name or username.</p>
+                                        </div>
+                                    )}
                                 </div>
-                            </motion.div>
+                            </MotionDiv>
                         )}
                     </AnimatePresence>
                 </div>
             )}
-        </PremiumCard>
+            </div>
+        </div>
     );
 };
 

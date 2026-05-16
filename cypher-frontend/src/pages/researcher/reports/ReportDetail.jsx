@@ -9,16 +9,7 @@ import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import CollaboratorPanel from '../../../components/researcher/CollaboratorPanel';
 
-const STATUS_STYLES = {
-    SUBMITTED:   'bg-blue-500/20 text-blue-400',
-    IN_REVIEW:   'bg-yellow-500/20 text-yellow-400',
-    NEEDS_INFO:  'bg-orange-500/20 text-orange-400',
-    ACCEPTED:    'bg-green-500/20 text-green-400',
-    REJECTED:    'bg-red-500/20 text-red-400',
-    RESOLVED:    'bg-emerald-500/20 text-emerald-400',
-    DISPUTED:    'bg-purple-500/20 text-purple-400',
-    DRAFT:       'bg-gray-600/20 text-gray-500',
-};
+const MotionDiv = motion.div;
 
 const SEVERITY_STYLES = {
     CRITICAL: 'text-red-500',
@@ -111,7 +102,6 @@ function RateOrgCard({ reportId }) {
 }
 
 function ResubmitForm({ reportId, defaultTitle, defaultOverview }) {
-    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [title, setTitle] = useState(defaultTitle);
     const [overview, setOverview] = useState(defaultOverview);
@@ -404,13 +394,11 @@ export default function ResearcherReportDetail() {
     }
 
     const status = typeof report.status === 'object' ? report.status.value : report.status;
-    const statusStyle = STATUS_STYLES[status] || 'text-gray-400';
-    const comments = report.comments || [];
 
     return (
         <div className="max-w-4xl mx-auto space-y-8 pb-20">
             {isPendingInvite && (
-                <motion.div 
+                <MotionDiv 
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="card p-6 bg-indigo-600/10 border-indigo-500/30 flex flex-col sm:flex-row items-center justify-between gap-4"
@@ -439,7 +427,7 @@ export default function ResearcherReportDetail() {
                             Accept Invitation
                         </button>
                     </div>
-                </motion.div>
+                </MotionDiv>
             )}
 
             {showRequestModal && (
@@ -531,7 +519,7 @@ export default function ResearcherReportDetail() {
                                     <span className="text-xs font-bold text-white">{metric.score}%</span>
                                 </div>
                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                    <motion.div 
+                                    <MotionDiv 
                                         initial={{ width: 0 }}
                                         animate={{ width: `${metric.score}%` }}
                                         transition={{ duration: 1, ease: 'easeOut' }}
@@ -589,7 +577,7 @@ export default function ResearcherReportDetail() {
                             const bugStatus = typeof bug.status === 'object' ? bug.status?.value : bug.status;
 
                             return (
-                                <motion.div
+                                <MotionDiv
                                     key={bug.bug_id}
                                     className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-5 py-4 bg-[#111214] border border-white/5 rounded-2xl gap-4 relative overflow-hidden group"
                                 >
@@ -632,7 +620,7 @@ export default function ResearcherReportDetail() {
                                             <span className="text-xs font-semibold text-indigo-400/40 uppercase tracking-widest italic">{bugStatus}</span>
                                         </div>
                                     </div>
-                                </motion.div>
+                                </MotionDiv>
                             );
                         })}
                     </div>

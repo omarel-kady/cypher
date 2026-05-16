@@ -7,6 +7,9 @@ import { motion } from 'framer-motion'
 import { fadeUp, staggerContainer, staggerItem, viewportOnce } from '../../utils/motionVariants'
 import { Shield, Star, Globe, Trophy, Crown, CheckCircle2 } from 'lucide-react'
 
+const MotionDiv = motion.div
+const MotionSpan = motion.span
+
 const BADGE_STYLES = {
   Platinum: { color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/25', icon: Crown },
   Gold: { color: 'text-yellow-400', bg: 'bg-yellow-500/10 border-yellow-500/25', icon: Trophy },
@@ -50,7 +53,7 @@ export default function ResearcherProfile() {
     <div className="min-h-screen bg-[#08090a] py-16 px-4">
       <div className="max-w-3xl mx-auto space-y-8">
         {/* Header card */}
-        <motion.div variants={fadeUp} initial="hidden" animate="visible"
+        <MotionDiv variants={fadeUp} initial="hidden" animate="visible"
           className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-8">
           <div className="flex items-start gap-6">
             <div className="h-20 w-20 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-bold text-3xl shrink-0">
@@ -83,31 +86,31 @@ export default function ResearcherProfile() {
               <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider mt-1">Certifications</div>
             </div>
           </div>
-        </motion.div>
+        </MotionDiv>
 
         {/* Skills */}
         {data.skills?.length > 0 && (
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportOnce}
+          <MotionDiv variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportOnce}
             className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
             <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4">Skills</h2>
-            <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="flex flex-wrap gap-2">
+            <MotionDiv variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="flex flex-wrap gap-2">
               {data.skills.map(skill => (
-                <motion.span key={skill} variants={staggerItem} className="px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs font-medium text-indigo-400">
+                <MotionSpan key={skill} variants={staggerItem} className="px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs font-medium text-indigo-400">
                   {skill}
-                </motion.span>
+                </MotionSpan>
               ))}
-            </motion.div>
-          </motion.div>
+            </MotionDiv>
+          </MotionDiv>
         )}
 
         {/* Certifications */}
         {certs.length > 0 && (
-          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportOnce}
+          <MotionDiv variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportOnce}
             className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
             <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4">Certifications</h2>
-            <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="space-y-3">
+            <MotionDiv variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportOnce} className="space-y-3">
               {certs.map(cert => (
-                <motion.div key={cert.cert_id} variants={staggerItem} className="flex items-center gap-3 p-3 bg-white/[0.03] border border-white/5 rounded-xl">
+                <MotionDiv key={cert.cert_id} variants={staggerItem} className="flex items-center gap-3 p-3 bg-white/[0.03] border border-white/5 rounded-xl">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
                   <div>
                     <div className="text-sm font-semibold text-white">{cert.certification_type}</div>
@@ -115,10 +118,10 @@ export default function ResearcherProfile() {
                       Earned {new Date(cert.earned_at).toLocaleDateString()}
                     </div>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
-            </motion.div>
-          </motion.div>
+            </MotionDiv>
+          </MotionDiv>
         )}
       </div>
     </div>

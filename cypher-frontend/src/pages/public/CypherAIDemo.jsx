@@ -6,6 +6,8 @@ import GridScan from '../../components/animation/GridScan';
 import DecryptedText from '../../components/DecryptedText';
 import PublicLayout from '../../layouts/PublicLayout';
 
+const MotionDiv = motion.div;
+
 const CypherAIDemo = () => {
     const [logs, setLogs] = useState([]);
     const [inputValue, setInputValue] = useState('');
@@ -24,7 +26,7 @@ const CypherAIDemo = () => {
             { text: "System ready.", delay: 2000, final: true }
         ];
 
-        sequence.forEach((step, i) => {
+        sequence.forEach((step) => {
             setTimeout(() => {
                 setLogs(prev => [...prev, { text: step.text, type: 'system' }]);
                 if (step.final) setBootComplete(true);
@@ -86,7 +88,7 @@ const CypherAIDemo = () => {
                 addLog("CRITICAL: UNRECOGNIZED PATTERN DETECTED. SYSTEM INTEGRITY COMPROMISED.", 'error');
             }, 1000);
 
-        } catch (error) {
+        } catch {
             addLog("Error: Neural link disrupted. Please try again.", 'error');
         } finally {
             setIsAnalyzing(false);
@@ -99,7 +101,7 @@ const CypherAIDemo = () => {
             <GridScan />
 
             <div className="relative z-10 max-w-5xl mx-auto px-6 py-20">
-                <motion.div 
+                <MotionDiv 
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-12 text-center"
@@ -114,10 +116,10 @@ const CypherAIDemo = () => {
                     <p className="text-indigo-300/60 max-w-2xl mx-auto text-lg font-space">
                         Experience the power of our vulnerability analysis engine. Input a threat description below to begin neural processing.
                     </p>
-                </motion.div>
+                </MotionDiv>
 
                 {/* Terminal Window */}
-                <motion.div 
+                <MotionDiv 
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className="relative bg-black/80 border border-white/10 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xl"
@@ -143,7 +145,7 @@ const CypherAIDemo = () => {
                     {/* Log Display */}
                     <div className="h-[400px] overflow-y-auto p-6 space-y-2 custom-scrollbar">
                         {logs.map((log, i) => (
-                            <motion.div 
+                            <MotionDiv 
                                 key={i}
                                 initial={{ opacity: 0, x: -10 }}
                                 animate={{ opacity: 1, x: 0 }}
@@ -159,7 +161,7 @@ const CypherAIDemo = () => {
                             >
                                 <span className="opacity-30 shrink-0 select-none">[{log.timestamp || '--:--:--'}]</span>
                                 <span>{log.text}</span>
-                            </motion.div>
+                            </MotionDiv>
                         ))}
                         <div ref={logEndRef} />
                     </div>
@@ -195,7 +197,7 @@ const CypherAIDemo = () => {
                             </div>
                         )}
                     </div>
-                </motion.div>
+                </MotionDiv>
 
                 {/* Info Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
@@ -204,7 +206,7 @@ const CypherAIDemo = () => {
                         { icon: Zap, title: "Instant Feedback", desc: "Real-time severity prediction and remediation steps." },
                         { icon: AlertCircle, title: "Global Context", desc: "Anonymized intelligence from the entire Cypher ecosystem." }
                     ].map((item, i) => (
-                        <motion.div 
+                        <MotionDiv 
                             key={i}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -214,7 +216,7 @@ const CypherAIDemo = () => {
                             <item.icon size={24} className="text-indigo-500 mb-4" />
                             <h3 className="text-white font-bold mb-2 uppercase tracking-wider text-sm">{item.title}</h3>
                             <p className="text-indigo-300/40 text-xs leading-relaxed">{item.desc}</p>
-                        </motion.div>
+                        </MotionDiv>
                     ))}
                 </div>
             </div>
@@ -222,13 +224,13 @@ const CypherAIDemo = () => {
             {/* Breach Alert Overlay */}
             <AnimatePresence>
                 {showBreachAlert && (
-                    <motion.div 
+                    <MotionDiv 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         className="fixed inset-0 z-50 flex items-center justify-center p-6 backdrop-blur-md bg-red-950/20"
                     >
-                        <motion.div 
+                        <MotionDiv 
                             initial={{ scale: 0.9, y: 20 }}
                             animate={{ scale: 1, y: 0 }}
                             className="bg-black border-2 border-red-500 rounded-3xl p-10 max-w-lg text-center shadow-[0_0_50px_rgba(239,68,68,0.3)]"
@@ -246,8 +248,8 @@ const CypherAIDemo = () => {
                             >
                                 Re-establish Security
                             </button>
-                        </motion.div>
-                    </motion.div>
+                        </MotionDiv>
+                    </MotionDiv>
                 )}
             </AnimatePresence>
             </div>

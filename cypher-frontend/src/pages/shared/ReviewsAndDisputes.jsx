@@ -9,6 +9,8 @@ import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const MotionDiv = motion.div;
+
 function StarRatingInput({ rating, setRating, hovered, setHovered }) {
     return (
         <div className="flex gap-2">
@@ -209,7 +211,7 @@ export default function ReviewsAndDisputes() {
                 )}
             </div>
 
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={activeTab}>
+            <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={activeTab}>
                 {activeTab === 'write' && isResearcher ? (
                     <WriteReviewTab />
                 ) : (
@@ -276,12 +278,12 @@ export default function ReviewsAndDisputes() {
                         </div>
                     </PremiumCard>
                 )}
-            </motion.div>
+            </MotionDiv>
 
             <AnimatePresence>
                 {selectedReview && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl bg-[#0a0a0c] border border-red-500/20 rounded-2xl p-6 relative shadow-2xl shadow-red-950/20">
+                        <MotionDiv initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl bg-[#0a0a0c] border border-red-500/20 rounded-2xl p-6 relative shadow-2xl shadow-red-950/20">
                             <div className="flex items-start justify-between mb-6">
                                 <div>
                                     <h3 className="text-sm font-semibold text-white mb-2 flex items-center gap-3">
@@ -319,7 +321,7 @@ export default function ReviewsAndDisputes() {
                                     </button>
                                 </div>
                             </form>
-                        </motion.div>
+                        </MotionDiv>
                     </div>
                 )}
             </AnimatePresence>

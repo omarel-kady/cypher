@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bug, Building2, ArrowRight, Shield, DollarSign,
@@ -250,30 +250,34 @@ function PathCard({ path, index }) {
                 pointerEvents: 'none',
               }}
             >
-              {path.features.map(({ icon: FIcon, text }, i) => (
-                <div
-                  key={text}
-                  className="flex items-center gap-3"
-                  style={{
-                    transform: hovered ? 'translateX(0)' : 'translateX(-10px)',
-                    opacity: hovered ? 1 : 0,
-                    transition: `transform 0.4s ease ${0.04 + i * 0.065}s, opacity 0.4s ease ${0.04 + i * 0.065}s`,
-                  }}
-                >
+              {path.features.map(({ icon, text }, i) => {
+                const FeatureIcon = icon;
+
+                return (
                   <div
-                    className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                    key={text}
+                    className="flex items-center gap-3"
                     style={{
-                      background: path.accentColor + '16',
-                      border: `1px solid ${path.accentColor}30`,
+                      transform: hovered ? 'translateX(0)' : 'translateX(-10px)',
+                      opacity: hovered ? 1 : 0,
+                      transition: `transform 0.4s ease ${0.04 + i * 0.065}s, opacity 0.4s ease ${0.04 + i * 0.065}s`,
                     }}
                   >
-                    <FIcon size={14} style={{ color: path.accentColor }} />
+                    <div
+                      className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{
+                        background: path.accentColor + '16',
+                        border: `1px solid ${path.accentColor}30`,
+                      }}
+                    >
+                      <FeatureIcon size={14} style={{ color: path.accentColor }} />
+                    </div>
+                    <span className="text-sm" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                      {text}
+                    </span>
                   </div>
-                  <span className="text-sm" style={{ color: 'rgba(255,255,255,0.72)' }}>
-                    {text}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
