@@ -232,7 +232,7 @@ function parseAiSummary(summary) {
     if (!summary) return { mlSection: '', nimSection: '' };
     
     // Support multiple possible tags (current and legacy)
-    const nimTags = ['[NVIDIA NIM]', '[NIM deepseek-r1]', '[NIM llama-3.3-70b]'];
+    const nimTags = ['[NVIDIA NIM]', '[NIM deepseek-r1]', '[NIM llama-3.3-70b]', '[Llama-3.3-70B]'];
     let nimIdx = -1;
     let foundTag = '';
 
@@ -307,14 +307,32 @@ function RemediationPanel({ bugId }) {
 }
 
 function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification, report }) {
+    const queryClient = useQueryClient();
+    const reAnalyzeMutation = useMutation({
+        mutationFn: () => triageApi.reAnalyze(report.report_id),
+        onSuccess: () => {
+            toast.success('AI Analysis re-triggered');
+            queryClient.invalidateQueries(['triage-report', report.report_id]);
+        },
+        onError: (err) => {
+            toast.error(err.response?.data?.detail || 'Failed to re-trigger AI');
+        }
+    });
+
     const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
     const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
     const { mlSection, nimSection } = parseAiSummary(triageInfo?.ai_summary);
 
     const mlSeverity = triageInfo?.ai_severity;
+    
+    // Extract BERT severity from the mlSection string
+    const bertSeverityMatch = mlSection.match(/BERT-Base NLP:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
+    const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : null;
+
     // Extract NIM severity from the nimSection string
     const nimSeverityMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
     const nimSeverity = nimSeverityMatch ? nimSeverityMatch[1].toUpperCase() : null;
+    
     const nimCvssMatch = nimSection.match(/CVSS:\s*([\d.]+)/i);
     const nimCvss = nimCvssMatch ? nimCvssMatch[1] : null;
     const nimVectorMatch = nimSection.match(/Vector:\s*([^.]+)\./i);
@@ -324,9 +342,9 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
     const nimReasoningMatch = nimSection.match(/Reasoning:\s*(.*)/is);
     const nimReasoning = nimReasoningMatch ? nimReasoningMatch[1].trim() : nimSection;
 
-    const bothHaveSeverity = mlSeverity && nimSeverity;
-    const sevAgree = bothHaveSeverity && mlSeverity === nimSeverity;
-    const sevConflict = bothHaveSeverity && mlSeverity !== nimSeverity;
+    const bothHaveSeverity = bertSeverity && nimSeverity;
+    const sevAgree = bothHaveSeverity && bertSeverity === nimSeverity;
+    const sevConflict = bothHaveSeverity && bertSeverity !== nimSeverity;
 
     // HTTP verification status pill
     const verifyPill = aiVerification ? (() => {
@@ -346,11 +364,21 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <h3 className="text-xs text-gray-500 flex items-center gap-2">
                     <BrainCircuit className="h-4 w-4 text-indigo-400" /> Multi-Engine AI Consensus
                 </h3>
-                {sevConflict && (
-                    <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-xs font-semibold text-red-400 uppercase animate-pulse">
-                        <AlertTriangle className="h-3 w-3" /> Technical Conflict detected
-                    </span>
-                )}
+                <div className="flex items-center gap-3">
+                    <button 
+                        onClick={() => reAnalyzeMutation.mutate()}
+                        disabled={reAnalyzeMutation.isPending}
+                        className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-full text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all disabled:opacity-50"
+                    >
+                        {reAnalyzeMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Activity className="h-3 w-3" />}
+                        Retrigger Prediction
+                    </button>
+                    {sevConflict && (
+                        <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-xs font-semibold text-red-400 uppercase animate-pulse">
+                            <AlertTriangle className="h-3 w-3" /> Technical Conflict detected
+                        </span>
+                    )}
+                </div>
             </div>
 
             {/* AI Quality Score */}
@@ -434,12 +462,12 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <Cpu className="h-3.5 w-3.5 text-indigo-400" />
-                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">ML Engine</span>
-                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">TF-IDF + NLP</span>
+                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">BERT-Base NLP</span>
+                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">Local BERT</span>
                     </div>
                     <div className="space-y-2">
                         <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
-                        {mlSeverity ? <SeverityBadge severity={mlSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Evaluating...</div>}
+                        {bertSeverity ? <SeverityBadge severity={bertSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Evaluating...</div>}
                     </div>
                     {confidence != null && (
                         <div className="space-y-2">
@@ -466,8 +494,8 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
                     <div className="flex items-center gap-2">
                         <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
-                        <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">NVIDIA NIM</span>
-                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">llama-3.3-70b</span>
+                        <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Llama-3.3-70B</span>
+                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">NVIDIA NIM</span>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-2">

@@ -904,6 +904,36 @@ def get_ai_job_status_endpoint(
     return get_ai_job_status(report_id)
 
 
+@router.post("/{report_id}/re-analyze")
+def re_trigger_ai_analysis(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Manually re-trigger the AI analysis pipeline for a report."""
+    _require_staff_or_admin(current_user)
+
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    report_uuid = bin_to_uuid(report.report_id)
+    
+    from app.tasks.ai_tasks import analyze_report_ai, set_ai_job_status
+    from app.config import settings
+    
+    set_ai_job_status(report_uuid, "QUEUED")
+    analyze_report_ai.delay(report_uuid, settings.DATABASE_URL)
+    
+    write_audit(db, action="AI_REANALYSIS_TRIGGERED", user_id=bin_to_uuid(current_user.user_id),
+                target_entity="vulnerability_report", target_entity_id=report_uuid)
+    db.commit()
+
+    return {"message": "AI analysis re-triggered", "status": "QUEUED"}
+
+
 @router.get("/{report_id}/executive-summary")
 def get_executive_summary(
     report_id: str,
