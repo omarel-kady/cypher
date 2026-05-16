@@ -159,6 +159,15 @@ export const triageApi = {
     reAnalyze: (report_id) => api.post(`/triage/${report_id}/re-analyze`),
 };
 
+export const managementApi = {
+    getTeams: () => api.get('/management/teams'),
+    createTeam: (data) => api.post('/management/teams', data),
+    getStaff: () => api.get('/management/staff'),
+    updateHierarchy: (staffId, data) => api.patch(`/management/staff/${staffId}/hierarchy`, data),
+    getTeamPerformance: (teamId) => api.get(`/management/teams/${teamId}/performance`),
+    getAuditLogs: (params) => api.get('/management/audit-logs', { params }),
+};
+
 export const reportsApi = {
     create: (data) => api.post('/reports', data),
     list: (params) => api.get('/reports', { params }),

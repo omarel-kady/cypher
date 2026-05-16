@@ -370,6 +370,7 @@ export function TriageLayout({ children }) {
     const links = [
         { to: '/triage/dashboard',     icon: LayoutDashboard, label: t('sidebar.dashboard') },
         { to: '/triage/queue',         icon: Search,          label: t('sidebar.queue') },
+        { to: '/triage/leader',        icon: Trophy,          label: 'Leader Console' },
         { to: '/triage/team',          icon: UsersRound,      label: t('sidebar.teamLoad') },
         { to: '/triage/performance',   icon: TrendingUp,      label: t('sidebar.myPerformance') },
         { to: '/triage/ai-logs',       icon: BrainCircuit,    label: t('sidebar.aiLogs') },
@@ -395,6 +396,7 @@ export function AdminLayout({ children }) {
         { to: '/admin/finance', icon: DollarSign, label: t('sidebar.finance') },
         { to: '/admin/documents', icon: ShieldCheck, label: t('sidebar.validation') },
         { to: '/admin/users', icon: User, label: t('sidebar.users') },
+        { to: '/admin/trigger-teams', icon: UsersRound, label: 'Trigger Teams' },
         { to: '/admin/disputes', icon: AlertCircle, label: t('sidebar.disputes') },
         ...(isSuperAdmin ? [{ to: '/admin/management', icon: Shield, label: t('sidebar.management') }] : []),
         { to: '/admin/notifications', icon: Bell, label: t('sidebar.notifications') },

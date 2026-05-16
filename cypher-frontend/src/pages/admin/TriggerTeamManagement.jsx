@@ -1,17 +1,233 @@
-import { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, Shield, UserPlus, ArrowRightLeft, ShieldCheck, ShieldAlert, MoreHorizontal, User, LayoutGrid, List } from 'lucide-react';
+import { 
+    DndContext, 
+    closestCenter,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
+    DragOverlay,
+    defaultDropAnimationSideEffects
+} from '@dnd-kit/core';
+import {
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+    useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { 
+    Users, Shield, UserPlus, ArrowRightLeft, ShieldCheck, 
+    ShieldAlert, MoreHorizontal, User, LayoutGrid, List,
+    Search, Filter, Settings, Info, ChevronRight, GripVertical,
+    Trophy, Clock, Activity, Zap
+} from 'lucide-react';
 import { managementApi } from '../../api';
 import { PageHeader, EmptyState, LoadingSpinner } from '../../components/common';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
 import { toast } from 'react-toastify';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../components/animation';
+
+
+// --- Sub-components ---
+
+function DraggableMember({ member, isOverlay = false }) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging
+    } = useSortable({ id: member.staff_id });
+
+    const style = {
+        transform: CSS.Translate.toString(transform),
+        transition,
+        opacity: isDragging ? 0.3 : 1,
+    };
+
+    const isLeader = member.role === 'LEADER';
+
+    return (
+        <div 
+            ref={setNodeRef}
+            style={style}
+            className={`group relative p-4 rounded-2xl border transition-all duration-300 ${
+                isLeader 
+                    ? 'bg-amber-500/10 border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.05)]' 
+                    : 'bg-white/5 border-white/5 hover:border-indigo-500/30'
+            } ${isOverlay ? 'shadow-2xl scale-105 z-[200] bg-zinc-900 border-indigo-500/50 cursor-grabbing' : 'cursor-grab'}`}
+        >
+            <div className="flex items-center gap-3">
+                <div {...attributes} {...listeners} className="text-zinc-600 hover:text-zinc-400 p-1">
+                    <GripVertical size={16} />
+                </div>
+                
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
+                    isLeader ? 'bg-amber-500 text-black' : 'bg-indigo-500/20 text-indigo-400'
+                }`}>
+                    {member.full_name ? member.full_name[0] : '?'}
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold text-white uppercase truncate tracking-tight">
+                        {member.full_name}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-sm ${
+                            isLeader ? 'bg-amber-500/20 text-amber-500' : 'bg-white/5 text-zinc-500'
+                        }`}>
+                            {member.role}
+                        </span>
+                        <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-tighter">
+                            LOAD: {member.current_load}
+                        </span>
+                    </div>
+                </div>
+
+                <button className="p-1.5 text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Info size={14} />
+                </button>
+            </div>
+            
+            {isLeader && (
+                <div className="absolute -top-px -left-px -right-px h-[2px] bg-gradient-to-r from-transparent via-amber-500/50 to-transparent rounded-full" />
+            )}
+        </div>
+    );
+}
+
+function TeamSector({ team, members, idx }) {
+    const { setNodeRef } = useSortable({
+        id: team.team_id,
+        data: { type: 'container', teamId: team.team_id }
+    });
+
+    const leader = members.find(m => m.role === 'LEADER');
+    const regularMembers = members.filter(m => m.role !== 'LEADER');
+
+    return (
+        <PremiumCard 
+            title={team.team_name}
+            icon={Shield}
+            className="h-full"
+            actions={
+                <span className="text-[10px] font-black text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20 uppercase tracking-widest">
+                    SEC_{idx + 1}
+                </span>
+            }
+        >
+            <div ref={setNodeRef} className="space-y-4 min-h-[200px]">
+                {/* Leader Slot */}
+                <div className="relative">
+                    <div className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 px-1">Command Unit</div>
+                    {leader ? (
+                        <DraggableMember key={leader.staff_id} member={leader} />
+                    ) : (
+                        <div className="p-4 rounded-2xl border-2 border-dashed border-amber-500/10 bg-amber-500/[0.02] flex items-center justify-center text-center">
+                            <span className="text-[10px] font-bold text-amber-500/40 uppercase tracking-widest">Awaiting Leader Assignment</span>
+                        </div>
+                    )}
+                </div>
+
+                {/* Member Grid */}
+                <div className="relative">
+                    <div className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.2em] mb-2 px-1">Tactical Operatives ({regularMembers.length})</div>
+                    <div className="grid grid-cols-1 gap-2">
+                        <SortableContext 
+                            id={team.team_id}
+                            items={members.map(m => m.staff_id)}
+                            strategy={verticalListSortingStrategy}
+                        >
+                            {regularMembers.map(member => (
+                                <DraggableMember key={member.staff_id} member={member} />
+                            ))}
+                        </SortableContext>
+                        
+                        {regularMembers.length === 0 && (
+                            <div className="py-8 rounded-2xl border-2 border-dashed border-white/5 flex items-center justify-center">
+                                <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">No Operatives Deployed</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </PremiumCard>
+    );
+}
+
+function UnassignedPool({ members, searchQuery, setSearchQuery }) {
+    const { setNodeRef } = useSortable({
+        id: 'unassigned',
+        data: { type: 'container', teamId: null }
+    });
+
+    return (
+        <div className="bg-[#0c0d0e] border border-white/5 rounded-[32px] p-6 flex flex-col h-[calc(100vh-280px)]">
+            <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
+                        <ShieldAlert size={18} />
+                    </div>
+                    <h3 className="text-xs font-black text-white uppercase tracking-widest">Unassigned Reserve</h3>
+                </div>
+                <span className="text-[10px] font-black bg-white/5 text-zinc-400 px-2 py-0.5 rounded-md border border-white/5">
+                    {members.length}
+                </span>
+            </div>
+
+            {/* Local Search */}
+            <div className="relative mb-6">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                <input 
+                    type="text" 
+                    placeholder="SEARCH_OPERATIVE..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-[10px] font-bold text-white uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all placeholder:text-zinc-700"
+                />
+            </div>
+
+            <div 
+                ref={setNodeRef}
+                className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin scrollbar-thumb-zinc-800"
+            >
+                <SortableContext 
+                    id="unassigned"
+                    items={members.map(m => m.staff_id)}
+                    strategy={verticalListSortingStrategy}
+                >
+                    {members.map(member => (
+                        <DraggableMember key={member.staff_id} member={member} />
+                    ))}
+                </SortableContext>
+                
+                {members.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-20 text-center opacity-20">
+                        <Users size={40} className="mb-4" />
+                        <p className="text-[10px] font-black uppercase tracking-widest leading-relaxed">Reserve Pool Empty</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// --- Main Component ---
 
 export default function TriggerTeamManagement() {
     const qc = useQueryClient();
-    const [selectedMember, setSelectedMember] = useState(null);
-    const [viewMode, setViewMode] = useState('grid'); // grid or list
+    const [activeId, setActiveId] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [globalSearch, setGlobalSearch] = useState('');
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
 
     const { data: teams, isLoading: teamsLoading } = useQuery({
         queryKey: ['management-teams'],
@@ -29,225 +245,223 @@ export default function TriggerTeamManagement() {
         }
     });
 
-    const transferMutation = useMutation({
-        mutationFn: ({ staffId, teamId }) => managementApi.updateStaffHierarchy(staffId, { team_id: teamId }),
+    const updateMutation = useMutation({
+        mutationFn: ({ staffId, teamId, role }) => managementApi.updateHierarchy(staffId, { 
+            team_id: teamId,
+            role: role || 'MEMBER'
+        }),
         onSuccess: () => {
-            toast.success('Member deployment updated');
-            setSelectedMember(null);
+            toast.success('Handshake Complete: Tactical Deployment Updated');
             qc.invalidateQueries(['management-teams']);
             qc.invalidateQueries(['management-staff']);
         },
-        onError: (err) => toast.error(err.response?.data?.detail || 'Handshake failed')
+        onError: (err) => toast.error(err.response?.data?.detail || 'Deployment Failed')
     });
 
-    const permissionMutation = useMutation({
-        mutationFn: ({ staffId, permission }) => managementApi.updateStaffHierarchy(staffId, { permission_level: permission }),
+    const createTeamMutation = useMutation({
+        mutationFn: (name) => managementApi.createTeam({ team_name: name }),
         onSuccess: () => {
-            toast.success('Clearance level updated');
-            qc.invalidateQueries(['management-staff']);
+            toast.success('Sector Initialized: New Command Unit Established');
+            qc.invalidateQueries(['management-teams']);
         }
     });
 
-    const roleMutation = useMutation({
-        mutationFn: ({ staffId, role }) => managementApi.updateStaffHierarchy(staffId, { role }),
-        onSuccess: () => {
-            toast.success('Operator role promoted');
-            qc.invalidateQueries(['management-staff']);
+    const handleCreateSector = () => {
+        const name = prompt('Enter Sector Name (e.g. GAMMA_STRIKE):');
+        if (name) createTeamMutation.mutate(name.toUpperCase());
+    };
+
+    const handleToggleLeader = (member) => {
+        const newRole = member.role === 'LEADER' ? 'MEMBER' : 'LEADER';
+        updateMutation.mutate({ 
+            staffId: member.staff_id, 
+            team_id: member.team_id, 
+            role: newRole 
+        });
+    };
+
+    const handleDragStart = (event) => {
+        setActiveId(event.active.id);
+    };
+
+    const handleDragEnd = (event) => {
+        const { active, over } = event;
+        setActiveId(null);
+
+        if (!over) return;
+
+        const staffId = active.id;
+        const overId = over.id;
+
+        // Find the target container (team or unassigned)
+        let targetTeamId = null;
+        
+        // Check if dropped over a container or another item
+        if (over.data.current?.type === 'container') {
+            targetTeamId = over.data.current.teamId;
+        } else {
+            const overItem = staff?.find(s => s.staff_id === overId);
+            if (overItem) {
+                targetTeamId = overItem.team_id;
+            } else if (overId === 'unassigned') {
+                targetTeamId = null;
+            }
         }
-    });
+
+        const activeMember = staff?.find(s => s.staff_id === staffId);
+        if (!activeMember) return;
+
+        // If team changed, update hierarchy
+        if (activeMember.team_id !== targetTeamId) {
+            updateMutation.mutate({ 
+                staffId, 
+                teamId: targetTeamId,
+                role: 'MEMBER' // Default to member on move
+            });
+        }
+    };
+
+    const filteredStaff = useMemo(() => {
+        if (!staff) return [];
+        return staff.filter(s => 
+            s.full_name?.toLowerCase().includes(globalSearch.toLowerCase()) ||
+            s.email?.toLowerCase().includes(globalSearch.toLowerCase())
+        );
+    }, [staff, globalSearch]);
+
+    const unassigned = useMemo(() => {
+        return filteredStaff.filter(s => !s.team_id && s.full_name?.toLowerCase().includes(searchQuery.toLowerCase()));
+    }, [filteredStaff, searchQuery]);
+
 
     if (teamsLoading || staffLoading) {
-        return (
-            <div className="space-y-10">
-                <div className="grid grid-cols-4 gap-6 h-48">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="rounded-3xl" />)}
-                </div>
-                <div className="h-96 rounded-[40px] overflow-hidden">
-                    <PremiumShimmer />
-                </div>
-            </div>
-        );
+        return <LoadingSpinner fullPage title="Synchronizing Tactical Grid..." />;
     }
 
-    const teamMembers = (teamId) => staff?.filter(s => s.team_id === teamId) || [];
-    const unassignedStaff = staff?.filter(s => !s.team_id) || [];
-
     return (
-        <div className="pb-20 space-y-10">
-            <ScrollReveal once={false} delay={0.05} distance={20}>
-            <PageHeader 
-                title="Trigger Team Orchestration" 
-                subtitle="Manage tactical hierarchy, member deployment, and operational clearance levels across sector teams." 
-            />
-            </ScrollReveal>
-
-            <ScrollReveal once={false} delay={0.1} distance={20}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox title="Active Teams" value={teams?.length || 0} icon={LayoutGrid} color="indigo" trend="ONLINE" />
-                <PremiumStatBox title="Operatives" value={staff?.length || 0} icon={Users} color="emerald" trend="ACTIVE" />
-                <PremiumStatBox title="Team Leaders" value={staff?.filter(s => s.role === 'LEADER').length || 0} icon={ShieldCheck} color="amber" trend="STABLE" />
-                <PremiumStatBox title="Unassigned" value={unassignedStaff.length} icon={ShieldAlert} color="red" trend={unassignedStaff.length > 0 ? 'WARNING' : 'SECURE'} />
+        <div className="pb-20 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <PageHeader 
+                    title="Trigger Orchestration" 
+                    subtitle="Visual sector management and tactical member deployment."
+                />
+                <button 
+                    onClick={handleCreateSector}
+                    className="btn btn-primary flex items-center gap-3 px-8 py-4 rounded-3xl"
+                >
+                    <UserPlus size={18} />
+                    <span className="text-xs font-black uppercase tracking-widest">Establish New Sector</span>
+                </button>
             </div>
-            </ScrollReveal>
 
-            <ScrollReveal once={false} delay={0.2} distance={20}>
-            {/* Main Sector Grid */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
-                {teams?.map((team, idx) => (
-                    <PremiumCard 
-                        key={team.team_id}
-                        title={team.team_name}
-                        icon={Shield}
-                        actions={
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
-                                    SECTOR_{idx + 1}
-                                </span>
-                            </div>
-                        }
-                    >
-                        <div className="space-y-4">
-                            {teamMembers(team.team_id).length === 0 ? (
-                                <div className="py-10 text-center border-2 border-dashed border-white/5 rounded-3xl">
-                                    <p className="text-xs text-gray-500 font-extrabold uppercase tracking-widest">No operatives deployed to this sector</p>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    {teamMembers(team.team_id).map(member => (
-                                        <div 
-                                            key={member.staff_id}
-                                            className="p-4 rounded-2xl bg-black/40 border border-white/5 hover:border-indigo-500/30 transition-all group relative overflow-hidden"
-                                        >
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-semibold ${member.role === 'LEADER' ? 'bg-amber-500/10 text-amber-500' : 'bg-indigo-500/10 text-indigo-400'}`}>
-                                                        {member.full_name[0]}
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs font-semibold text-white uppercase tracking-tight">{member.full_name}</div>
-                                                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-widest leading-none mt-1">{member.role}</div>
-                                                    </div>
-                                                </div>
-                                                <div className="flex flex-col gap-1 items-end">
-                                                    <span className={`text-xs font-semibold px-2 py-1 rounded-md border ${
-                                                        member.permission_level === 'FULL_CONTROL' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' :
-                                                        member.permission_level === 'READ_EDIT' ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400' :
-                                                        'bg-gray-500/10 border-white/10 text-gray-500'
-                                                    }`}>
-                                                        {member.permission_level}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex gap-2">
-                                                <select 
-                                                    className="flex-1 bg-white/5 border border-white/5 rounded-lg px-2 py-2 text-xs font-semibold text-gray-400 uppercase outline-none focus:border-indigo-500/30"
-                                                    value={member.permission_level}
-                                                    onChange={(e) => permissionMutation.mutate({ staffId: member.staff_id, permission: e.target.value })}
-                                                >
-                                                    <option value="READ_ONLY">SEE_ONLY</option>
-                                                    <option value="READ_EDIT">SEE_AND_EDIT</option>
-                                                    <option value="FULL_CONTROL">FULL_EDIT</option>
-                                                </select>
-                                                <button 
-                                                    onClick={() => setSelectedMember(member)}
-                                                    className="p-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-lg hover:bg-indigo-600 hover:text-white transition-all"
-                                                    title="TRANSFER_OPERATIVE"
-                                                >
-                                                    <ArrowRightLeft size={14} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </PremiumCard>
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <PremiumStatBox title="Sectors" value={teams?.length} icon={LayoutGrid} color="indigo" />
+                <PremiumStatBox title="Operatives" value={staff?.length} icon={Users} color="emerald" />
+                <PremiumStatBox title="Commanders" value={staff?.filter(s => s.role === 'LEADER').length} icon={Trophy} color="amber" />
+                <PremiumStatBox title="Reserves" value={unassigned.length} icon={Clock} color="red" />
             </div>
-            </ScrollReveal>
 
-            {/* Unassigned Personnel */}
-            {unassignedStaff.length > 0 && (
-                <PremiumCard title="UNASSIGNED_RESERVE" icon={ShieldAlert}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {unassignedStaff.map(member => (
-                            <div key={member.staff_id} className="p-6 rounded-[32px] bg-red-500/5 border border-red-500/10 flex flex-col items-center text-center gap-4">
-                                <div className="w-16 h-16 rounded-[24px] bg-red-500/10 flex items-center justify-center text-red-500 text-2xl font-semibold">
-                                    {member.full_name[0]}
-                                </div>
-                                <div>
-                                    <div className="text-white font-semibold text-sm uppercase tracking-tight">{member.full_name}</div>
-                                    <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">{member.email}</div>
-                                </div>
-                                <button 
-                                    onClick={() => setSelectedMember(member)}
-                                    className="w-full py-3 bg-red-600/10 hover:bg-red-600 border border-red-600/30 text-red-500 hover:text-white rounded-2xl text-xs font-semibold uppercase tracking-widest transition-all"
-                                >
-                                    DEPLOY_TO_SECTOR
-                                </button>
-                            </div>
-                        ))}
+            <DndContext 
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+            >
+                <div className="flex flex-col lg:flex-row gap-8">
+                    {/* Left: Unassigned Pool */}
+                    <div className="w-full lg:w-72 flex-shrink-0">
+                        <UnassignedPool 
+                            members={unassigned} 
+                            searchQuery={searchQuery} 
+                            setSearchQuery={setSearchQuery} 
+                        />
                     </div>
-                </PremiumCard>
-            )}
 
-            {/* Transfer Modal */}
-            <AnimatePresence>
-                {selectedMember && (
-                    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-2xl p-4">
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="bg-[#0f1113] border border-white/10 rounded-[40px] p-10 max-w-md w-full shadow-2xl relative overflow-hidden"
-                        >
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] pointer-events-none" />
-                            
-                            <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-6 text-center">Transfer Operative</h3>
-                            
-                            <div className="flex items-center gap-4 p-5 bg-white/5 rounded-3xl mb-8 border border-white/5">
-                                <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-xl font-semibold">
-                                    {selectedMember.full_name[0]}
-                                </div>
-                                <div>
-                                    <div className="text-sm font-semibold text-white uppercase">{selectedMember.full_name}</div>
-                                    <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">Current: {teams?.find(t => bin_to_uuid(t.triage_team_id) === selectedMember.team_id)?.team_name || 'UNASSIGNED'}</div>
-                                </div>
+                    {/* Center: Orchestration Canvas */}
+                    <div className="flex-1 space-y-6">
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                            {teams?.map((team, idx) => (
+                                <TeamSector 
+                                    key={team.team_id} 
+                                    team={team} 
+                                    members={filteredStaff.filter(s => s.team_id === team.team_id)} 
+                                    idx={idx}
+                                />
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Right: Global Ops Search */}
+                    <div className="w-full lg:w-80 space-y-6">
+                        <div className="bg-[#0c0d0e] border border-white/5 rounded-[32px] p-6">
+                            <div className="flex items-center gap-3 mb-6">
+                                <Search size={18} className="text-zinc-500" />
+                                <h3 className="text-xs font-black text-white uppercase tracking-widest">Global Ops Search</h3>
                             </div>
-
-                            <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-4 px-2">Select Target Sector</p>
-                            <div className="space-y-3 mb-10">
-                                {teams?.map(team => (
-                                    <button
-                                        key={team.team_id}
-                                        onClick={() => transferMutation.mutate({ staffId: selectedMember.staff_id, teamId: team.team_id })}
-                                        disabled={transferMutation.isPending || selectedMember.team_id === team.team_id}
-                                        className={`w-full p-5 rounded-2xl border text-left flex justify-between items-center transition-all ${
-                                            selectedMember.team_id === team.team_id 
-                                            ? 'bg-indigo-600/20 border-indigo-600/40 opacity-50 cursor-not-allowed'
-                                            : 'bg-black/40 border-white/5 hover:border-indigo-500/50 hover:bg-white/5'
-                                        }`}
-                                    >
-                                        <div className="flex flex-col">
-                                            <span className="text-xs font-semibold text-white uppercase">{team.team_name}</span>
-                                            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">{team.member_count} Operatives Active</span>
+                            <input 
+                                type="text" 
+                                placeholder="FIND_ANY_TRIGGER..."
+                                value={globalSearch}
+                                onChange={(e) => setGlobalSearch(e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[10px] font-bold text-white uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all mb-4"
+                            />
+                            
+                            <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-zinc-800">
+                                {filteredStaff.slice(0, 10).map(s => (
+                                    <div key={s.staff_id} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-white/5 transition-colors cursor-pointer group">
+                                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-[10px] font-bold text-white">
+                                            {s.full_name ? s.full_name[0] : '?'}
                                         </div>
-                                        {transferMutation.isPending && selectedMember.team_id !== team.team_id ? <LoadingSpinner size="sm" /> : <ArrowRightLeft size={16} className="text-zinc-700" />}
-                                    </button>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="text-[10px] font-bold text-white uppercase truncate">{s.full_name}</div>
+                                            <div className="text-[8px] font-bold text-zinc-500 uppercase tracking-tighter">
+                                                {teams?.find(t => t.team_id === s.team_id)?.team_name || 'UNASSIGNED'}
+                                            </div>
+                                        </div>
+                                        {s.team_id && (
+                                            <button 
+                                                onClick={() => handleToggleLeader(s)}
+                                                className={`p-2 rounded-lg transition-all ${
+                                                    s.role === 'LEADER' ? 'bg-amber-500/20 text-amber-500' : 'bg-white/5 text-zinc-500 hover:text-white'
+                                                }`}
+                                                title={s.role === 'LEADER' ? 'Demote to Member' : 'Promote to Leader'}
+                                            >
+                                                <Trophy size={14} />
+                                            </button>
+                                        )}
+                                        {!s.team_id && <ChevronRight size={14} className="text-zinc-700 group-hover:text-white transition-colors" />}
+                                    </div>
                                 ))}
                             </div>
+                        </div>
 
-                            <button 
-                                onClick={() => setSelectedMember(null)}
-                                className="w-full py-4 text-xs font-semibold text-gray-500 hover:text-white uppercase tracking-widest transition-all"
-                            >
-                                ABORT_TRANSFER
-                            </button>
-                        </motion.div>
+                        <div className="p-6 rounded-[32px] bg-indigo-500/5 border border-indigo-500/10 relative overflow-hidden">
+                            <Zap size={40} className="absolute -right-4 -bottom-4 text-indigo-500/10" />
+                            <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-2">Ops Intelligence</h4>
+                            <p className="text-[10px] text-zinc-400 leading-relaxed font-bold uppercase tracking-tighter">
+                                Drag operatives between sectors to adjust tactical load balance. Roles update automatically upon deployment.
+                            </p>
+                        </div>
                     </div>
-                )}
-            </AnimatePresence>
+                </div>
+
+                <DragOverlay dropAnimation={{
+                    sideEffects: defaultDropAnimationSideEffects({
+                        styles: {
+                            active: {
+                                opacity: '0.5',
+                            },
+                        },
+                    }),
+                }}>
+                    {activeId ? (
+                        <DraggableMember 
+                            member={staff.find(s => s.staff_id === activeId)} 
+                            isOverlay 
+                        />
+                    ) : null}
+                </DragOverlay>
+            </DndContext>
         </div>
     );
 }

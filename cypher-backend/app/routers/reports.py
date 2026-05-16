@@ -7,7 +7,7 @@ import jinja2
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 
-from app.database import get_db
+from app.database import get_db, get_redis_client
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program, ProgramStatus, Scope
@@ -492,7 +492,16 @@ def get_report(
                 Vulnerability_Report.researcher_id == report.researcher_id,
                 Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.RESOLVED]),
             ).count()
+            # Check online status via Redis
+            is_online = False
+            try:
+                redis_client = get_redis_client()
+                is_online = redis_client.exists(f"user:online:{bin_to_uuid(r_user.user_id)}") == 1
+            except Exception:
+                pass
+
             result["researcher_profile"] = {
+                "user_id":          bin_to_uuid(r_user.user_id) if r_user else None,
                 "full_name":        r_user.full_name if r_user else "Unknown",
                 "username":         r_user.username if r_user else "",
                 "alias":            getattr(r_rec, "alias", "") or "",
@@ -501,6 +510,7 @@ def get_report(
                 "past_submissions": total_sub,
                 "acceptance_rate":  round(accepted_sub / total_sub * 100, 1) if total_sub > 0 else 0,
                 "mfa_enabled":      r_user.mfa_enabled if r_user else False,
+                "is_online":        is_online,
             }
 
     return result
