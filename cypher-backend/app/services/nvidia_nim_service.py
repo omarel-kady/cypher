@@ -273,9 +273,9 @@ def analyze_vulnerability(
     )
     try:
         raw = _call_with_retry(
-            client, "deepseek-ai/deepseek-r1",
+            client, "meta/llama-3.3-70b-instruct",
             [{"role": "user", "content": prompt}],
-            temperature=0.2, max_tokens=512,
+            temperature=0.2, max_tokens=1024,
         )
         raw = _strip_think_tags(_sanitize_output(raw, "triage"))
         json_match = re.search(r'\{.*\}', raw, re.DOTALL)

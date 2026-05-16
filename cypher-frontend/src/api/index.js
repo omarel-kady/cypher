@@ -154,8 +154,9 @@ export const triageApi = {
     escalate: (reportId, data) => api.post(`/triage/${reportId}/escalate`, data),
     // NIM AI endpoints
     getExecutiveSummary: (reportId) => api.get(`/triage/${reportId}/executive-summary`),
-    getRemediation: (bugId) => api.get(`/triage/bugs/${bugId}/remediation`),
-    getAiJobStatus: (reportId) => api.get(`/triage/${reportId}/ai-status`),
+    getRemediation: (bug_id) => api.get(`/triage/bugs/${bug_id}/remediation`),
+    getAiJobStatus: (report_id) => api.get(`/triage/${report_id}/ai-status`),
+    reAnalyze: (report_id) => api.post(`/triage/${report_id}/re-analyze`),
 };
 
 export const reportsApi = {

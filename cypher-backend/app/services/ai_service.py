@@ -169,14 +169,24 @@ def run_ai_analysis(db: Session, report_id: str):
                     pass
 
             # CONSENSUS ENGINE: Authority Hierarchy
-            # 1. CVSS from NVIDIA NIM (High authoritative)
-            # 2. NIM reasoning-based severity
-            # 3. NLP Model (Bert/TF-IDF)
+            # 1. CVSS (Highest Authority - Rules everything)
+            # 2. Llama-3.3-70B (Reasoning)
+            # 3. BERT NLP (Local Context)
             
-            reconciled = reconcile_severity(ai_cvss, nim_severity or ai_severity)
-            ai_severity = reconciled
+            # Use the explicit Final Decision Engine logic as requested
+            if ai_cvss >= 9.0:
+                ai_severity = "CRITICAL"
+            elif ai_cvss >= 7.0:
+                ai_severity = "HIGH"
+            elif ai_cvss >= 4.0:
+                ai_severity = "MEDIUM"
+            elif ai_cvss >= 0.1:
+                ai_severity = "LOW"
+            else:
+                ai_severity = nim_severity or nlp_severity or ai_severity
+
             nim_note = (
-                f"[NVIDIA NIM]\n"
+                f"[Llama-3.3-70B]\n"
                 f"Severity: {nim_severity}\n"
                 f"CVSS: {nim_cvss}\n"
                 f"Vector: {nim_attack}\n"
@@ -187,10 +197,13 @@ def run_ai_analysis(db: Session, report_id: str):
             logger.warning("[AI] NIM analysis skipped: %s", nim_exc)
 
         ai_summary_text = (
-            nlp_note +
-            f"• AI Analysis: Bug type '{bug.bug_type}' detected. Suggested CVSS: {ai_cvss} ({ai_severity})." +
-            (f"\n• {len(similar_bug_ids)} similar reports found above {SIMILARITY_THRESHOLD*100:.0f}% threshold." if similar_bug_ids else "") +
-            (f"\n\n{nim_note}" if nim_note else "")
+            f"• BERT-Base NLP: {nlp_severity or 'N/A'} ({(confidence*100):.0f}% confidence)\n" if nlp_note else ""
+        ) + (
+            f"• ML Consensus: detected '{bug.bug_type}'. Final Authority suggests {ai_severity}.\n"
+        ) + (
+            f"• Duplicate Intel: {len(similar_bug_ids)} similar reports found.\n" if similar_bug_ids else ""
+        ) + (
+            f"\n{nim_note}" if nim_note else ""
         )
 
         # Create or update Triage record
