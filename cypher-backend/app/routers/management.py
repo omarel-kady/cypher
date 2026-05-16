@@ -7,7 +7,8 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserType, Staff, TriageRole, TriagePermission
-from app.models.triage import Triage_Team
+from app.models.triage import Triage_Team, Triage
+from app.models.report import Report_Comment
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.models.meta import Audit_Log
@@ -18,6 +19,9 @@ router = APIRouter(prefix="/management", tags=["Management"])
 # ── Schemas ──────────────────────────────────────────────────────────────────
 
 class TeamCreate(BaseModel):
+    team_name: str
+
+class TeamUpdate(BaseModel):
     team_name: str
 
 class TeamResponse(BaseModel):
@@ -75,6 +79,47 @@ def create_team(body: TeamCreate, current_user: User = Depends(get_current_user)
     
     write_audit(db, "TEAM_CREATED", bin_to_uuid(current_user.user_id), "triage_team", bin_to_uuid(new_team.triage_team_id))
     return {"message": "Team created", "team_id": bin_to_uuid(new_team.triage_team_id)}
+
+@router.patch("/teams/{team_id}")
+def update_team(team_id: str, body: TeamUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_admin(current_user)
+    team = db.query(Triage_Team).filter(Triage_Team.triage_team_id == uuid_to_bin(team_id)).first()
+    if not team:
+        raise HTTPException(404, "Team not found")
+    
+    team.team_name = body.team_name
+    db.commit()
+    return {"message": "Team updated"}
+
+@router.delete("/teams/{team_id}")
+def delete_team(team_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_admin(current_user)
+    team_bin = uuid_to_bin(team_id)
+    team = db.query(Triage_Team).filter(Triage_Team.triage_team_id == team_bin).first()
+    if not team:
+        raise HTTPException(404, "Team not found")
+    
+    # Unassign all staff members and reset their roles to MEMBER
+    db.query(Staff).filter(Staff.team_id == team_bin).update({
+        Staff.team_id: None,
+        Staff.role: TriageRole.MEMBER
+    })
+    
+    # Unassign from any triage records
+    db.query(Triage).filter(Triage.triage_team_id == team_bin).update({
+        Triage.triage_team_id: None
+    })
+    
+    # Unassign from any report comments
+    db.query(Report_Comment).filter(Report_Comment.triage_team_id == team_bin).update({
+        Report_Comment.triage_team_id: None
+    })
+    
+    db.delete(team)
+    db.commit()
+    
+    write_audit(db, "TEAM_DELETED", bin_to_uuid(current_user.user_id), "triage_team", team_id)
+    return {"message": "Team deleted and members unassigned"}
 
 @router.get("/staff")
 def list_staff_hierarchy(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):

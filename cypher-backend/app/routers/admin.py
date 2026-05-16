@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, timedelta
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
@@ -1928,12 +1928,15 @@ def admin_list_staff(
 @router.post("/staff")
 def admin_create_staff(
     body: CreateStaffRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     _require_super_admin(current_user, db)
     from app.utils.security import hash_password
     from app.utils.audit import write_audit
+    from app.services.auth_service import generate_email_verify_token
+    from app.routers.auth import _trigger_email_task
     
     existing = db.query(User).filter(User.email == body.email).first()
     if existing:
@@ -1945,8 +1948,8 @@ def admin_create_staff(
         password_hash=hash_password(body.password),
         full_name=body.full_name,
         username=body.email.split('@')[0] + "_" + str(datetime.now().timestamp()).split('.')[1],
-        is_active=True,
-        is_verified=True,
+        is_active=False,
+        is_verified=False,
         user_type=UserType.STAFF
     )
     db.add(new_user)
@@ -1961,12 +1964,19 @@ def admin_create_staff(
     db.add(new_staff)
     db.commit()
 
+    user_uuid = bin_to_uuid(new_user.user_id)
+    token = generate_email_verify_token(user_uuid)
+    background_tasks.add_task(
+        _trigger_email_task, "send_verification_email",
+        user_id=user_uuid, email=body.email, token=token,
+    )
+
     write_audit(db, "SUPER_ADMIN_CREATED_STAFF", str(bin_to_uuid(current_user.user_id)),
-                "user", bin_to_uuid(new_user.user_id),
+                "user", user_uuid,
                 new_payload={"email": body.email, "staff_type": body.staff_type})
     db.commit()
 
-    return {"message": "Staff member created", "user_id": bin_to_uuid(new_user.user_id)}
+    return {"message": "Staff member created. Activation email sent.", "user_id": user_uuid}
 
 
 # ── Super Admin: Platform AI Controls ────────────────────────────────────────
