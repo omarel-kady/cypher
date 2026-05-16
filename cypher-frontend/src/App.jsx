@@ -366,23 +366,6 @@ function SessionManager() {
     return () => clearInterval(id);
   }, [token, clearAuth, navigate]);
 
-  // Tab-close: end the server session without deleting the refresh cookie,
-  // so a page refresh can silently re-authenticate via the cookie.
-  useEffect(() => {
-    if (!token) return;
-    const handlePageHide = () => {
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-      // keepalive fetch is the most reliable option for tab-close in modern browsers
-      fetch(`${baseUrl}/auth/session-end`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        keepalive: true,
-      }).catch(() => { });
-    };
-    window.addEventListener('pagehide', handlePageHide);
-    return () => window.removeEventListener('pagehide', handlePageHide);
-  }, [token]);
-
   // Cross-tab sync: when another tab explicitly logs out, log out this tab too
   useEffect(() => {
     const handleMessage = (event) => {
