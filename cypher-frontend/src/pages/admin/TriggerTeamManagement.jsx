@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
     Users, Shield, UserPlus, ShieldAlert, MoreHorizontal, 
@@ -356,7 +356,7 @@ function CreateStaffModal({ isOpen, onClose, onCreate }) {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-y-auto scrollbar-hide">
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-hidden">
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -548,6 +548,17 @@ export default function TriggerTeamManagement() {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [activeTeamId, setActiveTeamId] = useState(null);
     const [teamToDelete, setTeamToDelete] = useState(null);
+
+    // Lock body scroll when any modal is open
+    useEffect(() => {
+        const anyOpen = isAddModalOpen || isCreateModalOpen || isSectorModalOpen || isDeleteModalOpen;
+        if (anyOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => { document.body.style.overflow = 'unset'; };
+    }, [isAddModalOpen, isCreateModalOpen, isSectorModalOpen, isDeleteModalOpen]);
 
     const { data: teams = [], isLoading: teamsLoading, error: teamsError } = useQuery({
         queryKey: ['management-teams'],
