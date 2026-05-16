@@ -71,6 +71,8 @@ class Triage_Team(Base):
 
     triage_team_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
     team_name = Column(String(255), nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
 
 class Internal_Team(Base):

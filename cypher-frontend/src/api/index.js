@@ -164,6 +164,8 @@ export const managementApi = {
     createTeam: (data) => api.post('/management/teams', data),
     getStaff: () => api.get('/management/staff'),
     updateHierarchy: (staffId, data) => api.patch(`/management/staff/${staffId}/hierarchy`, data),
+    updateTeam: (teamId, data) => api.patch(`/management/teams/${teamId}`, data),
+    deleteTeam: (teamId) => api.delete(`/management/teams/${teamId}`),
     getTeamPerformance: (teamId) => api.get(`/management/teams/${teamId}/performance`),
     getAuditLogs: (params) => api.get('/management/audit-logs', { params }),
 };
