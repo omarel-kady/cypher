@@ -193,7 +193,7 @@ function StaffDetailView({ staff, onBack, onToggleLeader, onRemove, onUpdatePerm
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-12"
+            className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-12"
         >
             <div className="flex items-center justify-between">
                 <button 
@@ -300,6 +300,7 @@ function StaffDetailView({ staff, onBack, onToggleLeader, onRemove, onUpdatePerm
 
 function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSelectedTeamId }) {
     const [search, setSearch] = useState('');
+    const [searchTeam, setSearchTeam] = useState('');
     const [selectedStaff, setSelectedStaff] = useState(null);
     const [selectedTeamId, setSelectedTeamId] = useState(preSelectedTeamId || null);
     const [permissionLevel, setPermissionLevel] = useState('WRITE');
@@ -321,7 +322,7 @@ function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSe
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="space-y-6"
+            className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-6"
         >
             <div className="flex items-center justify-between">
                 <div>
@@ -339,12 +340,24 @@ function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSe
 
             {/* Step 1: Sector Selection */}
             <section className="space-y-6">
-                <h3 className="text-[11px] font-black text-indigo-500 uppercase tracking-[0.3em] flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-lg bg-indigo-500 text-black flex items-center justify-center text-[10px]">01</span>
-                    Select Target Sector
-                </h3>
+                <div className="flex items-center justify-between">
+                    <h3 className="text-[11px] font-black text-indigo-500 uppercase tracking-[0.3em] flex items-center gap-3">
+                        <span className="w-6 h-6 rounded-lg bg-indigo-500 text-black flex items-center justify-center text-[10px]">01</span>
+                        Select Target Sector
+                    </h3>
+                    <div className="relative w-64">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                        <input 
+                            className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-[9px] font-bold text-white outline-none focus:border-indigo-500/50 transition-all"
+                            placeholder="SEARCH_SECTORS..."
+                            value={searchTeam}
+                            onChange={(e) => setSearchTeam(e.target.value)}
+                        />
+                    </div>
+                </div>
+                
                 <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-zinc-800">
-                    {teams.map(t => (
+                    {teams.filter(t => t.team_name.toLowerCase().includes(searchTeam.toLowerCase())).map(t => (
                         <button 
                             key={t.team_id}
                             onClick={() => {
@@ -366,6 +379,9 @@ function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSe
                             </div>
                         </button>
                     ))}
+                    {teams.filter(t => t.team_name.toLowerCase().includes(searchTeam.toLowerCase())).length === 0 && (
+                        <div className="text-[10px] font-black text-zinc-700 uppercase py-4">No sectors found matching search</div>
+                    )}
                 </div>
             </section>
 
@@ -633,15 +649,25 @@ function ConfirmDeleteModal({ isOpen, onClose, onConfirm, teamName }) {
 
 function CreateStaffModal({ isOpen, onClose, onCreate }) {
     const [formData, setFormData] = useState({
-        full_name: '',
         email: '',
         password: '',
+        confirmPassword: '',
+        full_name: '', // Will be derived from email
         staff_type: 'OPERATIVE'
     });
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        onCreate(formData);
+        if (formData.password !== formData.confirmPassword) {
+            toast.error("PASSWORDS_DO_NOT_MATCH");
+            return;
+        }
+        // Derive full_name from email if not provided
+        const finalData = {
+            ...formData,
+            full_name: formData.full_name || formData.email.split('@')[0]
+        };
+        onCreate(finalData);
     };
 
     return (
@@ -659,7 +685,7 @@ function CreateStaffModal({ isOpen, onClose, onCreate }) {
                         initial={{ opacity: 0, scale: 0.95, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        className="relative w-full max-w-xl bg-[#0c0d0e] border border-white/10 rounded-[40px] overflow-hidden shadow-2xl my-auto"
+                        className="relative w-full max-w-xl bg-[#0c0d0e] border border-white/10 rounded-[40px] shadow-2xl max-h-[90vh] overflow-y-auto"
                     >
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
                         
@@ -676,39 +702,6 @@ function CreateStaffModal({ isOpen, onClose, onCreate }) {
 
                             <form onSubmit={handleSubmit} className="space-y-8">
                                 <div className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Full Legal Name</label>
-                                            <div className="relative group">
-                                                <User className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-500 transition-colors" size={18} />
-                                                <input 
-                                                    required
-                                                    className="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all placeholder:text-zinc-700"
-                                                    placeholder="Enter full name"
-                                                    value={formData.full_name}
-                                                    onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Role Type</label>
-                                            <div className="relative">
-                                                <select 
-                                                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 appearance-none cursor-pointer transition-all uppercase tracking-widest"
-                                                    value={formData.staff_type}
-                                                    onChange={(e) => setFormData({...formData, staff_type: e.target.value})}
-                                                >
-                                                    <option value="OPERATIVE">OPERATIVE</option>
-                                                    <option value="ADMIN">ADMINISTRATOR</option>
-                                                    <option value="FINANCE">FINANCE_UNIT</option>
-                                                </select>
-                                                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-500">
-                                                    <Shield size={16} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
                                     <div>
                                         <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Secure Email Address</label>
                                         <div className="relative group">
@@ -724,18 +717,34 @@ function CreateStaffModal({ isOpen, onClose, onCreate }) {
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Temporary Password</label>
-                                        <div className="relative group">
-                                            <Lock className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-500 transition-colors" size={18} />
-                                            <input 
-                                                required
-                                                type="password"
-                                                className="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all placeholder:text-zinc-700"
-                                                placeholder="••••••••"
-                                                value={formData.password}
-                                                onChange={(e) => setFormData({...formData, password: e.target.value})}
-                                            />
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Temporary Password</label>
+                                            <div className="relative group">
+                                                <Lock className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                                                <input 
+                                                    required
+                                                    type="password"
+                                                    className="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all placeholder:text-zinc-700"
+                                                    placeholder="••••••••"
+                                                    value={formData.password}
+                                                    onChange={(e) => setFormData({...formData, password: e.target.value})}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-3 ml-1">Confirm Password</label>
+                                            <div className="relative group">
+                                                <Lock className="absolute left-5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                                                <input 
+                                                    required
+                                                    type="password"
+                                                    className="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-xs font-bold text-white outline-none focus:border-indigo-500/50 transition-all placeholder:text-zinc-700"
+                                                    placeholder="••••••••"
+                                                    value={formData.confirmPassword}
+                                                    onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -845,15 +854,31 @@ export default function TriggerTeamManagement() {
     const [teamToDelete, setTeamToDelete] = useState(null);
     const [pendingLeaderChange, setPendingLeaderChange] = useState(null);
 
-    // Lock body scroll when any modal is open
+    // Lock body and dashboard scroll when any modal is open
     useEffect(() => {
         const anyOpen = isCreateModalOpen || isSectorModalOpen || isDeleteModalOpen || isLeaderModalOpen;
+        const mainEl = document.querySelector('.dash-main');
+        
         if (anyOpen) {
             document.body.style.overflow = 'hidden';
+            if (mainEl) {
+                mainEl.style.overflow = 'hidden';
+                mainEl.style.paddingRight = '6px'; // Prevent layout shift from scrollbar removal
+            }
         } else {
             document.body.style.overflow = 'unset';
+            if (mainEl) {
+                mainEl.style.overflow = 'auto';
+                mainEl.style.paddingRight = '0px';
+            }
         }
-        return () => { document.body.style.overflow = 'unset'; };
+        return () => { 
+            document.body.style.overflow = 'unset';
+            if (mainEl) {
+                mainEl.style.overflow = 'auto';
+                mainEl.style.paddingRight = '0px';
+            }
+        };
     }, [isCreateModalOpen, isSectorModalOpen, isDeleteModalOpen, isLeaderModalOpen]);
 
     const { data: teams = [], isLoading: teamsLoading, error: teamsError } = useQuery({
@@ -1012,15 +1037,15 @@ export default function TriggerTeamManagement() {
     }
 
     return (
-        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto min-h-screen">
-            <AnimatePresence>
+        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto min-h-screen lg:h-[calc(100vh-64px)] lg:overflow-hidden lg:flex lg:flex-col">
+            <AnimatePresence mode="wait">
                 {view === 'LIST' && (
                     <motion.div 
                         key="list"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
-                        className="space-y-12"
+                        className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-12"
                     >
                         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                             <PageHeader 
@@ -1150,3 +1175,4 @@ export default function TriggerTeamManagement() {
         </div>
     );
 }
+

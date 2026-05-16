@@ -4,7 +4,7 @@ import { triageApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, EmptyState } from '../../components/common.jsx';
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI';
-import { Users, Activity, CheckCircle, AlertCircle, RotateCcw, ChevronDown } from 'lucide-react';
+import { Users, Activity, CheckCircle, AlertCircle, RotateCcw, ChevronDown, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 function LoadBar({ value, max = 20 }) {
