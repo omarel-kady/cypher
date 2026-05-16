@@ -2,39 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { triageApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
-import { PremiumShimmer, PremiumCard } from '../../components/PremiumUI';
+import { PremiumShimmer, PremiumCard, PremiumStatBox } from '../../components/PremiumUI';
 import { Link } from 'react-router-dom';
+import { ScrollReveal, StaggerChildren } from '../../components/animation';
 import {
     Activity, CheckCircle, Clock, Inbox, ShieldAlert, TrendingUp,
     Users, ArrowRight, BrainCircuit, Zap
 } from 'lucide-react';
-
-function StatCard({ label, value, icon: Icon, color = 'indigo', sub, to }) {
-    const palette = {
-        indigo:  { bg: 'rgba(99,102,241,0.08)',  border: 'rgba(99,102,241,0.2)',  text: '#818cf8' },
-        emerald: { bg: 'rgba(16,185,129,0.08)',  border: 'rgba(16,185,129,0.2)', text: '#34d399' },
-        amber:   { bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.2)', text: '#fbbf24' },
-        red:     { bg: 'rgba(239,68,68,0.08)',   border: 'rgba(239,68,68,0.2)',  text: '#f87171' },
-        blue:    { bg: 'rgba(59,130,246,0.08)',  border: 'rgba(59,130,246,0.2)', text: '#60a5fa' },
-    };
-    const c = palette[color];
-    const inner = (
-        <div className="p-6 rounded-2xl border group hover:opacity-90 transition-opacity"
-            style={{ background: c.bg, borderColor: c.border }}>
-            <div className="flex items-center justify-between mb-4">
-                <span className="text-xs text-gray-500" style={{ color: c.text }}>{label}</span>
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-                    style={{ background: c.bg, border: `1px solid ${c.border}` }}>
-                    <Icon size={16} style={{ color: c.text }} />
-                </div>
-            </div>
-            <div className="text-3xl font-semibold text-white mb-1">{value ?? '—'}</div>
-            {sub && <div className="text-xs text-gray-500">{sub}</div>}
-            {to && <ArrowRight size={12} className="mt-3 opacity-30 group-hover:opacity-70 transition-opacity" style={{ color: c.text }} />}
-        </div>
-    );
-    return to ? <Link to={to}>{inner}</Link> : inner;
-}
 
 function ProgressBar({ label, value, total, color }) {
     const pct = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
@@ -76,14 +50,18 @@ export default function TriageDashboard() {
 
     if (statsLoading || queueLoading) {
         return (
-            <div className="space-y-6">
+            <div className="space-y-6 pb-20">
                 <div className="h-10 w-64 bg-white/5 rounded-lg" />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-36 rounded-2xl" />)}
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[24px]" />)}
                 </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    {Array(4).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[24px]" />)}
+                </div>
+                <PremiumShimmer className="h-28 rounded-[32px]" />
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <PremiumShimmer className="lg:col-span-2 h-64 rounded-2xl" />
-                    <PremiumShimmer className="h-64 rounded-2xl" />
+                    <PremiumShimmer className="lg:col-span-2 h-64 rounded-[32px]" />
+                    <PremiumShimmer className="h-64 rounded-[32px]" />
                 </div>
             </div>
         );
@@ -91,59 +69,63 @@ export default function TriageDashboard() {
 
     return (
         <div className="pb-20 space-y-6">
-            <PageHeader
-                title="Triage Dashboard"
-                subtitle={`Welcome back, ${stats?.full_name ?? user?.full_name ?? 'Analyst'}. Here's your current status.`}
-                actions={
-                    <Link to="/triage/queue"
-                        className="btn btn-primary flex items-center gap-2 text-xs">
-                        <Inbox size={14} /> OPEN QUEUE
-                    </Link>
-                }
-            />
+            <ScrollReveal>
+                <PageHeader
+                    title="Triage Dashboard"
+                    subtitle={`Welcome back, ${stats?.full_name ?? user?.full_name ?? 'Analyst'}. Here's your current status.`}
+                    actions={
+                        <Link to="/triage/queue"
+                            className="btn btn-primary flex items-center gap-2 text-xs">
+                            <Inbox size={14} /> OPEN QUEUE
+                        </Link>
+                    }
+                />
+            </ScrollReveal>
 
             {/* Identity strip */}
-            <div className="flex items-center gap-5 p-5 rounded-2xl border border-white/5 bg-white/[0.02]">
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center font-semibold text-xl shrink-0"
-                    style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}>
-                    {(stats?.full_name ?? user?.full_name ?? '?').charAt(0)}
-                </div>
-                <div className="flex-1 min-w-0">
-                    <div className="text-white font-semibold text-sm tracking-tight truncate">{stats?.full_name ?? user?.full_name}</div>
-                    <div className="text-xs text-gray-500">
-                        @{stats?.username ?? user?.username} · {stats?.staff_type ?? 'TRIAGE'}
+            <ScrollReveal>
+                <div className="flex items-center gap-5 p-6 rounded-[32px] border border-white/5 bg-[#111214]">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-semibold text-2xl shrink-0 bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+                        {(stats?.full_name ?? user?.full_name ?? '?').charAt(0)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="text-white font-semibold text-base tracking-tight truncate">{stats?.full_name ?? user?.full_name}</div>
+                        <div className="text-xs text-gray-500 mt-1">
+                            @{stats?.username ?? user?.username} · {stats?.staff_type ?? 'TRIAGE'}
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-emerald-800/40 bg-emerald-900/20 shrink-0">
+                        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest">ACTIVE</span>
                     </div>
                 </div>
-                <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-emerald-800/40 bg-emerald-900/20 shrink-0">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest">ACTIVE</span>
-                </div>
-            </div>
+            </ScrollReveal>
 
             {/* Stat cards */}
             {!statsError && stats && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    <StatCard label="Current Load"    value={stats.current_load}    icon={Activity}     color="amber"   sub="Active reports"      to="/triage/queue" />
-                    <StatCard label="Pending"          value={stats.pending}         icon={Clock}        color="blue"    sub="Awaiting action"     to="/triage/queue" />
-                    <StatCard label="Resolved"         value={stats.resolved}        icon={CheckCircle}  color="emerald" sub="Terminal decisions" />
-                    <StatCard label="Total Assigned"   value={stats.total_assigned}  icon={Inbox}        color="indigo"  sub="All time" />
-                </div>
+                <StaggerChildren className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <StaggerChildren.Item><PremiumStatBox title="Current Load" value={stats.current_load} icon={Activity} color="amber" trend="Active reports" onClick={() => { window.location.href = '/triage/queue'; }} /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Pending" value={stats.pending} icon={Clock} color="sky" trend="Awaiting action" onClick={() => { window.location.href = '/triage/queue'; }} /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Resolved" value={stats.resolved} icon={CheckCircle} color="emerald" trend="Terminal decisions" /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Total Assigned" value={stats.total_assigned} icon={Inbox} color="indigo" trend="All time" /></StaggerChildren.Item>
+                </StaggerChildren>
             )}
 
             {/* Platform-wide triage stats */}
             {dashStats && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    <StatCard label="Queue Depth"        value={dashStats.queue_depth ?? '—'}                                              icon={Inbox}       color="indigo"  sub="Platform-wide" />
-                    <StatCard label="Resolved Today"     value={dashStats.resolved_today ?? '—'}                                          icon={CheckCircle} color="emerald" sub="Last 24h" />
-                    <StatCard label="Resolved This Week" value={dashStats.resolved_this_week ?? '—'}                                      icon={TrendingUp}  color="blue"    sub="Last 7 days" />
-                    <StatCard label="Avg Resolution"     value={dashStats.avg_resolution_hours != null ? dashStats.avg_resolution_hours.toFixed(1) + 'h' : '—'} icon={Zap} color="amber" sub="Per report" />
-                </div>
+                <StaggerChildren className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <StaggerChildren.Item><PremiumStatBox title="Queue Depth" value={dashStats.queue_depth ?? '—'} icon={Inbox} color="indigo" trend="Platform-wide" /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Resolved Today" value={dashStats.resolved_today ?? '—'} icon={CheckCircle} color="emerald" trend="Last 24h" /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Resolved This Week" value={dashStats.resolved_this_week ?? '—'} icon={TrendingUp} color="sky" trend="Last 7 days" /></StaggerChildren.Item>
+                    <StaggerChildren.Item><PremiumStatBox title="Avg Resolution" value={dashStats.avg_resolution_hours != null ? `${dashStats.avg_resolution_hours.toFixed(1)}h` : '—'} icon={Zap} color="amber" trend="Per report" /></StaggerChildren.Item>
+                </StaggerChildren>
             )}
 
+            <ScrollReveal>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Recent queue items */}
                 <PremiumCard title="Recent Reports" icon={ShieldAlert} className="lg:col-span-2"
-                    actions={<Link to="/triage/queue" className="text-xs text-gray-500 hover:text-white transition-colors">VIEW ALL</Link>}>
+                    actions={<Link to="/triage/queue" className="text-xs text-indigo-400 hover:text-white transition-colors">VIEW ALL</Link>}>
                     {recentReports.length === 0 ? (
                         <div className="py-16 text-center opacity-10">
                             <ShieldAlert size={40} className="mx-auto mb-4" />
@@ -153,7 +135,7 @@ export default function TriageDashboard() {
                         <div className="space-y-3">
                             {recentReports.map(r => (
                                 <Link key={r.report_id} to={`/triage/reports/${r.report_id}`}
-                                    className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all group gap-4">
+                                    className="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-[24px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group gap-4">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse shrink-0" />
                                         <div className="min-w-0">
@@ -187,29 +169,32 @@ export default function TriageDashboard() {
                     </PremiumCard>
                 )}
             </div>
+            </ScrollReveal>
 
             {/* Quick action links */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[
-                    { to: '/triage/queue',       icon: Inbox,        label: 'Report Queue',    sub: 'Review incoming reports',     color: 'indigo' },
-                    { to: '/triage/team',         icon: Users,        label: 'Team Load',       sub: 'Workload distribution',       color: 'blue' },
-                    { to: '/triage/ai-logs',      icon: BrainCircuit, label: 'AI Logs',         sub: 'AI verification status',      color: 'emerald' },
-                ].map(({ to, icon: Icon, label, sub, color }) => (
-                    <Link key={to} to={to}
-                        className={`flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-2xl hover:border-${color}-500/30 hover:bg-white/[0.04] transition-all group`}>
-                        <div className="flex items-center gap-4">
-                            <div className={`w-10 h-10 rounded-xl bg-${color}-500/10 flex items-center justify-center text-${color}-400 group-hover:scale-110 transition-transform`}>
-                                <Icon size={16} />
+            <ScrollReveal>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {[
+                        { to: '/triage/queue', icon: Inbox, label: 'Report Queue', sub: 'Review incoming reports', accent: 'indigo' },
+                        { to: '/triage/team', icon: Users, label: 'Team Load', sub: 'Workload distribution', accent: 'sky' },
+                        { to: '/triage/ai-logs', icon: BrainCircuit, label: 'AI Logs', sub: 'AI verification status', accent: 'emerald' },
+                    ].map(({ to, icon: Icon, label, sub, accent }) => (
+                        <Link key={to} to={to}
+                            className="flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[24px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                            <div className="flex items-center gap-4">
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform ${accent === 'emerald' ? 'bg-emerald-500/10 text-emerald-400' : accent === 'sky' ? 'bg-sky-500/10 text-sky-400' : 'bg-indigo-500/10 text-indigo-400'}`}>
+                                    <Icon size={16} />
+                                </div>
+                                <div>
+                                    <div className="text-white text-xs font-semibold">{label}</div>
+                                    <div className="text-xs text-gray-500 mt-0.5">{sub}</div>
+                                </div>
                             </div>
-                            <div>
-                                <div className="text-white text-xs font-semibold">{label}</div>
-                                <div className="text-xs text-gray-500 mt-0.5">{sub}</div>
-                            </div>
-                        </div>
-                        <ArrowRight size={16} className="text-gray-700 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                    </Link>
-                ))}
-            </div>
+                            <ArrowRight size={16} className="text-gray-700 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                        </Link>
+                    ))}
+                </div>
+            </ScrollReveal>
         </div>
     );
 }
