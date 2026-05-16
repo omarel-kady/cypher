@@ -409,7 +409,7 @@ def get_my_profile(current_user: User = Depends(get_current_user), db: Session =
 @router.get("/online")
 def get_online_users(
     db: Session = Depends(get_db),
-    current_user: User = require_role(UserType.ADMIN),
+    current_user: User = require_role(UserType.ADMIN, UserType.STAFF),
 ):
     try:
         redis_client = get_redis_client()

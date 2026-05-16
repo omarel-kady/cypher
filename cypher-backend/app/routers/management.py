@@ -10,6 +10,8 @@ from app.models.user import User, UserType, Staff, TriageRole, TriagePermission
 from app.models.triage import Triage_Team
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
+from app.models.meta import Audit_Log
+from app.services import triage_service
 
 router = APIRouter(prefix="/management", tags=["Management"])
 
@@ -138,3 +140,50 @@ def leader_update_permissions(
     db.commit()
     
     return {"message": "Member permissions updated"}
+
+
+@router.get("/teams/{team_id}/performance")
+def get_team_performance(team_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_admin(current_user)
+    return triage_service.get_team_performance_metrics(db, uuid_to_bin(team_id))
+
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    staff_id: Optional[str] = Query(None),
+    team_id: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    _require_admin(current_user)
+    query = db.query(Audit_Log)
+    
+    if staff_id:
+        staff = db.query(Staff).filter(Staff.staff_id == uuid_to_bin(staff_id)).first()
+        if staff:
+            query = query.filter(Audit_Log.user_id == staff.user_id)
+            
+    if team_id:
+        team_members = db.query(Staff.user_id).filter(Staff.team_id == uuid_to_bin(team_id)).all()
+        user_ids = [m[0] for m in team_members]
+        query = query.filter(Audit_Log.user_id.in_(user_ids))
+        
+    total = query.count()
+    logs = query.order_by(Audit_Log.timestamp.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    
+    return {
+        "items": [
+            {
+                "log_id": bin_to_uuid(l.log_id),
+                "action": l.action,
+                "user_id": bin_to_uuid(l.user_id) if l.user_id else None,
+                "target": l.target_entity,
+                "target_id": bin_to_uuid(l.target_entity_id) if l.target_entity_id else None,
+                "timestamp": l.timestamp.isoformat(),
+                "payload": l.new_payload
+            } for l in logs
+        ],
+        "total": total
+    }

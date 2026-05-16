@@ -138,3 +138,54 @@ def get_my_stats(db: Session, staff_id: bytes) -> dict:
         "resolved": resolved,
         "pending": pending,
     }
+
+
+def get_team_performance_metrics(db: Session, team_id_bin: bytes) -> dict:
+    """Aggregate performance stats for all members in a specific team."""
+    from app.models.report import Vulnerability_Report as VR, Bug
+    from app.models.triage import Triage, TriageReviewStatus
+    from sqlalchemy import func
+    from datetime import datetime, timezone, timedelta
+
+    members = db.query(Staff, User).join(User, Staff.user_id == User.user_id).filter(Staff.team_id == team_id_bin).all()
+    
+    member_stats = []
+    total_resolved = 0
+    total_pending = 0
+    total_load = 0
+    
+    for staff, user in members:
+        stats = get_my_stats(db, staff.staff_id)
+        stats["full_name"] = user.full_name
+        stats["staff_id"] = bin_to_uuid(staff.staff_id)
+        stats["role"] = staff.role
+        member_stats.append(stats)
+        
+        total_resolved += stats.get("resolved", 0)
+        total_pending += stats.get("pending", 0)
+        total_load += staff.current_load
+
+    # Calculate average resolution time for the team (last 30 days)
+    now = datetime.now(timezone.utc)
+    month_ago = now - timedelta(days=30)
+    
+    avg_res_time = 0
+    resolved_triages = db.query(Triage).join(Bug, Triage.bug_id == Bug.bug_id)\
+        .join(VR, Bug.report_id == VR.report_id)\
+        .join(Staff, VR.assigned_staff_id == Staff.staff_id)\
+        .filter(Staff.team_id == team_id_bin, Triage.review_status == TriageReviewStatus.COMPLETED, Triage.reviewed_at >= month_ago).all()
+    
+    if resolved_triages:
+        times = [(t.reviewed_at - t.created_at).total_seconds() for t in resolved_triages if t.created_at and t.reviewed_at]
+        if times:
+            avg_res_time = sum(times) / len(times) / 3600 # hours
+
+    return {
+        "team_id": bin_to_uuid(team_id_bin),
+        "total_members": len(members),
+        "total_resolved": total_resolved,
+        "total_pending": total_pending,
+        "total_load": total_load,
+        "avg_resolution_hours": round(avg_res_time, 2),
+        "members": member_stats
+    }

@@ -73,6 +73,7 @@ import TriageTeamLoad from './pages/triage/TeamLoad';
 import TriageMyPerformance from './pages/triage/MyPerformance';
 import TriageDashboard from './pages/triage/Dashboard';
 import TriageAILogs from './pages/triage/AILogs';
+import TriageLeaderDashboard from './pages/triage/TriageLeaderDashboard';
 
 // Shared Pages
 import Leaderboard from './pages/shared/Leaderboard';
@@ -102,6 +103,7 @@ import AdminNotifications from './pages/admin/Notifications';
 import AdminAuditLogs from './pages/admin/AuditLogs';
 import AdminSupport from './pages/admin/Support';
 import AdminManagement from './pages/admin/AdminManagement';
+import TriggerTeamManagement from './pages/admin/TriggerTeamManagement';
 import AbuseManagement from './pages/admin/AbuseManagement';
 
 // Public discovery pages
@@ -233,7 +235,8 @@ function InitialRouter() {
               <Route path="queue" element={<TriageQueue />} />
               <Route path="reports/:id" element={<TriageReportDetail />} />
               <Route path="team" element={<TriageTeamLoad />} />
-              <Route path="performance" element={<TriageMyPerformance />} />
+               <Route path="performance" element={<TriageMyPerformance />} />
+              <Route path="leader" element={<TriageLeaderDashboard />} />
               <Route path="ai-logs" element={<TriageAILogs />} />
               <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
@@ -261,6 +264,7 @@ function InitialRouter() {
               <Route path="audit-logs" element={<AdminAuditLogs />} />
               <Route path="support" element={<AdminSupport />} />
               <Route path="management" element={<AdminManagement />} />
+              <Route path="trigger-teams" element={<TriggerTeamManagement />} />
               <Route path="abuse" element={<AbuseManagement />} />
               <Route path="vpn" element={<AdminVPNDashboard />} />
               <Route path="settings" element={<Settings />} />

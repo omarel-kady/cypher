@@ -58,11 +58,24 @@ function ResearcherProfilePanel({ profile }) {
                 <User className="h-4 w-4 text-indigo-400" /> Researcher Profile
             </h3>
             <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-[18px] bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-xl font-semibold shrink-0">
-                    {profile.full_name?.[0]?.toUpperCase() || '?'}
+                <div className="relative">
+                    <div className="w-14 h-14 rounded-[18px] bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-xl font-semibold shrink-0">
+                        {profile.full_name?.[0]?.toUpperCase() || '?'}
+                    </div>
+                    {profile.is_online && (
+                        <div className="absolute -bottom-1 -right-1 flex h-4 w-4">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-[#111214]"></span>
+                        </div>
+                    )}
                 </div>
-                <div>
-                    <div className="text-white font-semibold text-sm uppercase tracking-tight">{profile.full_name}</div>
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                        <div className="text-white font-semibold text-sm uppercase tracking-tight truncate">{profile.full_name}</div>
+                        {profile.is_online && (
+                            <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded border border-emerald-500/20">Online</span>
+                        )}
+                    </div>
                     <div className="text-indigo-400/60 text-xs font-semibold uppercase tracking-widest font-mono">@{profile.username}</div>
                     <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest px-2 py-0.5 bg-white/5 rounded-md border border-white/5">{profile.experience_level}</span>
@@ -630,10 +643,23 @@ function VpnActivityPanel({ vpnActivity, isVpnLoading }) {
     );
 }
 
-function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef }) {
+function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef, isOnline }) {
     return (
         <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4">
-            <h3 className="text-xs text-gray-500 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication</h3>
+            <div className="flex items-center justify-between">
+                <h3 className="text-xs text-gray-500 flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-indigo-400" /> Researcher Communication
+                </h3>
+                {isOnline && (
+                    <div className="flex items-center gap-2 px-2 py-1 bg-emerald-500/10 rounded-full border border-emerald-500/20">
+                        <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Active Now</span>
+                    </div>
+                )}
+            </div>
             <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1">
                 {messages.length === 0 ? (
                     <div className="text-center py-12 text-zinc-700 font-semibold text-xs uppercase">No messages yet.</div>
@@ -777,6 +803,7 @@ export default function TriageReportDetail() {
     const { data: report, isLoading, isError } = useQuery({
         queryKey: ['report', id],
         queryFn: () => reportsApi.get(id).then(r => r.data),
+        refetchInterval: 30000, // Refresh every 30s to update online status
     });
 
     const { data: messages = [] } = useQuery({
@@ -966,7 +993,15 @@ export default function TriageReportDetail() {
                     <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
                     <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
                     <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
-                    <MessageThreadPanel messages={messages} input={messageInput} setInput={setMessageInput} onSend={() => msgMutation.mutate(messageInput)} isSending={msgMutation.isPending} endRef={messagesEndRef} />
+                    <MessageThreadPanel 
+                        messages={messages} 
+                        input={messageInput} 
+                        setInput={setMessageInput} 
+                        onSend={() => msgMutation.mutate(messageInput)} 
+                        isSending={msgMutation.isPending} 
+                        endRef={messagesEndRef} 
+                        isOnline={report.researcher_profile?.is_online}
+                    />
                 </div>
 
                 {/* Right Column (4 units) */}

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from pydantic import BaseModel
 
 from app.database import get_db
@@ -145,7 +146,10 @@ def get_triage_queue(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     my_queue: bool = Query(False, description="Show only reports assigned to me"),
+    team_queue: bool = Query(False, description="Show reports assigned to my team"),
+    team_id: Optional[str] = Query(None, description="Filter by specific team (Admin/Leader only)"),
     status_filter: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, description="Search by report name, researcher name or email"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -160,11 +164,36 @@ def get_triage_queue(
         if staff:
             query = query.filter(Vulnerability_Report.assigned_staff_id == staff.staff_id)
 
+    # Team Queue Logic
+    if (team_queue or team_id) and current_user.user_type in [UserType.STAFF, UserType.ADMIN]:
+        target_team_bin = None
+        if team_id:
+            target_team_bin = uuid_to_bin(team_id)
+        elif team_queue:
+            staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+            if staff and staff.team_id:
+                target_team_bin = staff.team_id
+        
+        if target_team_bin:
+            query = query.join(Staff, Vulnerability_Report.assigned_staff_id == Staff.staff_id)
+            query = query.filter(Staff.team_id == target_team_bin)
+
     if status_filter and status_filter != "ALL":
         try:
             query = query.filter(Vulnerability_Report.status == ReportStatus(status_filter))
         except ValueError:
             pass
+
+    if search:
+        query = query.join(ResearcherModel, Vulnerability_Report.researcher_id == ResearcherModel.researcher_id)
+        query = query.join(User, ResearcherModel.user_id == User.user_id)
+        query = query.filter(
+            or_(
+                Vulnerability_Report.title.ilike(f"%{search}%"),
+                User.full_name.ilike(f"%{search}%"),
+                User.email.ilike(f"%{search}%")
+            )
+        )
 
     total = query.count()
     reports = query.order_by(Vulnerability_Report.submitted_at.asc()).offset((page - 1) * page_size).limit(page_size).all()
@@ -194,6 +223,7 @@ def get_triage_queue(
             "ai_flags": ai_flags,
             "quality_score_overall": getattr(r, "quality_score_overall", None),
             "assigned_to": _staff_display(db, r.assigned_staff_id),
+            "submitted_by": db.query(User.full_name).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == r.researcher_id).scalar(),
         })
 
     return {"items": result, "total": total, "page": page, "page_size": page_size,
