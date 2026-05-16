@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { orgsApi, applicationsApi, programsApi } from '../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
-import { PremiumShimmer } from '../../components/PremiumUI';
-import { ScrollReveal } from '../../components/animation';
+import { PremiumCard, PremiumShimmer, PremiumStatBox } from '../../components/PremiumUI';
+import { ScrollReveal, StaggerChildren } from '../../components/animation';
 import { formatMoney } from '../../utils/money';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
@@ -45,34 +45,6 @@ function ChartTooltip({ active, payload, label }) {
     );
 }
 
-// ── Compact KPI tile ───────────────────────────────────────────────────────
-const COLOR_MAP = {
-    emerald: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: 'text-emerald-400', val: 'text-emerald-300' },
-    blue:    { bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    icon: 'text-blue-400',    val: 'text-blue-300' },
-    indigo:  { bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20',  icon: 'text-indigo-400',  val: 'text-white' },
-    green:   { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', icon: 'text-emerald-400', val: 'text-white' },
-    purple:  { bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  icon: 'text-purple-400',  val: 'text-white' },
-    amber:   { bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   icon: 'text-amber-400',   val: 'text-white' },
-};
-function KpiTile({ title, value, icon, color, trend }) {
-    const c = COLOR_MAP[color] ?? COLOR_MAP.indigo;
-    const Ico = icon;
-    return (
-        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-5 flex flex-col gap-3 hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.35)] transition-all">
-            <div className="flex items-center gap-2">
-                <div className={`w-8 h-8 rounded-xl ${c.bg} border ${c.border} flex items-center justify-center flex-shrink-0`}>
-                    <Ico size={14} className={c.icon} />
-                </div>
-                {trend && <span className="text-[10px] text-gray-600 ml-auto">{trend}</span>}
-            </div>
-            <div>
-                <div className={`text-xl font-bold leading-tight ${c.val}`}>{value}</div>
-                <div className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">{title}</div>
-            </div>
-        </div>
-    );
-}
-
 // ── Benchmark grade card ───────────────────────────────────────────────────
 function BenchmarkCard({ benchmark }) {
     const grade = benchmark?.grade ?? null;
@@ -82,8 +54,7 @@ function BenchmarkCard({ benchmark }) {
     const offset = circumference - ((grade ? score / 100 : 0)) * circumference;
 
     return (
-        <div className={`${CARD} flex flex-col items-center gap-4`}>
-            <div className={LABEL}>Security Benchmark</div>
+        <PremiumCard title="Security Benchmark" icon={Globe} className="flex flex-col items-center gap-4">
             <div className="relative w-28 h-28">
                 <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
@@ -104,7 +75,7 @@ function BenchmarkCard({ benchmark }) {
                     Computed {new Date(benchmark.computed_at).toLocaleDateString()}
                 </div>
             )}
-        </div>
+        </PremiumCard>
     );
 }
 
@@ -117,8 +88,7 @@ function ReputationCard({ score }) {
     const color = pct >= 80 ? '#10b981' : pct >= 60 ? '#6366f1' : pct >= 40 ? '#f59e0b' : '#ef4444';
 
     return (
-        <div className={`${CARD} flex flex-col items-center gap-4`}>
-            <div className={LABEL}>Org Reputation</div>
+        <PremiumCard title="Org Reputation" icon={Star} className="flex flex-col items-center gap-4">
             <div className="relative w-28 h-28">
                 <svg className="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
                     <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
@@ -133,7 +103,7 @@ function ReputationCard({ score }) {
                 </div>
             </div>
             <div className="text-[10px] text-gray-600">Based on resolution quality</div>
-        </div>
+        </PremiumCard>
     );
 }
 
@@ -143,7 +113,7 @@ function MemberRow({ member, index }) {
     const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
     const colors = ['bg-indigo-500', 'bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500'];
     return (
-        <div className="flex items-center gap-3 p-2.5 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+        <div className="flex items-center gap-3 p-4 bg-white/[0.02] border border-white/5 rounded-[24px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all">
             <div className={`w-8 h-8 rounded-xl ${colors[index % colors.length]} flex items-center justify-center text-xs font-bold text-white flex-shrink-0`}>
                 {initials}
             </div>
@@ -283,41 +253,39 @@ export default function OrgDashboard() {
             </ScrollReveal>
 
             {/* Row 1 — KPI Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <KpiTile title="Active Programs"    value={stats?.active_programs         ?? 0} icon={Globe}       color="emerald" trend="Running now" />
-                <KpiTile title="Open Reports"       value={stats?.open_reports            ?? 0} icon={Zap}         color="blue"    trend="Awaiting review" />
-                <KpiTile title="Resolved"           value={detailedStats?.resolved_reports ?? 0} icon={CheckCircle} color="indigo"  trend="All time" />
-                <KpiTile title="Total Payouts"      value={formatMoney(stats?.total_payouts ?? 0)} icon={DollarSign} color="green"  trend="All time" />
-                <KpiTile title="Team Members"       value={members.length}                icon={Users}       color="purple"  trend="Your team" />
-                <KpiTile title="Active Researchers" value={stats?.active_researchers      ?? 0} icon={TrendingUp}  color="amber"   trend="Engaged now" />
-            </div>
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <StaggerChildren.Item><PremiumStatBox title="Active Programs" value={stats?.active_programs ?? 0} icon={Globe} color="emerald" trend="Running now" /></StaggerChildren.Item>
+                <StaggerChildren.Item><PremiumStatBox title="Open Reports" value={stats?.open_reports ?? 0} icon={Zap} color="sky" trend="Awaiting review" /></StaggerChildren.Item>
+                <StaggerChildren.Item><PremiumStatBox title="Resolved" value={detailedStats?.resolved_reports ?? 0} icon={CheckCircle} color="indigo" trend="All time" /></StaggerChildren.Item>
+                <StaggerChildren.Item><PremiumStatBox title="Total Payouts" value={formatMoney(stats?.total_payouts ?? 0)} icon={DollarSign} color="emerald" trend="All time" /></StaggerChildren.Item>
+                <StaggerChildren.Item><PremiumStatBox title="Team Members" value={members.length} icon={Users} color="purple" trend="Your team" /></StaggerChildren.Item>
+                <StaggerChildren.Item><PremiumStatBox title="Active Researchers" value={stats?.active_researchers ?? 0} icon={TrendingUp} color="amber" trend="Engaged now" /></StaggerChildren.Item>
+            </StaggerChildren>
 
             {/* Row 2 — Benchmark + Reputation + Resolution */}
             <ScrollReveal>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <BenchmarkCard benchmark={benchmark} />
                     <ReputationCard score={org?.reputation_score} />
-                    <div className={`${CARD} flex flex-col gap-4`}>
-                        <div className={LABEL}>Resolution Performance</div>
+                    <PremiumCard title="Resolution Performance" icon={CheckCircle} className="flex flex-col gap-4">
                         <div className="flex flex-col gap-3 flex-1 justify-center">
-                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-[24px] text-center">
                                 <div className="text-3xl font-bold text-white">{detailedStats?.avg_resolution_days?.toFixed(1) ?? '—'}</div>
                                 <div className={`${LABEL} mt-1`}>Avg. Resolution Days</div>
                             </div>
-                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
+                            <div className="p-4 bg-white/[0.02] border border-white/5 rounded-[24px] text-center">
                                 <div className="text-3xl font-bold text-emerald-400">{detailedStats?.resolved_reports ?? 0}</div>
                                 <div className={`${LABEL} mt-1`}>Reports Resolved</div>
                             </div>
                         </div>
-                    </div>
+                    </PremiumCard>
                 </div>
             </ScrollReveal>
 
             {/* Row 3 — Report Activity chart + Application status donut */}
             <ScrollReveal>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div className={`${CARD} lg:col-span-2`}>
-                        <div className={`${LABEL} mb-4`}>Report Activity — Last 14 Days</div>
+                    <PremiumCard title="Report Activity" icon={TrendingUp} className="lg:col-span-2" actions={<span className="text-[10px] text-gray-500 uppercase tracking-widest">Last 14 Days</span>}>
                         <ResponsiveContainer width="100%" height={200}>
                             <AreaChart data={reportTrend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                                 <defs>
@@ -335,10 +303,9 @@ export default function OrgDashboard() {
                                     dot={false} activeDot={{ r: 5, strokeWidth: 0 }} />
                             </AreaChart>
                         </ResponsiveContainer>
-                    </div>
+                    </PremiumCard>
 
-                    <div className={CARD}>
-                        <div className={`${LABEL} mb-3`}>Application Status Mix</div>
+                    <PremiumCard title="Application Status Mix" icon={Users}>
                         {appStatusData.length > 0 ? (
                             <div className="flex flex-col items-center gap-3">
                                 <ResponsiveContainer width="100%" height={140}>
@@ -363,7 +330,7 @@ export default function OrgDashboard() {
                         ) : (
                             <div className="flex items-center justify-center h-40 text-xs text-gray-600">No applications yet</div>
                         )}
-                    </div>
+                    </PremiumCard>
                 </div>
             </ScrollReveal>
 
@@ -371,13 +338,9 @@ export default function OrgDashboard() {
             <ScrollReveal>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-                    <div className={CARD}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className={LABEL}>Recent Reports</div>
-                            <Link to="/org/reports" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                    <PremiumCard title="Recent Reports" icon={Zap} actions={<Link to="/org/reports" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
                                 All <ArrowRight size={10} />
-                            </Link>
-                        </div>
+                            </Link>}>
                         {recentReports.length > 0 ? (
                             <div className="space-y-2">
                                 {recentReports.slice(0, 5).map(r => {
@@ -387,8 +350,8 @@ export default function OrgDashboard() {
                                         if (s) acc[s] = (acc[s] || 0) + 1;
                                         return acc;
                                     }, {});
-                                    return (
-                                        <div key={r.report_id} className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.04] transition-colors">
+                                        return (
+                                        <div key={r.report_id} className="flex items-center gap-3 p-4 bg-white/[0.02] border border-white/5 rounded-[24px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all">
                                             <div className="flex-1 min-w-0">
                                                 <div className="text-xs font-semibold text-white truncate">{r.title}</div>
                                                 <div className="text-[10px] text-gray-600 mt-0.5">
@@ -412,15 +375,11 @@ export default function OrgDashboard() {
                         ) : (
                             <div className="py-10 text-center text-xs text-gray-600">No reports yet</div>
                         )}
-                    </div>
+                    </PremiumCard>
 
-                    <div className={CARD}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className={LABEL}>Team ({members.length} members)</div>
-                            <Link to="/org/team" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                    <PremiumCard title={`Team (${members.length} members)`} icon={Users} actions={<Link to="/org/team" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
                                 Manage <ArrowRight size={10} />
-                            </Link>
-                        </div>
+                            </Link>}>
                         {members.length > 0 ? (
                             <div className="space-y-2">
                                 {members.slice(0, 6).map((m, i) => <MemberRow key={m.user_id ?? i} member={m} index={i} />)}
@@ -428,24 +387,20 @@ export default function OrgDashboard() {
                         ) : (
                             <EmptyState icon={Users} title="No team members yet" description="Invite your team to collaborate." />
                         )}
-                    </div>
+                    </PremiumCard>
                 </div>
             </ScrollReveal>
 
             {/* Row 5 — Programs with researcher counts */}
             {programSummary.length > 0 && (
                 <ScrollReveal>
-                    <div className={CARD}>
-                        <div className="flex items-center justify-between mb-4">
-                            <div className={LABEL}>Programs ({programSummary.length})</div>
-                            <Link to="/org/programs" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                    <PremiumCard title={`Programs (${programSummary.length})`} icon={Globe} actions={<Link to="/org/programs" className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
                                 All <ArrowRight size={10} />
-                            </Link>
-                        </div>
+                            </Link>}>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             {programSummary.map(p => (
                                 <Link key={p.program_id ?? p.title} to={p.program_id ? `/programs/${p.program_id}` : '/org/programs'}
-                                    className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
+                                    className="p-4 bg-white/[0.02] border border-white/5 rounded-[24px] hover:bg-white/[0.04] hover:border-indigo-500/20 transition-all group">
                                     <div className="text-xs font-semibold text-white truncate group-hover:text-indigo-200 transition-colors mb-3">{p.title}</div>
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-1.5">
@@ -459,7 +414,7 @@ export default function OrgDashboard() {
                                 </Link>
                             ))}
                         </div>
-                    </div>
+                    </PremiumCard>
                 </ScrollReveal>
             )}
         </div>
