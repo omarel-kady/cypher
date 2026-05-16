@@ -79,6 +79,18 @@ export const orgsApi = {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
     },
+    uploadDocuments: (orgId, files, types) => {
+        const form = new FormData();
+        files.forEach((f, i) => {
+            form.append('files', f);
+            form.append('document_types', types[i]);
+        });
+        return api.post(`/organizations/${orgId}/documents`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+    getDocuments: (orgId) => api.get(`/organizations/${orgId}/documents`),
+    deleteDocument: (orgId, docId) => api.delete(`/organizations/${orgId}/documents/${docId}`),
     // Invitation engine
     inviteByEmail: (orgId, data) => api.post(`/organizations/${orgId}/invite/email`, data),
     generateHexCode: (orgId, data) => api.post(`/organizations/${orgId}/invite/code`, data),
