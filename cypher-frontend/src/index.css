@@ -1300,22 +1300,18 @@ select.select-ghost:hover {
 @keyframes move-up {
   from {
     transform: translateY(50px);
-    opacity: 0;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
 @keyframes move-down {
   from {
     transform: translateY(-50px);
-    opacity: 0;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
