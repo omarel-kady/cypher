@@ -185,6 +185,9 @@ export default function TriageLeaderDashboard() {
                                             <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
                                                 <Activity size={12} className="text-amber-500" /> {member.pending} Pending
                                             </span>
+                                            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">
+                                                {member.permission_level?.replace('_', ' ') || 'STANDARD_ACCESS'}
+                                            </span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-4 pr-4">

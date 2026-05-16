@@ -180,8 +180,13 @@ export default function TeamLoad() {
                                         {member.full_name?.charAt(0) ?? '?'}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="text-sm font-semibold text-white tracking-tight truncate">{member.full_name}</div>
-                                        <div className="text-xs text-gray-500 ml-1">@{member.username}</div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="text-sm font-semibold text-white tracking-tight truncate">{member.full_name}</div>
+                                            {member.role === 'LEADER' && <Shield size={12} className="text-amber-500" />}
+                                        </div>
+                                        <div className="text-xs text-gray-500 ml-1">
+                                            @{member.username} • {member.permission_level?.replace('_', ' ') || 'STANDARD'}
+                                        </div>
                                     </div>
                                     <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-widest ${
                                         member.is_active
@@ -189,7 +194,7 @@ export default function TeamLoad() {
                                             : 'bg-gray-800/30 border border-gray-700/30 text-gray-500'
                                     }`}>
                                         <div className={`w-1.5 h-1.5 rounded-full ${member.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-gray-600'}`} />
-                                        {member.is_active ? 'ACTIVE' : 'INACTIVE'}
+                                        {member.is_active ? 'ACTIVE' : 'OFFLINE'}
                                     </div>
                                 </div>
 

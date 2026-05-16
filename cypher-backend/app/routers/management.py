@@ -29,6 +29,8 @@ class TeamResponse(BaseModel):
     team_name: str
     is_active: bool
     member_count: int
+    active_count: int
+    leader_name: Optional[str] = None
 
 class StaffHierarchyUpdate(BaseModel):
     team_id: Optional[str] = None
@@ -61,11 +63,17 @@ def list_teams(current_user: User = Depends(get_current_user), db: Session = Dep
     result = []
     for t in teams:
         count = db.query(Staff).filter(Staff.team_id == t.triage_team_id).count()
+        active = db.query(Staff).filter(Staff.team_id == t.triage_team_id, Staff.is_active == True).count()
+        leader = db.query(Staff, User).join(User, Staff.user_id == User.user_id)\
+                   .filter(Staff.team_id == t.triage_team_id, Staff.role == TriageRole.LEADER).first()
+        
         result.append({
             "team_id": bin_to_uuid(t.triage_team_id),
             "team_name": t.team_name,
             "is_active": t.is_active,
-            "member_count": count
+            "member_count": count,
+            "active_count": active,
+            "leader_name": leader[1].full_name if leader else None
         })
     return result
 
@@ -130,11 +138,14 @@ def list_staff_hierarchy(current_user: User = Depends(get_current_user), db: Ses
         {
             "staff_id": bin_to_uuid(s.staff_id),
             "full_name": u.full_name,
+            "username": u.username,
             "email": u.email,
             "team_id": bin_to_uuid(s.team_id) if s.team_id else None,
             "role": s.role,
             "permission_level": s.permission_level,
-            "is_active": s.is_active
+            "is_active": s.is_active,
+            "current_load": s.current_load,
+            "total_reviewed": s.total_reviewed
         }
         for s, u in staff_members
     ]

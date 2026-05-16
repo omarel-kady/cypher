@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
-    Users, Shield, UserPlus, ShieldAlert, MoreHorizontal, 
+    Users, Shield, UserPlus, ShieldAlert, 
     User, Search, Filter, Settings, Info, ChevronRight, 
     Trophy, Clock, Activity, Zap, Plus, Edit2, Check, X,
     Mail, UserCheck, ShieldCheck, Trash2, Lock
@@ -10,14 +10,24 @@ import { managementApi, adminApi } from '../../api';
 import { PageHeader, EmptyState, LoadingSpinner } from '../../components/common';
 import { PremiumCard, PremiumStatBox } from '../../components/PremiumUI';
 import { toast } from 'react-toastify';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 
-// --- Sub-components ---
+// --- Design Constants ---
+const AESTHETIC = {
+    bg: '#0c0d0e',
+    accent: '#6366f1',
+    zinc: {
+        900: '#18181b',
+        800: '#27272a',
+        700: '#3f3f46',
+        600: '#52525b',
+        500: '#71717a'
+    }
+};
 
-function TeamRow({ team, members, onEditName, onAddMember, onToggleLeader, onRemoveMember, onDeleteTeam }) {
+function TeamCard({ team, members, onEditName, onAddMember, onToggleLeader, onRemoveMember, onDeleteTeam, onViewStaff }) {
     const [isEditing, setIsEditing] = useState(false);
     const [newName, setNewName] = useState(team.team_name);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     const leader = members.find(m => m.role === 'LEADER');
     const regularMembers = members.filter(m => m.role !== 'LEADER');
@@ -30,156 +40,520 @@ function TeamRow({ team, members, onEditName, onAddMember, onToggleLeader, onRem
     };
 
     return (
-        <div className="bg-[#0c0d0e] border border-white/5 rounded-[24px] p-4 group hover:border-indigo-500/20 transition-all duration-500">
-            <div className="flex items-center gap-6">
-                {/* Team Info & Name Editing */}
-                <div className="w-64 flex-shrink-0">
-                    <div className="flex items-center gap-3 mb-1">
-                        {isEditing ? (
-                            <div className="flex items-center gap-2 flex-1">
-                                <input 
-                                    autoFocus
-                                    className="bg-white/5 border border-indigo-500/50 rounded-lg px-2 py-1 text-xs font-black text-white uppercase tracking-widest w-full outline-none"
-                                    value={newName}
-                                    onChange={(e) => setNewName(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
-                                />
-                                <button onClick={handleSaveName} className="text-emerald-500 hover:text-emerald-400">
-                                    <Check size={14} />
-                                </button>
-                                <button onClick={() => { setIsEditing(false); setNewName(team.team_name); }} className="text-red-500 hover:text-red-400">
-                                    <X size={14} />
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 group/title">
-                                <h3 className="text-sm font-black text-white uppercase tracking-widest truncate max-w-[180px]">
-                                    {team.team_name}
-                                </h3>
-                                <button 
-                                    onClick={() => setIsEditing(true)}
-                                    className="opacity-0 group-hover/title:opacity-100 text-zinc-500 hover:text-indigo-400 transition-all"
-                                >
-                                    <Edit2 size={12} />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-tighter">
-                            Active Units: {members.length}
-                        </span>
-                        <div className="w-1 h-1 rounded-full bg-zinc-700" />
-                        <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-tighter">
-                            Load: {members.reduce((acc, m) => acc + (m.current_load || 0), 0)}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Team Leader Column */}
-                <div className="w-48 flex-shrink-0 border-l border-r border-white/5 px-4">
-                    <div className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-2">Team Leader</div>
-                    {leader ? (
-                        <div className="flex items-center gap-3 p-2 rounded-xl bg-amber-500/5 border border-amber-500/20">
-                            <div className="w-8 h-8 rounded-lg bg-amber-500 text-black flex items-center justify-center font-bold text-xs">
-                                {leader.full_name?.[0] || '?'}
+        <motion.div 
+            layout
+            className="relative bg-[#0c0d0e] border border-white/5 rounded-3xl group hover:border-indigo-500/30 transition-all duration-500"
+        >
+            {/* Accent Bar */}
+            <div className="absolute top-0 left-0 w-full h-1 bg-white/5 group-hover:bg-indigo-500/50 transition-colors" />
+            
+            <div className="p-5">
+                <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+                    {/* Left: Team Meta */}
+                    <div className="lg:w-80 flex-shrink-0">
+                        <div className="flex items-center gap-4 mb-4">
+                            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                                <Shield className="text-indigo-500" size={24} />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <div className="text-[10px] font-black text-white uppercase truncate">{leader.full_name || 'Unknown'}</div>
-                                <button 
-                                    onClick={() => onToggleLeader(leader)}
-                                    className="text-[8px] font-bold text-amber-500 hover:text-amber-400 uppercase tracking-tighter transition-colors"
+                                {isEditing ? (
+                                    <div className="flex items-center gap-2">
+                                        <input 
+                                            autoFocus
+                                            className="bg-white/5 border border-indigo-500/50 rounded-lg px-2 py-1 text-xs font-black text-white uppercase tracking-widest w-full outline-none focus:ring-2 ring-indigo-500/20"
+                                            value={newName}
+                                            onChange={(e) => setNewName(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
+                                        />
+                                        <button onClick={handleSaveName} className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg hover:bg-emerald-500 hover:text-black transition-all">
+                                            <Check size={14} />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-3">
+                                        <h3 className="text-xl font-black text-white uppercase tracking-[0.1em] truncate">
+                                            {team.team_name}
+                                        </h3>
+                                        <button 
+                                            onClick={() => setIsEditing(true)}
+                                            className="opacity-0 group-hover:opacity-100 p-1.5 text-zinc-500 hover:text-white transition-all"
+                                        >
+                                            <Edit2 size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                                 <div className="flex items-center gap-2 mt-1">
+                                    <div className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[8px] font-black text-zinc-500 uppercase tracking-widest">ID: {team.team_id?.slice(0, 8) || '...'}</div>
+                                    <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                    <div className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">{team.active_count || 0} ACTIVE</div>
+                                    <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                    <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{members?.length || 0} UNITS</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-white/5 border border-white/5 rounded-xl p-3">
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Total Load</div>
+                                <div className="text-lg font-black text-white uppercase tracking-tighter">
+                                    {members?.reduce((acc, m) => acc + (m.current_load || 0), 0) || 0}
+                                    <span className="text-[10px] text-zinc-600 ml-1">PTS</span>
+                                </div>
+                            </div>
+                            <div className="bg-white/5 border border-white/5 rounded-xl p-3">
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Status</div>
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
+                                    <div className="text-[10px] font-black text-white uppercase tracking-widest">Active</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Middle: Staff HUD */}
+                    <div className="flex-1 flex flex-col md:flex-row gap-6">
+                        {/* Leader Slot */}
+                        <div className="w-full md:w-56 flex-shrink-0">
+                            <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                                <ShieldCheck size={12} className="text-amber-500" />
+                                Team Leader
+                            </div>
+                            {leader ? (
+                                <div 
+                                    onClick={() => onViewStaff(leader)}
+                                    className="group/staff flex items-center gap-4 p-4 rounded-3xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/50 hover:bg-amber-500/10 cursor-pointer transition-all duration-300"
                                 >
-                                    Demote
+                                    <div className="w-10 h-10 rounded-xl bg-amber-500 text-black flex items-center justify-center font-black text-base shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+                                        {leader.full_name?.[0] || '?'}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="text-xs font-black text-white uppercase truncate tracking-widest">{leader.full_name}</div>
+                                        <div className="text-[8px] font-bold text-amber-500/60 uppercase tracking-widest mt-1 group-hover/staff:text-amber-500">View Dossier</div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="h-20 rounded-3xl border-2 border-dashed border-white/5 bg-white/[0.02] flex items-center justify-center group/empty cursor-pointer hover:border-amber-500/30 transition-all">
+                                    <span className="text-[9px] font-black text-zinc-700 uppercase tracking-[0.2em] group-hover/empty:text-amber-500/50 transition-colors">Assign Leader</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Operatives Grid */}
+                        <div className="flex-1">
+                            <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                                <Users size={12} className="text-indigo-500" />
+                                Deployment Units
+                            </div>
+                            <div className="flex flex-wrap gap-3">
+                                {regularMembers.map(member => (
+                                    <motion.div 
+                                        key={member.staff_id}
+                                        layoutId={member.staff_id}
+                                        onClick={() => onViewStaff(member)}
+                                        className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 hover:border-indigo-500/30 hover:bg-indigo-500/10 flex items-center justify-center text-zinc-400 font-black text-base cursor-pointer transition-all group/member overflow-hidden relative"
+                                    >
+                                        <span className="group-hover/member:scale-110 transition-transform">{member.full_name?.[0]}</span>
+                                        {/* Permission Dot: Green for Edit/Full, Zinc for ReadOnly */}
+                                        <div className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${member.permission_level === 'READ_ONLY' ? 'bg-zinc-500' : 'bg-emerald-500'} border border-black`} />
+                                        <div className="absolute inset-0 bg-indigo-500/0 group-hover/member:bg-indigo-500/5 transition-colors" />
+                                    </motion.div>
+                                ))}
+                                
+                                <button 
+                                    onClick={() => onAddMember(team.team_id)}
+                                    className="w-12 h-12 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.02] flex items-center justify-center text-zinc-600 hover:border-indigo-500/40 hover:text-indigo-400 hover:bg-indigo-500/5 transition-all group/add"
+                                >
+                                    <Plus size={24} className="group-hover:rotate-90 transition-transform" />
                                 </button>
                             </div>
                         </div>
-                    ) : (
-                        <div className="h-12 rounded-xl border border-dashed border-white/10 bg-white/[0.02] flex items-center justify-center">
-                            <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest">VACANT</span>
-                        </div>
-                    )}
-                </div>
+                    </div>
 
-                {/* Members Horizontal Grid */}
-                <div className="flex-1 overflow-x-auto scrollbar-none py-2">
-                    <div className="flex items-center gap-3">
-                        {regularMembers.map(member => (
-                            <div key={member.staff_id} className="group/member relative">
-                                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-white/5 flex items-center justify-center text-zinc-300 font-bold group-hover/member:border-indigo-500/30 group-hover/member:text-white transition-all duration-300">
-                                    {member.full_name?.[0] || '?'}
-                                </div>
-                                {/* Hover Card */}
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-32 bg-zinc-900 border border-white/10 p-2 rounded-lg shadow-2xl opacity-0 group-hover/member:opacity-100 pointer-events-none transition-all z-10">
-                                    <div className="text-[9px] font-black text-white uppercase mb-1">{member.full_name || 'Unknown'}</div>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <button 
-                                            onClick={(e) => { e.stopPropagation(); onToggleLeader(member); }}
-                                            className="text-[8px] font-black text-amber-500 uppercase hover:text-amber-400 pointer-events-auto"
-                                        >
-                                            Promote
-                                        </button>
-                                        <button 
-                                            onClick={(e) => { e.stopPropagation(); onRemoveMember(member.staff_id); }}
-                                            className="text-[8px] font-black text-red-500 uppercase hover:text-red-400 pointer-events-auto"
-                                        >
-                                            Remove
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                        
-                        {/* Add Member Button */}
+                    {/* Right: Actions */}
+                    <div className="flex lg:flex-col items-center justify-center gap-2 border-t lg:border-t-0 lg:border-l border-white/5 pt-6 lg:pt-0 lg:pl-8">
                         <button 
-                            onClick={() => onAddMember(team.team_id)}
-                            className="w-12 h-12 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.02] flex items-center justify-center text-zinc-500 hover:border-indigo-500/30 hover:text-indigo-400 hover:bg-indigo-500/5 transition-all duration-300"
+                            onClick={() => onDeleteTeam(team)}
+                            className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-black transition-all shadow-lg group/del"
+                            title="Delete Team"
                         >
-                            <Plus size={20} />
+                            <Trash2 size={20} className="group-hover/del:scale-110 transition-transform" />
                         </button>
                     </div>
                 </div>
+            </div>
+        </motion.div>
+    );
+}
 
-                {/* Actions */}
-                <div className="w-12 flex-shrink-0 flex items-center justify-center relative">
+function StaffDetailView({ staff, onBack, onToggleLeader, onRemove, onUpdatePermission, teams }) {
+    const team = teams.find(t => t.team_id === staff.team_id);
+    
+    return (
+        <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className="space-y-12"
+        >
+            <div className="flex items-center justify-between">
+                <button 
+                    onClick={onBack}
+                    className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white transition-all group"
+                >
+                    <X size={18} className="group-hover:-rotate-90 transition-transform" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Back to Grid</span>
+                </button>
+                <div className="flex gap-3">
                     <button 
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        className="p-2 text-zinc-500 hover:text-white transition-colors"
+                        onClick={() => onToggleLeader(staff)}
+                        className={`px-6 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                            staff.role === 'LEADER' 
+                            ? 'bg-amber-500 text-black' 
+                            : 'bg-white/5 border border-white/10 text-amber-500 hover:bg-amber-500 hover:text-black'
+                        }`}
                     >
-                        <MoreHorizontal size={18} />
+                        {staff.role === 'LEADER' ? 'Demote Leader' : 'Promote Leader'}
                     </button>
-
-                    <AnimatePresence>
-                        {isMenuOpen && (
-                            <>
-                                <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
-                                <motion.div 
-                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    className="absolute right-0 top-full mt-2 w-48 bg-[#0c0d0e] border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden"
-                                >
-                                    <button 
-                                        onClick={() => { setIsEditing(true); setIsMenuOpen(false); }}
-                                        className="w-full flex items-center gap-3 px-4 py-3 text-left text-zinc-400 hover:text-white hover:bg-white/5 transition-all"
-                                    >
-                                        <Edit2 size={14} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">Edit Team Name</span>
-                                    </button>
-                                    <button 
-                                        onClick={() => { onDeleteTeam(team); setIsMenuOpen(false); }}
-                                        className="w-full flex items-center gap-3 px-4 py-3 text-left text-red-500/80 hover:text-red-500 hover:bg-red-500/5 transition-all border-t border-white/5"
-                                    >
-                                        <Trash2 size={14} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">Delete Team</span>
-                                    </button>
-                                </motion.div>
-                            </>
-                        )}
-                    </AnimatePresence>
+                    <button 
+                        onClick={() => onRemove(staff.staff_id)}
+                        className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-[9px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-black transition-all"
+                    >
+                        Remove Operative
+                    </button>
                 </div>
             </div>
-        </div>
+
+            <div className="bg-[#0c0d0e] border border-white/5 rounded-3xl overflow-hidden p-8">
+                <div className="flex flex-col md:flex-row gap-10 items-start">
+                    {/* Large Avatar */}
+                    <div className="w-32 h-32 rounded-3xl bg-indigo-500 text-black flex items-center justify-center text-5xl font-black shadow-[0_0_30px_rgba(99,102,241,0.2)] relative">
+                        {staff.full_name?.[0]}
+                        <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-[#0c0d0e] border-2 border-[#0c0d0e] flex items-center justify-center">
+                            <Shield className="text-indigo-500" size={20} />
+                        </div>
+                    </div>
+
+                    <div className="flex-1 space-y-6">
+                        <div>
+                            <div className="flex items-center gap-3 mb-1">
+                                <h2 className="text-3xl font-black text-white uppercase tracking-tighter">{staff.full_name}</h2>
+                                <div className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[8px] font-black text-emerald-500 uppercase tracking-widest">ACTIVE_UNIT</div>
+                            </div>
+                            <p className="text-zinc-500 font-mono text-xs tracking-widest">{staff.email}</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+                                <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-3">Target Sector</div>
+                                <div className="text-lg font-black text-white uppercase tracking-widest">{team?.team_name || 'UNASSIGNED'}</div>
+                                <div className="text-[8px] font-bold text-zinc-500 mt-2 uppercase">SYNC: {new Date(staff.created_at).toLocaleDateString()}</div>
+                            </div>
+                            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+                                <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-3">Unit Designation</div>
+                                <div className="text-lg font-black text-amber-500 uppercase tracking-widest">{staff.role || 'MEMBER'}</div>
+                                <div className="text-[8px] font-bold text-zinc-500 mt-2 uppercase">LEVEL_4_CLEARANCE</div>
+                            </div>
+                            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+                                <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest mb-3">Active Load</div>
+                                <div className="text-lg font-black text-white uppercase tracking-tighter">{staff.current_load || 0} <span className="text-[10px] text-zinc-600">PTS</span></div>
+                                <div className="w-full h-1 bg-zinc-900 rounded-full mt-3 overflow-hidden">
+                                    <div className="h-full bg-indigo-500" style={{ width: `${Math.min((staff.current_load || 0) * 10, 100)}%` }} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="pt-6 border-t border-white/5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Tactical Access Level</h3>
+                                <div className="flex gap-1.5">
+                                    {[
+                                        { id: 'READ_ONLY', label: 'View Only', color: 'zinc' },
+                                        { id: 'WRITE', label: 'Active Edit', color: 'indigo' },
+                                        { id: 'FULL_CONTROL', label: 'Full Admin', color: 'emerald' }
+                                    ].map(level => (
+                                        <button
+                                            key={level.id}
+                                            onClick={() => onUpdatePermission(staff.staff_id, level.id)}
+                                            className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${
+                                                staff.permission_level === level.id
+                                                ? `bg-${level.id === 'READ_ONLY' ? 'zinc-500' : level.id === 'WRITE' ? 'indigo-500' : 'emerald-500'} text-black`
+                                                : 'bg-white/5 border border-white/10 text-zinc-500 hover:text-white'
+                                            }`}
+                                        >
+                                            {level.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <p className="text-[10px] text-zinc-600 uppercase font-bold tracking-wider leading-relaxed">
+                                {staff.permission_level === 'READ_ONLY' && 'Restricted to observation and report viewing. Cannot modify hierarchy or triage state.'}
+                                {staff.permission_level === 'WRITE' && 'Authorized for full triage operations, bug review, and report state modification.'}
+                                {staff.permission_level === 'FULL_CONTROL' && 'Total command authority over sector members and tactical configurations.'}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </motion.div>
+    );
+}
+
+function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSelectedTeamId }) {
+    const [search, setSearch] = useState('');
+    const [selectedStaff, setSelectedStaff] = useState(null);
+    const [selectedTeamId, setSelectedTeamId] = useState(preSelectedTeamId || null);
+    const [permissionLevel, setPermissionLevel] = useState('WRITE');
+
+    const selectedTeam = useMemo(() => teams?.find(t => t.team_id === selectedTeamId), [teams, selectedTeamId]);
+    const teamMembers = useMemo(() => allStaff?.filter(s => s.team_id === selectedTeamId) || [], [allStaff, selectedTeamId]);
+    const leader = useMemo(() => teamMembers?.find(m => m.role === 'LEADER'), [teamMembers]);
+    const regularMembers = useMemo(() => teamMembers?.filter(m => m.role !== 'LEADER') || [], [teamMembers]);
+
+    const availableStaff = useMemo(() => {
+        return allStaff?.filter(s => !s.team_id && (
+            s.full_name?.toLowerCase().includes(search.toLowerCase()) ||
+            s.email?.toLowerCase().includes(search.toLowerCase())
+        )) || [];
+    }, [allStaff, search]);
+
+    return (
+        <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="space-y-6"
+        >
+            <div className="flex items-center justify-between">
+                <div>
+                    <h2 className="text-2xl font-black text-white uppercase tracking-[0.2em]">Personnel Deployment</h2>
+                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-[0.2em] mt-1">Strategic assignment of available units to tactical sectors</p>
+                </div>
+                <button 
+                    onClick={onBack}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white transition-all group"
+                >
+                    <X size={16} className="group-hover:rotate-90 transition-transform" />
+                    <span className="text-[9px] font-black uppercase tracking-widest">Abort</span>
+                </button>
+            </div>
+
+            {/* Step 1: Sector Selection */}
+            <section className="space-y-6">
+                <h3 className="text-[11px] font-black text-indigo-500 uppercase tracking-[0.3em] flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-indigo-500 text-black flex items-center justify-center text-[10px]">01</span>
+                    Select Target Sector
+                </h3>
+                <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-zinc-800">
+                    {teams.map(t => (
+                        <button 
+                            key={t.team_id}
+                            onClick={() => {
+                                setSelectedTeamId(t.team_id);
+                                setSelectedStaff(null);
+                            }}
+                            className={`flex-shrink-0 px-6 py-5 rounded-2xl border transition-all duration-300 text-left min-w-[200px] ${
+                                selectedTeamId === t.team_id 
+                                ? 'bg-indigo-500 border-indigo-400 text-black shadow-[0_0_20px_rgba(99,102,241,0.2)]' 
+                                : 'bg-white/5 border-white/5 hover:border-white/20 text-white'
+                            }`}
+                        >
+                            <Shield className={selectedTeamId === t.team_id ? 'text-black' : 'text-indigo-500'} size={20} />
+                            <div className="mt-3">
+                                <div className="text-xs font-black uppercase tracking-widest truncate">{t.team_name}</div>
+                                <div className={`text-[8px] font-bold uppercase mt-1 ${selectedTeamId === t.team_id ? 'text-black/60' : 'text-zinc-500'}`}>
+                                    {allStaff.filter(s => s.team_id === t.team_id).length} UNITS
+                                </div>
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            {selectedTeam && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-4">
+                    {/* Step 2: Team Preview */}
+                    <div className="lg:col-span-5 space-y-8">
+                        <h3 className="text-[11px] font-black text-amber-500 uppercase tracking-[0.3em] flex items-center gap-3">
+                            <span className="w-6 h-6 rounded-lg bg-amber-500 text-black flex items-center justify-center text-[10px]">02</span>
+                            Current Deployment: {selectedTeam.team_name}
+                        </h3>
+                        
+                        <div className="bg-white/5 border border-white/5 rounded-3xl p-6 space-y-6">
+                            {/* Leader Slot */}
+                            <div>
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-3">Commanding Officer</div>
+                                {leader ? (
+                                    <div className="flex items-center gap-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                                        <div className="w-10 h-10 rounded-xl bg-amber-500 text-black flex items-center justify-center font-black text-base">
+                                            {leader.full_name?.[0]}
+                                        </div>
+                                        <div>
+                                            <div className="text-[10px] font-black text-white uppercase tracking-widest">{leader.full_name}</div>
+                                            <div className="text-[7px] font-bold text-amber-500 uppercase tracking-widest mt-1">Sector Leader</div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="p-3 rounded-2xl border-2 border-dashed border-white/5 flex items-center justify-center text-[9px] font-black text-zinc-700 uppercase tracking-widest">
+                                        NO LEADER
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Members Grid */}
+                            <div>
+                                <div className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-3">Tactical Units</div>
+                                <div className="flex flex-wrap gap-2">
+                                    {regularMembers.length > 0 ? regularMembers.map(m => (
+                                        <div key={m.staff_id} className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[10px] font-black text-zinc-400" title={m.full_name}>
+                                            {m.full_name?.[0]}
+                                        </div>
+                                    )) : (
+                                        <div className="text-[8px] font-bold text-zinc-800 uppercase tracking-widest py-1">Empty</div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Step 3: Selection */}
+                    <div className="lg:col-span-7 space-y-8">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-[11px] font-black text-emerald-500 uppercase tracking-[0.3em] flex items-center gap-3">
+                                <span className="w-6 h-6 rounded-lg bg-emerald-500 text-black flex items-center justify-center text-[10px]">03</span>
+                                Available Personnel
+                            </h3>
+                            <div className="relative w-64">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                                <input 
+                                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-[9px] font-bold text-white outline-none focus:border-indigo-500/50 transition-all"
+                                    placeholder="SEARCH_AVAILABILITY..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[450px] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-zinc-800">
+                            {availableStaff.length > 0 ? availableStaff.map(s => (
+                                <button 
+                                    key={s.staff_id}
+                                    onClick={() => setSelectedStaff(s)}
+                                    className={`group p-5 rounded-[28px] border transition-all text-left flex items-center gap-5 ${
+                                        selectedStaff?.staff_id === s.staff_id 
+                                        ? 'bg-emerald-500 border-emerald-400 text-black shadow-[0_0_30px_rgba(16,185,129,0.2)]' 
+                                        : 'bg-white/5 border-white/5 hover:border-white/20 text-white'
+                                    }`}
+                                >
+                                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-lg font-black ${
+                                        selectedStaff?.staff_id === s.staff_id ? 'bg-black text-emerald-500' : 'bg-zinc-900 text-zinc-500'
+                                    }`}>
+                                        {s.full_name?.[0] || '?'}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="text-xs font-black uppercase tracking-widest truncate">{s.full_name}</div>
+                                        <div className={`text-[8px] font-bold uppercase mt-1 truncate ${selectedStaff?.staff_id === s.staff_id ? 'text-black/60' : 'text-zinc-600'}`}>{s.email}</div>
+                                    </div>
+                                    {selectedStaff?.staff_id === s.staff_id && <Check size={20} />}
+                                </button>
+                            )) : (
+                                <div className="col-span-2 py-12 text-center bg-white/5 border border-dashed border-white/10 rounded-[32px]">
+                                    <Users size={32} className="text-zinc-800 mx-auto mb-4" />
+                                    <div className="text-[10px] font-black text-zinc-700 uppercase tracking-widest">No available personnel matching search</div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Action Bar */}
+                        <div className="space-y-6 pt-4">
+                            <div className="flex items-center justify-between p-5 rounded-3xl bg-white/5 border border-white/5">
+                                <div className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Access Clearance</div>
+                                <div className="flex gap-1.5">
+                                    {[
+                                        { id: 'READ_ONLY', label: 'View', color: 'zinc' },
+                                        { id: 'WRITE', label: 'Edit', color: 'indigo' },
+                                        { id: 'FULL_CONTROL', label: 'Full', color: 'emerald' }
+                                    ].map(level => (
+                                        <button
+                                            key={level.id}
+                                            onClick={() => setPermissionLevel(level.id)}
+                                            className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all ${
+                                                permissionLevel === level.id
+                                                ? `bg-${level.id === 'READ_ONLY' ? 'zinc-500' : level.id === 'WRITE' ? 'indigo-500' : 'emerald-500'} text-black`
+                                                : 'bg-white/5 border border-white/10 text-zinc-500 hover:text-white'
+                                            }`}
+                                        >
+                                            {level.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button 
+                                disabled={!selectedStaff || !selectedTeamId}
+                                onClick={() => onAssign(selectedStaff.staff_id, selectedTeamId, permissionLevel)}
+                                className={`w-full py-4 rounded-3xl text-[10px] font-black uppercase tracking-[0.3em] transition-all duration-500 ${
+                                    selectedStaff && selectedTeamId
+                                    ? 'bg-white text-black hover:bg-indigo-500 shadow-xl scale-[1.01]'
+                                    : 'bg-zinc-900 text-zinc-700 border border-white/5 cursor-not-allowed opacity-50'
+                                }`}
+                            >
+                                {selectedStaff ? `DEPLOY ${selectedStaff.full_name} TO ${selectedTeam?.team_name || 'SECTOR'}` : 'Awaiting Selection'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </motion.div>
+    );
+}
+
+function LeaderSwapModal({ isOpen, onClose, onConfirm, newLeader, oldLeader }) {
+    return (
+        <AnimatePresence>
+            {isOpen && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={onClose}
+                        className="fixed inset-0 bg-black/80 backdrop-blur-md"
+                    />
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                        className="relative w-full max-w-lg bg-[#0c0d0e] border border-amber-500/20 rounded-[40px] overflow-hidden shadow-2xl"
+                    >
+                        <div className="absolute top-0 left-0 w-full h-1 bg-amber-500" />
+                        <div className="p-12 text-center">
+                            <div className="w-20 h-20 rounded-3xl bg-amber-500/10 flex items-center justify-center mx-auto mb-8 border border-amber-500/20">
+                                <Trophy className="text-amber-500" size={32} />
+                            </div>
+                            <h2 className="text-2xl font-black text-white uppercase tracking-widest mb-4">Leadership Conflict</h2>
+                            <p className="text-zinc-500 text-sm leading-relaxed mb-10">
+                                <span className="text-white font-bold">{oldLeader?.full_name}</span> is currently the leader of this sector. 
+                                Promoting <span className="text-amber-500 font-bold">{newLeader?.full_name}</span> will demote the current leader to a regular operative.
+                            </p>
+                            <div className="flex gap-4">
+                                <button 
+                                    onClick={onClose}
+                                    className="flex-1 py-4 rounded-2xl bg-white/5 border border-white/10 text-zinc-400 text-[10px] font-black uppercase tracking-widest hover:text-white transition-all"
+                                >
+                                    ABORT_SWAP
+                                </button>
+                                <button 
+                                    onClick={onConfirm}
+                                    className="flex-1 py-4 rounded-2xl bg-amber-500 text-black font-black text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:bg-amber-400 transition-all"
+                                >
+                                    CONFIRM_DISPLACEMENT
+                                </button>
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
     );
 }
 
@@ -190,7 +564,7 @@ function ConfirmDeleteModal({ isOpen, onClose, onConfirm, teamName }) {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -257,89 +631,6 @@ function ConfirmDeleteModal({ isOpen, onClose, onConfirm, teamName }) {
     );
 }
 
-function AddMemberModal({ isOpen, onClose, onAdd, unassignedStaff }) {
-    const [search, setSearch] = useState('');
-    
-    const filtered = useMemo(() => {
-        return unassignedStaff.filter(s => 
-            s.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-            s.email?.toLowerCase().includes(search.toLowerCase())
-        );
-    }, [unassignedStaff, search]);
-
-    return (
-        <AnimatePresence>
-            {isOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-                    />
-                    <motion.div 
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        className="relative w-full max-w-lg bg-[#0c0d0e] border border-white/10 rounded-[32px] overflow-hidden shadow-2xl"
-                    >
-                        <div className="p-8">
-                            <div className="flex items-center justify-between mb-8">
-                                <div>
-                                    <h2 className="text-xl font-black text-white uppercase tracking-widest">Assign Member</h2>
-                                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Select personnel to add to this team</p>
-                                </div>
-                                <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white bg-white/5 rounded-xl transition-colors">
-                                    <X size={20} />
-                                </button>
-                            </div>
-
-                            <div className="relative mb-6">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600" size={16} />
-                                <input 
-                                    autoFocus
-                                    placeholder="SEARCH_BY_NAME_OR_EMAIL..."
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-4 py-4 text-xs font-black text-white uppercase tracking-widest outline-none focus:border-indigo-500/50 transition-all"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                            </div>
-
-                            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-zinc-800">
-                                {filtered.map(staff => (
-                                    <div 
-                                        key={staff.staff_id}
-                                        onClick={() => onAdd(staff.staff_id)}
-                                        className="group flex items-center gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all cursor-pointer"
-                                    >
-                                        <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center font-bold text-zinc-400 group-hover:text-indigo-400 transition-colors">
-                                            {staff.full_name[0]}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="text-xs font-black text-white uppercase truncate">{staff.full_name}</div>
-                                            <div className="text-[9px] font-bold text-zinc-600 truncate">{staff.email}</div>
-                                        </div>
-                                        <button className="w-8 h-8 rounded-lg bg-indigo-500 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <Plus size={16} />
-                                        </button>
-                                    </div>
-                                ))}
-                                {filtered.length === 0 && (
-                                    <div className="py-20 text-center opacity-20">
-                                        <Users size={40} className="mx-auto mb-4" />
-                                        <p className="text-xs font-black uppercase tracking-widest">No matching personnel found</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
-    );
-}
-
 function CreateStaffModal({ isOpen, onClose, onCreate }) {
     const [formData, setFormData] = useState({
         full_name: '',
@@ -356,7 +647,7 @@ function CreateStaffModal({ isOpen, onClose, onCreate }) {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-hidden">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -485,7 +776,7 @@ function CreateSectorModal({ isOpen, onClose, onCreate }) {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -528,7 +819,7 @@ function CreateSectorModal({ isOpen, onClose, onCreate }) {
                                 type="submit"
                                 className="w-full mt-8 py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-black text-xs font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(99,102,241,0.2)] transition-all"
                             >
-                                CREATE_NEW_TEAM
+                                INITIALIZE_SECTOR
                             </button>
                         </form>
                     </motion.div>
@@ -538,27 +829,32 @@ function CreateSectorModal({ isOpen, onClose, onCreate }) {
     );
 }
 
-// --- Main Component ---
-
 export default function TriggerTeamManagement() {
     const qc = useQueryClient();
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    
+    // View Management
+    const [view, setView] = useState('LIST'); // LIST | STAFF_DETAIL | ASSIGN_MEMBER
+    const [activeStaff, setActiveStaff] = useState(null);
+    const [preSelectedTeamId, setPreSelectedTeamId] = useState(null);
+
+    // Modals
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isSectorModalOpen, setIsSectorModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [activeTeamId, setActiveTeamId] = useState(null);
+    const [isLeaderModalOpen, setIsLeaderModalOpen] = useState(false);
     const [teamToDelete, setTeamToDelete] = useState(null);
+    const [pendingLeaderChange, setPendingLeaderChange] = useState(null);
 
     // Lock body scroll when any modal is open
     useEffect(() => {
-        const anyOpen = isAddModalOpen || isCreateModalOpen || isSectorModalOpen || isDeleteModalOpen;
+        const anyOpen = isCreateModalOpen || isSectorModalOpen || isDeleteModalOpen || isLeaderModalOpen;
         if (anyOpen) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'unset';
         }
         return () => { document.body.style.overflow = 'unset'; };
-    }, [isAddModalOpen, isCreateModalOpen, isSectorModalOpen, isDeleteModalOpen]);
+    }, [isCreateModalOpen, isSectorModalOpen, isDeleteModalOpen, isLeaderModalOpen]);
 
     const { data: teams = [], isLoading: teamsLoading, error: teamsError } = useQuery({
         queryKey: ['management-teams'],
@@ -577,15 +873,16 @@ export default function TriggerTeamManagement() {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ staffId, teamId, role }) => managementApi.updateHierarchy(staffId, { 
+        mutationFn: ({ staffId, teamId, role, permission_level }) => managementApi.updateHierarchy(staffId, { 
             team_id: teamId,
-            role: role || 'MEMBER'
+            role: role || 'MEMBER',
+            permission_level: permission_level
         }),
         onSuccess: () => {
-            toast.success('Grid Updated: Tactical Displacement Confirmed');
+            toast.success('Tactical displacement confirmed');
             qc.invalidateQueries(['management-teams']);
             qc.invalidateQueries(['management-staff']);
-            setIsAddModalOpen(false);
+            setView('LIST');
         }
     });
 
@@ -628,9 +925,71 @@ export default function TriggerTeamManagement() {
         onError: (err) => toast.error(err.response?.data?.detail || 'Recruitment Failed')
     });
 
-    const unassigned = useMemo(() => {
-        return staff?.filter(s => !s.team_id) || [];
-    }, [staff]);
+    const handleToggleLeader = async (member) => {
+        if (member.role === 'LEADER') {
+            // Already leader, just demote
+            updateMutation.mutate({ 
+                staffId: member.staff_id, 
+                team_id: member.team_id, 
+                role: 'MEMBER' 
+            });
+            if (activeStaff?.staff_id === member.staff_id) {
+                setActiveStaff({...member, role: 'MEMBER'});
+            }
+            return;
+        }
+
+        // Trying to promote. Check for existing leader in this team.
+        const currentLeader = staff.find(s => s.team_id === member.team_id && s.role === 'LEADER');
+        
+        if (currentLeader) {
+            setPendingLeaderChange({
+                newLeader: member,
+                oldLeader: currentLeader
+            });
+            setIsLeaderModalOpen(true);
+        } else {
+            // No leader, just promote
+            updateMutation.mutate({ 
+                staffId: member.staff_id, 
+                team_id: member.team_id, 
+                role: 'LEADER' 
+            });
+            if (activeStaff?.staff_id === member.staff_id) {
+                setActiveStaff({...member, role: 'LEADER'});
+            }
+        }
+    };
+
+    const confirmLeaderSwap = async () => {
+        if (!pendingLeaderChange) return;
+
+        const { newLeader, oldLeader } = pendingLeaderChange;
+
+        try {
+            // 1. Demote old leader
+            await managementApi.updateHierarchy(oldLeader.staff_id, {
+                team_id: oldLeader.team_id,
+                role: 'MEMBER'
+            });
+
+            // 2. Promote new leader
+            await updateMutation.mutateAsync({
+                staffId: newLeader.staff_id,
+                teamId: newLeader.team_id,
+                role: 'LEADER'
+            });
+
+            if (activeStaff?.staff_id === newLeader.staff_id) {
+                setActiveStaff({...newLeader, role: 'LEADER'});
+            }
+
+            setIsLeaderModalOpen(false);
+            setPendingLeaderChange(null);
+        } catch (error) {
+            toast.error("Failed to synchronize leadership swap");
+        }
+    };
 
     if (teamsLoading || staffLoading) {
         return <LoadingSpinner fullPage title="Synchronizing Command Grid..." />;
@@ -653,90 +1012,114 @@ export default function TriggerTeamManagement() {
     }
 
     return (
-        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                <PageHeader 
-                    title="Team Orchestration" 
-                    subtitle="Tactical management of trigger sectors and operative deployment."
-                />
-                <div className="flex gap-3">
-                    <button 
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white hover:border-white/20 transition-all"
+        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto min-h-screen">
+            <AnimatePresence>
+                {view === 'LIST' && (
+                    <motion.div 
+                        key="list"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className="space-y-12"
                     >
-                        <UserPlus size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-widest">Create Trigger Account</span>
-                    </button>
-                    <button 
-                        onClick={() => setIsSectorModalOpen(true)}
-                        className="flex items-center gap-3 px-8 py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-black transition-all shadow-[0_0_30px_rgba(99,102,241,0.1)]"
-                    >
-                        <Shield size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-widest">Create New Team</span>
-                    </button>
-                </div>
-            </div>
+                        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                            <PageHeader 
+                                title="Team Orchestration" 
+                                subtitle="Tactical management of trigger sectors and operative deployment."
+                            />
+                            <div className="flex gap-3">
+                                <button 
+                                    onClick={() => setIsCreateModalOpen(true)}
+                                    className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white hover:border-white/20 transition-all"
+                                >
+                                    <UserPlus size={16} />
+                                    <span className="text-[9px] font-black uppercase tracking-widest">Add User</span>
+                                </button>
+                                <button 
+                                    onClick={() => setIsSectorModalOpen(true)}
+                                    className="flex items-center gap-3 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-black transition-all shadow-[0_0_20px_rgba(99,102,241,0.1)]"
+                                >
+                                    <Shield size={16} />
+                                    <span className="text-[9px] font-black uppercase tracking-widest">New Team</span>
+                                </button>
+                            </div>
+                        </div>
 
-            {/* Stats Dashboard */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
-                <PremiumStatBox title="Active Teams" value={teams?.length ?? 0} icon={Shield} color="indigo" />
-                <PremiumStatBox title="Total Members" value={staff?.length ?? 0} icon={Users} color="emerald" />
-                <PremiumStatBox title="Team Leaders" value={staff?.filter(s => s.role === 'LEADER').length ?? 0} icon={Trophy} color="amber" />
-                <PremiumStatBox title="Reserve Pool" value={unassigned.length ?? 0} icon={ShieldAlert} color="red" />
-            </div>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <PremiumStatBox title="Active Teams" value={teams?.length || 0} icon={Shield} color="indigo" />
+                            <PremiumStatBox title="Total Members" value={staff?.length || 0} icon={Users} color="emerald" />
+                            <PremiumStatBox title="Team Leaders" value={(staff?.filter(s => s.role === 'LEADER') || []).length} icon={Trophy} color="amber" />
+                            <PremiumStatBox title="Reserve Pool" value={(staff?.filter(s => !s.team_id) || []).length} icon={ShieldAlert} color="red" />
+                        </div>
 
-            {/* Tactical Grid */}
-            <div className="space-y-6">
-                {teams && teams.length > 0 ? (
-                    teams.map(team => (
-                        <TeamRow 
-                            key={team.team_id}
-                            team={team}
-                            members={staff?.filter(s => s.team_id === team.team_id) || []}
-                            onEditName={(teamId, name) => updateTeamMutation.mutate({ teamId, name })}
-                            onAddMember={(teamId) => {
-                                setActiveTeamId(teamId);
-                                setIsAddModalOpen(true);
-                            }}
-                            onToggleLeader={(member) => {
-                                const newRole = member.role === 'LEADER' ? 'MEMBER' : 'LEADER';
-                                updateMutation.mutate({ 
-                                    staffId: member.staff_id, 
-                                    team_id: member.team_id, 
-                                    role: newRole 
-                                });
-                            }}
-                            onRemoveMember={(staffId) => {
-                                updateMutation.mutate({ staffId, team_id: null, role: 'MEMBER' });
-                            }}
-                            onDeleteTeam={(t) => {
-                                setTeamToDelete(t);
-                                setIsDeleteModalOpen(true);
-                            }}
-                        />
-                    ))
-                ) : (
-                    <div className="py-20 flex flex-col items-center justify-center border border-dashed border-white/5 rounded-[40px] bg-white/[0.01]">
-                        <Shield size={40} className="text-zinc-800 mb-4" />
-                        <h3 className="text-sm font-black text-zinc-600 uppercase tracking-[0.2em]">No Teams Defined</h3>
-                        <p className="text-[10px] text-zinc-700 mt-2 uppercase font-bold tracking-widest">Create a new team to begin member assignment.</p>
-                        <button 
-                            onClick={() => setIsSectorModalOpen(true)}
-                            className="mt-6 text-[10px] font-black text-indigo-500 hover:text-indigo-400 uppercase tracking-[0.2em] underline underline-offset-4"
-                        >
-                            CREATE_FIRST_TEAM
-                        </button>
-                    </div>
+                        <div className="space-y-6">
+                            {teams && teams.length > 0 ? (
+                                teams.map(team => (
+                                    <TeamCard 
+                                        key={team.team_id}
+                                        team={team}
+                                        members={staff?.filter(s => s.team_id === team.team_id) || []}
+                                        onEditName={(teamId, name) => updateTeamMutation.mutate({ teamId, name })}
+                                        onAddMember={(teamId) => {
+                                            setPreSelectedTeamId(teamId);
+                                            setView('ASSIGN_MEMBER');
+                                        }}
+                                        onToggleLeader={handleToggleLeader}
+                                        onRemoveMember={(staffId) => {
+                                            updateMutation.mutate({ staffId, teamId: null, role: 'MEMBER' });
+                                        }}
+                                        onDeleteTeam={(t) => {
+                                            setTeamToDelete(t);
+                                            setIsDeleteModalOpen(true);
+                                        }}
+                                        onViewStaff={(s) => {
+                                            setActiveStaff(s);
+                                            setView('STAFF_DETAIL');
+                                        }}
+                                    />
+                                ))
+                            ) : (
+                                <EmptyState 
+                                    icon={Shield}
+                                    title="No Teams Defined"
+                                    description="Create a new team to begin member assignment."
+                                    action={{
+                                        label: "CREATE_FIRST_TEAM",
+                                        onClick: () => setIsSectorModalOpen(true)
+                                    }}
+                                />
+                            )}
+                        </div>
+                    </motion.div>
                 )}
-            </div>
 
-            {/* Modals */}
-            <AddMemberModal 
-                isOpen={isAddModalOpen}
-                onClose={() => setIsAddModalOpen(false)}
-                unassignedStaff={unassigned}
-                onAdd={(staffId) => updateMutation.mutate({ staffId, team_id: activeTeamId })}
-            />
+                {view === 'STAFF_DETAIL' && activeStaff && (
+                    <StaffDetailView 
+                        staff={activeStaff}
+                        teams={teams}
+                        onBack={() => setView('LIST')}
+                        onToggleLeader={handleToggleLeader}
+                        onUpdatePermission={(staffId, level) => {
+                            updateMutation.mutate({ staffId, teamId: activeStaff.team_id, role: activeStaff.role, permission_level: level });
+                            setActiveStaff({...activeStaff, permission_level: level});
+                        }}
+                        onRemove={(staffId) => {
+                            updateMutation.mutate({ staffId, teamId: null, role: 'MEMBER' });
+                            setView('LIST');
+                        }}
+                    />
+                )}
+
+                {view === 'ASSIGN_MEMBER' && (
+                    <AssignmentFlowView 
+                        allStaff={staff}
+                        teams={teams}
+                        preSelectedTeamId={preSelectedTeamId}
+                        onBack={() => setView('LIST')}
+                        onAssign={(staffId, teamId, level) => updateMutation.mutate({ staffId, teamId, role: 'MEMBER', permission_level: level })}
+                    />
+                )}
+            </AnimatePresence>
 
             <CreateStaffModal 
                 isOpen={isCreateModalOpen}
@@ -755,6 +1138,14 @@ export default function TriggerTeamManagement() {
                 onClose={() => setIsDeleteModalOpen(false)}
                 teamName={teamToDelete?.team_name}
                 onConfirm={() => deleteTeamMutation.mutate(teamToDelete.team_id)}
+            />
+
+            <LeaderSwapModal 
+                isOpen={isLeaderModalOpen}
+                onClose={() => setIsLeaderModalOpen(false)}
+                newLeader={pendingLeaderChange?.newLeader}
+                oldLeader={pendingLeaderChange?.oldLeader}
+                onConfirm={confirmLeaderSwap}
             />
         </div>
     );
