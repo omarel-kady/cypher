@@ -54,18 +54,6 @@ class Organization(Base):
     onboarding_completed = Column(Boolean, default=False, nullable=False)
 
 
-class OrganizationDocument(Base):
-    __tablename__ = "organization_document"
-
-    document_id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
-    organization_id = Column(UUIDType, ForeignKey("organization.organization_id"), nullable=False)
-    file_path = Column(String(500), nullable=False)
-    document_type = Column(String(50), nullable=False)
-    uploaded_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
-    verified_status = Column(Enum(OrgVerifiedStatus), default=OrgVerifiedStatus.PENDING, nullable=False)
-    admin_feedback = Column(Text, nullable=True)
-
-
 class Organization_Member(Base):
     __tablename__ = "organization_member"
 

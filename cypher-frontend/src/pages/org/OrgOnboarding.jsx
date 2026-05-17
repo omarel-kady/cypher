@@ -56,6 +56,7 @@ export default function OrgOnboarding() {
     const { user, setUser } = useAuthStore();
     const [step, setStep] = useState(1);
     const [documents, setDocuments] = useState([]); // { file, type }[]
+    const [isUploadingDocs, setIsUploadingDocs] = useState(false);
     const fileInputRef = useRef(null);
 
     const [profile, setProfile] = useState({
@@ -107,21 +108,6 @@ export default function OrgOnboarding() {
         onError: (err) => toast.error(err.userMessage || 'Failed to save profile'),
     });
 
-    // Multi-document upload mutation
-    const docsMutation = useMutation({
-        mutationFn: () => {
-            const files = documents.map(d => d.file);
-            const types = documents.map(d => d.type || 'Other');
-            return orgsApi.uploadDocuments(org.organization_id, files, types);
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries(['my-org']);
-            toast.success('Documents submitted for review! Our team will verify your organization shortly.');
-            navigate('/org/dashboard');
-        },
-        onError: (err) => toast.error(err.userMessage || 'Failed to upload documents'),
-    });
-
     const handleSkipToDashboard = () => {
         if (org) {
             orgsApi.completeOnboarding(org.organization_id, { ...profile, ...legal }).then(() => {
@@ -135,9 +121,28 @@ export default function OrgOnboarding() {
         onboardingMutation.mutate({ ...profile, ...legal });
     };
 
-    const handleDocUpload = () => {
+    const handleDocUpload = async () => {
         if (documents.length === 0) return;
-        docsMutation.mutate();
+        const typeMap = {
+            'Certificate of Incorporation': 'BUSINESS_REG',
+            'Business License': 'BUSINESS_REG',
+            'Tax Document': 'NATIONAL_ID',
+            'Other': 'OTHER',
+        };
+        try {
+            setIsUploadingDocs(true);
+            for (const doc of documents) {
+                const backendType = typeMap[doc.type] || 'OTHER';
+                await usersApi.uploadDocument(backendType, doc.file);
+            }
+            await orgsApi.submitForVerification(org.organization_id);
+            toast.success('Documents submitted for review! Our team will verify your organization shortly.');
+            navigate('/org/dashboard');
+        } catch (err) {
+            toast.error(err.userMessage || err.message || 'Failed to upload documents');
+        } finally {
+            setIsUploadingDocs(false);
+        }
     };
 
     const pf = (field, value) => setProfile(p => ({ ...p, [field]: value }));
@@ -721,10 +726,10 @@ export default function OrgOnboarding() {
                                     <button className="text-xs font-semibold text-gray-500 hover:text-white uppercase tracking-widest transition-all italic" onClick={() => navigate('/org/dashboard')}>Bypass for now</button>
                                     <button
                                         onClick={handleDocUpload}
-                                        disabled={documents.length === 0 || docsMutation.isPending}
+                                        disabled={documents.length === 0 || isUploadingDocs}
                                         className="px-10 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                     >
-                                        {docsMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Submit & Complete</>}
+                                        {isUploadingDocs ? <Loader2 className="animate-spin" size={18} /> : <><ShieldCheck size={18} /> Submit & Complete</>}
                                     </button>
                                 </div>
                             </div>

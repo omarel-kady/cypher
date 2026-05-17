@@ -1,8 +1,8 @@
 import secrets
 import string
 from datetime import datetime, timezone, timedelta
-from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from pydantic import BaseModel, EmailStr
@@ -11,7 +11,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, require_role
 from app.config import settings
 from app.models.user import User, UserType
-from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus, OrgVerifiedStatus, OrganizationDocument
+from app.models.org import Organization, Organization_Member, Org_Invitation, InvitationStatus, OrgVerifiedStatus
 from app.utils.uuid_helpers import generate_uuid_bin, uuid_to_bin, bin_to_uuid
 from app.utils.audit import write_audit
 from app.constants.currency import DEFAULT_CURRENCY_CODE, DEFAULT_CURRENCY_NAME, DEFAULT_CURRENCY_SYMBOL
@@ -545,19 +545,15 @@ def submit_verification_documents(
     return {"message": "Documents submitted for review", "file_url": file_url, "verified_status": OrgVerifiedStatus.SUBMITTED}
 
 
-# ── Organization Documents (Multi-Upload) ─────────────────────────────────────
+# ── Org Verification Status ───────────────────────────────────────────────────
 
-@router.post("/{org_id}/documents", status_code=201)
-def upload_org_documents(
+@router.post("/{org_id}/submit-for-verification", status_code=200)
+def submit_org_for_verification(
     org_id: str,
-    document_types: List[str] = Form(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-    files: List[UploadFile] = File(...),
 ):
-    """Upload multiple corporate verification documents."""
-    import os, uuid
-
+    """Mark organization as submitted for verification review."""
     org = db.query(Organization).filter(
         Organization.organization_id == uuid_to_bin(org_id),
         Organization.deleted_at == None,
@@ -565,118 +561,19 @@ def upload_org_documents(
     if not org:
         raise HTTPException(404, "Organization not found")
     if not _is_org_owner(db, org.organization_id, current_user.user_id):
-        raise HTTPException(403, "Only the organization owner can submit documents")
-
-    if len(files) != len(document_types):
-        raise HTTPException(400, "Number of files and document types must match")
-
-    allowed_types = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
-    max_size_bytes = 10 * 1024 * 1024  # 10 MB
-    upload_dir = getattr(settings, "ORG_DOCS_PATH", "uploads/org_docs")
-    os.makedirs(upload_dir, exist_ok=True)
-
-    uploaded_docs = []
-
-    for file, doc_type in zip(files, document_types):
-        if file.content_type not in allowed_types:
-            raise HTTPException(400, f"Only PDF and image files are accepted: {file.filename}")
-
-        contents = file.file.read()
-        if len(contents) > max_size_bytes:
-            raise HTTPException(400, f"File size must not exceed 10 MB: {file.filename}")
-
-        ext = os.path.splitext(file.filename or "doc")[1] or ".pdf"
-        filename = f"{org_id}_{uuid.uuid4().hex}{ext}"
-        file_path = os.path.join(upload_dir, filename)
-        with open(file_path, "wb") as f:
-            f.write(contents)
-
-        file_url = f"/uploads/org_docs/{filename}"
-
-        doc = OrganizationDocument(
-            document_id=generate_uuid_bin(),
-            organization_id=org.organization_id,
-            file_path=file_url,
-            document_type=doc_type,
-            verified_status=OrgVerifiedStatus.PENDING,
-        )
-        db.add(doc)
-        uploaded_docs.append({"document_id": bin_to_uuid(doc.document_id), "file_url": file_url, "type": doc_type})
+        raise HTTPException(403, "Only the organization owner can submit for verification")
 
     org.verified_status = OrgVerifiedStatus.SUBMITTED
     org.updated_at = datetime.now(timezone.utc)
     db.commit()
 
-    write_audit(db, action="ORG_DOCS_SUBMITTED",
+    write_audit(db, action="ORG_SUBMITTED_FOR_VERIFICATION",
                 user_id=bin_to_uuid(current_user.user_id),
                 target_entity="organization", target_entity_id=org_id,
-                new_payload={"count": len(uploaded_docs), "documents": uploaded_docs})
+                new_payload={"verified_status": OrgVerifiedStatus.SUBMITTED})
     db.commit()
 
-    return {"message": "Documents submitted for review", "documents": uploaded_docs, "verified_status": OrgVerifiedStatus.SUBMITTED}
-
-
-@router.get("/{org_id}/documents")
-def list_org_documents(
-    org_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    org = db.query(Organization).filter(
-        Organization.organization_id == uuid_to_bin(org_id),
-        Organization.deleted_at == None,
-    ).first()
-    if not org:
-        raise HTTPException(404, "Organization not found")
-    if not _is_org_owner(db, org.organization_id, current_user.user_id) and current_user.user_type != UserType.ADMIN:
-        raise HTTPException(403, "Only the organization owner or an admin can view documents")
-
-    docs = db.query(OrganizationDocument).filter(
-        OrganizationDocument.organization_id == uuid_to_bin(org_id),
-    ).order_by(OrganizationDocument.uploaded_at.desc()).all()
-
-    return {
-        "documents": [
-            {
-                "document_id": bin_to_uuid(d.document_id),
-                "file_path": d.file_path,
-                "document_type": d.document_type,
-                "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None,
-                "verified_status": d.verified_status.value,
-                "admin_feedback": d.admin_feedback,
-            }
-            for d in docs
-        ]
-    }
-
-
-@router.delete("/{org_id}/documents/{doc_id}", status_code=200)
-def delete_org_document(
-    org_id: str,
-    doc_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    org = db.query(Organization).filter(
-        Organization.organization_id == uuid_to_bin(org_id),
-        Organization.deleted_at == None,
-    ).first()
-    if not org:
-        raise HTTPException(404, "Organization not found")
-    if not _is_org_owner(db, org.organization_id, current_user.user_id):
-        raise HTTPException(403, "Only the organization owner can delete documents")
-
-    doc = db.query(OrganizationDocument).filter(
-        OrganizationDocument.document_id == uuid_to_bin(doc_id),
-        OrganizationDocument.organization_id == uuid_to_bin(org_id),
-    ).first()
-    if not doc:
-        raise HTTPException(404, "Document not found")
-
-    db.delete(doc)
-    db.commit()
-
-    return {"message": "Document deleted"}
+    return {"message": "Organization submitted for verification", "verified_status": OrgVerifiedStatus.SUBMITTED}
 
 
 # ── Invitation Engine ──────────────────────────────────────────────────────────
