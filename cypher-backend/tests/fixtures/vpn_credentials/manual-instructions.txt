@@ -1,5 +1,5 @@
 1. Install the approved VPN client for your platform.
-2. Connect to vpn.cypher-demo.local on port 443.
+2. Connect to vpn.cypher-demo.local on port 51820.
 3. Sign in with the credential provided in the vault.
 4. Confirm MFA before beginning testing.
 5. Disconnect immediately after the testing session ends.

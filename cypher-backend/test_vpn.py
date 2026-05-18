@@ -12,12 +12,17 @@ import json
 import requests
 import ipaddress
 from datetime import datetime, timezone
+from dotenv import load_dotenv
+
+load_dotenv()
 
 BASE_URL = "http://localhost:8000"
-WG_EASY_URL = "http://35.202.69.61:51821"
-WG_EASY_PASSWORD = "CypherVPN2024!"
-EXPECTED_PUBKEY = "LyTo4JpH+oGuCAMJYF8jjc2EZxyaxddZjHIXed4w2EU="
-EXPECTED_ENDPOINT = "35.202.69.61:443"
+WG_EASY_URL = os.getenv("WG_EASY_URL", "http://35.202.69.61:51821")
+WG_EASY_PASSWORD = os.getenv("WG_EASY_PASSWORD", "")
+EXPECTED_PUBKEY = os.getenv("VPN_SERVER_PUBLIC_KEY", "")
+EXPECTED_ENDPOINT = os.getenv("VPN_SERVER_ENDPOINT", "35.202.69.61:51820")
+EXPECTED_HOST, _, EXPECTED_PORT_RAW = EXPECTED_ENDPOINT.partition(":")
+EXPECTED_PORT = int(EXPECTED_PORT_RAW or "51820")
 
 PASS = "[PASS]"
 FAIL = "[FAIL]"
@@ -54,7 +59,7 @@ except Exception as e:
 # ─────────────────────────────────────────────────────────────────
 # 2. wg-easy Server Connectivity
 # ─────────────────────────────────────────────────────────────────
-section("2. wg-easy Server (35.202.69.61:51821)")
+section(f"2. wg-easy Server ({WG_EASY_URL})")
 wg_session = None
 try:
     r = requests.get(f"{WG_EASY_URL}/", timeout=8)
@@ -65,8 +70,7 @@ except Exception as e:
 try:
     s = requests.Session()
     r = s.post(f"{WG_EASY_URL}/api/session", json={"password": WG_EASY_PASSWORD}, timeout=8)
-    # wg-easy v11 returns 200 + {"success": true}
-    ok = r.status_code == 200 and r.json().get("success") is True
+    ok = (r.status_code == 200 and r.json().get("success") is True) or r.status_code == 204
     test("wg-easy authentication (POST /api/session)", ok, f"HTTP {r.status_code} | body={r.text[:60]}")
     if ok:
         wg_session = s
@@ -89,17 +93,17 @@ if wg_session:
 # ─────────────────────────────────────────────────────────────────
 # 3. WireGuard UDP Port
 # ─────────────────────────────────────────────────────────────────
-section("3. WireGuard UDP Port (35.202.69.61:443)")
+section(f"3. WireGuard UDP Port ({EXPECTED_HOST}:{EXPECTED_PORT})")
 try:
     import socket
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(3)
     # Send a minimal WireGuard handshake initiation (type=1)
-    sock.sendto(b'\x01' + b'\x00' * 147, ("35.202.69.61", 443))
-    test("UDP port 443 reachable (packet sent)", True, "WireGuard is listening")
+    sock.sendto(b'\x01' + b'\x00' * 147, (EXPECTED_HOST, EXPECTED_PORT))
+    test(f"UDP port {EXPECTED_PORT} reachable (packet sent)", True, "WireGuard is listening")
     sock.close()
 except Exception as e:
-    test("UDP port 443 reachable", False, str(e))
+    test(f"UDP port {EXPECTED_PORT} reachable", False, str(e))
 
 # ─────────────────────────────────────────────────────────────────
 # 4. Config Values
@@ -121,7 +125,7 @@ try:
     )
     test(
         "WG_EASY_URL is configured",
-        bool(settings.WG_EASY_URL) and "35.202.69.61" in settings.WG_EASY_URL,
+        bool(settings.WG_EASY_URL),
         f"Got: {settings.WG_EASY_URL}"
     )
     test(
@@ -131,7 +135,7 @@ try:
     )
     test(
         "Server public key matches live server",
-        settings.VPN_SERVER_PUBLIC_KEY == EXPECTED_PUBKEY,
+        bool(EXPECTED_PUBKEY) and settings.VPN_SERVER_PUBLIC_KEY == EXPECTED_PUBKEY,
         f"Expected: {EXPECTED_PUBKEY}"
     )
 except Exception as e:

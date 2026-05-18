@@ -835,12 +835,12 @@ All settings live in `cypher-backend/.env` and are loaded via `pydantic_settings
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `VPN_SERVER_ENDPOINT` | `35.202.69.61:443` | WireGuard server `Endpoint` in generated configs |
+| `VPN_SERVER_ENDPOINT` | `35.202.69.61:51820` | WireGuard server `Endpoint` in generated configs |
 | `VPN_SERVER_PUBLIC_KEY` | (key value) | WireGuard server `PublicKey` in generated configs |
 | `VPN_CLIENT_IP_POOL` | `10.100.0.0/16` | IP pool for peer address allocation |
 | `VPN_DNS_SERVERS` | `10.100.0.1, 1.1.1.1` | Split-tunnel DNS (internal first) |
 | `WG_EASY_URL` | `http://35.202.69.61:51821` | wg-easy management panel base URL |
-| `WG_EASY_PASSWORD` | (password) | wg-easy API password |
+| `WG_EASY_PASSWORD` | (password) | wg-easy API password used by the backend for `POST /api/session` |
 | `VPN_BUSINESS_HOURS_START` | `8` | UTC hour — anomaly detection window start |
 | `VPN_BUSINESS_HOURS_END` | `20` | UTC hour — anomaly detection window end |
 | `VPN_HIGH_TRANSFER_BYTES` | `1073741824` | 1 GB — HIGH_DATA_TRANSFER anomaly threshold |
@@ -855,6 +855,11 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 ```
 
 Add the output to `.env` as `VPN_ENCRYPTION_KEY="<key>"`.
+
+**wg-easy v14 note:**
+- The Docker container must be started with `PASSWORD_HASH`, not `PASSWORD`.
+- The Cypher backend still authenticates to the wg-easy HTTP API with `WG_EASY_PASSWORD`.
+- Keep the backend `.env` password aligned with the password used to generate the container hash.
 
 ---
 

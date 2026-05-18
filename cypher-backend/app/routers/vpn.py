@@ -349,7 +349,7 @@ def my_vpn_access(program_id: str, current_user: User = Depends(get_current_user
         result = {
             **result,
             "vpn_host": host,
-            "vpn_port": int(port) if port.isdigit() else 443,
+            "vpn_port": int(port) if port.isdigit() else 51820,
             "compliance": _latest_compliance_dict(db, current_user, pr),
             "nda_status": pr.nda_status.value if pr.nda_status else None,
             "joined_at": pr.joined_at.isoformat() if pr.joined_at else None,

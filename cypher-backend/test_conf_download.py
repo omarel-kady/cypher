@@ -1,7 +1,11 @@
 import requests
+import os
+from dotenv import load_dotenv
 
-WG_EASY_URL = "http://35.202.69.61:51821"
-PASSWORD = "CypherVPN2024!"
+load_dotenv()
+
+WG_EASY_URL = os.getenv("WG_EASY_URL", "http://35.202.69.61:51821")
+PASSWORD = os.getenv("WG_EASY_PASSWORD", "")
 
 s = requests.Session()
 r = s.post(f"{WG_EASY_URL}/api/session", json={"password": PASSWORD}, timeout=8)

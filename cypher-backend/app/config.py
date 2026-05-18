@@ -48,16 +48,17 @@ class Settings(BaseSettings):
     NIM_RATE_LIMIT_PER_HOUR: int = 20
 
     # ── Phase 1 · VPN Server Configuration ──────────────────────────────────
-    # Real WireGuard server: GCP VM cypher-vpn (us-central1-a), managed by wg-easy v11
-    VPN_SERVER_ENDPOINT: str = "35.202.69.61:443"
-    VPN_SERVER_PUBLIC_KEY: str = "LyTo4JpH+oGuCAMJYF8jjc2EZxyaxddZjHIXed4w2EU="
+    # Live WireGuard server: GCP VM cypher-vpn (us-central1-a), managed by wg-easy.
+    VPN_SERVER_ENDPOINT: str = "35.202.69.61:51820"
+    VPN_SERVER_PUBLIC_KEY: str = "mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE="
     VPN_CLIENT_IP_POOL: str = "10.100.0.0/16"          # Task 1.7 — IP address pool
     VPN_DNS_SERVERS: str = "10.100.0.1, 1.1.1.1"       # Task 1.8 — split-tunnel DNS
 
-    # ── wg-easy v14 Management API (peer auto-add/remove) ───────────────────
-    # wg-easy v11 API: POST /api/session → GET/POST/DELETE /api/wireguard/client/{id}
+    # ── wg-easy Management API (peer auto-add/remove) ───────────────────────
+    # The container itself now boots with PASSWORD_HASH, but API auth still uses
+    # the plaintext admin password via POST /api/session.
     WG_EASY_URL: str = "http://35.202.69.61:51821"  # wg-easy admin panel
-    WG_EASY_PASSWORD: str = "CypherVPN2024!"          # plaintext password for API auth
+    WG_EASY_PASSWORD: str = ""                        # plaintext password for API auth
 
     # ── Phase 5 · Anomaly Detection Thresholds ───────────────────────────
     VPN_BUSINESS_HOURS_START: int = 8    # 08:00 UTC — Task 5.3c

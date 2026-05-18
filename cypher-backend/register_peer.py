@@ -6,9 +6,12 @@ The script creates the peer, downloads the ready-to-use .conf, and saves it
 to cypher.conf in the current directory.
 """
 import requests, sys, os, re
+from dotenv import load_dotenv
 
-WG_EASY_URL  = "http://35.202.69.61:51821"
-PASSWORD     = "CypherVPN2024!"
+load_dotenv()
+
+WG_EASY_URL  = os.getenv("WG_EASY_URL", "http://35.202.69.61:51821")
+PASSWORD     = os.getenv("WG_EASY_PASSWORD", "")
 
 # Peer settings — change name/IP for each new researcher
 RESEARCHER_NAME = "cypher_vpn_omar"

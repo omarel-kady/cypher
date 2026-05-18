@@ -250,7 +250,7 @@ def get_testing_credentials(
         "vpn_password": pr.vpn_password,
         "assigned_ip_address": pr.assigned_ip_address,
         "vpn_host": settings.VPN_SERVER_ENDPOINT.split(":")[0],
-        "vpn_port": int(settings.VPN_SERVER_ENDPOINT.split(":")[1]) if ":" in settings.VPN_SERVER_ENDPOINT else 443,
+        "vpn_port": int(settings.VPN_SERVER_ENDPOINT.split(":")[1]) if ":" in settings.VPN_SERVER_ENDPOINT else 51820,
         "vpn_config": vpn_config,           # None if wg-easy temporarily unreachable
         "vpn_config_error": vpn_config_error,  # "VPN_CONFIG_UNAVAILABLE" or None
         "totp_uri": totp_uri,

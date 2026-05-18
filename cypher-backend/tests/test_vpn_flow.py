@@ -159,7 +159,7 @@ def test_cypher_managed_access_returns_consolidated_payload(db, monkeypatch):
     assert payload["vpn_username"].startswith("cph_")
     assert payload["assigned_ip_address"].startswith("10.100.")
     assert payload["vpn_host"] == host
-    assert payload["vpn_port"] == (int(port) if port.isdigit() else 443)
+    assert payload["vpn_port"] == (int(port) if port.isdigit() else 51820)
     assert payload["mfa_confirmed"] is False
     assert payload["compliance"]["compliant"] is None
 

@@ -24,7 +24,7 @@ from app.services.vpn_service import (
 
 # ── Config ────────────────────────────────────────────────────────────────────
 WG_EASY_URL      = os.getenv("WG_EASY_URL", "http://35.202.69.61:51821")
-WG_EASY_PASSWORD = os.getenv("WG_EASY_PASSWORD", "CypherVPN2024!")
+WG_EASY_PASSWORD = os.getenv("WG_EASY_PASSWORD", "")
 
 OLD_VPN_USERNAME = "cypher_b099a5d5_7f37a0f9"   # current DB value (not found in wg-easy)
 WGEASY_PEER_NAME = "cypher_vpn_omar"             # actual peer name in wg-easy
