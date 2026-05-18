@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { programsApi, orgsApi } from '../../../api';
 import { PageHeader, StatusBadge, EmptyState, EncryptButton } from '../../../components/common';
-import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck, Zap, ArrowRight, Loader2, Search, X, Clock } from 'lucide-react';
+import { Plus, Shield, Users, Trash2, Pencil, Activity, Globe, Lock, ShieldCheck, Zap, ArrowRight, Loader2, Search, X, Clock, AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumCard, PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
@@ -213,16 +213,39 @@ export default function OrgProgramList() {
                     subtitle="Oversee your bug bounty programs and track their performance."
                     variant="premium"
                     actions={
-                        <Link to="/org/programs/create">
-                            <EncryptButton
-                                targetText="CREATE PROGRAM"
-                                icon={Plus}
-                                className="btn btn-primary flex items-center gap-2 text-xs"
-                            />
-                        </Link>
+                        orgData?.verified_status === 'VERIFIED' ? (
+                            <Link to="/org/programs/create">
+                                <EncryptButton
+                                    targetText="CREATE PROGRAM"
+                                    icon={Plus}
+                                    className="btn btn-primary flex items-center gap-2 text-xs"
+                                />
+                            </Link>
+                        ) : (
+                            <button
+                                onClick={() => toast.warning('Your organization must be verified before you can create program(s).')}
+                                className="btn btn-primary opacity-50 cursor-not-allowed flex items-center gap-2 text-xs"
+                            >
+                                <Plus size={14} /> CREATE PROGRAM
+                            </button>
+                        )
                     }
                 />
             </div>
+
+            {orgData && orgData.verified_status !== 'VERIFIED' && (
+                <div className="reveal-up p-5 bg-amber-500/10 border border-amber-500/20 rounded-[24px] flex items-start sm:items-center gap-4 text-amber-500/90 shadow-lg shadow-amber-500/5">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-5 h-5 text-amber-500 animate-pulse" />
+                    </div>
+                    <div className="space-y-1">
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-amber-400">Verification Required</h4>
+                        <p className="text-xs font-medium text-gray-400 leading-normal uppercase">
+                            Your organization status is currently <span className="text-amber-500 font-bold">{orgData.verified_status}</span>. You must be fully verified by administrators before you can create or manage programs.
+                        </p>
+                    </div>
+                </div>
+            )}
 
             <div className="reveal-up">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
@@ -293,7 +316,18 @@ export default function OrgProgramList() {
                     description={categoryFilter === 'all' ? "Create a new program to start receiving reports." : "Try clearing your filters to see all programs."}
                     action={
                         categoryFilter === 'all' ? (
-                            <Link to="/org/programs/create" className="btn btn-primary flex items-center gap-2 text-xs mt-6"><Plus size={14} /> Create Program</Link>
+                            orgData?.verified_status === 'VERIFIED' ? (
+                                <Link to="/org/programs/create" className="btn btn-primary flex items-center gap-2 text-xs mt-6">
+                                    <Plus size={14} /> Create Program
+                                </Link>
+                            ) : (
+                                <button
+                                    onClick={() => toast.warning('Your organization must be verified before you can create program(s).')}
+                                    className="btn btn-primary opacity-50 cursor-not-allowed flex items-center gap-2 text-xs mt-6"
+                                >
+                                    <Plus size={14} /> Create Program
+                                </button>
+                            )
                         ) : (
                             <button onClick={() => setCategoryFilter('all')} className="btn btn-secondary flex items-center gap-2 text-xs mt-6"><X size={14} /> Clear Filters</button>
                         )

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { programsApi } from '../../../api';
+import { programsApi, orgsApi } from '../../../api';
 import { PageHeader } from '../../../components/common';
 import {
     Check, ChevronRight, ChevronLeft, Loader2, Plus, X, Shield,
@@ -1266,9 +1266,47 @@ function StepReview({ programId, basics, bounty, settings, scopes, onBack }) {
 ════════════════════════════════════════════════════════════════ */
 export default function CreateProgram() {
     const navigate = useNavigate();
+    const { data: orgData, isLoading: orgLoading } = useQuery({
+        queryKey: ['myOrg'],
+        queryFn: async () => (await orgsApi.getMy()).data,
+    });
+
     const [step, setStep] = useState(0);
     const [programId, setProgramId] = useState(null);
     const [scopes, setScopes] = useState([]);
+
+    if (orgLoading) {
+        return (
+            <div className="max-w-5xl mx-auto px-4 md:px-0 space-y-6 pt-10 leading-none">
+                <div className="h-10 w-48 bg-white/5 animate-pulse rounded-xl" />
+                <div className="h-4 w-96 bg-white/5 animate-pulse rounded-lg" />
+                <div className="h-[400px] w-full bg-white/5 animate-pulse rounded-3xl" />
+            </div>
+        );
+    }
+
+    if (orgData && orgData.verified_status !== 'VERIFIED') {
+        return (
+            <div className="max-w-md mx-auto pt-20 pb-20 text-center space-y-6 leading-none">
+                <div className="w-20 h-20 bg-amber-500/10 rounded-[28px] flex items-center justify-center mx-auto border border-amber-500/20 shadow-2xl shadow-amber-500/5">
+                    <Shield className="text-amber-500 w-10 h-10 animate-pulse" />
+                </div>
+                <h2 className="text-xl font-bold text-white uppercase tracking-wider">Verification Required</h2>
+                <p className="text-sm text-gray-400 leading-relaxed font-medium max-w-xs mx-auto uppercase tracking-wide">
+                    Your organization status is currently <span className="text-amber-500 font-bold uppercase">{orgData.verified_status}</span>.
+                    You must be fully verified by administrators before you can create or manage programs.
+                </p>
+                <div className="pt-6">
+                    <button
+                        onClick={() => navigate('/org/dashboard')}
+                        className="btn btn-primary text-xs tracking-widest font-semibold px-8 py-3.5 uppercase"
+                    >
+                        Go to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     const [basics, setBasics] = useState({
         title: '', description: '', visibility: 'PUBLIC', program_type: 'WEB',

@@ -17,13 +17,10 @@ const STATUS_TABS = [
 ]
 
 function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
-    const navigate = useNavigate();
-    
     return (
         <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
-            onClick={() => navigate(`/admin/organizations/${org.org_id}`)}
-            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full cursor-pointer"
+            className="group relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full"
         >
             
             <div className="flex justify-between items-start mb-6 relative z-10">
@@ -59,19 +56,14 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                 </div>
             </div>
 
-            <div className="mt-auto relative z-10">
-                {org.verified_status === 'SUBMITTED' ? (
+            {org.verified_status === 'SUBMITTED' && (
+                <div className="mt-auto relative z-10">
                     <div className="grid grid-cols-2 gap-2">
                         <button onClick={(e) => { e.stopPropagation(); onVerify(org); }} className="btn flex items-center justify-center gap-2 text-xs bg-emerald-500/10 hover:bg-emerald-600 text-emerald-500 hover:text-white border border-emerald-500/20"><CheckCircle size={14} /> Verify</button>
                         <button onClick={(e) => { e.stopPropagation(); onReject(org); }} className="btn btn-danger flex items-center justify-center gap-2 text-xs"><XCircle size={14} /> Reject</button>
                     </div>
-                ) : (
-                    <div className="w-full py-2.5 px-4 bg-white/5 border border-white/5 rounded-xl text-xs font-semibold text-zinc-400 flex items-center justify-between group-hover:border-indigo-500/20 transition-all">
-                        <span>Verified</span>
-                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform text-indigo-400" />
-                    </div>
-                )}
-            </div>
+                </div>
+            )}
         </motion.div>
     );
 }
