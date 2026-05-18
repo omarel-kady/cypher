@@ -129,6 +129,26 @@ def seed_report(db, *, bug_status=BugStatus.CONFIRMED):
     )
     db.add_all([report, bug])
     db.commit()
+
+    # If the report contains confirmed bugs, prepare and fund the invoice so the payout release can run
+    if bug_status == BugStatus.CONFIRMED:
+        from app.services.bounty_payout import prepare_report_bounty_invoice
+        from app.models.finance import Payment, PaymentStatus, PaymentMethod
+        
+        prepared = prepare_report_bounty_invoice(db, report)
+        invoice = prepared.invoice
+        if invoice:
+            payment = Payment(
+                payment_id=generate_uuid_bin(),
+                invoice_id=invoice.invoice_id,
+                amount=invoice.total_bounty_amount,
+                currency=invoice.currency or "USD",
+                payment_method=PaymentMethod.CREDIT_CARD,
+                status=PaymentStatus.HELD,
+            )
+            db.add(payment)
+            db.commit()
+
     return report, researcher_user
 
 

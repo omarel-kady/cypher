@@ -62,10 +62,10 @@ export default function ReportList() {
 
             {!isLoading && !isError && reports.length === 0 && (
                 <div className="card p-5 text-center space-y-6 rounded-2xl border border-white/5">
-                    <FileText className="h-16 w-16 text-gray-800 mx-auto" />
+                    <FileText className="h-16 w-16 text-zinc-650 mx-auto" />
                     <div>
-                        <p className="text-gray-500 text-xs">No Reports Found</p>
-                        <p className="text-xs text-gray-500 mt-2 italic">You haven't submitted any reports yet.</p>
+                        <p className="text-zinc-400 text-xs">No Reports Found</p>
+                        <p className="text-xs text-zinc-500 mt-2 italic">You haven't submitted any reports yet.</p>
                     </div>
                     <Link to="/researcher/reports/new" className="inline-block text-indigo-400 hover:text-white transition-all text-xs font-semibold uppercase tracking-[0.3em] border-b border-indigo-400/30 pb-1">
                         CREATE YOUR FIRST REPORT
@@ -87,7 +87,7 @@ export default function ReportList() {
                                 className={`px-4 py-2 rounded-xl border text-xs font-semibold uppercase tracking-widest transition-all ${
                                     view === option.key
                                         ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400'
-                                        : 'bg-white/[0.03] border-white/5 text-zinc-500 hover:border-white/10'
+                                        : 'bg-white/[0.03] border-white/5 text-zinc-400 hover:border-white/10'
                                 }`}
                             >
                                 {option.label}
@@ -95,7 +95,7 @@ export default function ReportList() {
                         ))}
                     </div>
 
-                    <div className="hidden lg:grid grid-cols-12 px-6 py-3 text-xs text-gray-500 border-b border-white/5 mb-4">
+                    <div className="hidden lg:grid grid-cols-12 px-6 py-3 text-xs text-zinc-400 border-b border-white/5 mb-4">
                         <div className="col-span-5">Report Title</div>
                         <div className="col-span-2 text-center">Bugs</div>
                         <div className="col-span-2 text-center">Status</div>
@@ -115,14 +115,14 @@ export default function ReportList() {
                                 
                                 {/* Title */}
                                 <div className="lg:col-span-5 flex items-center gap-5 relative z-10">
-                                    <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-gray-700 group-hover:text-indigo-400 group-hover:scale-110 transition-all shrink-0">
+                                    <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center text-zinc-400 group-hover:text-indigo-400 group-hover:scale-110 transition-all shrink-0">
                                         <FileText size={22} />
                                     </div>
                                     <div className="min-w-0">
                                         <div className="text-sm sm:text-base font-semibold text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors leading-tight truncate" title={report.title}>
                                             {report.title}
                                         </div>
-                                        <div className="text-xs font-semibold text-indigo-400/30 uppercase tracking-widest mt-1.5 flex items-center gap-2">
+                                        <div className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest mt-1.5 flex items-center gap-2">
                                             <span className="px-2 py-0.5 bg-indigo-500/10 rounded-md border border-indigo-500/10">ID: {report.report_id.substring(0, 10)}</span>
                                         </div>
                                     </div>
@@ -131,9 +131,9 @@ export default function ReportList() {
                                 {/* Stats container for mobile */}
                                 <div className="flex flex-wrap items-center justify-between gap-4 lg:contents pt-6 lg:pt-0 border-t lg:border-none border-white/5">
                                     <div className="lg:col-span-2 flex justify-start lg:justify-center items-center gap-2">
-                                        <Box size={14} className="text-gray-700 lg:hidden" />
-                                        <span className="text-xs font-semibold text-white lg:text-gray-400">
-                                            {report.total_bugs_submitted} <span className="text-xs text-gray-700 lg:hidden">BUGS</span>
+                                        <Box size={14} className="text-zinc-500 lg:hidden" />
+                                        <span className="text-xs font-semibold text-zinc-300">
+                                            {report.total_bugs_submitted} <span className="text-xs text-zinc-500 lg:hidden">BUGS</span>
                                         </span>
                                     </div>
 
@@ -142,14 +142,14 @@ export default function ReportList() {
                                     </div>
 
                                     <div className="lg:col-span-2 flex justify-center">
-                                        <div className="text-xs sm:text-xs font-semibold text-gray-700 lg:text-gray-600 uppercase tracking-widest flex items-center gap-2">
-                                            <Clock size={12} className="text-indigo-400/20" />
+                                        <div className="text-xs sm:text-xs font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+                                            <Clock size={12} className="text-indigo-400" />
                                             {report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}
                                         </div>
                                     </div>
 
                                     <div className="lg:col-span-1 flex justify-end">
-                                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-800 group-hover:text-white group-hover:bg-indigo-600 transition-all">
+                                        <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-zinc-400 group-hover:text-white group-hover:bg-indigo-600 transition-all">
                                             {report.status === 'DRAFT' ? <Pencil size={18} /> : <ChevronRight size={20} />}
                                         </div>
                                     </div>
@@ -163,7 +163,7 @@ export default function ReportList() {
                             <button
                                 onClick={(e) => { e.stopPropagation(); setPage((p) => Math.max(1, p - 1)); }}
                                 disabled={page === 1}
-                                className="text-xs font-semibold uppercase tracking-[0.3em] text-gray-600 hover:text-indigo-400 disabled:opacity-20 transition-all"
+                                className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-400 hover:text-indigo-400 disabled:opacity-20 transition-all"
                             >
                                 PREVIOUS
                             </button>
@@ -171,7 +171,7 @@ export default function ReportList() {
                             <button
                                 onClick={(e) => { e.stopPropagation(); setPage((p) => Math.min(totalPages, p + 1)); }}
                                 disabled={page === totalPages}
-                                className="text-xs font-semibold uppercase tracking-[0.3em] text-gray-600 hover:text-indigo-400 disabled:opacity-20 transition-all"
+                                className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-400 hover:text-indigo-400 disabled:opacity-20 transition-all"
                             >
                                 NEXT
                             </button>

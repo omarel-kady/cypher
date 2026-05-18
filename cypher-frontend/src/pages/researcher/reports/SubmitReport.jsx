@@ -17,8 +17,8 @@ import { PremiumDropdown } from '../../../components/PremiumUI';
 import { formatMoney } from '../../../utils/money';
 
 /* ── Style constants ─────────────────────────────────────────── */
-const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white font-mono outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-gray-500';
-const LBL = 'block text-xs text-gray-500 mb-1.5 ml-1';
+const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 text-sm text-white font-mono outline-none focus:border-indigo-500/60 focus:bg-black/70 transition-all placeholder:text-zinc-500';
+const LBL = 'block text-xs text-zinc-450 mb-1.5 ml-1';
 
 /* ── Vulnerability Types ──────────────────────────────────────── */
 const VULNERABILITY_TYPES = [
@@ -72,14 +72,14 @@ const reportSchema = z.object({
 });
 
 const SEV = [
-    { v: 'NONE',     label: 'Info',     ring: 'ring-gray-400',   active: 'bg-gray-500/20 border-gray-400/40 text-gray-300',   idle: 'bg-white/[0.02] border-white/10 text-gray-600 hover:text-gray-400' },
-    { v: 'LOW',      label: 'Low',      ring: 'ring-blue-400',   active: 'bg-blue-500/20 border-blue-400/40 text-blue-300',   idle: 'bg-white/[0.02] border-white/10 text-gray-600 hover:text-blue-400' },
-    { v: 'MEDIUM',   label: 'Medium',   ring: 'ring-amber-400',  active: 'bg-amber-500/20 border-amber-400/40 text-amber-300',idle: 'bg-white/[0.02] border-white/10 text-gray-600 hover:text-amber-400' },
-    { v: 'HIGH',     label: 'High',     ring: 'ring-orange-400', active: 'bg-orange-500/20 border-orange-400/40 text-orange-300', idle: 'bg-white/[0.02] border-white/10 text-gray-600 hover:text-orange-400' },
-    { v: 'CRITICAL', label: 'Critical', ring: 'ring-red-400',    active: 'bg-red-500/20 border-red-400/40 text-red-300',      idle: 'bg-white/[0.02] border-white/10 text-gray-600 hover:text-red-400' },
+    { v: 'NONE',     label: 'Info',     ring: 'ring-zinc-400',   active: 'bg-zinc-550/20 border-zinc-400/40 text-zinc-300',   idle: 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-zinc-300' },
+    { v: 'LOW',      label: 'Low',      ring: 'ring-blue-400',   active: 'bg-blue-500/20 border-blue-400/40 text-blue-300',   idle: 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-blue-400' },
+    { v: 'MEDIUM',   label: 'Medium',   ring: 'ring-amber-400',  active: 'bg-amber-500/20 border-amber-400/40 text-amber-300',idle: 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-amber-400' },
+    { v: 'HIGH',     label: 'High',     ring: 'ring-orange-400', active: 'bg-orange-500/20 border-orange-400/40 text-orange-300', idle: 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-orange-400' },
+    { v: 'CRITICAL', label: 'Critical', ring: 'ring-red-400',    active: 'bg-red-500/20 border-red-400/40 text-red-300',      idle: 'bg-white/[0.02] border-white/10 text-zinc-400 hover:text-red-400' },
 ];
 
-const SEV_TEXT = { NONE: 'text-gray-400', LOW: 'text-blue-400', MEDIUM: 'text-amber-400', HIGH: 'text-orange-400', CRITICAL: 'text-red-400' };
+const SEV_TEXT = { NONE: 'text-zinc-400', LOW: 'text-blue-400', MEDIUM: 'text-amber-400', HIGH: 'text-orange-400', CRITICAL: 'text-red-400' };
 
 /* ── Searchable combobox ─────────────────────────────────────── */
 function SearchCombobox({ value, onChange, options, placeholder }) {
@@ -98,7 +98,7 @@ function SearchCombobox({ value, onChange, options, placeholder }) {
 
     return (
         <div className="relative">
-            <Search size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none z-10" />
+            <Search size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none z-10" />
             <input
                 value={display}
                 onChange={e => { setQuery(e.target.value); setOpen(true); }}
@@ -124,7 +124,7 @@ function SearchCombobox({ value, onChange, options, placeholder }) {
                                 className={`px-5 py-3 text-xs font-semibold uppercase tracking-widest cursor-pointer transition-all mx-1 rounded-xl ${
                                     opt.value === value
                                         ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30'
-                                        : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                        : 'text-zinc-400 hover:bg-white/5 hover:text-white'
                                 }`}
                             >
                                 {opt.label}
@@ -150,7 +150,7 @@ function WritePreview({ control, name, rows, placeholder, required }) {
                         {[['write', Pencil, 'Write'], ['preview', Eye, 'Preview']].map(([t, Icon, lbl]) => (
                             <button key={t} type="button" onClick={() => setTab(t)}
                                 className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold uppercase tracking-widest transition-all ${
-                                    tab === t ? 'bg-white/10 text-white' : 'text-gray-600 hover:text-gray-400'
+                                    tab === t ? 'bg-white/10 text-white' : 'text-zinc-450 hover:text-zinc-350'
                                 }`}>
                                 <Icon size={10} />{lbl}
                             </button>
@@ -177,7 +177,7 @@ function WritePreview({ control, name, rows, placeholder, required }) {
                                     );
                                     return <div key={i}>{bold || <>&nbsp;</>}</div>;
                                 })
-                                : <span className="text-gray-600 italic">Nothing to preview yet</span>}
+                                : <span className="text-zinc-500 italic">Nothing to preview yet</span>}
                         </div>
                     )}
                     <ErrorMsg message={fieldState.error?.message} />
@@ -253,10 +253,10 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                     <div className="w-7 h-7 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 font-semibold text-xs">
                         #{index + 1}
                     </div>
-                    <span className={`text-xs font-semibold uppercase tracking-widest ${SEV_TEXT[severity] ?? 'text-gray-400'}`}>
+                    <span className={`text-xs font-semibold uppercase tracking-widest ${SEV_TEXT[severity] ?? 'text-zinc-400'}`}>
                         {severity ?? 'MEDIUM'}
                     </span>
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest truncate max-w-[200px]">
+                    <span className="text-xs font-semibold text-zinc-450 uppercase tracking-widest truncate max-w-[200px]">
                         {bugType ? VULNERABILITY_TYPES.find(v => v.value === bugType)?.label : 'UNCONFIGURED'}
                     </span>
                     {errors?.bugs?.[index] && (
@@ -271,14 +271,14 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                             role="button"
                             tabIndex={0}
                             onClick={e => { e.stopPropagation(); remove(index); }}
-                            className="p-1.5 rounded-lg text-gray-700 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
                         >
                             <Trash2 size={13} />
                         </span>
                     )}
                     {open
                         ? <ChevronUp size={14} className="text-violet-400" />
-                        : <ChevronDown size={14} className="text-gray-600" />}
+                        : <ChevronDown size={14} className="text-zinc-400" />}
                 </div>
             </button>
 
@@ -363,7 +363,7 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                             </div>
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider">Severity Level</label>
+                                    <label className="block text-xs font-medium text-zinc-450 uppercase tracking-wider">Severity Level</label>
                                     {programDetail?.reward_config && severity && severity !== 'NONE' && (
                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
                                             <span>Est. Bounty:</span>
@@ -805,7 +805,7 @@ export default function SubmitReport() {
                     <div className="flex flex-col items-center py-10 space-y-4">
                         <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
                         <h2 className="text-sm font-semibold text-white">Analyzing Report</h2>
-                        <p className="text-xs text-gray-500">Cypher AI is scanning for duplicates and assessing severity...</p>
+                        <p className="text-xs text-zinc-450">Cypher AI is scanning for duplicates and assessing severity...</p>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center py-6 space-y-5">
@@ -818,7 +818,7 @@ export default function SubmitReport() {
                         </p>
                         
                         <div className="w-full text-left bg-black/20 p-4 rounded-xl border border-white/5 space-y-2 mt-4">
-                            <div className="text-xs font-semibold uppercase tracking-widest text-gray-500">Similar Reports Found</div>
+                            <div className="text-xs font-semibold uppercase tracking-widest text-zinc-450">Similar Reports Found</div>
                             {duplicateResults.map((dup, idx) => (
                                 <div key={idx} className="flex justify-between items-center text-sm">
                                     <span className="text-gray-300 font-mono text-xs">Bug #{dup.similar_bug_id.substring(0, 8)}</span>
@@ -847,7 +847,7 @@ export default function SubmitReport() {
             <div className="max-w-xl mx-auto mt-16 p-6 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
                 <AlertCircle className="h-12 w-12 text-amber-400 mx-auto mb-5" />
                 <h2 className="text-sm font-semibold text-white mb-2">No Active Authorizations</h2>
-                <p className="text-sm text-gray-500 mb-8">{blockerText}</p>
+                <p className="text-sm text-zinc-450 mb-8">{blockerText}</p>
                 <button onClick={() => navigate('/programs')} className="btn btn-primary flex items-center gap-2 text-xs mx-auto">
                     Browse Programs
                 </button>
@@ -867,7 +867,7 @@ export default function SubmitReport() {
                         <span className="text-xs font-semibold text-white uppercase tracking-widest">Unsaved progress found from your last visit</span>
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={() => { localStorage.removeItem('cypher_report_draft_local'); setHasLocalDraft(false); }} className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-widest hover:text-white transition-all">Discard</button>
+                        <button onClick={() => { localStorage.removeItem('cypher_report_draft_local'); setHasLocalDraft(false); }} className="px-4 py-2 text-xs font-semibold text-zinc-400 uppercase tracking-widest hover:text-white transition-all">Discard</button>
                         <button onClick={restoreLocalDraft} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-indigo-500/20">
                             <RotateCcw size={12} /> Restore
                         </button>
@@ -969,7 +969,7 @@ export default function SubmitReport() {
                                     <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                                         <Upload size={16} className="text-emerald-400" />
                                     </div>
-                                    <div className="text-center text-xs font-semibold uppercase tracking-widest text-gray-400">Drop or click to attach (Max 10MB)</div>
+                                    <div className="text-center text-xs font-semibold uppercase tracking-widest text-zinc-400">Drop or click to attach (Max 10MB)</div>
                                     <input type="file" multiple onChange={handleFileChange} className="hidden" accept="image/png,image/jpeg,image/gif,application/pdf,video/mp4" />
                                 </label>
                                 {attachments.length > 0 && (
@@ -977,7 +977,7 @@ export default function SubmitReport() {
                                         {attachments.map((file, i) => (
                                             <li key={i} className="flex items-center justify-between px-4 py-2.5 bg-emerald-500/5 border border-emerald-500/15 rounded-xl">
                                                 <span className="text-xs font-mono text-emerald-300 truncate max-w-[150px]">{file.name}</span>
-                                                <button type="button" onClick={() => removeFile(i)} className="text-gray-600 hover:text-red-400"><X size={13} /></button>
+                                                <button type="button" onClick={() => removeFile(i)} className="text-zinc-400 hover:text-red-400"><X size={13} /></button>
                                             </li>
                                         ))}
                                     </ul>

@@ -267,9 +267,9 @@ export default function ResearcherApplicationList() {
                     />
                 ) : filtered.length === 0 ? (
                     <div className="py-16 flex flex-col items-center gap-3 text-center">
-                        <Search className="h-10 w-10 text-gray-600" />
+                        <Search className="h-10 w-10 text-zinc-650" />
                         <p className="text-gray-400 font-medium">No applications match your filters</p>
-                        <p className="text-gray-600 text-sm">Try adjusting or clearing your filters</p>
+                        <p className="text-zinc-500 text-sm">Try adjusting or clearing your filters</p>
                     </div>
                 ) : (
                     <>
@@ -283,7 +283,7 @@ export default function ResearcherApplicationList() {
                         )}
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#111214] text-xs text-gray-500">
+                                <thead className="bg-[#111214] text-xs text-zinc-450">
                                     <tr>
                                         <th className="px-6 py-4">Program</th>
                                         <th className="px-6 py-4">Status</th>
@@ -355,11 +355,11 @@ function ActionCell({ app, onReviewSelection, onSignNda }) {
         case 'WITHDRAWN':
         case 'REJECTED':
             return (
-                <span className="inline-flex items-center text-gray-500 text-xs gap-1">
+                <span className="inline-flex items-center text-zinc-400 text-xs gap-1">
                     <XCircle className="h-4 w-4" /> Closed
                 </span>
             );
         default:
-            return <span className="text-gray-500 text-xs">Awaiting Review</span>;
+            return <span className="text-zinc-400 text-xs">Awaiting Review</span>;
     }
 }

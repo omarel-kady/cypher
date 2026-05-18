@@ -213,7 +213,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
             </h3>
             <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
                 {messages.length === 0 ? (
-                    <div className="text-center py-20 text-gray-600 font-mono text-sm uppercase tracking-widest">
+                    <div className="text-center py-20 text-zinc-500 font-mono text-sm uppercase tracking-widest">
                         No messages yet. Start the conversation.
                     </div>
                 ) : (
@@ -445,8 +445,8 @@ export default function ResearcherReportDetail() {
                     </button>
                     <div className="min-w-0">
                         <h1 className="text-xl sm:text-2xl font-semibold text-white truncate leading-tight">{report.title}</h1>
-                        <div className="flex items-center gap-3 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-1.5">
-                            <span className="text-indigo-400/50 italic">REPORT_ID_{report.report_id.substring(0, 10).toUpperCase()}</span>
+                        <div className="flex items-center gap-3 text-xs font-semibold text-zinc-400 uppercase tracking-widest mt-1.5">
+                            <span className="text-indigo-400/70 italic">REPORT_ID_{report.report_id.substring(0, 10).toUpperCase()}</span>
                             <span>•</span>
                             <span>{report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}</span>
                         </div>
@@ -487,8 +487,8 @@ export default function ResearcherReportDetail() {
 
             {/* Overview */}
             <div className="card p-5 rounded-2xl border border-white/5 relative overflow-hidden">
-                <h3 className="text-xs text-gray-500 mb-4 ml-1">Report Summary</h3>
-                <p className="text-gray-400 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">{report.overview}</p>
+                <h3 className="text-xs text-zinc-450 mb-4 ml-1">Report Summary</h3>
+                <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">{report.overview}</p>
             </div>
 
             {/* AI Quality Score */}
@@ -500,10 +500,10 @@ export default function ResearcherReportDetail() {
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-white">AI Quality Score</h3>
-                            <p className="text-xs text-gray-500">Assessed by Cypher AI</p>
+                            <p className="text-xs text-zinc-400">Assessed by Cypher AI</p>
                         </div>
                         <div className="ml-auto text-3xl font-semibold text-white">
-                            {report.quality_score_overall}<span className="text-sm text-gray-500">/100</span>
+                            {report.quality_score_overall}<span className="text-sm text-zinc-400">/100</span>
                         </div>
                     </div>
 
@@ -515,7 +515,7 @@ export default function ResearcherReportDetail() {
                         ].map((metric) => (
                             <div key={metric.label} className="space-y-2">
                                 <div className="flex justify-between items-end">
-                                    <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">{metric.label}</span>
+                                    <span className="text-xs font-semibold uppercase tracking-widest text-zinc-400">{metric.label}</span>
                                     <span className="text-xs font-bold text-white">{metric.score}%</span>
                                 </div>
                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
@@ -540,7 +540,7 @@ export default function ResearcherReportDetail() {
                         </div>
                         <div className="flex-1">
                             <h3 className="text-sm font-semibold text-white">Bounty Credited</h3>
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-zinc-400 mt-0.5">
                                 {report.bounty_payout.currency} {report.bounty_payout.researcher_bounty_amount} credited to your wallet
                             </p>
                         </div>
@@ -562,7 +562,7 @@ export default function ResearcherReportDetail() {
                         <h3 className="text-sm font-semibold text-white">Reported Bugs ({report.bugs.length})</h3>
                     </div>
 
-                    <div className="hidden lg:grid grid-cols-12 px-5 py-3 text-xs text-gray-500 border-b border-white/5 mb-2 leading-none">
+                    <div className="hidden lg:grid grid-cols-12 px-5 py-3 text-xs text-zinc-450 border-b border-white/5 mb-2 leading-none">
                         <div className="col-span-4">Bug Title</div>
                         <div className="col-span-2 text-center">Severity</div>
                         <div className="col-span-2 text-center">Status</div>
@@ -582,20 +582,20 @@ export default function ResearcherReportDetail() {
                                     className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-5 py-4 bg-[#111214] border border-white/5 rounded-2xl gap-4 relative overflow-hidden group"
                                 >
                                     <div className="lg:col-span-4 flex items-center gap-4">
-                                        <div className="h-10 w-10 bg-white/[0.03] rounded-2xl flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-all shrink-0">
+                                        <div className="h-10 w-10 bg-white/[0.03] rounded-2xl flex items-center justify-center text-zinc-400 group-hover:text-indigo-400 transition-all shrink-0">
                                             <ShieldAlert size={18} />
                                         </div>
                                         <div className="min-w-0">
                                             <div className="text-sm sm:text-base font-semibold text-white uppercase tracking-tight truncate">{bug.bug_title}</div>
-                                            <div className="text-xs font-semibold text-gray-600 uppercase tracking-widest mt-1 italic">{bug.bug_type}</div>
+                                            <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mt-1 italic">{bug.bug_type}</div>
                                         </div>
                                     </div>
 
                                     <div className="flex flex-wrap items-center justify-between gap-4 lg:contents pt-4 lg:pt-0 border-t lg:border-none border-white/5">
                                         <div className="lg:col-span-2 flex justify-start lg:justify-center">
                                             <div className="flex flex-col lg:items-center gap-1">
-                                                <span className="text-xs font-semibold text-gray-700 uppercase tracking-widest lg:hidden">Initial</span>
-                                                <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[repSev] || 'text-gray-400'}`}>
+                                                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">Initial</span>
+                                                <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[repSev] || 'text-zinc-400'}`}>
                                                     {repSev || '—'}
                                                 </span>
                                             </div>
@@ -603,21 +603,21 @@ export default function ResearcherReportDetail() {
 
                                         <div className="lg:col-span-2 flex justify-center">
                                             <div className="flex flex-col lg:items-center gap-1">
-                                                <span className="text-xs font-semibold text-gray-700 uppercase tracking-widest lg:hidden">Assessed</span>
-                                                <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[finalSev] || 'text-gray-600'}`}>
+                                                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">Assessed</span>
+                                                <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[finalSev] || 'text-zinc-500'}`}>
                                                     {finalSev || 'TRIAGE PENDING'}
                                                 </span>
                                             </div>
                                         </div>
 
                                         <div className="lg:col-span-2 flex justify-center">
-                                            <div className="px-3 py-1.5 bg-black/40 border border-white/5 rounded-xl text-xs font-semibold text-gray-400 font-mono">
+                                            <div className="px-3 py-1.5 bg-black/40 border border-white/5 rounded-xl text-xs font-semibold text-zinc-300 font-mono">
                                                 {bug.final_cvss_score || '0.00'}
                                             </div>
                                         </div>
 
                                         <div className="lg:col-span-2 flex justify-end">
-                                            <span className="text-xs font-semibold text-indigo-400/40 uppercase tracking-widest italic">{bugStatus}</span>
+                                            <span className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest italic">{bugStatus}</span>
                                         </div>
                                     </div>
                                 </MotionDiv>
@@ -649,7 +649,7 @@ export default function ResearcherReportDetail() {
                                 <div className="mt-1.5 h-3 w-3 rounded-full bg-indigo-500/80 shrink-0" />
                                 <div className="min-w-0">
                                     <div className="text-sm font-semibold text-white">{item.label}</div>
-                                    <div className="text-xs text-gray-500 mt-0.5">
+                                    <div className="text-xs text-zinc-450 mt-0.5">
                                         {item.at ? new Date(item.at).toLocaleString() : 'Unknown time'}
                                     </div>
                                 </div>
