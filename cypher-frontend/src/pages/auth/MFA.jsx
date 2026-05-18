@@ -244,7 +244,7 @@ export default function MFA() {
     const dashboardMap = {
         RESEARCHER: '/researcher/dashboard',
         ORG_MEMBER: '/org/dashboard',
-        STAFF:      '/triage/queue',
+        STAFF:      '/triage/dashboard',
         ADMIN:      '/admin/dashboard',
     };
 

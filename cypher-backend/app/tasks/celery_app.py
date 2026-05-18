@@ -14,6 +14,7 @@ celery_app = Celery(
         "app.tasks.kyc_tasks",
         "app.tasks.doc_tasks",
         "app.tasks.vpn_tasks",
+        "app.tasks.ai_tasks",
     ],
 )
 

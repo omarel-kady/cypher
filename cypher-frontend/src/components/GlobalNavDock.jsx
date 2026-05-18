@@ -44,7 +44,7 @@ export default function GlobalNavDock() {
     switch (user.user_type) {
       case 'RESEARCHER': return '/researcher/dashboard';
       case 'ORG_MEMBER': return '/org/dashboard';
-      case 'STAFF': return '/triage/queue';
+      case 'STAFF': return '/triage/dashboard';
       case 'ADMIN': return '/admin/dashboard';
       default: return '/';
     }

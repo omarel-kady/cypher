@@ -251,9 +251,11 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                             const { mlSection, nimSection } = parseAiSummaryDrawer(triageInfo?.ai_summary);
                                             const nimSevMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
                                             const nimSev = nimSevMatch ? nimSevMatch[1].toUpperCase() : null;
+                                            const bertSeverityMatch = mlSection.match(/BERT-Base NLP:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
+                                            const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : null;
                                             const mlSev = triageInfo?.ai_severity;
-                                            const conflict = mlSev && nimSev && mlSev !== nimSev;
-                                            const agree = mlSev && nimSev && mlSev === nimSev;
+                                            const conflict = bertSeverity && nimSev && bertSeverity !== nimSev;
+                                            const agree = bertSeverity && nimSev && bertSeverity === nimSev;
                                             const borderCls = agree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : conflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]';
                                             return (
                                                 <div className="space-y-3">
@@ -268,7 +270,11 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                             <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400 uppercase tracking-widest">
                                                                 <Cpu size={12} /> ML Engine
                                                             </div>
-                                                            {mlSev ? <SeverityBadge severity={mlSev} /> : <span className="text-xs text-zinc-600 uppercase">Evaluating...</span>}
+                                                            {bertSeverity ? (
+                                                                <SeverityBadge severity={bertSeverity} />
+                                                            ) : (
+                                                                <span className="text-xs text-zinc-500 italic uppercase">Not Evaluated</span>
+                                                            )}
                                                             {triageInfo?.ai_similarity != null && (
                                                                 <div className="space-y-1">
                                                                     <div className="flex justify-between text-xs font-semibold text-zinc-600 uppercase tracking-widest">
@@ -285,7 +291,11 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                             <div className="flex items-center gap-2 text-xs font-semibold text-violet-400 uppercase tracking-widest">
                                                                 <BrainCircuit size={12} /> NVIDIA NIM
                                                             </div>
-                                                            {nimSev ? <SeverityBadge severity={nimSev} /> : <span className="text-xs text-zinc-600 uppercase">{nimSection ? 'Parsing...' : 'Not analyzed'}</span>}
+                                                            {nimSev ? (
+                                                                <SeverityBadge severity={nimSev} />
+                                                            ) : (
+                                                                <span className="text-xs text-zinc-500 italic uppercase">Not Generated</span>
+                                                            )}
                                                             <div className="text-xs font-semibold text-zinc-600 uppercase">deepseek-r1</div>
                                                             {nimSection && <p className="text-xs text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection.replace('[NIM deepseek-r1]', '').trim()}</p>}
                                                         </div>

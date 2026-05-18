@@ -57,3 +57,8 @@ alembic/versions/__pycache__/
 
 # Agent Skills
 .agent/
+
+# Local scratch and diagnostic tools
+cypher-backend/scratch/
+cypher-backend/check_all_db.py
+cypher-backend/scratch_check.py

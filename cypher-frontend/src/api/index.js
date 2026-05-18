@@ -156,8 +156,8 @@ export const triageApi = {
     // NIM AI endpoints
     getExecutiveSummary: (reportId) => api.get(`/triage/${reportId}/executive-summary`),
     getRemediation: (bug_id) => api.get(`/triage/bugs/${bug_id}/remediation`),
-    getAiJobStatus: (report_id) => api.get(`/triage/${report_id}/ai-status`),
-    reAnalyze: (report_id) => api.post(`/triage/${report_id}/re-analyze`),
+    getAiJobStatus: (report_id, engine) => api.get(`/triage/${report_id}/ai-status`, { params: engine ? { engine } : undefined }),
+    reAnalyze: (report_id, engine) => api.post(`/triage/${report_id}/re-analyze`, null, { params: engine ? { engine } : undefined }),
 };
 
 export const managementApi = {

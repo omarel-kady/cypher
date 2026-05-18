@@ -26,6 +26,8 @@ _MODEL_COST_PER_1K = {
     "deepseek-ai/deepseek-r1-distill-llama-8b":  0.0002,
     "meta/llama-3.1-405b-instruct":              0.016,
     "microsoft/phi-3-vision-128k-instruct":      0.002,
+    "meta/llama-3.3-70b-instruct":              0.002,
+    "meta/llama-3.2-11b-vision-instruct":        0.001,
 }
 
 

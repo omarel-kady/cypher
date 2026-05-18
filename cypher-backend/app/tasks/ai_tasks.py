@@ -49,13 +49,16 @@ def _get_redis():
 _STATUS_TTL = 3600 * 24   # 24 hours
 
 
-def set_ai_job_status(report_id: str, status: str, detail: str = "") -> None:
+def set_ai_job_status(report_id: str, status: str, detail: str = "", engine: str = None) -> None:
     """Write job status to Redis: QUEUED | PROCESSING | DONE | FAILED."""
     import json, time
     try:
         r = _get_redis()
+        key = f"ai:job:{report_id}"
+        if engine:
+            key = f"ai:job:{report_id}:{engine}"
         r.setex(
-            f"ai:job:{report_id}",
+            key,
             _STATUS_TTL,
             json.dumps({"status": status, "detail": detail, "ts": time.time()}),
         )
@@ -63,12 +66,15 @@ def set_ai_job_status(report_id: str, status: str, detail: str = "") -> None:
         pass
 
 
-def get_ai_job_status(report_id: str) -> dict:
+def get_ai_job_status(report_id: str, engine: str = None) -> dict:
     """Return current AI analysis status for a report."""
     import json
     try:
         r = _get_redis()
-        raw = r.get(f"ai:job:{report_id}")
+        key = f"ai:job:{report_id}"
+        if engine:
+            key = f"ai:job:{report_id}:{engine}"
+        raw = r.get(key)
         if raw:
             return json.loads(raw)
     except Exception:
@@ -98,25 +104,27 @@ def _send_to_dlq(event: str, details: dict) -> None:
     retry_backoff=True,
     retry_backoff_max=300,
 )
-def analyze_report_ai(self, report_id: str, database_url: str):
+def analyze_report_ai(self, report_id: str, database_url: str, engine: str = None):
     """TF-IDF + NIM deepseek-r1 analysis for all bugs in a report."""
-    set_ai_job_status(report_id, "PROCESSING")
+    set_ai_job_status(report_id, "PROCESSING", engine=engine)
     db = _make_db(database_url)
     t0 = time.monotonic()
     try:
         from app.services.ai_service import run_ai_analysis
-        run_ai_analysis(db, report_id)
+        run_ai_analysis(db, report_id, engine=engine)
         latency_ms = int((time.monotonic() - t0) * 1000)
-        logger.info("[AI] Completed analysis for report %s in %dms", report_id, latency_ms)
+        logger.info("[AI] Completed %s analysis for report %s in %dms", engine or "all", report_id, latency_ms)
         from app.services.ai_cache import record_nim_call
-        record_nim_call("deepseek-ai/deepseek-r1", latency_ms=latency_ms, success=True)
-        set_ai_job_status(report_id, "DONE", f"Completed in {latency_ms}ms")
+        if not engine or engine == "nim":
+            record_nim_call("deepseek-ai/deepseek-r1", latency_ms=latency_ms, success=True)
+        set_ai_job_status(report_id, "DONE", f"Completed in {latency_ms}ms", engine=engine)
     except Exception as exc:
         latency_ms = int((time.monotonic() - t0) * 1000)
-        logger.exception("[AI] Failed analysis for report %s: %s", report_id, exc)
+        logger.exception("[AI] Failed %s analysis for report %s: %s", engine or "all", report_id, exc)
         from app.services.ai_cache import record_nim_call
-        record_nim_call("deepseek-ai/deepseek-r1", latency_ms=latency_ms, success=False)
-        set_ai_job_status(report_id, "FAILED", str(exc)[:200])
+        if not engine or engine == "nim":
+            record_nim_call("deepseek-ai/deepseek-r1", latency_ms=latency_ms, success=False)
+        set_ai_job_status(report_id, "FAILED", str(exc)[:200], engine=engine)
         raise
     finally:
         db.close()

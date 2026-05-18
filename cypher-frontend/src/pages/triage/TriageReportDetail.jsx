@@ -10,7 +10,7 @@ import {
     AlertCircle, Wifi, WifiOff, Activity, TriangleAlert, Bot, Loader2,
     ArrowLeft, MessageSquare, Send, User, Clock, Copy, Terminal,
     ChevronDown, ChevronUp, ExternalLink, Cpu, BrainCircuit, Wrench,
-    GitCompare, AlertTriangle, Zap, FileDown
+    GitCompare, AlertTriangle, Zap, FileDown, RefreshCw
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
@@ -321,16 +321,145 @@ function RemediationPanel({ bugId }) {
 
 function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification, report }) {
     const queryClient = useQueryClient();
+    const [mlJobStatus, setMlJobStatus] = useState(null);
+    const [nimJobStatus, setNimJobStatus] = useState(null);
+    const [dupJobStatus, setDupJobStatus] = useState(null);
+
     const reAnalyzeMutation = useMutation({
         mutationFn: () => triageApi.reAnalyze(report.report_id),
         onSuccess: () => {
-            toast.success('AI Analysis re-triggered');
-            queryClient.invalidateQueries(['triage-report', report.report_id]);
+            toast.success('Full AI Analysis re-triggered');
+            setMlJobStatus('QUEUED');
+            setNimJobStatus('QUEUED');
+            setDupJobStatus('QUEUED');
         },
         onError: (err) => {
             toast.error(err.response?.data?.detail || 'Failed to re-trigger AI');
         }
     });
+
+    const reAnalyzeMlMutation = useMutation({
+        mutationFn: () => triageApi.reAnalyze(report.report_id, 'ml'),
+        onSuccess: () => {
+            toast.success('ML re-prediction started');
+            setMlJobStatus('QUEUED');
+        },
+        onError: (err) => {
+            toast.error(err.response?.data?.detail || 'Failed to trigger ML engine');
+        }
+    });
+
+    const reAnalyzeNimMutation = useMutation({
+        mutationFn: () => triageApi.reAnalyze(report.report_id, 'nim'),
+        onSuccess: () => {
+            toast.success('NIM analysis generation started');
+            setNimJobStatus('QUEUED');
+        },
+        onError: (err) => {
+            toast.error(err.response?.data?.detail || 'Failed to trigger NIM engine');
+        }
+    });
+
+    const reAnalyzeDuplicatesMutation = useMutation({
+        mutationFn: () => triageApi.reAnalyze(report.report_id, 'duplicates'),
+        onSuccess: () => {
+            toast.success('Duplicate recheck started');
+            setDupJobStatus('QUEUED');
+        },
+        onError: (err) => {
+            toast.error(err.response?.data?.detail || 'Failed to trigger duplicate check');
+        }
+    });
+
+    // Poll status for ML
+    useEffect(() => {
+        let active = true;
+        let intervalId = null;
+
+        const checkStatus = async () => {
+            try {
+                const res = await triageApi.getAiJobStatus(report.report_id, 'ml');
+                if (!active) return;
+                const status = res.data.status;
+                setMlJobStatus(status);
+                if (status === 'DONE' || status === 'FAILED' || status === 'UNKNOWN') {
+                    clearInterval(intervalId);
+                    queryClient.invalidateQueries(['triage-report', report.report_id]);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        if (mlJobStatus === 'QUEUED' || mlJobStatus === 'PROCESSING') {
+            intervalId = setInterval(checkStatus, 1500);
+        }
+
+        return () => {
+            active = false;
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [mlJobStatus, report.report_id, queryClient]);
+
+    // Poll status for NIM
+    useEffect(() => {
+        let active = true;
+        let intervalId = null;
+
+        const checkStatus = async () => {
+            try {
+                const res = await triageApi.getAiJobStatus(report.report_id, 'nim');
+                if (!active) return;
+                const status = res.data.status;
+                setNimJobStatus(status);
+                if (status === 'DONE' || status === 'FAILED' || status === 'UNKNOWN') {
+                    clearInterval(intervalId);
+                    queryClient.invalidateQueries(['triage-report', report.report_id]);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        if (nimJobStatus === 'QUEUED' || nimJobStatus === 'PROCESSING') {
+            intervalId = setInterval(checkStatus, 2000);
+        }
+
+        return () => {
+            active = false;
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [nimJobStatus, report.report_id, queryClient]);
+
+    // Poll status for Duplicates
+    useEffect(() => {
+        let active = true;
+        let intervalId = null;
+
+        const checkStatus = async () => {
+            try {
+                const res = await triageApi.getAiJobStatus(report.report_id, 'duplicates');
+                if (!active) return;
+                const status = res.data.status;
+                setDupJobStatus(status);
+                if (status === 'DONE' || status === 'FAILED' || status === 'UNKNOWN') {
+                    clearInterval(intervalId);
+                    queryClient.invalidateQueries(['triage-report', report.report_id]);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        if (dupJobStatus === 'QUEUED' || dupJobStatus === 'PROCESSING') {
+            intervalId = setInterval(checkStatus, 1500);
+        }
+
+        return () => {
+            active = false;
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [dupJobStatus, report.report_id, queryClient]);
 
     const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
     const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
@@ -338,13 +467,13 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
 
     const mlSeverity = triageInfo?.ai_severity;
     
-    // Extract BERT severity from the mlSection string
+    // Extract BERT severity from the mlSection string, fallback to stored mlSeverity
     const bertSeverityMatch = mlSection.match(/BERT-Base NLP:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-    const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : null;
+    const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : (mlSeverity ? mlSeverity.toUpperCase() : null);
 
-    // Extract NIM severity from the nimSection string
+    // Extract NIM severity from the nimSection string, fallback to stored mlSeverity
     const nimSeverityMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-    const nimSeverity = nimSeverityMatch ? nimSeverityMatch[1].toUpperCase() : null;
+    const nimSeverity = nimSeverityMatch ? nimSeverityMatch[1].toUpperCase() : (mlSeverity ? mlSeverity.toUpperCase() : null);
     
     const nimCvssMatch = nimSection.match(/CVSS:\s*([\d.]+)/i);
     const nimCvss = nimCvssMatch ? nimCvssMatch[1] : null;
@@ -370,6 +499,10 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
         return { label: s.replace(/_/g, ' '), cls: 'bg-gray-500/20 text-gray-400 border-gray-500/30' };
     })() : null;
 
+    const isMlRunning = mlJobStatus === 'QUEUED' || mlJobStatus === 'PROCESSING' || reAnalyzeMlMutation.isPending;
+    const isNimRunning = nimJobStatus === 'QUEUED' || nimJobStatus === 'PROCESSING' || reAnalyzeNimMutation.isPending;
+    const isDupRunning = dupJobStatus === 'QUEUED' || dupJobStatus === 'PROCESSING' || reAnalyzeDuplicatesMutation.isPending;
+
     return (
         <div className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6 space-y-6">
             {/* Header */}
@@ -380,11 +513,11 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className="flex items-center gap-3">
                     <button 
                         onClick={() => reAnalyzeMutation.mutate()}
-                        disabled={reAnalyzeMutation.isPending}
+                        disabled={reAnalyzeMutation.isPending || isMlRunning || isNimRunning || isDupRunning}
                         className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-full text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all disabled:opacity-50"
                     >
                         {reAnalyzeMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Activity className="h-3 w-3" />}
-                        Retrigger Prediction
+                        Retrigger All
                     </button>
                     {sevConflict && (
                         <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-xs font-semibold text-red-400 uppercase animate-pulse">
@@ -462,96 +595,30 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 </div>
             </div>
 
-            {/* Section B — Dual-Engine Analysis */}
-            {sevConflict && (
-                <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* ML Engine column */}
-                <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
-                    <div className="flex items-center gap-2">
-                        <Cpu className="h-3.5 w-3.5 text-indigo-400" />
-                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">BERT-Base NLP</span>
-                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">Local BERT</span>
-                    </div>
-                    <div className="space-y-2">
-                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
-                        {bertSeverity ? <SeverityBadge severity={bertSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Evaluating...</div>}
-                    </div>
-                    {confidence != null && (
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-center">
-                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Duplicate Similarity</div>
-                                <span className="text-sm font-semibold text-white tabular-nums">{confidence}%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                <div
-                                    className={`h-full rounded-full transition-all ${parseFloat(confidence) >= 80 ? 'bg-red-500' : parseFloat(confidence) >= 50 ? 'bg-amber-500' : 'bg-indigo-500'}`}
-                                    style={{ width: `${Math.min(parseFloat(confidence), 100)}%` }}
-                                />
-                            </div>
-                        </div>
-                    )}
-                    {mlSection && (
-                        <div className="text-xs text-zinc-400 leading-relaxed border-t border-white/5 pt-3 whitespace-pre-line">
-                            {mlSection}
-                        </div>
-                    )}
-                </div>
-
-                {/* NIM column */}
-                <div className={`p-4 rounded-2xl border space-y-4 ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
-                    <div className="flex items-center gap-2">
-                        <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
-                        <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Llama-3.3-70B</span>
-                        <span className="text-xs font-semibold text-zinc-600 uppercase ml-auto">NVIDIA NIM</span>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-2">
-                        <div className="space-y-1">
-                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Severity</div>
-                            {nimSeverity ? <SeverityBadge severity={nimSeverity} /> : <div className="text-xs font-semibold text-zinc-600">Pending...</div>}
-                        </div>
-                        <div className="space-y-1">
-                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">CVSS</div>
-                            <div className="text-sm font-semibold text-indigo-300 font-mono">{nimCvss || 'N/A'}</div>
-                        </div>
-                    </div>
-
-                    <div className="space-y-3 pt-1">
-                        {nimVector && (
-                            <div className="space-y-1">
-                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Attack Vector</div>
-                                <div className="text-xs text-violet-300 font-mono bg-violet-500/10 px-2 py-1 rounded-md border border-violet-500/20">{nimVector}</div>
-                            </div>
-                        )}
-                        {nimImpact && (
-                            <div className="space-y-1">
-                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Impact Analysis</div>
-                                <div className="text-xs text-red-300 bg-red-500/5 px-2 py-1.5 rounded-md border border-red-500/10 leading-snug">{nimImpact}</div>
-                            </div>
-                        )}
-                    </div>
-
-                    {nimReasoning && nimSection && (
-                        <div className="space-y-1 pt-2 border-t border-white/5">
-                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
-                            <div className="text-xs text-zinc-400 leading-relaxed italic">
-                                "{nimReasoning.length > 300 ? nimReasoning.substring(0, 300) + '...' : nimReasoning}"
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-
             {/* Section C — Duplicate Intelligence */}
-            <div className="space-y-3">
-                <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
-                    <GitCompare className="h-3.5 w-3.5" /> Duplicate Intelligence
+            <div className="space-y-3 p-4 bg-white/[0.01] border border-white/5 rounded-2xl relative overflow-hidden">
+                {isDupRunning && (
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] rounded-2xl flex flex-col items-center justify-center space-y-2 z-10">
+                        <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+                        <span className="text-[10px] font-bold text-indigo-300 uppercase tracking-widest animate-pulse">Scanning DB for similar bugs...</span>
+                    </div>
+                )}
+                <div className="flex items-center justify-between">
+                    <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+                        <GitCompare className="h-3.5 w-3.5 text-zinc-500" /> Duplicate Intelligence
+                    </div>
+                    <button
+                        onClick={() => reAnalyzeDuplicatesMutation.mutate()}
+                        disabled={isDupRunning || reAnalyzeMutation.isPending}
+                        className="flex items-center gap-1 px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[10px] font-semibold text-zinc-300 uppercase tracking-wider transition-all disabled:opacity-50"
+                    >
+                        {isDupRunning ? (
+                            <Loader2 className="h-3 w-3 animate-spin text-zinc-400" />
+                        ) : (
+                            <RefreshCw className="h-3 w-3 text-zinc-400" />
+                        )}
+                        Recheck
+                    </button>
                 </div>
                 {isSimilarLoading ? (
                     <div className="space-y-2">
@@ -585,6 +652,138 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                         <span className="text-xs font-semibold text-zinc-600 uppercase">No known duplicates detected</span>
                     </div>
                 )}
+            </div>
+
+            {/* Section B — Dual-Engine Analysis */}
+            {sevConflict && (
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                    <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">Severity Conflict — Manual review required</span>
+                </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* ML Engine column */}
+                <div className={`p-4 rounded-2xl border space-y-4 relative overflow-hidden ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                    {isMlRunning && (
+                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] rounded-2xl flex flex-col items-center justify-center space-y-2 z-10">
+                            <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+                            <span className="text-[10px] font-bold text-indigo-300 uppercase tracking-widest animate-pulse">Running BERT NLP Model...</span>
+                        </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                        <Cpu className="h-3.5 w-3.5 text-indigo-400" />
+                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">BERT-Base NLP</span>
+                        <button
+                            onClick={() => reAnalyzeMlMutation.mutate()}
+                            disabled={isMlRunning || reAnalyzeMutation.isPending}
+                            className="flex items-center gap-1 px-2.5 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all disabled:opacity-50 ml-auto"
+                        >
+                            {isMlRunning ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                                <RefreshCw className="h-3 w-3" />
+                            )}
+                            Repredict
+                        </button>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
+                        {bertSeverity ? (
+                            <SeverityBadge severity={bertSeverity} />
+                        ) : isMlRunning ? (
+                            <div className="text-xs font-semibold text-indigo-400 animate-pulse uppercase tracking-wider">Evaluating...</div>
+                        ) : (
+                            <div className="text-xs font-semibold text-zinc-500 italic uppercase">Not Evaluated</div>
+                        )}
+                    </div>
+                    {confidence != null && (
+                        <div className="space-y-2">
+                            <div className="flex justify-between items-center">
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Duplicate Similarity</div>
+                                <span className="text-sm font-semibold text-white tabular-nums">{confidence}%</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                <div
+                                    className={`h-full rounded-full transition-all ${parseFloat(confidence) >= 80 ? 'bg-red-500' : parseFloat(confidence) >= 50 ? 'bg-amber-500' : 'bg-indigo-500'}`}
+                                    style={{ width: `${Math.min(parseFloat(confidence), 100)}%` }}
+                                />
+                            </div>
+                        </div>
+                    )}
+                    {mlSection && (
+                        <div className="text-xs text-zinc-400 leading-relaxed border-t border-white/5 pt-3 whitespace-pre-line">
+                            {mlSection}
+                        </div>
+                    )}
+                </div>
+
+                {/* NIM column */}
+                <div className={`p-4 rounded-2xl border space-y-4 relative overflow-hidden ${sevAgree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : sevConflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]'}`}>
+                    {isNimRunning && (
+                        <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] rounded-2xl flex flex-col items-center justify-center space-y-2 z-10">
+                            <Loader2 className="h-5 w-5 animate-spin text-violet-400" />
+                            <span className="text-[10px] font-bold text-violet-300 uppercase tracking-widest animate-pulse">Generating deep reasoning...</span>
+                        </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                        <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
+                        <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Llama-3.3-70B</span>
+                        <button
+                            onClick={() => reAnalyzeNimMutation.mutate()}
+                            disabled={isNimRunning || reAnalyzeMutation.isPending}
+                            className="flex items-center gap-1 px-2.5 py-1 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/20 rounded-lg text-[10px] font-semibold text-violet-400 uppercase tracking-wider transition-all disabled:opacity-50 ml-auto"
+                        >
+                            {isNimRunning ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                                <RefreshCw className="h-3 w-3" />
+                            )}
+                            Regenerate
+                        </button>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Severity</div>
+                            {nimSeverity ? (
+                                <SeverityBadge severity={nimSeverity} />
+                            ) : isNimRunning ? (
+                                <div className="text-xs font-semibold text-violet-400 animate-pulse uppercase tracking-wider">Pending...</div>
+                            ) : (
+                                <div className="text-xs font-semibold text-zinc-500 italic uppercase">Not Generated</div>
+                            )}
+                        </div>
+                        <div className="space-y-1">
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">CVSS</div>
+                            <div className="text-sm font-semibold text-indigo-300 font-mono">{nimCvss || 'N/A'}</div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3 pt-1">
+                        {nimVector && (
+                            <div className="space-y-1">
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Attack Vector</div>
+                                <div className="text-xs text-violet-300 font-mono bg-violet-500/10 px-2 py-1 rounded-md border border-violet-500/20">{nimVector}</div>
+                            </div>
+                        )}
+                        {nimImpact && (
+                            <div className="space-y-1">
+                                <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Impact Analysis</div>
+                                <div className="text-xs text-red-300 bg-red-500/5 px-2 py-1.5 rounded-md border border-red-500/10 leading-snug">{nimImpact}</div>
+                            </div>
+                        )}
+                    </div>
+
+                    {nimReasoning && nimSection && (
+                        <div className="space-y-1 pt-2 border-t border-white/5">
+                            <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
+                            <div className="text-xs text-zinc-400 leading-relaxed italic">
+                                "{nimReasoning.length > 300 ? nimReasoning.substring(0, 300) + '...' : nimReasoning}"
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Section D — Remediation (collapsible) */}

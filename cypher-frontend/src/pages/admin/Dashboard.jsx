@@ -197,9 +197,13 @@ export default function AdminDashboard() {
         const src = stats?.bugs_by_severity ?? {};
         return Object.entries(src)
             .filter(([, v]) => v > 0)
-            .map(([name, value]) => ({ name, value, fill: SEVERITY_COLORS[name] ?? '#6b7280' }))
+            .map(([rawName, value]) => {
+                // Strip any "Severity." prefix the backend may include
+                const name = rawName.includes('.') ? rawName.split('.').pop() : rawName;
+                return { name, value, fill: SEVERITY_COLORS[name] ?? '#6b7280' };
+            })
             .sort((a, b) => {
-                const order = ['CRITICAL','HIGH','MEDIUM','LOW','NONE'];
+                const order = ['CRITICAL','HIGH','MEDIUM','LOW','NONE','INFO'];
                 return order.indexOf(a.name) - order.indexOf(b.name);
             });
     }, [stats]);

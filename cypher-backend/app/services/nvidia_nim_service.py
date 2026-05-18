@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 _VALID_SEVERITIES = {"CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE"}
 _MAX_DESCRIPTION_LEN = 4000   # chars sent to models
 _MAX_RETRIES = 3
-_TIMEOUT_SECONDS = 30
+_TIMEOUT_SECONDS = 60
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -239,21 +239,13 @@ def analyze_vulnerability(
     Returns:
         severity, cvss_estimate, attack_vector, impact, reasoning, confidence (0–1)
     """
-    def _stub(note: str) -> dict:
-        return {
-            "severity": "MEDIUM", "cvss_estimate": "5.0",
-            "attack_vector": "Network",
-            "impact": f"{note} Unable to assess impact.",
-            "reasoning": f"[NIM deepseek-r1] {note}", "confidence": 0.0,
-        }
-
     if not _nim_enabled("triage"):
         has_key = bool(getattr(_get_settings(), "NVIDIA_API_KEY", "").strip())
-        return _stub("[NIM DISABLED by Admin]" if has_key else "[NIM stub — no API key]")
+        raise ValueError("[NIM DISABLED by Admin]" if has_key else "[NIM unconfigured — no API key]")
 
     client = _get_client()
     if not client:
-        return _stub("[NIM stub — no API key]")
+        raise ValueError("[NIM unconfigured — no API key]")
 
     safe_type = _sanitize(bug_type, 200)
     safe_desc = _sanitize(description)
@@ -283,11 +275,7 @@ def analyze_vulnerability(
         return _validate_vuln_response(data)
     except Exception as exc:
         logger.exception("NIM analyze_vulnerability failed: %s", exc)
-        return {
-            "severity": "MEDIUM", "cvss_estimate": "5.0",
-            "attack_vector": "Unknown", "impact": "Analysis failed.",
-            "reasoning": f"[NIM deepseek-r1] Error: {str(exc)[:200]}", "confidence": 0.0,
-        }
+        raise exc
 
 
 # ── 2. Executive Summary — deepseek-ai/deepseek-r1-distill-llama-8b ──────────
@@ -314,14 +302,14 @@ def generate_executive_summary(report_title: str, bugs_summary: str) -> str:
     )
     try:
         raw = _call_with_retry(
-            client, "deepseek-ai/deepseek-r1-distill-llama-8b",
+            client, "meta/llama-3.3-70b-instruct",
             [{"role": "user", "content": prompt}],
             temperature=0.4, max_tokens=300,
         )
         return _sanitize_output(raw, "summary")
     except Exception as exc:
         logger.exception("NIM generate_executive_summary failed: %s", exc)
-        return f"[NIM distill-llama-8b] Summary generation failed: {str(exc)[:200]}"
+        return f"[NIM llama-3.3-70b] Summary generation failed: {str(exc)[:200]}"
 
 
 # ── 3. Remediation Suggestions — meta/llama-3.1-405b-instruct ────────────────
@@ -365,14 +353,14 @@ def suggest_remediation(
     )
     try:
         raw = _call_with_retry(
-            client, "meta/llama-3.1-405b-instruct",
+            client, "meta/llama-3.3-70b-instruct",
             [{"role": "user", "content": prompt}],
             temperature=0.3, max_tokens=600,
         )
         return _sanitize_output(raw, "remediation")
     except Exception as exc:
         logger.exception("NIM suggest_remediation failed: %s", exc)
-        return f"[NIM llama-3.1-405b] Remediation failed: {str(exc)[:200]}"
+        return f"[NIM llama-3.3-70b] Remediation failed: {str(exc)[:200]}"
 
 
 # ── 4. Document Vision Analysis — microsoft/phi-3-vision-128k-instruct ────────

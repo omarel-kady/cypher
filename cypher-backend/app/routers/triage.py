@@ -191,6 +191,9 @@ def get_triage_queue(
             staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
             if staff and staff.team_id:
                 target_team_bin = staff.team_id
+            else:
+                # If they have no team, cleanly return an empty list
+                query = query.filter(Vulnerability_Report.report_id == None)
         
         if target_team_bin:
             query = query.join(Staff, Vulnerability_Report.assigned_staff_id == Staff.staff_id)
@@ -205,26 +208,48 @@ def get_triage_queue(
     if search:
         query = query.join(ResearcherModel, Vulnerability_Report.researcher_id == ResearcherModel.researcher_id)
         query = query.join(User, ResearcherModel.user_id == User.user_id)
-        query = query.filter(
-            or_(
-                Vulnerability_Report.title.ilike(f"%{search}%"),
-                User.full_name.ilike(f"%{search}%"),
-                User.email.ilike(f"%{search}%"),
-                User.username.ilike(f"%{search}%")
-            )
-        )
+        
+        # Token-split generous candidate SQL matching
+        words = [w.strip() for w in search.split() if w.strip()]
+        if words:
+            conditions = []
+            for word in words:
+                conditions.append(Vulnerability_Report.title.ilike(f"%{word}%"))
+                conditions.append(User.full_name.ilike(f"%{word}%"))
+                conditions.append(User.email.ilike(f"%{word}%"))
+                conditions.append(User.username.ilike(f"%{word}%"))
+            query = query.filter(or_(*conditions))
 
     ordered_query = query.order_by(Vulnerability_Report.submitted_at.asc())
     if search:
+        all_reports = ordered_query.all()
+        # Single-query pre-fetching to completely resolve N+1 overhead
+        res_ids = {r.researcher_id for r in all_reports}
+        res_details = {}
+        if res_ids:
+            res_data = db.query(
+                ResearcherModel.researcher_id,
+                User.full_name,
+                User.email,
+                User.username
+            ).join(User, ResearcherModel.user_id == User.user_id)\
+             .filter(ResearcherModel.researcher_id.in_(res_ids))\
+             .all()
+            res_details = {
+                r_id: (f_name or "", email or "", u_name or "")
+                for r_id, f_name, email, u_name in res_data
+            }
+        
+        # O(1) in-memory lookup inside fuzzy_filter_items
         matched_reports = fuzzy_filter_items(
-            ordered_query.all(),
+            all_reports,
             search,
             lambda report: [
-                report.title,
-                report.status,
-                db.query(User.full_name).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
-                db.query(User.email).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
-                db.query(User.username).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == report.researcher_id).scalar(),
+                report.title or "",
+                report.status.value if report.status else "",
+                res_details.get(report.researcher_id, ("", "", ""))[0],
+                res_details.get(report.researcher_id, ("", "", ""))[1],
+                res_details.get(report.researcher_id, ("", "", ""))[2],
             ],
         )
         total = len(matched_reports)
@@ -233,15 +258,63 @@ def get_triage_queue(
         total = ordered_query.count()
         reports = ordered_query.offset((page - 1) * page_size).limit(page_size).all()
 
+    # ── Optimized Pre-fetching to eliminate N+1 query overhead ──────────────────
+    researcher_ids = {r.researcher_id for r in reports}
+    researcher_map = {}
+    if researcher_ids:
+        researchers = db.query(ResearcherModel.researcher_id, User.full_name)\
+            .join(User, ResearcherModel.user_id == User.user_id)\
+            .filter(ResearcherModel.researcher_id.in_(researcher_ids))\
+            .all()
+        researcher_map = {res_id: full_name for res_id, full_name in researchers}
+
+    staff_ids = {r.assigned_staff_id for r in reports if r.assigned_staff_id}
+    staff_map = {}
+    if staff_ids:
+        staff_members = db.query(Staff.staff_id, User.full_name, User.username)\
+            .join(User, Staff.user_id == User.user_id)\
+            .filter(Staff.staff_id.in_(staff_ids))\
+            .all()
+        staff_map = {
+            s_id: {
+                "staff_id": bin_to_uuid(s_id),
+                "full_name": full_name or "Unknown",
+                "username": username or "",
+            }
+            for s_id, full_name, username in staff_members
+        }
+
+    report_ids = {r.report_id for r in reports}
+    bugs_by_report = {}
+    ai_flags_by_bug = {}
+
+    if report_ids:
+        all_bugs = db.query(Bug).filter(Bug.report_id.in_(report_ids)).all()
+        for bug in all_bugs:
+            if bug.report_id not in bugs_by_report:
+                bugs_by_report[bug.report_id] = []
+            bugs_by_report[bug.report_id].append(bug)
+
+        bug_ids = {b.bug_id for b in all_bugs}
+        if bug_ids:
+            all_triages = db.query(Triage.bug_id, Triage.ai_similarity)\
+                .filter(Triage.bug_id.in_(bug_ids))\
+                .all()
+            for b_id, sim in all_triages:
+                if sim and sim > 0.8:
+                    ai_flags_by_bug[b_id] = sim
+
     result = []
     for r in reports:
-        bugs = db.query(Bug).filter(Bug.report_id == r.report_id).all()
+        bugs = bugs_by_report.get(r.report_id, [])
         review_progress = _bug_review_status_counts(bugs)
         ai_flags = []
         for bug in bugs:
-            t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
-            if t and t.ai_similarity and t.ai_similarity > 0.8:
-                ai_flags.append({"bug_id": bin_to_uuid(bug.bug_id), "ai_similarity": t.ai_similarity})
+            if bug.bug_id in ai_flags_by_bug:
+                ai_flags.append({
+                    "bug_id": bin_to_uuid(bug.bug_id),
+                    "ai_similarity": ai_flags_by_bug[bug.bug_id]
+                })
 
         claimed_severity = bugs[0].reported_severity.value if bugs and bugs[0].reported_severity else None
         result.append({
@@ -257,8 +330,8 @@ def get_triage_queue(
             "claimed_severity": claimed_severity,
             "ai_flags": ai_flags,
             "quality_score_overall": getattr(r, "quality_score_overall", None),
-            "assigned_to": _staff_display(db, r.assigned_staff_id),
-            "submitted_by": db.query(User.full_name).join(ResearcherModel, User.user_id == ResearcherModel.user_id).filter(ResearcherModel.researcher_id == r.researcher_id).scalar(),
+            "assigned_to": staff_map.get(r.assigned_staff_id, None),
+            "submitted_by": researcher_map.get(r.researcher_id, "Unknown"),
         })
 
     return {"items": result, "total": total, "page": page, "page_size": page_size,
@@ -984,17 +1057,19 @@ def _require_staff_or_admin(user: User):
 @router.get("/{report_id}/ai-status")
 def get_ai_job_status_endpoint(
     report_id: str,
+    engine: Optional[str] = None,
     current_user: User = Depends(get_current_user),
 ):
     """Return the AI analysis job status for a report (QUEUED/PROCESSING/DONE/FAILED/UNKNOWN)."""
     _require_staff_or_admin(current_user)
     from app.tasks.ai_tasks import get_ai_job_status
-    return get_ai_job_status(report_id)
+    return get_ai_job_status(report_id, engine=engine)
 
 
 @router.post("/{report_id}/re-analyze")
 def re_trigger_ai_analysis(
     report_id: str,
+    engine: Optional[str] = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -1012,14 +1087,15 @@ def re_trigger_ai_analysis(
     from app.tasks.ai_tasks import analyze_report_ai, set_ai_job_status
     from app.config import settings
     
-    set_ai_job_status(report_uuid, "QUEUED")
-    analyze_report_ai.delay(report_uuid, settings.DATABASE_URL)
+    set_ai_job_status(report_uuid, "QUEUED", engine=engine)
+    analyze_report_ai.delay(report_uuid, settings.DATABASE_URL, engine=engine)
     
-    write_audit(db, action="AI_REANALYSIS_TRIGGERED", user_id=bin_to_uuid(current_user.user_id),
+    write_audit(db, action=f"AI_REANALYSIS_TRIGGERED_{engine.upper()}" if engine else "AI_REANALYSIS_TRIGGERED",
+                user_id=bin_to_uuid(current_user.user_id),
                 target_entity="vulnerability_report", target_entity_id=report_uuid)
     db.commit()
 
-    return {"message": "AI analysis re-triggered", "status": "QUEUED"}
+    return {"message": f"AI analysis re-triggered for {engine or 'all'}", "status": "QUEUED"}
 
 
 @router.get("/{report_id}/executive-summary")
@@ -1086,7 +1162,7 @@ def get_remediation(
         raise HTTPException(404, "Bug not found")
 
     # Version key: cache invalidates when bug description changes
-    version = str(bug.updated_at or bug.bug_id)
+    version = str(getattr(bug, "updated_at", bug.bug_id))
     cached = cache_get("llama-405b-remediation", bug_id, version=version)
     if cached:
         return {"remediation": cached, "cached": True}
