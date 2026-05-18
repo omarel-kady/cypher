@@ -14,7 +14,7 @@ from app.models.program import (
     ProgramStatus, ProgramVisibility, ProgramInvitation
 )
 from app.models.vpn import VPNMode
-from app.models.org import Organization, Organization_Member, InvitationStatus
+from app.models.org import Organization, Organization_Member, InvitationStatus, OrgVerifiedStatus
 from app.models.application import Program_Researcher, ProgramResearcherStatus
 from app.services.researcher_readiness import raise_if_researcher_not_ready
 from app.utils.search import fuzzy_filter_items
@@ -175,6 +175,9 @@ def create_program(
     org = _get_user_org(db, current_user.user_id)
     if not org:
         raise HTTPException(400, "You must belong to an organization to create a program")
+
+    if org.verified_status != OrgVerifiedStatus.VERIFIED:
+        raise HTTPException(403, "Organization must be verified before it can create program(s)")
 
     program = Program(
         program_id=generate_uuid_bin(),
@@ -566,6 +569,8 @@ def transition_program_status(
     if current_user.user_type != UserType.ADMIN:
         if not org or org.organization_id != program.organization_id:
             raise HTTPException(403, "Access denied")
+        if body.status == ProgramStatus.PUBLISHED and org.verified_status != OrgVerifiedStatus.VERIFIED:
+            raise HTTPException(403, "Organization must be verified before it can publish program(s)")
 
     # Enforce valid one-way transitions
     valid_transitions = {
