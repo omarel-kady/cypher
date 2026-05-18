@@ -82,7 +82,7 @@ function DocumentTypeSelect({ value, onChange }) {
   );
 }
 
-function DocCard({ doc }) {
+function DocCard({ doc, onRetrigger, isRetriggering }) {
   const label = DOCUMENT_TYPES.find(d => d.value === doc.document_type)?.label ?? doc.document_type;
   const status = STATUS_CONFIG[doc.verification_status] || STATUS_CONFIG.PENDING;
   const StatusIcon = status.icon;
@@ -128,9 +128,22 @@ function DocCard({ doc }) {
               <Bot size={10} /> AI Analysis
             </div>
             {ai ? (
-              <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.1em] ${ai.cls}`}>
-                {ai.label}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.1em] ${ai.cls}`}>
+                  {ai.label}
+                </span>
+                <button
+                  onClick={() => onRetrigger(doc.document_id)}
+                  disabled={isRetriggering}
+                  title="Re-run AI analysis"
+                  className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/40 hover:scale-110 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
+                >
+                  {isRetriggering
+                    ? <Loader2 size={12} className="animate-spin" />
+                    : <RefreshCw size={12} />
+                  }
+                </button>
+              </div>
             ) : (
               <span className="text-[10px] font-bold text-white/20 italic lowercase">analysing...</span>
             )}
@@ -181,6 +194,21 @@ export default function OrgDocuments() {
   const [dragOver, setDragOver] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [docTab, setDocTab] = useState('approved');
+  const [retriggeringId, setRetriggeringId] = useState(null);
+
+  const { mutate: retriggerAi } = useMutation({
+    mutationFn: (documentId) => usersApi.retriggerDocumentAnalysis(documentId),
+    onMutate: (documentId) => setRetriggeringId(documentId),
+    onSuccess: () => {
+      toast.success('AI analysis retriggered — results will update shortly.');
+      queryClient.invalidateQueries({ queryKey: ['my-org-documents'] });
+      setRetriggeringId(null);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.detail || 'Failed to retrigger analysis.');
+      setRetriggeringId(null);
+    },
+  });
   
   // Prevent scroll when modal is open
   useEffect(() => {
@@ -385,7 +413,7 @@ export default function OrgDocuments() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
           </div>
         )}
       </div>
@@ -459,7 +487,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
               </div>
             )}
           </div>
@@ -488,7 +516,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
               </div>
             )}
           </div>

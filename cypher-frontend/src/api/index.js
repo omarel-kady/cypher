@@ -47,6 +47,7 @@ export const usersApi = {
         });
     },
     getMyDocuments: () => api.get('/users/me/documents'),
+    retriggerDocumentAnalysis: (documentId) => api.post(`/users/me/documents/${documentId}/retrigger`),
     uploadProfilePicture: (file) => {
         const form = new FormData();
         form.append('file', file);

@@ -695,6 +695,32 @@ def get_my_documents(current_user: User = Depends(get_current_user), db: Session
     ]
 
 
+@router.post("/me/documents/{document_id}/retrigger")
+def retrigger_document_analysis(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Re-trigger AI analysis for a specific document owned by the current user."""
+    doc = db.query(Verification_Document).filter(
+        Verification_Document.document_id == uuid_to_bin(document_id),
+        Verification_Document.user_id == current_user.user_id,
+    ).first()
+    if not doc:
+        raise HTTPException(404, "Document not found")
+
+    # Reset AI fields so the UI shows "analysing..." state
+    doc.ai_analysis_score = None
+    doc.ai_analysis_feedback = None
+    db.commit()
+
+    # Re-dispatch the Celery AI task
+    from app.tasks.doc_tasks import process_org_document
+    process_org_document.delay(doc.document_id)
+
+    return {"message": "AI analysis retriggered", "document_id": document_id}
+
+
 @router.get("/researchers/top")
 def get_top_researchers(
     page: int = Query(default=1, ge=1),
