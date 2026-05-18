@@ -71,10 +71,38 @@ const colorMap = {
 };
 
 const team = [
-  { initials: 'AH', name: 'Ahmad Hassan', role: 'CEO & Co-Founder', color: '#6366f1', bio: 'Former red team lead at a Fortune 100 company. 12 years in offensive security.' },
-  { initials: 'LM', name: 'Lena Müller', role: 'CTO & Co-Founder', color: '#8b5cf6', bio: 'Systems security researcher. Previously built security tooling at a major cloud provider.' },
-  { initials: 'JC', name: 'James Chen', role: 'Head of Triage', color: '#ec4899', bio: 'CVE author with 50+ published advisories. Triage specialist with a decade of experience.' },
-  { initials: 'SR', name: 'Sofia Reyes', role: 'VP of Operations', color: '#10b981', bio: 'Scaled two cybersecurity startups from seed to Series B. Passionate about researcher experience.' },
+  {
+    initials: 'OH',
+    name: 'Omar Hassan Mohamed Hassan',
+    role: 'Full-Stack Developer',
+    studentId: '221006227',
+    color: '#6366f1',
+    bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+  },
+  {
+    initials: 'FT',
+    name: 'Farida Tamer Salah Elmaghraby',
+    role: 'Full-Stack Developer',
+    studentId: '221005756',
+    color: '#8b5cf6',
+    bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+  },
+  {
+    initials: 'YW',
+    name: 'Youssef Wael Mahmoud Farag',
+    role: 'Full-Stack Developer',
+    studentId: '221006140',
+    color: '#ec4899',
+    bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+  },
+  {
+    initials: 'YK',
+    name: 'Youssef Mahmoud Kamel',
+    role: 'Full-Stack Developer',
+    studentId: '221005212',
+    color: '#10b981',
+    bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+  },
 ];
 
 const milestones = [
@@ -244,23 +272,32 @@ export default function AboutUs() {
               <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-3">The People</p>
               <h2 className="text-4xl font-bold text-white mb-4">Meet the Team</h2>
               <p className="text-gray-400 max-w-xl mx-auto">
-                Built by security practitioners, for security practitioners. We've been in the trenches and we know what you need.
+                We are a Business Information Systems graduation project team, with all four members contributing equally as full-stack developers.
               </p>
             </div>
           </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {team.map(({ initials, name, role, color, bio }, i) => (
+            {team.map(({ initials, name, role, studentId, color, bio }, i) => (
               <ScrollReveal key={name} delay={i * 0.1} direction="scale" once={false}>
-              <div className="card border border-gray-800 p-6 text-center group hover:border-gray-700 transition-all">
+              <div className="card border border-gray-800 p-6 text-center group hover:border-indigo-500/40 hover:-translate-y-1 transition-all duration-300 min-h-[340px] flex flex-col items-center">
                 <div
                   className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold text-white mx-auto mb-4 shadow-lg"
                   style={{ backgroundColor: color }}
                 >
                   {initials}
                 </div>
-                <h3 className="text-base font-semibold text-white mb-1">{name}</h3>
-                <p className="text-xs font-medium text-indigo-400 mb-3">{role}</p>
-                <p className="text-xs text-gray-500 leading-relaxed">{bio}</p>
+                <div className="flex flex-col flex-1 w-full">
+                  <h3 className="text-[1.05rem] font-semibold text-white leading-snug min-h-[56px] flex items-center justify-center mb-2">
+                    {name}
+                  </h3>
+                  <p className="text-sm font-semibold text-indigo-400 mb-3">{role}</p>
+                  <div className="mb-4 flex justify-center">
+                    <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-gray-300">
+                      ID: {studentId}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-400 leading-relaxed mt-auto">{bio}</p>
+                </div>
               </div>
               </ScrollReveal>
             ))}

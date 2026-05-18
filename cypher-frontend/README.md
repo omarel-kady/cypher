@@ -106,6 +106,7 @@ resolvedTheme()        // → 'dark' | 'light'  (resolves 'system' via matchMedi
 | `/forgot-password` `/reset-password` | Auth | Password recovery |
 | `/researcher/dashboard` | RESEARCHER | Dashboard |
 | `/researcher/applications` | RESEARCHER | My applications |
+| `/researcher/applications/:id/nda` | RESEARCHER | Dedicated NDA review and signing page |
 | `/researcher/reports` `/researcher/reports/new` `/researcher/reports/:id` | RESEARCHER | Report list, submit, detail |
 | `/researcher/wallet` | RESEARCHER | Wallet & withdrawals |
 | `/researcher/vpn` | RESEARCHER | VPN testing environment (5-phase flow) |
@@ -204,4 +205,4 @@ Set `VITE_API_URL` in Vercel project environment variables to point at the backe
 
 ---
 
-*Last updated: 2026-05-09*
+*Last updated: 2026-05-18*

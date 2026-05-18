@@ -2,11 +2,10 @@ import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { applicationsApi } from '../../../api';
 import { PageHeader, StatusBadge, LoadingSpinner, EmptyState } from '../../../components/common';
-import { Send, FileText, CheckCircle, XCircle, AlertCircle, ChevronDown, ChevronUp, Loader2, Search, Filter, X, Calendar } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Send, FileText, CheckCircle, XCircle, AlertCircle, Loader2, Search, Filter, X, Calendar } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { PremiumDropdown } from '../../../components/PremiumUI';
-import { formatMoney } from '../../../utils/money';
 import { fuzzyFilter } from '../../../utils/fuzzySearch';
 
 const ALL_STATUSES = ['PENDING', 'SELECTED', 'ACCEPTED', 'ACTIVE', 'PENDING_ESCROW', 'WITHDRAWN', 'REJECTED'];
@@ -85,175 +84,6 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
                 <button onClick={onClose} className="w-full text-xs text-gray-500 hover:text-gray-300 transition-colors">
                     Remind me later
                 </button>
-            </div>
-        </div>
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Modal: Researcher is ACCEPTED — review & sign the NDA
-// ---------------------------------------------------------------------------
-function NDASignModal({ appId, ndaData, loading: isLoadingData, onSigned, onClose }) {
-    const [expanded, setExpanded] = useState({ policy: true, bounty: true, nda: true });
-    const [agreed, setAgreed] = useState(false);
-    const [signing, setSigning] = useState(false);
-
-    const toggle = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
-
-    const handleSign = async () => {
-        if (!agreed) return;
-        setSigning(true);
-        try {
-            const res = await applicationsApi.signNda(appId);
-            if (res.data?.status === 'PENDING_ESCROW') {
-                toast.success('NDA Signed! Awaiting escrow funding from organization.');
-            } else {
-                toast.success('NDA signed! VPN credentials are now ready.');
-            }
-            onSigned();
-        } catch (err) {
-            toast.error(err.response?.data?.detail || 'Failed to sign NDA');
-        } finally {
-            setSigning(false);
-        }
-    };
-
-    const bounty = ndaData?.bounty_structure || {};
-    const policy = ndaData?.policy || {};
-
-    const BountyRow = ({ label, color, range }) => (
-        range ? (
-            <div className="flex justify-between items-center py-2 px-3 rounded-lg bg-gray-800/50">
-                <span className={`text-xs font-semibold ${color}`}>{label}</span>
-                <span className="text-white text-sm font-mono">{formatMoney(range[0])} - {formatMoney(range[1])}</span>
-            </div>
-        ) : null
-    );
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div className="bg-[#0f1623] border border-indigo-900/40 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-                <div className="p-6 border-b border-gray-800 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <FileText className="h-5 w-5 text-indigo-400" />
-                        <div>
-                            <h2 className="text-lg font-bold text-white">Review & Sign NDA</h2>
-                            <p className="text-sm text-gray-400">{ndaData?.program_title}</p>
-                        </div>
-                    </div>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-300 transition-colors text-sm">
-                        ✕
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                    {isLoadingData ? (
-                        <div className="space-y-3 py-4">
-                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
-                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
-                            <div className="h-12 bg-white/5 rounded-xl animate-pulse" />
-                            <div className="h-32 bg-white/5 rounded-xl animate-pulse mt-2" />
-                        </div>
-                    ) : null}
-                    <div className={`space-y-4 ${isLoadingData ? 'hidden' : ''}`}>
-                    <div className="border border-gray-800 rounded-xl overflow-hidden">
-                        <button
-                            onClick={() => toggle('policy')}
-                            className="w-full flex justify-between items-center px-4 py-3 bg-gray-800/40 hover:bg-gray-800/60 transition-colors text-sm font-medium text-gray-200"
-                        >
-                            Program Policy & Testing Rules
-                            {expanded.policy ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </button>
-                        {expanded.policy && (
-                            <div className="p-4 space-y-3 text-sm text-gray-300">
-                                {policy.disclosure_policy && (
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Disclosure Policy</p>
-                                        <p className="leading-relaxed">{policy.disclosure_policy}</p>
-                                    </div>
-                                )}
-                                {policy.testing_limitations && (
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Testing Limitations</p>
-                                        <p className="leading-relaxed">{policy.testing_limitations}</p>
-                                    </div>
-                                )}
-                                <p className="text-xs text-gray-500">
-                                    Public disclosure allowed:{' '}
-                                    <span className={policy.allow_public_disclosure ? 'text-emerald-400' : 'text-red-400'}>
-                                        {policy.allow_public_disclosure ? 'Yes' : 'No'}
-                                    </span>
-                                </p>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="border border-gray-800 rounded-xl overflow-hidden">
-                        <button
-                            onClick={() => toggle('bounty')}
-                            className="w-full flex justify-between items-center px-4 py-3 bg-gray-800/40 hover:bg-gray-800/60 transition-colors text-sm font-medium text-gray-200"
-                        >
-                            Bounty Structure (EGP)
-                            {expanded.bounty ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </button>
-                        {expanded.bounty && (
-                            <div className="p-4 space-y-2">
-                                <BountyRow label="Low" color="text-blue-400" range={bounty.low} />
-                                <BountyRow label="Medium" color="text-yellow-400" range={bounty.medium} />
-                                <BountyRow label="High" color="text-orange-400" range={bounty.high} />
-                                <BountyRow label="Critical" color="text-red-400" range={bounty.critical} />
-                                {!Object.keys(bounty).length && (
-                                    <p className="text-sm text-gray-500">Bounty configuration pending from organisation.</p>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="border border-indigo-900/40 rounded-xl overflow-hidden">
-                        <button
-                            onClick={() => toggle('nda')}
-                            className="w-full flex justify-between items-center px-4 py-3 bg-indigo-900/20 hover:bg-indigo-900/30 transition-colors text-sm font-medium text-indigo-200"
-                        >
-                            Non-Disclosure Agreement (Legal Document)
-                            {expanded.nda ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </button>
-                        {expanded.nda && (
-                            <div className="p-4">
-                                <pre className="text-xs text-gray-300 whitespace-pre-wrap font-mono leading-relaxed bg-black/20 p-4 rounded-lg max-h-60 overflow-y-auto">
-                                    {ndaData?.nda_text}
-                                </pre>
-                            </div>
-                        )}
-                    </div>
-                    </div>
-                </div>
-
-                <div className="p-6 border-t border-gray-800 space-y-4">
-                    <label className="flex items-start gap-3 cursor-pointer group">
-                        <input
-                            type="checkbox"
-                            checked={agreed}
-                            onChange={(e) => setAgreed(e.target.checked)}
-                            className="mt-0.5 h-4 w-4 rounded border-gray-600 bg-gray-800 text-indigo-500 focus:ring-indigo-500 cursor-pointer"
-                        />
-                        <span className="text-sm text-gray-300 group-hover:text-gray-100 transition-colors leading-relaxed">
-                            I have read and agree to all terms of the Non-Disclosure Agreement and program policy.
-                            I understand this is a legally binding agreement.
-                        </span>
-                    </label>
-
-                    <button
-                        onClick={handleSign}
-                        disabled={!agreed || signing || isLoadingData}
-                        className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold transition-colors flex items-center justify-center gap-2"
-                    >
-                        {signing ? (
-                            <><Loader2 className="h-5 w-5 animate-spin" /> Signing…</>
-                        ) : (
-                            <><FileText className="h-5 w-5" /> I Agree and Sign NDA</>
-                        )}
-                    </button>
-                </div>
             </div>
         </div>
     );
@@ -340,9 +170,9 @@ function FilterBar({ filters, onChange }) {
 // ---------------------------------------------------------------------------
 export default function ResearcherApplicationList() {
     const [selectionModal, setSelectionModal] = useState(null);
-    const [ndaModal, setNdaModal] = useState(null);
     const [filters, setFilters] = useState({ search: '', status: '', dateFrom: '', dateTo: '' });
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
     const { data: applications, isLoading } = useQuery({
         queryKey: ['myApplications'],
@@ -382,16 +212,7 @@ export default function ResearcherApplicationList() {
         queryClient.invalidateQueries({ queryKey: ['myApplications'] });
     };
 
-    const handleOpenNdaForAccepted = async (app) => {
-        setNdaModal({ appId: app.application_id, ndaData: null, loading: true });
-        try {
-            const res = await applicationsApi.getNdaDetails(app.application_id);
-            setNdaModal({ appId: app.application_id, ndaData: res.data, loading: false });
-        } catch {
-            toast.error('Failed to load NDA details');
-            setNdaModal(null);
-        }
-    };
+    const handleOpenNdaForAccepted = (app) => navigate(`/researcher/applications/${app.application_id}/nda`);
 
     if (isLoading) {
         return <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>;
@@ -422,25 +243,13 @@ export default function ResearcherApplicationList() {
                         const appForNda = { ...selectionModal, status: 'ACCEPTED' };
                         patchApp(selectionModal.application_id, { status: 'ACCEPTED' });
                         setSelectionModal(null);
-                        await handleOpenNdaForAccepted(appForNda);
+                        handleOpenNdaForAccepted(appForNda);
                     }}
                     onDeclined={() => {
                         patchApp(selectionModal.application_id, { status: 'WITHDRAWN' });
                         setSelectionModal(null);
                     }}
                     onClose={() => setSelectionModal(null)}
-                />
-            )}
-            {ndaModal && (
-                <NDASignModal
-                    appId={ndaModal.appId}
-                    ndaData={ndaModal.ndaData}
-                    loading={ndaModal.loading}
-                    onSigned={() => {
-                        patchApp(ndaModal.appId, { status: 'PENDING_ESCROW' });
-                        setNdaModal(null);
-                    }}
-                    onClose={() => setNdaModal(null)}
                 />
             )}
 

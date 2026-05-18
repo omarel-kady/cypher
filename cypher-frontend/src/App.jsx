@@ -59,6 +59,7 @@ import ResearcherDashboard from './pages/researcher/Dashboard';
 import ResearcherProgramList from './pages/researcher/programs/ProgramList';
 import ProgramDetail from './pages/researcher/programs/ProgramDetail';
 import ResearcherApplicationList from './pages/researcher/applications/ApplicationList';
+import ApplicationNDA from './pages/researcher/applications/ApplicationNDA';
 import SubmitReport from './pages/researcher/reports/SubmitReport';
 import ReportList from './pages/researcher/reports/ReportList';
 import ResearcherReportDetail from './pages/researcher/reports/ReportDetail';
@@ -171,6 +172,7 @@ function InitialRouter() {
             <Routes>
               <Route path="dashboard" element={<ResearcherDashboard />} />
               <Route path="applications" element={<ResearcherApplicationList />} />
+              <Route path="applications/:id/nda" element={<ApplicationNDA />} />
               <Route path="reports" element={<ReportList />} />
               <Route path="reports/new" element={<SubmitReport />} />
               <Route path="reports/edit/:id" element={<SubmitReport />} />
