@@ -163,6 +163,11 @@ export default function OrgDashboard() {
     const { data: appsRaw } = useQuery({
         queryKey: ['orgAppsAll'],
         queryFn: () => applicationsApi.listAllForOrg().then(r => r.data),
+        staleTime: 0,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
+        refetchInterval: 15000,
     });
 
     const { data: programsRaw } = useQuery({

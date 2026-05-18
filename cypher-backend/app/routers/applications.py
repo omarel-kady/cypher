@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from sqlalchemy.orm import Session
 import hashlib
+import re
 from pydantic import BaseModel
 
 from app.database import get_db
@@ -114,6 +115,26 @@ def _bounty_summary(reward_config: Optional[Program_Reward_Config]) -> dict:
     }
 
 
+_CONTACT_PATTERNS = [
+    re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE),
+    re.compile(r"(?:\+?\d[\d\s().-]{7,}\d)"),
+    re.compile(r"\b(?:whatsapp|telegram|signal|discord|skype|gmail|outlook|hotmail|protonmail)\b", re.IGNORECASE),
+    re.compile(r"\b(?:contact me|email me|message me|dm me|reach me|call me|text me)\b", re.IGNORECASE),
+]
+
+
+def _validate_application_cover_letter(cover_letter: Optional[str]) -> None:
+    if not cover_letter:
+        return
+
+    for pattern in _CONTACT_PATTERNS:
+        if pattern.search(cover_letter):
+            raise HTTPException(
+                400,
+                "Cover letters cannot include email addresses, phone numbers, or external contact details. Keep all coordination inside Cypher.",
+            )
+
+
 # ---------------------------------------------------------------------------
 # Act 1 — The Application and The Mask
 # ---------------------------------------------------------------------------
@@ -157,6 +178,8 @@ def apply_to_program(
     ).first()
     if existing:
         raise HTTPException(400, "You have already applied to this program")
+
+    _validate_application_cover_letter(body.cover_letter)
 
     app = Application(
         application_id=generate_uuid_bin(),
@@ -221,6 +244,7 @@ def list_applications(
             "application_id": bin_to_uuid(a.application_id),
             "status": a.status,
             "created_at": a.created_at,
+            "cover_letter": a.cover_letter,
             "identity_revealed": identity_revealed,
             "researcher": {
                 # Always safe — anonymous stats only (until identity_revealed)
@@ -847,6 +871,7 @@ def list_all_org_applications(
     result = []
     for a in apps:
         program = program_map.get(a.program_id)
+        invoice = None
         researcher = db.query(ResearcherModel).filter(
             ResearcherModel.researcher_id == a.researcher_id
         ).first()
@@ -866,12 +891,23 @@ def list_all_org_applications(
         if pr and a.status == ApplicationStatus.ACCEPTED and pr.nda_status == NDAStatus.SIGNED:
             displayed_status = pr.status
 
+        if program and displayed_status == ProgramResearcherStatus.PENDING_ESCROW:
+            invoice = db.query(Invoice).filter(
+                Invoice.organization_id == program.organization_id,
+                Invoice.program_id == a.program_id,
+                Invoice.researcher_id == a.researcher_id,
+                Invoice.report_id == None,
+                Invoice.status == InvoiceStatus.DRAFT,
+            ).order_by(Invoice.issued_at.desc()).first()
+
         result.append({
             "application_id": bin_to_uuid(a.application_id),
             "program_id": bin_to_uuid(a.program_id),
+            "invoice_id": bin_to_uuid(invoice.invoice_id) if invoice else None,
             "program_title": program.title if program else None,
             "status": displayed_status,
             "created_at": a.created_at,
+            "cover_letter": a.cover_letter,
             "identity_revealed": identity_revealed,
             "researcher": {
                 "hacker_alias": _hacker_alias(a.researcher_id),

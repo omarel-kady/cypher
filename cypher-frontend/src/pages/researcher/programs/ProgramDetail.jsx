@@ -202,8 +202,23 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     const [coverLetter, setCoverLetter] = useState('');
     const [isApplying, setIsApplying] = useState(false);
 
+    const containsBlockedContactInfo = (value) => {
+        const text = String(value || '');
+        const patterns = [
+            /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+            /(?:\+?\d[\d\s().-]{7,}\d)/,
+            /\b(?:whatsapp|telegram|signal|discord|skype|gmail|outlook|hotmail|protonmail)\b/i,
+            /\b(?:contact me|email me|message me|dm me|reach me|call me|text me)\b/i,
+        ];
+        return patterns.some((pattern) => pattern.test(text));
+    };
+
     const handleApply = async (e) => {
         e.preventDefault();
+        if (containsBlockedContactInfo(coverLetter)) {
+            toast.error('Do not include email, phone number, or external contact details in your cover letter. Keep all coordination inside Cypher.');
+            return;
+        }
         try {
             setIsApplying(true);
             await applicationsApi.apply(programId, { cover_letter: coverLetter });
@@ -357,6 +372,9 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                             rows={5} className="input w-full resize-none text-sm leading-relaxed"
                             placeholder={"Briefly describe your experience...\n\nExample:\n- 3 years web application pentesting\n- CVE-2024-XXXX discoverer"}
                         />
+                        <p className="mt-2 text-[11px] leading-5 text-gray-500">
+                            Do not include email addresses, phone numbers, or external contact details. All coordination must stay inside Cypher.
+                        </p>
                     </div>
                     <button type="submit" disabled={isApplying}
                         className="btn btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 group">

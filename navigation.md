@@ -56,6 +56,7 @@ Pages for companies to manage their bounty programs and review security research
 | **Documents & KYC** | [Org Documents](http://localhost:5173/org/documents) | Legal filings and verification docs |
 | **Organization Wallet** | [Org Wallet](http://localhost:5173/org/wallet) | Company balance and funding |
 | **Payment History** | [Billing & Payments](http://localhost:5173/org/payments) | Invoices and bounty payout history |
+| **Escrow Authorization** | [Authorize Pending Escrow](http://localhost:5173/org/payments/escrow/1) | Full-page Visa funding and OTP authorization flow |
 | **Company Profile** | [Edit Profile](http://localhost:5173/org/profile) | Public-facing company information |
 | **Reviews & Disputes** | [Dispute Center](http://localhost:5173/org/reviews) | Handle researcher rating disputes |
 | **Settings** | [Org Settings](http://localhost:5173/org/settings) | Org-wide security and configs |

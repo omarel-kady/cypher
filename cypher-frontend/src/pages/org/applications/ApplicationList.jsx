@@ -118,6 +118,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
     const status = typeof app.status === 'object' ? app.status?.value ?? String(app.status) : String(app.status);
     const revealed = app.identity_revealed && (status === 'ACTIVE' || status === 'COMPLETED');
     const next = NEXT_ACTION[status] || NEXT_ACTION.REJECTED;
+    const coverLetter = String(app.cover_letter || '').trim();
 
     return (
         <div className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[32px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-full">
@@ -199,6 +200,12 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                     <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 flex items-center gap-1.5"><Clock size={9} /> Applied</span>
                     <span className="text-xs font-semibold text-zinc-300 uppercase font-mono">{new Date(app.created_at).toLocaleDateString()}</span>
                 </div>
+                <div className="py-2.5 border-b border-white/5">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5"><Eye size={9} /> Application Note</div>
+                    <p className="text-xs leading-5 text-zinc-300 line-clamp-4 min-h-[5rem]">
+                        {coverLetter || 'No cover letter provided.'}
+                    </p>
+                </div>
             </div>
 
             {/* Action buttons */}
@@ -233,7 +240,7 @@ function ApplicationCard({ app, onSelect, onReject, onCancelSelection, onCancelE
                 )}
                 {status === 'PENDING_ESCROW' && (
                     <>
-                        <Link to="/org/payments"
+                        <Link to={app.invoice_id ? `/org/payments/invoices/${app.invoice_id}` : '/org/payments'}
                             className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg shadow-red-600/20 flex items-center justify-center gap-1.5 animate-pulse">
                             <CreditCard size={13} /> Pay Now
                         </Link>
@@ -414,6 +421,11 @@ export default function OrgApplicationList() {
     const { data: applications, isLoading } = useQuery({
         queryKey: ['orgApplicationsAll'],
         queryFn: async () => (await applicationsApi.listAllForOrg()).data,
+        staleTime: 0,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
+        refetchInterval: 15000,
     });
 
     const { data: programsData } = useQuery({
@@ -441,6 +453,7 @@ export default function OrgApplicationList() {
             keys: [
                 'program_title',
                 'status',
+                'cover_letter',
                 'researcher.hacker_alias',
                 'researcher.real_name',
                 'researcher.real_email',

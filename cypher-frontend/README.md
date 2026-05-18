@@ -117,7 +117,7 @@ resolvedTheme()        // → 'dark' | 'light'  (resolves 'system' via matchMedi
 | `/org/dashboard` | ORG_MEMBER | Dashboard |
 | `/org/programs` `/org/programs/create` `/org/programs/:id/edit` | ORG_MEMBER | Program management |
 | `/org/applications` `/org/reports` | ORG_MEMBER | Researcher review |
-| `/org/wallet` `/org/payments` | ORG_MEMBER | Financial |
+| `/org/wallet` `/org/payments` `/org/payments/escrow/:invoiceId` | ORG_MEMBER | Financial |
 | `/org/team` `/org/profile` `/org/documents` | ORG_MEMBER | Org management |
 | `/org/reviews` `/org/notifications` `/org/settings` | ORG_MEMBER | Shared pages |
 | `/programs` `/programs/:id` | RESEARCHER, ORG_MEMBER, ADMIN | Role-aware program discovery |

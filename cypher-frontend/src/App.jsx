@@ -82,6 +82,8 @@ import Leaderboard from './pages/shared/Leaderboard';
 // Financial & Review Pages
 import ResearcherWallet from './pages/researcher/wallet/Wallet';
 import OrgPayments from './pages/org/payments/Payments';
+import InvoiceReview from './pages/org/payments/InvoiceReview';
+import EscrowAuthorization from './pages/org/payments/EscrowAuthorization';
 import OrgWallet from './pages/org/wallet/Wallet';
 import ReviewsAndDisputes from './pages/shared/ReviewsAndDisputes';
 import Settings from './pages/shared/Settings';
@@ -215,6 +217,9 @@ function InitialRouter() {
               <Route path="documents" element={<OrgDocuments />} />
               <Route path="wallet" element={<OrgWallet />} />
               <Route path="payments" element={<OrgPayments />} />
+              <Route path="payments/invoices/:invoiceId" element={<InvoiceReview />} />
+              <Route path="payments/invoices/:invoiceId/pay" element={<EscrowAuthorization />} />
+              <Route path="payments/escrow/:invoiceId" element={<EscrowAuthorization />} />
               <Route path="profile" element={<OrgProfile />} />
               <Route path="reviews" element={<ReviewsAndDisputes />} />
               <Route path="settings" element={<Settings />} />

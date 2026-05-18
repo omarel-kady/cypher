@@ -34,6 +34,12 @@ from app.constants.currency import DEFAULT_CURRENCY_CODE, format_money
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
+def _researcher_alias(researcher_id) -> str:
+    rid = str(researcher_id).replace("-", "")
+    num = int(rid[:6], 16) % 9000 + 1000
+    return f"Hacker #{num}"
+
+
 class DownPaymentRequest(BaseModel):
     report_id: str
     payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
@@ -151,8 +157,8 @@ def get_pending_escrows(
             "program_id": bin_to_uuid(pr.program_id),
             "program_title": program.title,
             "amount": invoice.total_bounty_amount,
-            "researcher_username": user.username,
-            "researcher_id": bin_to_uuid(user.user_id),
+            "researcher_alias": _researcher_alias(pr.researcher_id),
+            "identity_revealed": False,
             "created_at": invoice.issued_at,
         })
 
@@ -658,12 +664,39 @@ def get_invoice(
         if invoice.organization_id != org.organization_id:
             raise HTTPException(403, "Access denied")
 
+    program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+    researcher = None
+    researcher_user = None
+    pr = None
+    if invoice.researcher_id:
+        researcher = db.query(ResearcherModel).filter(
+            ResearcherModel.researcher_id == invoice.researcher_id
+        ).first()
+        if researcher:
+            researcher_user = db.query(User).filter(User.user_id == researcher.user_id).first()
+        pr = db.query(Program_Researcher).filter(
+            Program_Researcher.program_id == invoice.program_id,
+            Program_Researcher.researcher_id == invoice.researcher_id,
+        ).first()
+
+    identity_revealed = bool(pr and pr.identity_revealed)
+
+    payment_type = "REPORT_BOUNTY" if invoice.report_id else "ENGAGEMENT_ESCROW"
+    payment_title = program.title if program else "Invoice"
+
     return {
         "invoice_id": invoice_id,
         "organization_id": bin_to_uuid(invoice.organization_id),
         "program_id": bin_to_uuid(invoice.program_id),
-        "researcher_id": bin_to_uuid(invoice.researcher_id),
+        "researcher_id": bin_to_uuid(invoice.researcher_id) if identity_revealed else None,
         "report_id": bin_to_uuid(invoice.report_id),
+        "payment_type": payment_type,
+        "payment_title": payment_title,
+        "amount_due": str(invoice.total_bounty_amount),
+        "program_title": program.title if program else None,
+        "researcher_alias": _researcher_alias(invoice.researcher_id) if invoice.researcher_id else None,
+        "researcher_username": getattr(researcher_user, "username", None) if identity_revealed else None,
+        "identity_revealed": identity_revealed,
         "total_bug_count": invoice.total_bug_count,
         "accepted_bug_count": invoice.accepted_bug_count,
         "total_bounty_amount": str(invoice.total_bounty_amount),

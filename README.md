@@ -317,6 +317,7 @@ npm run stop
 | `/org/reports` | Vulnerability reports |
 | `/org/documents` | Organization documents |
 | `/org/payments` | Bounty payments |
+| `/org/payments/escrow/:invoiceId` | Full-page escrow authorization and OTP flow |
 | `/org/wallet` | Organization wallet |
 | `/org/team` | Team management |
 | `/org/profile` | Organization profile |
