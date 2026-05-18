@@ -205,7 +205,7 @@ export default function ResearcherDashboard() {
     // Normalize data
     const reports     = useMemo(() => reportsRaw?.items ?? [], [reportsRaw]);
     const applications = useMemo(() => Array.isArray(appsRaw) ? appsRaw : (appsRaw?.items ?? []), [appsRaw]);
-    const recommended  = useMemo(() => Array.isArray(recommendedRaw) ? recommendedRaw : (recommendedRaw?.items ?? []), [recommendedRaw]);
+    const recommended  = useMemo(() => Array.isArray(recommendedRaw) ? recommendedRaw : (recommendedRaw?.programs ?? recommendedRaw?.items ?? []), [recommendedRaw]);
 
     // Recent 5 reports for list
     const recentReports = useMemo(() => reports.slice(0, 6), [reports]);

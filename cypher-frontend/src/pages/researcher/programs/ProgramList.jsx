@@ -342,17 +342,13 @@ export default function ResearcherProgramList() {
         staleTime: 60_000,
     });
 
-    /* Merge: real skill-match recommendations, enriched with full program data from the list */
+    /* Use backend-recommended programs directly so pagination doesn't hide them */
     const recommended = useMemo(() => {
         const skillMatched = recommendedData || [];
-        if (skillMatched.length > 0 && programs.length > 0) {
-            const matchedIds = new Set(skillMatched.map(r => r.program_id));
-            const enriched = programs.filter(p => matchedIds.has(p.program_id));
-            // Add match info (score, matched_skills) from API
-            return enriched.map(p => {
-                const match = skillMatched.find(r => r.program_id === p.program_id);
-                return { ...p, match_score: match?.match_score || 0, matched_skills: match?.matched_skills || [] };
-            }).sort((a, b) => b.match_score - a.match_score).slice(0, 6);
+        if (skillMatched.length > 0) {
+            return [...skillMatched]
+                .sort((a, b) => (b.match_score || 0) - (a.match_score || 0))
+                .slice(0, 6);
         }
         // Fallback: top bounty programs
         const all = programs.filter(p => p.bounty_range_max && Number(p.bounty_range_max) > 0);

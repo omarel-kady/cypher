@@ -133,6 +133,36 @@ def _program_to_dict(program: Program, include_setting=True, include_rewards=Tru
     return d
 
 
+def _enrich_program_card(db: Session, program: Program) -> dict:
+    d = _program_to_dict(program)
+    rc = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == program.program_id).first()
+    d["max_bounty"] = float(rc.critical_bounty_max) if rc else None
+    d["min_bounty"] = float(rc.low_bounty_min) if rc else None
+    if rc:
+        all_maxes = [
+            float(rc.low_bounty_max or 0),
+            float(rc.medium_bounty_max or 0),
+            float(rc.high_bounty_max or 0),
+            float(rc.critical_bounty_max or 0),
+        ]
+        all_mins = [
+            float(rc.low_bounty_min or 0),
+            float(rc.medium_bounty_min or 0),
+            float(rc.high_bounty_min or 0),
+            float(rc.critical_bounty_min or 0),
+        ]
+        d["bounty_range_min"] = min(m for m in all_mins if m > 0) if any(m > 0 for m in all_mins) else 0
+        d["bounty_range_max"] = max(all_maxes)
+    else:
+        d["bounty_range_min"] = None
+        d["bounty_range_max"] = None
+    d["researcher_count"] = db.query(Program_Researcher).filter(
+        Program_Researcher.program_id == program.program_id,
+        Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
+    ).count()
+    return d
+
+
 @router.post("", status_code=201)
 def create_program(
     body: CreateProgramRequest,
@@ -310,38 +340,8 @@ def list_programs(
         total = query.count()
         programs = query.offset((page - 1) * page_size).limit(page_size).all()
 
-    def _enrich(p):
-        d = _program_to_dict(p)
-        rc = db.query(Program_Reward_Config).filter(Program_Reward_Config.program_id == p.program_id).first()
-        d["max_bounty"] = float(rc.critical_bounty_max) if rc else None
-        d["min_bounty"] = float(rc.low_bounty_min) if rc else None
-        # Build full bounty range: smallest min to largest max across all tiers
-        if rc:
-            all_maxes = [
-                float(rc.low_bounty_max or 0),
-                float(rc.medium_bounty_max or 0),
-                float(rc.high_bounty_max or 0),
-                float(rc.critical_bounty_max or 0),
-            ]
-            all_mins = [
-                float(rc.low_bounty_min or 0),
-                float(rc.medium_bounty_min or 0),
-                float(rc.high_bounty_min or 0),
-                float(rc.critical_bounty_min or 0),
-            ]
-            d["bounty_range_min"] = min(m for m in all_mins if m > 0) if any(m > 0 for m in all_mins) else 0
-            d["bounty_range_max"] = max(all_maxes)
-        else:
-            d["bounty_range_min"] = None
-            d["bounty_range_max"] = None
-        d["researcher_count"] = db.query(Program_Researcher).filter(
-            Program_Researcher.program_id == p.program_id,
-            Program_Researcher.status == ProgramResearcherStatus.ACTIVE,
-        ).count()
-        return d
-
     return {
-        "items": [_enrich(p) for p in programs],
+        "items": [_enrich_program_card(db, p) for p in programs],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -406,8 +406,7 @@ def get_recommended_programs(
         return {
             "programs": [
                 {
-                    "program_id": str(bin_to_uuid(p.program_id)),
-                    "name": p.title,
+                    **_enrich_program_card(db, p),
                     "match_score": 0,
                     "matched_skills": [],
                 }
@@ -433,10 +432,9 @@ def get_recommended_programs(
                 score += 4 if v_low in prog_tags else 3 # Tags are higher weight
                 matched.append(vuln)
         if score > 0:
+            card = _enrich_program_card(db, prog)
             scored.append({
-                "program_id": str(bin_to_uuid(prog.program_id)),
-                "name": prog.title,
-                "description": (prog.description or "")[:120],
+                **card,
                 "match_score": score,
                 "matched_skills": list(set(matched))[:5],
             })
