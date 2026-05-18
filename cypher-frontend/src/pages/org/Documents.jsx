@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import {
   UploadCloud, FileText, CheckCircle, XCircle, Clock,
   Loader2, AlertTriangle, ChevronDown, RefreshCw, Bot,
-  Shield, Plus, File, Trash2, X
+  Shield, Plus, File, Trash2, X, Check
 } from 'lucide-react';
 import { PageHeader, EncryptButton } from '../../components/common';
 import { PremiumStatBox, PremiumShimmer } from '../../components/PremiumUI';
@@ -29,6 +29,58 @@ const AI_CONFIG = {
   MODERATE: { label: 'Moderate', cls: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
   BAD: { label: 'Bad', cls: 'text-red-400 bg-red-500/10 border-red-500/20' },
 };
+
+function DocumentTypeSelect({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const close = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    if (open) document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const selectedLabel = DOCUMENT_TYPES.find(t => t.value === value)?.label || 'Select...';
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="input w-full text-left flex items-center justify-between cursor-pointer focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/20 group hover:border-indigo-500/30 transition-all bg-black/20"
+      >
+        <span className={`truncate pr-4 text-sm font-semibold transition-colors ${open ? 'text-indigo-400' : 'text-white group-hover:text-indigo-300'}`}>
+          {selectedLabel}
+        </span>
+        <ChevronDown size={16} className={`shrink-0 text-white/40 transition-all duration-300 ${open ? 'rotate-180 text-indigo-400' : 'group-hover:text-indigo-300'}`} />
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 w-full mt-2 bg-[#0a0a0c] border border-white/10 rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.9)] overflow-hidden z-50 py-2 backdrop-blur-xl animate-fade-in-up origin-top">
+          <div className="max-h-[240px] overflow-y-auto custom-scrollbar">
+            {DOCUMENT_TYPES.map(t => (
+              <button
+                key={t.value}
+                type="button"
+                onClick={() => { onChange(t.value); setOpen(false); }}
+                className={`w-full text-left px-5 py-3.5 text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-between
+                  ${value === t.value 
+                    ? 'bg-indigo-600/10 text-indigo-400 border-l-2 border-indigo-500' 
+                    : 'text-zinc-500 hover:bg-white/5 hover:text-white border-l-2 border-transparent hover:border-white/10'
+                  }`}
+              >
+                <span className="truncate pr-2">{t.label}</span>
+                {value === t.value && <Check size={14} className="shrink-0 text-indigo-400 animate-fade-in-up" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function DocCard({ doc }) {
   const label = DOCUMENT_TYPES.find(d => d.value === doc.document_type)?.label ?? doc.document_type;
@@ -243,19 +295,13 @@ export default function OrgDocuments() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {/* Doc type */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-2 ml-1">Document Type</label>
-                  <div className="relative group">
-                    <select value={docType} onChange={e => setDocType(e.target.value)}
-                      className="input w-full appearance-none cursor-pointer">
-                      {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} className="bg-[#111214]">{t.label}</option>)}
-                    </select>
-                    <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-white/20 pointer-events-none group-hover:text-indigo-400/50 transition-colors" size={16} />
-                  </div>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-gray-500 mb-2 ml-1">Document Type</label>
+                  <DocumentTypeSelect value={docType} onChange={setDocType} />
                 </div>
 
                 {/* Description */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-2 ml-1">Reference/Name</label>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-gray-500 mb-2 ml-1">Reference/Name</label>
                   <input type="text" value={description} onChange={e => setDesc(e.target.value)}
                     placeholder="e.g. 2024 Q2 Tax"
                     className="input w-full" />
