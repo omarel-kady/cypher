@@ -87,6 +87,7 @@ def _notify_report_status(db: Session, report: "Vulnerability_Report", new_statu
                     email=researcher_user.email,
                     report_title=report.title,
                     new_status=new_status,
+                    report_id=bin_to_uuid(report.report_id),
                 )
 
         from app.models.program import Program
@@ -104,6 +105,7 @@ def _notify_report_status(db: Session, report: "Vulnerability_Report", new_statu
                         email=org_owner.email,
                         report_title=report.title,
                         new_status=new_status,
+                        report_id=bin_to_uuid(report.report_id),
                     )
     except Exception as e:
         _log.warning("Failed to dispatch report status notifications: %s", e)

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { programsApi, paymentsApi } from '../../../api';
 import { PageHeader, StatusBadge } from '../../../components/common';
-import { Wallet, CheckCircle, Clock, AlertCircle, CreditCard, Shield, Zap, ArrowRight } from 'lucide-react';
+import { Wallet, CheckCircle, Clock, AlertCircle, CreditCard, Shield, Zap, ArrowRight, FileText } from 'lucide-react';
 import { PremiumStatBox, PremiumShimmer } from '../../../components/PremiumUI';
 import { formatMoney } from '../../../utils/money';
 
@@ -35,6 +35,18 @@ export default function OrgPayments() {
         queryKey: ['pendingEscrows'],
         queryFn: async () => {
             const res = await paymentsApi.pendingEscrows();
+            return res.data;
+        },
+    });
+
+    const {
+        data: reportInvoices,
+        isLoading: isReportInvoicesLoading,
+        isError: isReportInvoicesError,
+    } = useQuery({
+        queryKey: ['reportInvoices'],
+        queryFn: async () => {
+            const res = await paymentsApi.reportInvoices();
             return res.data;
         },
     });
@@ -203,6 +215,82 @@ export default function OrgPayments() {
                                     className="relative z-10 flex w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-indigo-600 py-4 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-500"
                                 >
                                     Review & Pay <ArrowRight size={14} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-4">
+                <div className="flex items-center gap-3 px-2 py-2">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10">
+                        <FileText size={18} className="text-indigo-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-semibold text-white">Accepted Report Invoices</h3>
+                        <p className="text-xs text-gray-500">Track accepted-report payments and open the invoice tied to each finding summary.</p>
+                    </div>
+                </div>
+
+                {isReportInvoicesLoading ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {Array(3).fill(0).map((_, index) => <PremiumShimmer key={index} className="h-48 rounded-2xl" />)}
+                    </div>
+                ) : isReportInvoicesError ? (
+                    <div className="flex items-center gap-4 rounded-2xl border border-red-500/15 bg-red-500/5 p-6">
+                        <AlertCircle size={20} className="shrink-0 text-red-400" />
+                        <div>
+                            <div className="mb-0.5 text-xs font-bold uppercase tracking-widest text-red-400">Connection Error</div>
+                            <div className="text-[10px] uppercase tracking-widest text-red-400/60">Failed to load report invoices</div>
+                        </div>
+                    </div>
+                ) : (!reportInvoices || reportInvoices.length === 0) ? (
+                    <div className="rounded-2xl border border-white/5 bg-[#111214] py-16 text-center">
+                        <CheckCircle size={32} className="mx-auto mb-4 text-emerald-400/30" />
+                        <div className="text-xs font-bold uppercase tracking-widest text-white/30 italic">No accepted-report invoices yet</div>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {reportInvoices.map((invoice) => (
+                            <div
+                                key={invoice.invoice_id}
+                                className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/5 bg-[#111214] p-6 transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)]"
+                            >
+                                <div className="relative z-10 mb-6 flex items-start justify-between gap-4">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-[20px] border border-indigo-500/20 bg-indigo-500/10">
+                                        <FileText size={20} className="text-indigo-400" />
+                                    </div>
+                                    <StatusBadge status={invoice.status} />
+                                </div>
+
+                                <div className="relative z-10 mb-6 flex-1 min-w-0">
+                                    <h3 className="mb-2 text-sm font-semibold leading-6 text-white transition-colors group-hover:text-indigo-400 break-words">
+                                        {invoice.report_title}
+                                    </h3>
+                                    <p className="text-xs text-gray-500">{invoice.program_title}</p>
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-300">
+                                            {invoice.accepted_bug_count ?? 0} accepted bugs
+                                        </span>
+                                        <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-300">
+                                            Invoice {invoice.invoice_id.slice(0, 8).toUpperCase()}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="relative z-10 mb-6 border-y border-white/5 py-4">
+                                    <div className="mb-1 text-xs text-gray-500">Amount</div>
+                                    <div className="text-3xl font-black italic tracking-tighter text-white font-mono">
+                                        {formatMoney(invoice.amount, { minimumFractionDigits: 2 })}
+                                    </div>
+                                </div>
+
+                                <button
+                                    onClick={() => navigate(`/org/payments/invoices/${invoice.invoice_id}`)}
+                                    className="relative z-10 flex w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-indigo-600 py-4 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-500"
+                                >
+                                    {invoice.is_payable ? 'Review & Pay' : 'Open Invoice'} <ArrowRight size={14} />
                                 </button>
                             </div>
                         ))}

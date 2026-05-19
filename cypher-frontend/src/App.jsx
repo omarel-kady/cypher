@@ -214,6 +214,7 @@ function InitialRouter() {
               <Route path="programs/:id/vpn" element={<VPNManagement />} />
               <Route path="applications" element={<OrgApplicationList />} />
               <Route path="reports" element={<OrgReportReview />} />
+              <Route path="reports/:id" element={<OrgReportReview />} />
               <Route path="documents" element={<OrgDocuments />} />
               <Route path="wallet" element={<OrgWallet />} />
               <Route path="payments" element={<OrgPayments />} />
@@ -367,7 +368,9 @@ function SessionManager() {
             navigate('/login');
           }
         }
-      } catch (_) { }
+      } catch {
+        return;
+      }
     };
     const id = setInterval(heartbeat, 25000);
     return () => clearInterval(id);

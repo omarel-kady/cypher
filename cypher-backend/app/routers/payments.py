@@ -165,6 +165,56 @@ def get_pending_escrows(
     return result
 
 
+@router.get("/report-invoices")
+def get_report_invoices(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.user_type != UserType.ORG_MEMBER:
+        raise HTTPException(403, "Only org members can view this")
+
+    org = _get_org(db, current_user)
+    invoices = db.query(Invoice).filter(
+        Invoice.organization_id == org.organization_id,
+        Invoice.report_id != None,
+    ).order_by(Invoice.issued_at.desc()).all()
+
+    latest_by_report: dict[bytes, Invoice] = {}
+    for invoice in invoices:
+        if invoice.report_id and invoice.report_id not in latest_by_report:
+            latest_by_report[invoice.report_id] = invoice
+
+    result = []
+    for invoice in latest_by_report.values():
+        report = db.query(Vulnerability_Report).filter(
+            Vulnerability_Report.report_id == invoice.report_id
+        ).first()
+        program = db.query(Program).filter(Program.program_id == invoice.program_id).first()
+        payment = get_invoice_payment(db, invoice)
+        if not report or not program:
+            continue
+
+        result.append({
+            "invoice_id": bin_to_uuid(invoice.invoice_id),
+            "report_id": bin_to_uuid(report.report_id),
+            "report_title": report.title,
+            "report_status": report.status,
+            "program_id": bin_to_uuid(program.program_id),
+            "program_title": program.title,
+            "amount": invoice.total_bounty_amount,
+            "currency": invoice.currency,
+            "status": invoice.status,
+            "payment_status": payment.status if payment else None,
+            "accepted_bug_count": invoice.accepted_bug_count,
+            "total_bug_count": invoice.total_bug_count,
+            "issued_at": invoice.issued_at,
+            "paid_at": invoice.paid_at,
+            "is_payable": invoice.status == InvoiceStatus.DRAFT,
+        })
+
+    return result
+
+
 @router.post("/down-payment", status_code=201)
 def down_payment(
     body: DownPaymentRequest,

@@ -176,6 +176,7 @@ export const reportsApi = {
     create: (data) => api.post('/reports', data),
     list: (params) => api.get('/reports', { params }),
     get: (id) => api.get(`/reports/${id}`),
+    lookupByTitle: (title) => api.get('/reports/lookup/by-title', { params: { title } }),
     update: (id, data) => api.patch(`/reports/${id}`, data),
     orgReview: (id, data) => api.patch(`/reports/${id}/org-review`, data),
     getComments: (id) => api.get(`/reports/${id}/comments`),
@@ -223,6 +224,7 @@ export const paymentsApi = {
     downPayment: (data) => api.post('/payments/down-payment', data),
     finalPayment: (data) => api.post('/payments/final-payment', data),
     getInvoice: (id) => api.get(`/payments/invoices/${id}`),
+    reportInvoices: () => api.get('/payments/report-invoices'),
 
     // Escrow Flow
     pendingEscrows: () => api.get('/payments/pending-escrows'),

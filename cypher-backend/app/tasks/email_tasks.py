@@ -155,20 +155,21 @@ def send_identity_reveal_notification(
 
 
 @celery_app.task(name="send_report_status_notification")
-def send_report_status_notification(email: str, report_title: str, new_status: str):
+def send_report_status_notification(email: str, report_title: str, new_status: str, report_id: str | None = None):
     """Notify researcher or org of report status change."""
     logger.info(f"[EMAIL] Report '{report_title}' status changed to {new_status} → {email}")
     try:
         from app.services.email_service import send_email
+        reference = f"\nReference: {report_id}" if report_id else ""
         send_email(
             to=email,
             subject=f"Report Update: {report_title}",
-            body=f"Your report '{report_title}' status has been updated to: {new_status}",
+            body=f"Your report '{report_title}' status has been updated to: {new_status}{reference}",
         )
         _create_in_app_notification(
             email, 
             f"Report Update: {report_title}", 
-            f"Status updated to: {new_status}"
+            f"Status updated to: {new_status}{reference}"
         )
     except Exception as e:
         logger.error(f"Failed to send report status notification: {e}")
@@ -308,4 +309,3 @@ def send_edit_permission_result(researcher_email: str, report_title: str, approv
         _create_in_app_notification(researcher_email, subject, f"Edit Permission {status_word}. Note: {note}")
     except Exception as e:
         logger.error(f"Failed to send edit permission result to {researcher_email}: {e}")
-

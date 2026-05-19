@@ -12,6 +12,7 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program, ProgramStatus, Scope
 from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.models.collaborator import ReportCollaborator
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
 from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus, PaymentStatus
 from app.services.researcher_readiness import (
@@ -350,7 +351,7 @@ def list_reports(
     # TRIAGE and ADMIN see all
 
     total = query.count()
-    reports = query.offset((page - 1) * page_size).limit(page_size).all()
+    reports = query.order_by(Vulnerability_Report.updated_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
 
     from app.models.triage import Triage
 
@@ -381,13 +382,13 @@ def list_reports(
                 "bug_type": bug.bug_type,
                 "reported_severity": bug.reported_severity,
                 "final_severity": bug.final_severity,
+                "final_cvss_score": bug.final_cvss_score,
                 "status": bug.status,
                 "short_summary": _report_short_summary(db, r, bug),
             }
             if include_technical:
                 b.update({
                     "cwe_type": bug.cwe_type,
-                    "final_cvss_score": bug.final_cvss_score,
                     "final_bounty_amount": str(bug.final_bounty_amount) if bug.final_bounty_amount is not None else None,
                     "asset_domain": bug.asset_domain,
                     "affected_component": bug.affected_component,
@@ -423,6 +424,92 @@ def list_reports(
     }
 
 
+@router.get("/lookup/by-title")
+def lookup_report_by_title(
+    title: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Vulnerability_Report).filter(Vulnerability_Report.title == title)
+
+    if current_user.user_type == UserType.RESEARCHER:
+        researcher = _get_researcher(db, current_user)
+        query = query.filter(Vulnerability_Report.researcher_id == researcher.researcher_id)
+    elif current_user.user_type == UserType.ORG_MEMBER:
+        member = _get_org_member(db, current_user)
+        if not member:
+            raise HTTPException(403, "No active organization membership found")
+        program_ids = [
+            p.program_id for p in db.query(Program).filter(Program.organization_id == member.organization_id).all()
+        ]
+        query = query.filter(
+            Vulnerability_Report.program_id.in_(program_ids),
+            Vulnerability_Report.status != ReportStatus.DRAFT,
+        )
+
+    report = query.order_by(Vulnerability_Report.updated_at.desc()).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    include_technical = True
+    active_invoice = None
+    prog = db.query(Program).filter(Program.program_id == report.program_id).first()
+    prog_title = prog.title if prog else None
+    alias = _hacker_alias(bin_to_uuid(report.researcher_id))
+
+    if current_user.user_type == UserType.ORG_MEMBER:
+        _assert_org_can_access_report(db, current_user, report)
+        include_technical, active_invoice = _payment_unlock_state(db, report)
+
+    d = _report_to_dict(report, include_technical=include_technical, researcher_alias=alias, program_title=prog_title)
+    if current_user.user_type == UserType.ORG_MEMBER:
+        d["payment_unlocked"] = include_technical
+        d["invoice_id"] = bin_to_uuid(active_invoice.invoice_id) if active_invoice else None
+
+    from app.models.triage import Triage
+
+    bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
+    bug_list = []
+    for bug in bugs:
+        b = {
+            "bug_id": bin_to_uuid(bug.bug_id),
+            "bug_title": bug.bug_title,
+            "bug_type": bug.bug_type,
+            "reported_severity": bug.reported_severity,
+            "final_severity": bug.final_severity,
+            "final_cvss_score": bug.final_cvss_score,
+            "status": bug.status,
+            "short_summary": _report_short_summary(db, report, bug),
+        }
+        if include_technical:
+            b.update({
+                "cwe_type": bug.cwe_type,
+                "final_bounty_amount": str(bug.final_bounty_amount) if bug.final_bounty_amount is not None else None,
+                "asset_domain": bug.asset_domain,
+                "affected_component": bug.affected_component,
+                "vulnerable_parameter": bug.vulnerable_parameter,
+                "bug_summary": bug.bug_summary,
+                "reproduction_steps": bug.reproduction_steps,
+                "impact": bug.impact,
+                "recommendation": bug.recommendation,
+            })
+        triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
+        if triage and (include_technical or current_user.user_type in [UserType.STAFF, UserType.ADMIN, UserType.RESEARCHER]):
+            b["triage"] = {
+                "ai_severity": triage.ai_severity,
+                "ai_cvss": triage.ai_cvss,
+                "ai_similarity": triage.ai_similarity,
+                "ai_summary": triage.ai_summary,
+                "triage_decision": triage.triage_decision,
+                "triage_comment": triage.triage_comment,
+                "review_status": triage.review_status,
+            }
+        bug_list.append(b)
+
+    d["bugs"] = bug_list
+    return d
+
+
 @router.get("/{report_id}")
 def get_report(
     report_id: str,
@@ -440,7 +527,12 @@ def get_report(
 
     if current_user.user_type == UserType.RESEARCHER:
         researcher = _get_researcher(db, current_user)
-        if report.researcher_id != researcher.researcher_id:
+        has_collab_access = db.query(ReportCollaborator).filter(
+            ReportCollaborator.report_id == report.report_id,
+            ReportCollaborator.researcher_id == researcher.researcher_id,
+            ReportCollaborator.status == "ACCEPTED",
+        ).first() is not None
+        if report.researcher_id != researcher.researcher_id and not has_collab_access:
             raise HTTPException(403, "Access denied")
 
     if current_user.user_type == UserType.ORG_MEMBER:
@@ -448,8 +540,9 @@ def get_report(
         include_technical, active_invoice = _payment_unlock_state(db, report)
 
     result = _report_to_dict(report, include_technical)
-    result["payment_unlocked"] = include_technical
-    result["invoice_id"] = bin_to_uuid(active_invoice.invoice_id) if active_invoice else None
+    if current_user.user_type == UserType.ORG_MEMBER:
+        result["payment_unlocked"] = include_technical
+        result["invoice_id"] = bin_to_uuid(active_invoice.invoice_id) if active_invoice else None
 
     if not include_technical and current_user.user_type == UserType.ORG_MEMBER:
         bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
@@ -465,6 +558,7 @@ def get_report(
             "bug_type": bug.bug_type,
             "reported_severity": bug.reported_severity,
             "final_severity": bug.final_severity,
+            "final_cvss_score": bug.final_cvss_score,
             "status": bug.status,
             "short_summary": _report_short_summary(db, report, bug),
         }
@@ -481,7 +575,6 @@ def get_report(
             b["asset_identifier"] = bug.asset_identifier
             b["cwe_type"] = bug.cwe_type
             b["endpoint_url"] = bug.endpoint_url
-            b["final_cvss_score"] = bug.final_cvss_score
             b["final_bounty_amount"] = str(bug.final_bounty_amount) if bug.final_bounty_amount is not None else None
         bug_list.append(b)
 
@@ -712,6 +805,7 @@ def update_report(
                 email=settings.TRIAGE_NOTIFICATION_EMAIL,
                 report_title=report.title,
                 new_status="SUBMITTED" if is_submitting else "RESUBMITTED",
+                report_id=bin_to_uuid(report.report_id),
             )
             if is_submitting:
                 from app.tasks.ai_tasks import analyze_report_ai
@@ -897,6 +991,7 @@ def org_review_report(
                     email=r_user.email,
                     report_title=report.title,
                     new_status=report.status.value,
+                    report_id=bin_to_uuid(report.report_id),
                 )
     except Exception as e:
         _log.warning("Failed to dispatch org-review notification: %s", e)

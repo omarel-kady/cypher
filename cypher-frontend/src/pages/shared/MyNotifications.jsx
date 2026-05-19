@@ -54,15 +54,18 @@ export default function MyNotifications() {
         }
         
         // Report specific ID redirects
+        const reportIdMatch = (n.title + ' ' + n.message).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
         const reportMatch = text.match(/report\s+#?(\d+)/i);
         if (reportMatch || text.includes('report')) {
-            const id = reportMatch ? reportMatch[1] : null;
+            const id = reportIdMatch?.[0] || (reportMatch ? reportMatch[1] : null);
             if (id) {
                 if (prefix === '/triage') navigate(`/triage/reports/${id}`);
-                else if (prefix === '/org') navigate(`/org/reports`); 
+                else if (prefix === '/org') navigate(`/org/reports/${id}`);
                 else navigate(`/researcher/reports/${id}`);
             } else {
+                const reportTitle = n.title?.match(/^report update:\s*(.+)$/i)?.[1]?.trim();
                 if (prefix === '/triage') navigate(`/triage/queue`);
+                else if (prefix === '/org' && reportTitle) navigate(`/org/reports?reportTitle=${encodeURIComponent(reportTitle)}`);
                 else if (prefix === '/org') navigate(`/org/reports`);
                 else navigate(`/researcher/reports`);
             }
