@@ -1083,13 +1083,21 @@ def re_trigger_ai_analysis(
         raise HTTPException(404, "Report not found")
 
     report_uuid = bin_to_uuid(report.report_id)
-    
+
     from app.tasks.ai_tasks import analyze_report_ai, set_ai_job_status
     from app.config import settings
-    
+
     set_ai_job_status(report_uuid, "QUEUED", engine=engine)
     analyze_report_ai.delay(report_uuid, settings.DATABASE_URL, engine=engine)
-    
+
+    # On full retrigger (no specific engine), also recalculate quality score
+    if not engine:
+        try:
+            from app.routers.reports import _compute_and_save_quality_score
+            _compute_and_save_quality_score(db, report)
+        except Exception as e:
+            _log.warning("Quality score recalculation failed for report %s: %s", report_uuid, e)
+
     write_audit(db, action=f"AI_REANALYSIS_TRIGGERED_{engine.upper()}" if engine else "AI_REANALYSIS_TRIGGERED",
                 user_id=bin_to_uuid(current_user.user_id),
                 target_entity="vulnerability_report", target_entity_id=report_uuid)

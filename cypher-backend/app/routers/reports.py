@@ -300,6 +300,13 @@ def create_report(
     except Exception as e:
         _log.warning("AI analysis dispatch failed for report %s: %s — triage staff should review manually", report_uuid, e)
 
+    # Calculate quality score immediately on submission (non-draft only)
+    if not is_draft:
+        try:
+            _compute_and_save_quality_score(db, report)
+        except Exception as e:
+            _log.warning("Quality score calculation failed for report %s: %s", report_uuid, e)
+
     return {"message": "Report submitted", "report_id": report_uuid}
 
 
@@ -675,6 +682,11 @@ def update_report(
     if was_needs_info or is_submitting:
         import logging
         _log = logging.getLogger(__name__)
+        # Calculate quality score on every (re)submission
+        try:
+            _compute_and_save_quality_score(db, report)
+        except Exception as e:
+            _log.warning("Quality score calculation failed for report %s: %s", bin_to_uuid(report.report_id), e)
         try:
             from app.tasks.email_tasks import send_report_status_notification
             send_report_status_notification.delay(
@@ -1422,23 +1434,11 @@ def check_duplicate(
     ]
 
 
-@router.post("/{report_id}/calculate-quality")
-def calculate_report_quality(
-    report_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+def _compute_and_save_quality_score(db: Session, report: Vulnerability_Report) -> dict:
     """
-    Evaluate report quality based on structure, depth, and clarity.
-    Returns a score from 0-100.
+    Shared helper: compute quality score and persist it on the report object.
+    Call after any report submission or retrigger.
     """
-    report = db.query(Vulnerability_Report).filter(
-        Vulnerability_Report.report_id == uuid_to_bin(report_id)
-    ).first()
-    if not report:
-        raise HTTPException(404, "Report not found")
-
-    from app.models.report import Bug, Attachment
     bugs = db.query(Bug).filter(Bug.report_id == report.report_id).all()
     attachments = db.query(Attachment).filter(Attachment.report_id == report.report_id).all()
 
@@ -1469,7 +1469,7 @@ def calculate_report_quality(
             evidence += 10
     evidence = min(evidence, 100)
 
-    # Clarity (0-100): title/overview/bug titles completeness
+    # Clarity (0-100): title / overview / bug titles completeness
     clarity = 0
     if report.title and len(report.title.strip()) >= 10:
         clarity += 35
@@ -1494,10 +1494,32 @@ def calculate_report_quality(
     db.commit()
 
     return {
-        "report_id": report_id,
-        "quality_score": score,
         "quality_score_overall": score,
         "quality_score_reproducibility": reproducibility,
         "quality_score_evidence": evidence,
         "quality_score_clarity": clarity,
+    }
+
+
+@router.post("/{report_id}/calculate-quality")
+def calculate_report_quality(
+    report_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Manually re-evaluate report quality based on structure, depth, and clarity.
+    Returns a score from 0-100.
+    """
+    report = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.report_id == uuid_to_bin(report_id)
+    ).first()
+    if not report:
+        raise HTTPException(404, "Report not found")
+
+    scores = _compute_and_save_quality_score(db, report)
+    return {
+        "report_id": report_id,
+        "quality_score": scores["quality_score_overall"],
+        **scores,
     }
