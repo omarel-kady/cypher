@@ -21,31 +21,125 @@ const F = 'w-full bg-black/50 border border-white/10 rounded-2xl px-5 py-3.5 tex
 const LBL = 'block text-xs text-zinc-450 mb-1.5 ml-1';
 
 /* ── Vulnerability Types ──────────────────────────────────────── */
-const VULNERABILITY_TYPES = [
-    { label: 'Server Security Misconfiguration', value: 'SERVER_MISCONFIG' },
-    { label: 'Server-Side Injection (SQLi, NoSQL, Cmd, etc.)', value: 'SERVER_INJECTION' },
-    { label: 'Broken Authentication & Session Management', value: 'BROKEN_AUTH' },
-    { label: 'Sensitive Data Exposure', value: 'SENSITIVE_DATA' },
-    { label: 'Cross-Site Scripting (XSS)', value: 'XSS' },
-    { label: 'Broken Access Control (BAC)', value: 'BAC' },
-    { label: 'Cross-Site Request Forgery (CSRF)', value: 'CSRF' },
-    { label: 'Application-Level DoS', value: 'DOS' },
-    { label: 'Unvalidated Redirects & Forwards', value: 'REDIRECTS' },
-    { label: 'External Behavior', value: 'EXTERNAL_BEHAVIOR' },
-    { label: 'Insufficient Security Configurability', value: 'INSUFFICIENT_CONFIG' },
-    { label: 'Using Components with Known Vulnerabilities', value: 'KNOWN_VULNS' },
-    { label: 'Insecure Data Storage', value: 'INSECURE_STORAGE' },
-    { label: 'Lack of Binary Hardening', value: 'BINARY_HARDENING' },
-    { label: 'Insecure Data Transport', value: 'INSECURE_TRANSPORT' },
-    { label: 'Insecure OS / Firmware', value: 'FIRMWARE' },
-    { label: 'Broken Cryptography', value: 'BROKEN_CRYPTO' },
-    { label: 'Privacy Concerns', value: 'PRIVACY' },
-    { label: 'Network Security Misconfiguration', value: 'NETWORK_MISCONFIG' },
-    { label: 'Mobile Security Misconfiguration', value: 'MOBILE_MISCONFIG' },
-    { label: 'Client-Side Injection', value: 'CLIENT_INJECTION' },
-    { label: 'Automotive Security Misconfiguration', value: 'AUTOMOTIVE' },
-    { label: 'Other', value: 'OTHER' }
+const VULNERABILITY_TYPE_GROUPS = [
+    {
+        category: 'Server Security Misconfiguration',
+        types: [
+            'Missing security headers', 'Directory listing enabled', 'Default server credentials',
+            'Exposed admin panels', 'Improper file permissions', 'Debug mode enabled',
+            'Misconfigured web server', 'Misconfigured SSL/TLS', 'Unrestricted file uploads',
+        ],
+    },
+    {
+        category: 'Server-Side Injection',
+        types: [
+            'SQL Injection', 'NoSQL Injection', 'Command Injection', 'LDAP Injection',
+            'XML Injection (XXE)', 'Server-Side Template Injection (SSTI)', 'Header Injection',
+        ],
+    },
+    {
+        category: 'Broken Authentication & Session Management',
+        types: [
+            'Weak password policy', 'Missing MFA enforcement', 'Session fixation', 'Session ID exposure',
+            'Missing login rate limiting', 'Poor session timeout', 'Insecure remember-me tokens',
+        ],
+    },
+    {
+        category: 'Sensitive Data Exposure',
+        types: [
+            'Plaintext secrets', 'Improper encryption', 'Sensitive data in logs',
+            'Hardcoded credentials', 'Exposed PII/financial data',
+        ],
+    },
+    { category: 'Cross-Site Scripting (XSS)', types: ['Stored XSS', 'Reflected XSS', 'DOM XSS'] },
+    {
+        category: 'Broken Access Control (BAC)',
+        types: [
+            'IDOR', 'Horizontal privilege escalation', 'Vertical privilege escalation',
+            'Missing role/permission checks', 'Forced browsing',
+        ],
+    },
+    { category: 'Cross-Site Request Forgery (CSRF)', types: ['Missing CSRF tokens', 'Predictable CSRF tokens', 'CSRF bypass'] },
+    { category: 'Application-Level DoS', types: ['Resource exhaustion', 'Heavy database queries', 'Regex DoS', 'Large file upload DoS'] },
+    { category: 'Unvalidated Redirects & Forwards', types: ['Open redirect', 'Open forward'] },
+    {
+        category: 'External Behavior',
+        types: ['Data leakage to external services', 'Misconfigured webhooks', 'Unsafe third-party integrations'],
+    },
+    {
+        category: 'Insufficient Security Configurability',
+        types: [
+            'Lack of admin security options', 'Missing audit/logging configuration',
+            'No session security enforcement', 'No password policy configuration',
+        ],
+    },
+    {
+        category: 'Using Components with Known Vulnerabilities',
+        types: ['Outdated libraries', 'Vulnerable frameworks', 'Unsupported dependencies', 'Deprecated software components'],
+    },
+    { category: 'Insecure Data Storage', types: ['Unencrypted data', 'Exposed storage buckets', 'Sensitive data in cache', 'Insecure local storage'] },
+    { category: 'Lack of Binary Hardening', types: ['No ASLR', 'No DEP', 'Missing code signing', 'Debug symbols included', 'Writable/executable memory'] },
+    { category: 'Insecure Data Transport', types: ['Unencrypted communication', 'Weak TLS', 'Missing certificate pinning', 'Deprecated protocols'] },
+    { category: 'Insecure OS / Firmware', types: ['Outdated OS/firmware', 'Unpatched kernel', 'Insecure bootloader', 'Disabled security modules'] },
+    { category: 'Broken Cryptography', types: ['Weak hashing algorithms', 'Insecure encryption modes', 'Insufficient key length', 'Hardcoded crypto keys', 'Poor randomness'] },
+    { category: 'Privacy Concerns', types: ['Excessive data collection', 'Unnecessary tracking', 'Data sharing without notice', 'Weak anonymization'] },
+    { category: 'Network Security Misconfiguration', types: ['Exposed ports', 'Weak firewall rules', 'No network segmentation', 'Public internal services'] },
+    { category: 'Mobile Security Misconfiguration', types: ['Debugging enabled in production', 'Insecure deep links', 'Unsafe WebView configuration', 'No root/jailbreak detection', 'Insecure local storage'] },
+    { category: 'Client-Side Injection', types: ['DOM injection', 'Template injection', 'JavaScript injection', 'URL-based injection'] },
+    { category: 'Automotive Security Misconfiguration', types: ['Unsecured CAN bus', 'Weak ECU authentication', 'Exposed telematics APIs', 'Insecure firmware update'] },
 ];
+
+const LEGACY_BUG_TYPE_LABELS = {
+    SERVER_MISCONFIG: 'Server Security Misconfiguration',
+    SERVER_INJECTION: 'Server-Side Injection',
+    BROKEN_AUTH: 'Broken Authentication & Session Management',
+    SENSITIVE_DATA: 'Sensitive Data Exposure',
+    XSS: 'Cross-Site Scripting (XSS)',
+    BAC: 'Broken Access Control (BAC)',
+    CSRF: 'Cross-Site Request Forgery (CSRF)',
+    DOS: 'Application-Level DoS',
+    REDIRECTS: 'Unvalidated Redirects & Forwards',
+    EXTERNAL_BEHAVIOR: 'External Behavior',
+    INSUFFICIENT_CONFIG: 'Insufficient Security Configurability',
+    KNOWN_VULNS: 'Using Components with Known Vulnerabilities',
+    INSECURE_STORAGE: 'Insecure Data Storage',
+    BINARY_HARDENING: 'Lack of Binary Hardening',
+    INSECURE_TRANSPORT: 'Insecure Data Transport',
+    FIRMWARE: 'Insecure OS / Firmware',
+    BROKEN_CRYPTO: 'Broken Cryptography',
+    PRIVACY: 'Privacy Concerns',
+    NETWORK_MISCONFIG: 'Network Security Misconfiguration',
+    MOBILE_MISCONFIG: 'Mobile Security Misconfiguration',
+    CLIENT_INJECTION: 'Client-Side Injection',
+    AUTOMOTIVE: 'Automotive Security Misconfiguration',
+    OTHER: 'Other',
+};
+
+const VULNERABILITY_CATEGORIES = VULNERABILITY_TYPE_GROUPS.map(({ category }) => ({ label: category, value: category }));
+
+const buildBugTypeValue = (category, type) => category && type ? `${category} > ${type}` : '';
+
+const getBugTypeCategory = (bug) => bug?.bug_type_category || parseBugTypeValue(bug?.bug_type).category;
+
+const parseBugTypeValue = (value) => {
+    if (!value) return { category: '', type: '' };
+
+    const [category, ...typeParts] = value.split(' > ');
+    const type = typeParts.join(' > ');
+
+    if (type && VULNERABILITY_TYPE_GROUPS.some(group => group.category === category && group.types.includes(type))) {
+        return { category, type };
+    }
+
+    const legacyCategory = LEGACY_BUG_TYPE_LABELS[value];
+    if (legacyCategory) {
+        return { category: legacyCategory, type: '' };
+    }
+
+    return { category: '', type: '' };
+};
+
+const getBugTypeDisplayLabel = (value) => value ? (LEGACY_BUG_TYPE_LABELS[value] || value) : '';
 
 // Schema for SUBMISSION (strict)
 const reportSchema = z.object({
@@ -82,7 +176,7 @@ const SEV = [
 const SEV_TEXT = { NONE: 'text-zinc-400', LOW: 'text-blue-400', MEDIUM: 'text-amber-400', HIGH: 'text-orange-400', CRITICAL: 'text-red-400' };
 
 /* ── Searchable combobox ─────────────────────────────────────── */
-function SearchCombobox({ value, onChange, options, placeholder }) {
+function SearchCombobox({ value, onChange, options, placeholder, icon: Icon, disabled = false, hasError = false, emptyMessage = 'No results found' }) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
 
@@ -98,18 +192,29 @@ function SearchCombobox({ value, onChange, options, placeholder }) {
 
     return (
         <div className="relative">
-            <Search size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none z-10" />
+            {Icon ? (
+                <Icon size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none z-10" />
+            ) : (
+                <Search size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none z-10" />
+            )}
             <input
+                disabled={disabled}
                 value={display}
                 onChange={e => { setQuery(e.target.value); setOpen(true); }}
-                onFocus={() => { setOpen(true); setQuery(''); }}
+                onFocus={() => {
+                    if (!disabled) {
+                        setOpen(true);
+                        setQuery('');
+                    }
+                }}
                 onBlur={() => setTimeout(() => setOpen(false), 130)}
                 placeholder={placeholder}
                 autoComplete="off"
-                className={F + ' pl-9'}
+                className={`${F} pl-9 pr-10 ${hasError ? 'border-red-500/50' : ''} ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
             />
+            <ChevronDown size={14} className={`absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none ${hasError ? 'text-red-400' : 'text-zinc-600'} ${open ? 'rotate-180' : ''}`} />
             <AnimatePresence>
-                {open && filtered.length > 0 && (
+                {open && !disabled && (
                     <motion.ul
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -117,7 +222,7 @@ function SearchCombobox({ value, onChange, options, placeholder }) {
                         transition={{ duration: 0.2, ease: "easeOut" }}
                         className="absolute z-50 mt-2 w-full max-h-52 overflow-y-auto bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8)] py-2 custom-scrollbar"
                     >
-                        {filtered.slice(0, 60).map(opt => (
+                        {filtered.length > 0 ? filtered.slice(0, 60).map(opt => (
                             <li
                                 key={opt.value}
                                 onMouseDown={e => { e.preventDefault(); onChange(opt.value); setQuery(''); setOpen(false); }}
@@ -129,7 +234,11 @@ function SearchCombobox({ value, onChange, options, placeholder }) {
                             >
                                 {opt.label}
                             </li>
-                        ))}
+                        )) : (
+                            <li className="px-5 py-3 text-xs font-semibold uppercase tracking-widest text-zinc-500">
+                                {emptyMessage}
+                            </li>
+                        )}
                     </motion.ul>
                 )}
             </AnimatePresence>
@@ -227,12 +336,18 @@ function Card({ icon: Icon, title, accent = 'indigo', allowOverflow = false, chi
 }
 
 /* ── Bug card ────────────────────────────────────────────────── */
-function BugCard({ index, control, register, remove, errors, total, scopeAssets, programDetail }) {
+function BugCard({ index, control, register, remove, errors, total, scopeAssets, programDetail, setValue }) {
     const [open, setOpen] = useState(true);
-    const [severity, bugType] = useWatch({
+    const [severity, bugType, bugTypeCategory] = useWatch({
         control,
-        name: [`bugs.${index}.severity`, `bugs.${index}.bug_type`],
+        name: [`bugs.${index}.severity`, `bugs.${index}.bug_type`, `bugs.${index}.bug_type_category`],
     });
+    const selectedType = parseBugTypeValue(bugType).type;
+    const selectedCategory = bugTypeCategory || parseBugTypeValue(bugType).category;
+    const subtypeOptions = (VULNERABILITY_TYPE_GROUPS.find(group => group.category === selectedCategory)?.types || []).map(type => ({
+        label: type,
+        value: type,
+    }));
 
     // Auto-expand if there are errors in this bug
     useEffect(() => {
@@ -256,8 +371,8 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                     <span className={`text-xs font-semibold uppercase tracking-widest ${SEV_TEXT[severity] ?? 'text-zinc-400'}`}>
                         {severity ?? 'MEDIUM'}
                     </span>
-                    <span className="text-xs font-semibold text-zinc-450 uppercase tracking-widest truncate max-w-[200px]">
-                        {bugType ? VULNERABILITY_TYPES.find(v => v.value === bugType)?.label : 'UNCONFIGURED'}
+                    <span className="text-xs font-semibold text-zinc-450 uppercase tracking-widest whitespace-normal break-words text-left flex-1 min-w-0">
+                        {bugType ? getBugTypeDisplayLabel(bugType) : 'UNCONFIGURED'}
                     </span>
                     {errors?.bugs?.[index] && (
                         <span className="flex items-center gap-1 text-xs font-semibold text-red-500 uppercase tracking-widest">
@@ -342,23 +457,51 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                                 />
                             </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label className={LBL}>Vulnerability Category</label>
+                                <SearchCombobox
+                                    placeholder="Search category..."
+                                    options={VULNERABILITY_CATEGORIES}
+                                    value={selectedCategory}
+                                    onChange={(category) => {
+                                        const nextType = selectedCategory === category ? selectedType : '';
+                                        setValue(`bugs.${index}.bug_type_category`, category, {
+                                            shouldDirty: true,
+                                        });
+                                        setValue(`bugs.${index}.bug_type`, buildBugTypeValue(category, nextType), {
+                                            shouldDirty: true,
+                                            shouldValidate: true,
+                                        });
+                                    }}
+                                    icon={ShieldAlert}
+                                    hasError={!!errors?.bugs?.[index]?.bug_type}
+                                    emptyMessage="No categories found"
+                                />
+                            </div>
                             <div>
                                 <label className={LBL}>Vulnerability Type</label>
-                                <Controller
-                                    control={control}
-                                    name={`bugs.${index}.bug_type`}
-                                    render={({ field }) => (
-                                            <PremiumDropdown
-                                                placeholder="-- Select Type --"
-                                                options={VULNERABILITY_TYPES}
-                                                value={field.value}
-                                                onChange={field.onChange}
-                                                icon={ShieldAlert}
-                                                hasError={!!errors?.bugs?.[index]?.bug_type}
-                                            />
-                                        )}
-                                    />
+                                <SearchCombobox
+                                    placeholder={selectedCategory ? 'Search type...' : 'Select category first'}
+                                    options={subtypeOptions}
+                                    value={selectedType}
+                                    onChange={(type) => {
+                                        setValue(`bugs.${index}.bug_type_category`, selectedCategory, {
+                                            shouldDirty: true,
+                                        });
+                                        setValue(`bugs.${index}.bug_type`, buildBugTypeValue(selectedCategory, type), {
+                                            shouldDirty: true,
+                                            shouldValidate: true,
+                                        });
+                                    }}
+                                    icon={ShieldAlert}
+                                    disabled={!selectedCategory}
+                                    hasError={!!errors?.bugs?.[index]?.bug_type}
+                                    emptyMessage="No vulnerability types found"
+                                />
+                                {!selectedCategory && (
+                                    <p className="mt-2 ml-1 text-xs text-zinc-500">Select category first</p>
+                                )}
                                 <ErrorMsg message={errors?.bugs?.[index]?.bug_type?.message} />
                             </div>
                             <div>
@@ -419,6 +562,15 @@ function BugCard({ index, control, register, remove, errors, total, scopeAssets,
                                 <ErrorMsg message={errors?.bugs?.[index]?.impact?.message} />
                             </div>
                             <div>
+                                <label className={LBL}>Fix Recommendation (Remediation)</label>
+                                <WritePreview
+                                    control={control}
+                                    name={`bugs.${index}.recommendation`}
+                                    rows={4}
+                                    placeholder={"Describe the recommended fix, mitigation, validation, and rollout guidance.\n\n1. Validate input on the server side\n2. Parameterize database queries\n3. Add regression tests for malicious payloads"}
+                                />
+                            </div>
+                            <div>
                                 <label className={LBL}>Steps to Reproduce</label>
                                 <WritePreview
                                     control={control}
@@ -469,7 +621,7 @@ export default function SubmitReport() {
             program_id: routeProgramId,
             title: '',
             bugs: [{
-                bug_type: '', severity: 'MEDIUM', bug_summary: '', bug_description: '',
+                bug_type: '', bug_type_category: '', severity: 'MEDIUM', bug_summary: '', bug_description: '',
                 reproduction_steps: '', poc_details: '', impact: '', recommendation: '',
                 asset_identifier: '', asset_domain: '', vulnerable_parameter: '',
                 cwe_type: '', endpoint_url: '',
@@ -522,6 +674,7 @@ export default function SubmitReport() {
                 title: data.title,
                 bugs: data.bugs.map(b => ({
                     ...b,
+                    bug_type_category: getBugTypeCategory(b),
                     severity: b.reported_severity || 'MEDIUM',
                 })),
             });
@@ -602,7 +755,7 @@ export default function SubmitReport() {
     const removeFile = (i) => setAttachments(prev => prev.filter((_, idx) => idx !== i));
 
     const addBug = () => append({
-        bug_type: '', severity: 'MEDIUM', bug_summary: '', bug_description: '',
+        bug_type: '', bug_type_category: '', severity: 'MEDIUM', bug_summary: '', bug_description: '',
         reproduction_steps: '', poc_details: '', impact: '', recommendation: '',
         asset_identifier: '', asset_domain: '', vulnerable_parameter: '',
         cwe_type: '', endpoint_url: '',
@@ -611,7 +764,18 @@ export default function SubmitReport() {
     const prepareData = (data) => ({
         ...data,
         bugs: data.bugs.map(b => ({
-            ...b,
+            bug_type: b.bug_type,
+            bug_summary: b.bug_summary,
+            bug_description: b.bug_description,
+            reproduction_steps: b.reproduction_steps,
+            poc_details: b.poc_details,
+            impact: b.impact,
+            recommendation: b.recommendation,
+            asset_identifier: b.asset_identifier,
+            asset_domain: b.asset_domain,
+            vulnerable_parameter: b.vulnerable_parameter,
+            cwe_type: b.cwe_type,
+            endpoint_url: b.endpoint_url,
             reported_severity: b.severity,
         }))
     });
@@ -998,7 +1162,7 @@ export default function SubmitReport() {
                             </button>
                         </div>
                         {fields.map((field, index) => (
-                            <BugCard key={field.id} index={index} control={control} register={register} remove={remove} errors={errors} total={fields.length} scopeAssets={scopeAssets} programDetail={programDetail} />
+                            <BugCard key={field.id} index={index} control={control} register={register} remove={remove} errors={errors} total={fields.length} scopeAssets={scopeAssets} programDetail={programDetail} setValue={setValue} />
                         ))}
                     </div>
                 </div>
