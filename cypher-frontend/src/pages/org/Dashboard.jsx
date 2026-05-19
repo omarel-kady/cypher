@@ -630,8 +630,9 @@ export default function OrgDashboard() {
                     <PremiumStatBox
                         title="Total Payouts"
                         value={
-                            <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-black">
-                                {formatMoney(stats?.total_payouts ?? 0)}
+                            <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-black flex items-baseline gap-1.5">
+                                {formatMoney(stats?.total_payouts ?? 0, { compact: true, maximumFractionDigits: 1, hideCurrency: true })}
+                                <span className="text-[10px] sm:text-xs font-bold text-emerald-500/70 tracking-widest uppercase pb-0.5">EGP</span>
                             </span>
                         }
                         icon={DollarSign}
