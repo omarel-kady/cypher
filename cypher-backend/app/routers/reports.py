@@ -581,6 +581,25 @@ def get_report(
                 "is_online":        is_online,
             }
 
+        # Include program bounty ranges for triage decision-making
+        from app.models.program import Program_Reward_Config
+        reward_cfg = db.query(Program_Reward_Config).filter(
+            Program_Reward_Config.program_id == report.program_id
+        ).first()
+        if reward_cfg:
+            result["program_reward_config"] = {
+                "low_bounty_min":      float(reward_cfg.low_bounty_min or 0),
+                "low_bounty_max":      float(reward_cfg.low_bounty_max or 0),
+                "medium_bounty_min":   float(reward_cfg.medium_bounty_min or 0),
+                "medium_bounty_max":   float(reward_cfg.medium_bounty_max or 0),
+                "high_bounty_min":     float(reward_cfg.high_bounty_min or 0),
+                "high_bounty_max":     float(reward_cfg.high_bounty_max or 0),
+                "critical_bounty_min": float(reward_cfg.critical_bounty_min or 0),
+                "critical_bounty_max": float(reward_cfg.critical_bounty_max or 0),
+            }
+        else:
+            result["program_reward_config"] = None
+
     return result
 
 

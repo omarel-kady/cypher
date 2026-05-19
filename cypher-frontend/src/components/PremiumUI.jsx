@@ -83,7 +83,7 @@ export function PremiumCard({ children, className = "", title, icon: Icon, actio
         <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             {(title || actions) && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-10">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-20">
                     <h3 className="text-white font-semibold text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
                         {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8" />}
                         {title}
@@ -115,7 +115,7 @@ export function PremiumDropdown({ options, value, onChange, placeholder, icon: I
     const selectedOption = options.find((opt) => opt.value === value);
 
     return (
-        <div className={`relative ${className}`} ref={containerRef}>
+        <div className={`relative ${className} ${isOpen ? 'z-[100]' : 'z-10'}`} ref={containerRef}>
             <button
                 type="button"
                 onClick={() => {
