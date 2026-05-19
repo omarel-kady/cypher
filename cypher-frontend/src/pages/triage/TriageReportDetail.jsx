@@ -1411,25 +1411,8 @@ export default function TriageReportDetail() {
                         {/* 🤖 AI ENGINE TAB */}
                         {activeTab === 'ai' && (
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="lg:col-span-8 space-y-6">
+                                <div className="lg:col-span-12 space-y-6">
                                     <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
-                                </div>
-                                <div className="lg:col-span-4 space-y-6">
-                                    <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-4 sticky top-36">
-                                        <h3 className="text-xs text-gray-500 flex items-center gap-2"><Bot className="h-4 w-4 text-purple-400" /> AI Verifier</h3>
-                                        {!currentBug.endpoint_url ? <div className="text-center py-4 text-zinc-700 font-semibold text-xs uppercase">No endpoint provided for verification.</div> : (
-                                        <div className="space-y-3">
-                                            <div className="text-xs font-mono text-cyan-400/80 break-all bg-black/40 p-2 rounded-lg border border-white/5">{currentBug.endpoint_url}</div>
-                                            {aiVerification && (
-                                                <div className={`flex items-center justify-between p-2 rounded-lg border text-xs font-semibold uppercase ${AI_STATUS_STYLE[aiVerification.status]}`}>
-                                                    <span>{aiVerification.status.replace(/_/g,' ')}</span>
-                                                    {aiVerification.result && <span className={AI_RESULT_STYLE[aiVerification.result]}>{aiVerification.result}</span>}
-                                                </div>
-                                            )}
-                                            <button disabled className="w-full py-3 bg-purple-600/10 text-purple-400 border border-purple-500/20 rounded-xl text-xs font-semibold uppercase opacity-60">Deploy Autopilot (Admin Required)</button>
-                                        </div>
-                                        )}
-                                    </div>
                                 </div>
                             </div>
                         )}

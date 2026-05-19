@@ -58,8 +58,12 @@ def _require_leader(user: User, db: Session):
 
 @router.get("/teams", response_model=List[TeamResponse])
 def list_teams(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _require_admin(current_user)
-    teams = db.query(Triage_Team).all()
+    if current_user.user_type == UserType.ADMIN:
+        teams = db.query(Triage_Team).all()
+    else:
+        staff = _require_leader(current_user, db)
+        teams = db.query(Triage_Team).filter(Triage_Team.triage_team_id == staff.team_id).all() if staff.team_id else []
+        
     result = []
     for t in teams:
         count = db.query(Staff).filter(Staff.team_id == t.triage_team_id).count()
@@ -200,7 +204,10 @@ def leader_update_permissions(
 
 @router.get("/teams/{team_id}/performance")
 def get_team_performance(team_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _require_admin(current_user)
+    if current_user.user_type != UserType.ADMIN:
+        staff = _require_leader(current_user, db)
+        if staff.team_id != uuid_to_bin(team_id):
+            raise HTTPException(403, "Access denied")
     return triage_service.get_team_performance_metrics(db, uuid_to_bin(team_id))
 
 
@@ -213,13 +220,17 @@ def list_audit_logs(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    _require_admin(current_user)
+    if current_user.user_type != UserType.ADMIN:
+        staff = _require_leader(current_user, db)
+        if staff.team_id != uuid_to_bin(team_id):
+            raise HTTPException(403, "Access denied")
+            
     query = db.query(Audit_Log)
     
     if staff_id:
-        staff = db.query(Staff).filter(Staff.staff_id == uuid_to_bin(staff_id)).first()
-        if staff:
-            query = query.filter(Audit_Log.user_id == staff.user_id)
+        staff_rec = db.query(Staff).filter(Staff.staff_id == uuid_to_bin(staff_id)).first()
+        if staff_rec:
+            query = query.filter(Audit_Log.user_id == staff_rec.user_id)
             
     if team_id:
         team_members = db.query(Staff.user_id).filter(Staff.team_id == uuid_to_bin(team_id)).all()

@@ -1547,7 +1547,8 @@ def list_ai_verifications(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(current_user)
+    if current_user.user_type not in [UserType.ADMIN, UserType.STAFF]:
+        raise HTTPException(403, "Access denied: Staff or Admin only")
     from app.models.triage import CypherAIVerification
     from app.models.program import Program
 

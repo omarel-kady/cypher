@@ -209,7 +209,14 @@ export default function TeamLoad() {
                                             </div>
                                         }
                                     >
-                                        <div className="text-xs text-gray-500 mb-4 font-mono">@{member.username}</div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="text-xs text-gray-500 font-mono">@{member.username}</div>
+                                            {member.role === 'LEADER' && (
+                                                <span className="px-2 py-0.5 rounded text-[9px] font-bold tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase">
+                                                    Leader
+                                                </span>
+                                            )}
+                                        </div>
                                         
                                         <div className="mb-4">
                                             <div className="flex justify-between mb-2">

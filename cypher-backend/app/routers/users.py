@@ -347,6 +347,20 @@ def _build_profile_response(current_user: User, db: Session):
         admin_rec = db.query(Admin).filter(Admin.user_id == current_user.user_id).first()
         if admin_rec:
             profile["admin_level"] = admin_rec.admin_level.value
+    if current_user.user_type == UserType.STAFF:
+        from app.models.user import Staff
+        staff_rec = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+        if staff_rec:
+            profile["staff"] = {
+                "staff_id": bin_to_uuid(staff_rec.staff_id),
+                "staff_type": staff_rec.staff_type.value if staff_rec.staff_type else None,
+                "team_id": bin_to_uuid(staff_rec.team_id) if staff_rec.team_id else None,
+                "role": staff_rec.role.value if staff_rec.role else None,
+                "permission_level": staff_rec.permission_level.value if staff_rec.permission_level else None,
+                "is_active": staff_rec.is_active,
+                "current_load": staff_rec.current_load,
+                "total_reviewed": staff_rec.total_reviewed,
+            }
     return profile
 
 

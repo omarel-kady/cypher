@@ -135,6 +135,7 @@ export const applicationsApi = {
 
 export const triageApi = {
     getQueue: (params) => api.get('/triage/queue', { params }),
+    getFinishedReports: (params) => api.get('/triage/finished-reports', { params }),
     review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
     reviewBug: (reportId, bugId, data) => api.post(`/triage/${reportId}/bugs/${bugId}/review`, data),
     setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
@@ -170,12 +171,14 @@ export const managementApi = {
     deleteTeam: (teamId) => api.delete(`/management/teams/${teamId}`),
     getTeamPerformance: (teamId) => api.get(`/management/teams/${teamId}/performance`),
     getAuditLogs: (params) => api.get('/management/audit-logs', { params }),
+    updateMemberPermission: (staffId, data) => api.patch(`/management/members/${staffId}/permissions`, data),
 };
 
 export const reportsApi = {
     create: (data) => api.post('/reports', data),
     list: (params) => api.get('/reports', { params }),
     get: (id) => api.get(`/reports/${id}`),
+    lookupByTitle: (title) => api.get('/reports/lookup/by-title', { params: { title } }),
     update: (id, data) => api.patch(`/reports/${id}`, data),
     orgReview: (id, data) => api.patch(`/reports/${id}/org-review`, data),
     getComments: (id) => api.get(`/reports/${id}/comments`),
@@ -223,6 +226,7 @@ export const paymentsApi = {
     downPayment: (data) => api.post('/payments/down-payment', data),
     finalPayment: (data) => api.post('/payments/final-payment', data),
     getInvoice: (id) => api.get(`/payments/invoices/${id}`),
+    reportInvoices: () => api.get('/payments/report-invoices'),
 
     // Escrow Flow
     pendingEscrows: () => api.get('/payments/pending-escrows'),
