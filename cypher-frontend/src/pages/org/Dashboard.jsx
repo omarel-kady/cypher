@@ -9,7 +9,7 @@ import {
     Globe, Users, Zap, DollarSign, CheckCircle,
     ArrowRight, TrendingUp, Star,
 } from 'lucide-react';
-import { orgsApi, applicationsApi, programsApi } from '../../api';
+import { orgsApi, applicationsApi, programsApi, reportsApi, usersApi } from '../../api';
 import { PageHeader, StatusBadge, EmptyState } from '../../components/common.jsx';
 import { PremiumCard, PremiumShimmer, PremiumStatBox } from '../../components/PremiumUI';
 import { ScrollReveal, StaggerChildren } from '../../components/animation';
@@ -130,39 +130,65 @@ function MemberRow({ member, index }) {
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function OrgDashboard() {
-    const { data: stats, isLoading: statsLoading } = useQuery({
-        queryKey: ['orgStats'],
-        queryFn: () => orgsApi.getStats().then(r => r.data),
-        refetchInterval: 60000,
+    const { data: currentUser, isLoading: isUserLoading } = useQuery({
+        queryKey: ['me', 'org-dashboard'],
+        queryFn: () => usersApi.getMe().then(r => r.data),
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
 
     const { data: org } = useQuery({
-        queryKey: ['myOrg'],
+        queryKey: ['myOrg', currentUser?.user_id],
         queryFn: () => orgsApi.getMy().then(r => r.data),
+        enabled: !!currentUser && currentUser.user_type === 'ORG_MEMBER',
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
     const orgId = org?.organization_id;
+
+    const { data: stats, isLoading: statsLoading } = useQuery({
+        queryKey: ['orgStats', currentUser?.user_id, orgId],
+        queryFn: () => orgsApi.getStats().then(r => r.data),
+        enabled: !!orgId,
+        refetchInterval: 60000,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
+    });
 
     const { data: detailedStats } = useQuery({
         queryKey: ['orgDetailedStats', orgId],
         queryFn: () => orgsApi.getDashboardStats(orgId).then(r => r.data),
         enabled: !!orgId,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
 
     const { data: benchmark } = useQuery({
         queryKey: ['orgBenchmark', orgId],
         queryFn: () => orgsApi.getBenchmark(orgId).then(r => r.data),
         enabled: !!orgId,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
 
     const { data: membersRaw } = useQuery({
         queryKey: ['orgMembers', orgId],
         queryFn: () => orgsApi.getMembers(orgId).then(r => r.data),
         enabled: !!orgId,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
 
     const { data: appsRaw } = useQuery({
-        queryKey: ['orgAppsAll'],
+        queryKey: ['orgAppsAll', orgId],
         queryFn: () => applicationsApi.listAllForOrg().then(r => r.data),
+        enabled: !!orgId,
         staleTime: 0,
         refetchOnMount: 'always',
         refetchOnWindowFocus: true,
@@ -171,13 +197,36 @@ export default function OrgDashboard() {
     });
 
     const { data: programsRaw } = useQuery({
-        queryKey: ['orgPrograms'],
+        queryKey: ['orgPrograms', orgId],
         queryFn: () => programsApi.list({ page_size: 100 }).then(r => r.data),
+        enabled: !!orgId,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
+    });
+
+    const { data: reportsRaw } = useQuery({
+        queryKey: ['orgReports', orgId, 'dashboard'],
+        queryFn: () => reportsApi.list({ page: 1, page_size: 100 }).then(r => r.data),
+        enabled: !!orgId,
+        staleTime: 0,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: true,
+        retry: false,
     });
 
     const members       = useMemo(() => Array.isArray(membersRaw) ? membersRaw : (membersRaw?.items ?? []), [membersRaw]);
     const apps          = useMemo(() => Array.isArray(appsRaw)    ? appsRaw    : (appsRaw?.items    ?? []), [appsRaw]);
-    const recentReports = useMemo(() => stats?.recent_reports ?? [], [stats]);
+    const reports       = useMemo(() => Array.isArray(reportsRaw) ? reportsRaw : (reportsRaw?.items ?? []), [reportsRaw]);
+    const recentReports = useMemo(() => {
+        if (reports.length > 0) {
+            return [...reports]
+                .filter((r) => r?.submitted_at)
+                .sort((a, b) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime())
+                .slice(0, 5);
+        }
+        return stats?.recent_reports ?? [];
+    }, [reports, stats]);
 
 
     // 14-day report trend
@@ -234,7 +283,7 @@ export default function OrgDashboard() {
         }));
     }, [programsRaw, appCountsByProgram]);
 
-    if (statsLoading) {
+    if (isUserLoading || statsLoading) {
         return (
             <div className="space-y-5 pb-20">
                 <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />

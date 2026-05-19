@@ -12,6 +12,7 @@ from app.dependencies import get_current_user
 from app.models.user import User, UserType, Researcher as ResearcherModel
 from app.models.program import Program, ProgramStatus, Scope
 from app.models.application import Program_Researcher, ProgramResearcherStatus
+from app.models.collaborator import ReportCollaborator
 from app.models.report import Vulnerability_Report, Bug, Attachment, Report_Comment, CommentAudience, ReportStatus, BugStatus, Severity
 from app.models.finance import Bounty_Payout, Invoice, InvoiceStatus, PaymentStatus
 from app.services.researcher_readiness import (
@@ -350,7 +351,7 @@ def list_reports(
     # TRIAGE and ADMIN see all
 
     total = query.count()
-    reports = query.offset((page - 1) * page_size).limit(page_size).all()
+    reports = query.order_by(Vulnerability_Report.updated_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
 
     from app.models.triage import Triage
 
