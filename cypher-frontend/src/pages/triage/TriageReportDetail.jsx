@@ -503,14 +503,16 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     <BrainCircuit className="h-4 w-4 text-indigo-400" /> Multi-Engine AI Consensus
                 </h3>
                 <div className="flex items-center gap-3">
-                    <button 
-                        onClick={() => reAnalyzeMutation.mutate()}
-                        disabled={reAnalyzeMutation.isPending || isMlRunning || isNimRunning || isDupRunning}
-                        className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-full text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all disabled:opacity-50"
-                    >
-                        {reAnalyzeMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Activity className="h-3 w-3" />}
-                        Retrigger All
-                    </button>
+                    {!TERMINAL_STATUSES.includes(report.status) && (
+                        <button 
+                            onClick={() => reAnalyzeMutation.mutate()}
+                            disabled={reAnalyzeMutation.isPending || isMlRunning || isNimRunning || isDupRunning}
+                            className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-full text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all disabled:opacity-50"
+                        >
+                            {reAnalyzeMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Activity className="h-3 w-3" />}
+                            Retrigger All
+                        </button>
+                    )}
                     {sevConflict && (
                         <span className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 border border-red-500/30 rounded-full text-xs font-semibold text-red-400 uppercase animate-pulse">
                             <AlertTriangle className="h-3 w-3" /> Technical Conflict detected
@@ -599,18 +601,20 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
                         <GitCompare className="h-3.5 w-3.5 text-zinc-500" /> Duplicate Intelligence
                     </div>
-                    <button
-                        onClick={() => reAnalyzeDuplicatesMutation.mutate()}
-                        disabled={isDupRunning || reAnalyzeMutation.isPending}
-                        className="flex items-center gap-1 px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[10px] font-semibold text-zinc-300 uppercase tracking-wider transition-all disabled:opacity-50"
-                    >
-                        {isDupRunning ? (
-                            <Loader2 className="h-3 w-3 animate-spin text-zinc-400" />
-                        ) : (
-                            <RefreshCw className="h-3 w-3 text-zinc-400" />
-                        )}
-                        Recheck
-                    </button>
+                    {!TERMINAL_STATUSES.includes(report.status) && (
+                        <button
+                            onClick={() => reAnalyzeDuplicatesMutation.mutate()}
+                            disabled={isDupRunning || reAnalyzeMutation.isPending}
+                            className="flex items-center gap-1 px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[10px] font-semibold text-zinc-300 uppercase tracking-wider transition-all disabled:opacity-50"
+                        >
+                            {isDupRunning ? (
+                                <Loader2 className="h-3 w-3 animate-spin text-zinc-400" />
+                            ) : (
+                                <RefreshCw className="h-3 w-3 text-zinc-400" />
+                            )}
+                            Recheck
+                        </button>
+                    )}
                 </div>
                 {isSimilarLoading ? (
                     <div className="space-y-2">
@@ -666,6 +670,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     <div className="flex items-center gap-2">
                         <Cpu className="h-3.5 w-3.5 text-indigo-400" />
                         <span className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">BERT-Base NLP</span>
+                    {!TERMINAL_STATUSES.includes(report.status) && (
                         <button
                             onClick={() => reAnalyzeMlMutation.mutate()}
                             disabled={isMlRunning || reAnalyzeMutation.isPending}
@@ -678,6 +683,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                             )}
                             Repredict
                         </button>
+                    )}
                     </div>
                     <div className="space-y-2">
                         <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest">Predicted Severity</div>
@@ -721,6 +727,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     <div className="flex items-center gap-2">
                         <BrainCircuit className="h-3.5 w-3.5 text-violet-400" />
                         <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Llama-3.3-70B</span>
+                    {!TERMINAL_STATUSES.includes(report.status) && (
                         <button
                             onClick={() => reAnalyzeNimMutation.mutate()}
                             disabled={isNimRunning || reAnalyzeMutation.isPending}
@@ -733,6 +740,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                             )}
                             Regenerate
                         </button>
+                    )}
                     </div>
                     
                     <div className="grid grid-cols-2 gap-2">
@@ -893,6 +901,7 @@ function BugValidationPanel({
     onReviewBug,
     isSubmitting,
     triageInfo,
+    hasWrite,
 }) {
     if (!bug) return null;
     const isDone = COMPLETED_BUG_STATUSES.includes(bug.status);
@@ -918,22 +927,28 @@ function BugValidationPanel({
                 </div>
             </div>
 
+            {!hasWrite && (
+                <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 font-semibold leading-relaxed">
+                    You do not have write permissions to validate bugs.
+                </div>
+            )}
+
             <div className="space-y-4">
-                <select value={selectedSeverity} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none cursor-pointer">
+                <select value={selectedSeverity} disabled={!hasWrite} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none cursor-pointer disabled:opacity-50">
                     <option value="NONE">NONE</option><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option>
                 </select>
                 <div className="space-y-2">
                     <div className="flex justify-between text-xs font-semibold uppercase tracking-widest"><span className="text-zinc-600">Final CVSS</span><span className="text-white font-mono">{parseFloat(cvssScore || 0).toFixed(1)}</span></div>
-                    <input type="range" min="0" max="10" step="0.1" value={cvssScore} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer" />
+                    <input type="range" min="0" max="10" step="0.1" value={cvssScore} disabled={!hasWrite} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer disabled:opacity-50" />
                 </div>
-                <textarea value={bugComment} onChange={(e) => setBugComment(e.target.value)} placeholder="Bug-specific validation notes..." rows={4} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
+                <textarea value={bugComment} onChange={(e) => setBugComment(e.target.value)} disabled={!hasWrite} placeholder="Bug-specific validation notes..." rows={4} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors disabled:opacity-50" />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
-                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
-                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
-                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
+                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
+                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
+                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
+                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
             </div>
 
             {isDone && <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest text-center">This bug is validated. You can still revise it before final report submission.</div>}
@@ -941,7 +956,7 @@ function BugValidationPanel({
     );
 }
 
-function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment, onDecision, isSubmitting }) {
+function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment, onDecision, isSubmitting, hasFinalize }) {
     const finalized = TERMINAL_STATUSES.includes(report.status);
     const confirmedCount = report.bugs.filter(b => b.status === 'CONFIRMED').length;
     const duplicateCount = report.bugs.filter(b => b.status === 'DUPLICATE').length;
@@ -959,16 +974,21 @@ function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment
                 <div className={`h-full rounded-full ${progress.complete ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${progress.total ? (progress.reviewed / progress.total) * 100 : 0}%` }} />
             </div>
             {!progress.complete && <div className="text-xs text-amber-300/80 font-bold leading-relaxed">Validate every bug in this report before sending a final report decision.</div>}
+            {!hasFinalize && (
+                <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 font-semibold leading-relaxed">
+                    You do not have permission to submit the final report. Only Team Leaders or Admins can perform this action.
+                </div>
+            )}
             {finalized ? (
                 <div className="text-center py-4 bg-white/[0.02] border border-white/5 rounded-2xl text-xs font-semibold text-zinc-500 uppercase">Final status: {report.status}</div>
             ) : (
                 <>
-                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Final report notes..." rows={3} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors" />
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} disabled={!hasFinalize} placeholder="Final report notes..." rows={3} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors disabled:opacity-50" />
                     <div className="grid grid-cols-2 gap-2">
-                        <button onClick={() => onDecision('ACCEPTED')} disabled={isSubmitting || !canAccept} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-30">Accept Report</button>
-                        <button onClick={() => onDecision('REJECTED')} disabled={isSubmitting || !canReject} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-30">Reject Report</button>
-                        <button onClick={() => onDecision('NEEDS_INFO')} disabled={isSubmitting} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-30">Need Info</button>
-                        <button onClick={() => onDecision('DUPLICATE')} disabled={isSubmitting || !canDuplicate} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-30">All Duplicate</button>
+                        <button onClick={() => onDecision('ACCEPTED')} disabled={isSubmitting || !canAccept || !hasFinalize} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-30">Accept Report</button>
+                        <button onClick={() => onDecision('REJECTED')} disabled={isSubmitting || !canReject || !hasFinalize} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-30">Reject Report</button>
+                        <button onClick={() => onDecision('NEEDS_INFO')} disabled={isSubmitting || !hasFinalize} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold uppercase disabled:opacity-30">Need Info</button>
+                        <button onClick={() => onDecision('DUPLICATE')} disabled={isSubmitting || !canDuplicate || !hasFinalize} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-30">All Duplicate</button>
                     </div>
                 </>
             )}
@@ -980,6 +1000,17 @@ export default function TriageReportDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+
+    const { user } = useAuthStore();
+    const userStaff = user?.staff;
+    const userRole = userStaff?.role;
+    const userPermission = userStaff?.permission_level;
+    const userType = user?.user_type;
+
+    const isAdmin = userType === 'ADMIN';
+    const isLeader = userRole === 'LEADER';
+    const hasWrite = isAdmin || isLeader || userPermission === 'WRITE' || userPermission === 'FULL_CONTROL';
+    const hasFinalize = isAdmin || isLeader || userPermission === 'FULL_CONTROL';
 
     const [activeBug, setActiveBug] = useState(0);
     const [reviewComment, setReviewComment] = useState('');
@@ -1323,7 +1354,7 @@ export default function TriageReportDetail() {
                                 </div>
                                 <div className="lg:col-span-4 space-y-6">
                                     <div className="sticky top-24">
-                                        <ReportFinalizePanel report={report} progress={progress} reviewComment={reviewComment} setReviewComment={setReviewComment} onDecision={handleDecision} isSubmitting={isSubmitting} />
+                                        <ReportFinalizePanel report={report} progress={progress} reviewComment={reviewComment} setReviewComment={setReviewComment} onDecision={handleDecision} isSubmitting={isSubmitting} hasFinalize={hasFinalize} />
                                     </div>
                                 </div>
                             </div>
@@ -1524,6 +1555,7 @@ export default function TriageReportDetail() {
                         .finally(() => setIsSubmitting(false));
                 }}
                 isSubmitting={isSubmitting}
+                hasWrite={hasWrite}
             />
         </div>
     );

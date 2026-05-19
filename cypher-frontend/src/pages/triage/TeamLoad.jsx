@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { triageApi } from '../../api';
+import { triageApi, managementApi } from '../../api';
 import { useAuthStore } from '../../store/authStore';
 import { PageHeader, EmptyState } from '../../components/common';
 import { PremiumCard, PremiumShimmer } from '../../components/PremiumUI';
-import { Users, Activity, CheckCircle, AlertCircle, RotateCcw, ChevronDown, Shield } from 'lucide-react';
+import { Users, Activity, CheckCircle, AlertCircle, RotateCcw, ChevronDown, Shield, Eye, Pencil } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -102,10 +102,98 @@ function ReassignModal({ onAssign, onClose, members = [] }) {
     );
 }
 
+function CustomPermissionDropdown({ value, onChange, disabled }) {
+    const [isOpen, setIsOpen] = useState(false);
+    
+    const options = [
+        { value: 'READ_ONLY', label: 'Read Only (See Only)', desc: 'View reports without write access', icon: Eye },
+        { value: 'WRITE', label: 'Write (Edit/Validate Bugs)', desc: 'Full triage and edit permissions', icon: Pencil },
+    ];
+    
+    const selectedOption = options.find(opt => opt.value === value) || options[0];
+    const SelectedIcon = selectedOption.icon;
+    
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleOutsideClick = (e) => {
+            if (!e.target.closest('.custom-dropdown-container')) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('click', handleOutsideClick);
+        return () => document.removeEventListener('click', handleOutsideClick);
+    }, [isOpen]);
+    
+    return (
+        <div className="relative custom-dropdown-container">
+            <button
+                type="button"
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+                disabled={disabled}
+                className="w-full flex items-center justify-between bg-black/40 hover:bg-black/60 border border-white/10 hover:border-indigo-500/30 rounded-xl text-xs text-white p-3 outline-none focus:border-indigo-500/50 transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]"
+            >
+                <div className="flex items-center gap-3">
+                    <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <SelectedIcon size={14} />
+                    </div>
+                    <div className="text-left">
+                        <span className="font-semibold block text-white/90 leading-tight">{selectedOption.label}</span>
+                    </div>
+                </div>
+                <ChevronDown 
+                    size={14} 
+                    className={`text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180 text-white' : ''}`} 
+                />
+            </button>
+            
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                        transition={{ duration: 0.15, ease: 'easeOut' }}
+                        className="absolute z-50 left-0 right-0 mt-2 rounded-2xl overflow-hidden border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl bg-[#0c0d0f]/95 p-1.5 space-y-1"
+                    >
+                        {options.map((opt) => {
+                            const OptIcon = opt.icon;
+                            const isSelected = opt.value === value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(opt.value);
+                                        setIsOpen(false);
+                                    }}
+                                    className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left text-xs transition-all ${
+                                        isSelected 
+                                            ? 'bg-indigo-500/10 border border-indigo-500/20 text-white shadow-[inset_0_1px_1px_rgba(99,102,241,0.1)]' 
+                                            : 'border border-transparent hover:bg-white/[0.04] text-white/60 hover:text-white'
+                                    }`}
+                                >
+                                    <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-indigo-500/20 text-indigo-400' : 'bg-white/5 text-gray-400'}`}>
+                                        <OptIcon size={14} />
+                                    </div>
+                                    <div>
+                                        <span className="font-semibold block leading-snug">{opt.label}</span>
+                                        <span className="text-[10px] text-gray-500 block leading-tight mt-0.5">{opt.desc}</span>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+}
+
 export default function TeamLoad() {
     const [showModal, setShowModal] = useState(false);
     const { user } = useAuthStore();
     const isAdmin = user?.user_type === 'ADMIN';
+    const isLeaderOrAdmin = isAdmin || user?.staff?.role === 'LEADER';
     const qc = useQueryClient();
 
     const { data, isLoading } = useQuery({
@@ -124,6 +212,15 @@ export default function TeamLoad() {
             qc.invalidateQueries({ queryKey: ['triageQueue'] });
         },
         onError: (err) => toast.error(err?.response?.data?.detail || 'Reassignment failed'),
+    });
+
+    const permissionMutation = useMutation({
+        mutationFn: ({ staff_id, permission_level }) => managementApi.updateMemberPermission(staff_id, { permission_level }),
+        onSuccess: () => {
+            toast.success('Permissions updated');
+            qc.invalidateQueries({ queryKey: ['triageTeamMembers'] });
+        },
+        onError: (err) => toast.error(err?.response?.data?.detail || 'Failed to update permissions'),
     });
 
     if (isLoading) {
@@ -217,6 +314,20 @@ export default function TeamLoad() {
                                                 </span>
                                             )}
                                         </div>
+                                        
+                                        {isLeaderOrAdmin && member.role !== 'LEADER' && (
+                                            <div className="mb-4 bg-white/[0.02] border border-white/5 rounded-xl p-3">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">Permission Level</span>
+                                                    {permissionMutation.isPending && <div className="w-2 h-2 rounded-full border border-indigo-500 border-t-transparent animate-spin" />}
+                                                </div>
+                                                <CustomPermissionDropdown
+                                                    value={member.permission_level || 'READ_ONLY'}
+                                                    onChange={(val) => permissionMutation.mutate({ staff_id: member.staff_id, permission_level: val })}
+                                                    disabled={permissionMutation.isPending}
+                                                />
+                                            </div>
+                                        )}
                                         
                                         <div className="mb-4">
                                             <div className="flex justify-between mb-2">

@@ -18,7 +18,8 @@ export function BountyDrawer({
     rewardConfig,
     onReviewBug,
     isSubmitting,
-    triageInfo
+    triageInfo,
+    hasWrite
 }) {
     const [selectedSeverity, setSelectedSeverity] = useState(bug?.final_severity || bug?.reported_severity || 'NONE');
     const [cvssScore, setCvssScore] = useState(bug?.final_cvss_score || triageInfo?.ai_cvss || '0.0');
@@ -126,6 +127,13 @@ export function BountyDrawer({
                     {/* Content */}
                     <div className="p-6 overflow-y-auto space-y-8">
                         
+                        {/* Write Permission Warning */}
+                        {!hasWrite && (
+                            <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 font-semibold leading-relaxed">
+                                You do not have write permissions to review this bug. All actions are in read-only mode.
+                            </div>
+                        )}
+                        
                         {/* Reference Info */}
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-white/5 border border-white/5 rounded-xl p-3">
@@ -150,11 +158,12 @@ export function BountyDrawer({
                                     <button
                                         key={level.value}
                                         onClick={() => setSelectedSeverity(level.value)}
+                                        disabled={!hasWrite}
                                         className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg border transition-all ${
                                             selectedSeverity === level.value 
                                                 ? level.color + ' ring-1 ring-current' 
                                                 : 'bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10'
-                                        }`}
+                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
                                     >
                                         {level.label}
                                     </button>
@@ -174,8 +183,9 @@ export function BountyDrawer({
                                 max="10.0"
                                 step="0.1"
                                 value={cvssScore}
+                                disabled={!hasWrite}
                                 onChange={(e) => setCvssScore(e.target.value)}
-                                className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                                className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             />
                         </div>
 
@@ -202,7 +212,7 @@ export function BountyDrawer({
                                     type="number"
                                     value={bountyAmount}
                                     onChange={(e) => setBountyAmount(e.target.value)}
-                                    disabled={selectedSeverity === 'NONE'}
+                                    disabled={selectedSeverity === 'NONE' || !hasWrite}
                                     min={bountyRange.min}
                                     max={bountyRange.max}
                                     className="block w-full pl-10 pr-4 py-4 bg-black/40 border border-emerald-500/20 rounded-xl text-white font-mono text-2xl font-semibold focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 placeholder-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
@@ -217,39 +227,38 @@ export function BountyDrawer({
                             <textarea
                                 value={comment}
                                 onChange={(e) => setComment(e.target.value)}
+                                disabled={!hasWrite}
                                 placeholder="Explain your severity and bounty decision..."
-                                className="w-full h-24 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-zinc-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-medium placeholder-zinc-700"
+                                className="w-full h-24 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-zinc-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-medium placeholder-zinc-700 disabled:opacity-50"
                             />
                         </div>
 
                     </div>
-
-                    {/* Footer Actions */}
                     <div className="p-4 border-t border-white/5 bg-[#111620] grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <button
                             onClick={() => handleSubmit('WONT_FIX')}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !hasWrite}
                             className="flex items-center justify-center gap-2 py-2.5 bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-400 border border-zinc-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
                             <XCircle className="h-4 w-4" /> Invalid
                         </button>
                         <button
                             onClick={() => handleSubmit('NEEDS_INFO')}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !hasWrite}
                             className="flex items-center justify-center gap-2 py-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
                             <AlertTriangle className="h-4 w-4" /> Need Info
                         </button>
                         <button
                             onClick={() => handleSubmit('DUPLICATE')}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !hasWrite}
                             className="flex items-center justify-center gap-2 py-2.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
                             <Copy className="h-4 w-4" /> Duplicate
                         </button>
                         <button
                             onClick={() => handleSubmit('ACCEPTED')}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !hasWrite}
                             className="flex items-center justify-center gap-2 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
                         >
                             <CheckCircle className="h-4 w-4" /> Confirm

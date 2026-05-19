@@ -59,6 +59,8 @@ class SendMessageRequest(BaseModel):
     content: str
 
 
+from app.models.user import TriagePermission
+
 # ── Guards ───────────────────────────────────────────────────────────────────
 
 def _require_triage_or_admin(user: User):
@@ -69,6 +71,30 @@ def _require_triage_or_admin(user: User):
 def _require_admin(user: User):
     if user.user_type != UserType.ADMIN:
         raise HTTPException(403, "Admin only")
+
+
+def _require_write_permission(user: User, db: Session):
+    if user.user_type == UserType.ADMIN:
+        return
+    if user.user_type != UserType.STAFF:
+        raise HTTPException(403, "Triage staff or admin only")
+    staff = db.query(Staff).filter(Staff.user_id == user.user_id).first()
+    if not staff:
+        raise HTTPException(403, "Staff profile not found")
+    if staff.role == TriageRole.LEADER:
+        return
+    if staff.permission_level not in [TriagePermission.WRITE, TriagePermission.FULL_CONTROL]:
+        raise HTTPException(403, "Action requires WRITE permission")
+
+
+def _require_leader_or_admin(user: User, db: Session):
+    if user.user_type == UserType.ADMIN:
+        return
+    if user.user_type != UserType.STAFF:
+        raise HTTPException(403, "Triage staff or admin only")
+    staff = db.query(Staff).filter(Staff.user_id == user.user_id).first()
+    if not staff or staff.role != TriageRole.LEADER:
+        raise HTTPException(403, "Leader or Admin only")
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -493,7 +519,7 @@ def review_bug(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_write_permission(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
@@ -596,7 +622,7 @@ def review_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_leader_or_admin(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
@@ -717,7 +743,7 @@ def set_severity(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_write_permission(current_user, db)
 
     if body.final_cvss_score < 0.0 or body.final_cvss_score > 10.0:
         raise HTTPException(400, "CVSS score must be between 0.0 and 10.0")
@@ -920,14 +946,23 @@ def assign_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Manually (re)assign a report to a specific triage staff member. Admin only."""
-    _require_admin(current_user)
+    """Manually (re)assign a report to a specific triage staff member."""
+    leader_staff = None
+    if current_user.user_type != UserType.ADMIN:
+        leader_staff = _require_leader_or_admin(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
     ).first()
     if not report:
         raise HTTPException(404, "Report not found")
+
+    if leader_staff:
+        target_staff = db.query(Staff).filter(Staff.staff_id == uuid_to_bin(body.staff_id)).first()
+        if not target_staff:
+            raise HTTPException(404, "Target staff member not found")
+        if target_staff.team_id != leader_staff.team_id:
+            raise HTTPException(403, "You can only reassign reports to members of your own team")
 
     try:
         new_staff = triage_service.reassign_report(db, report, body.staff_id)
@@ -1239,6 +1274,9 @@ def re_trigger_ai_analysis(
     ).first()
     if not report:
         raise HTTPException(404, "Report not found")
+
+    if report.status in [ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED, ReportStatus.DISPUTED]:
+        raise HTTPException(400, "Cannot re-trigger AI analysis on a finalized report")
 
     report_uuid = bin_to_uuid(report.report_id)
 

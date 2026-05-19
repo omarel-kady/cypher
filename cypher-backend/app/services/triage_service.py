@@ -116,12 +116,13 @@ def get_team_stats(db: Session, team_id: Optional[bytes] = None, user_id: Option
     query = (
         db.query(Staff, User)
         .join(User, User.user_id == Staff.user_id)
-        .filter(Staff.staff_type == StaffType.TRIAGE)
     )
     if team_id is not None:
         query = query.filter(Staff.team_id == team_id)
-    if user_id is not None:
+    elif user_id is not None:
         query = query.filter(User.user_id == user_id)
+    else:
+        query = query.filter(Staff.staff_type == StaffType.TRIAGE)
 
     staff_rows = query.all()
     result = []

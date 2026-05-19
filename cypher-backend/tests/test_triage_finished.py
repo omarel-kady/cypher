@@ -355,3 +355,95 @@ def test_finished_reports_filtering(client, db):
     data = response.json()
     assert len(data["items"]) == 1
     assert data["items"][0]["title"] == "Member Assigned Report"
+
+
+def test_re_trigger_ai_on_finalized_report(client, db):
+    # Create staff user
+    staff_user = User(
+        user_id=generate_uuid_bin(),
+        email="staff_re@cypher.com",
+        username="staff_re",
+        password_hash="x",
+        full_name="Staff Re",
+        user_type=UserType.STAFF,
+        is_active=True,
+    )
+    db.add(staff_user)
+    db.commit()
+
+    staff = Staff(
+        staff_id=generate_uuid_bin(),
+        user_id=staff_user.user_id,
+        role=TriageRole.MEMBER,
+        staff_type=StaffType.TRIAGE,
+        permission_level=TriagePermission.WRITE,
+        is_active=True,
+    )
+    db.add(staff)
+    db.commit()
+
+    # Create Org, Program, Researcher
+    org_owner = User(
+        user_id=generate_uuid_bin(),
+        email="org_owner_re@cypher.com",
+        username="org_owner_re",
+        password_hash="x",
+        full_name="Org Owner Re",
+        user_type=UserType.ORG_MEMBER,
+        is_active=True,
+    )
+    researcher_user = User(
+        user_id=generate_uuid_bin(),
+        email="res_re@cypher.com",
+        username="res_re",
+        password_hash="x",
+        full_name="Res Re",
+        user_type=UserType.RESEARCHER,
+        is_active=True,
+    )
+    db.add_all([org_owner, researcher_user])
+    db.commit()
+
+    org = Organization(
+        organization_id=generate_uuid_bin(),
+        owner_id=org_owner.user_id,
+        name="Re Org",
+    )
+    researcher = Researcher(
+        researcher_id=generate_uuid_bin(),
+        user_id=researcher_user.user_id,
+        onboarding_completed=True,
+    )
+    db.add_all([org, researcher])
+    db.commit()
+
+    program = Program(
+        program_id=generate_uuid_bin(),
+        organization_id=org.organization_id,
+        title="Re Program",
+    )
+    db.add(program)
+    db.commit()
+
+    # Create a finalized report (status=ReportStatus.ACCEPTED)
+    finalized_report = Vulnerability_Report(
+        report_id=generate_uuid_bin(),
+        title="Finalized Report",
+        status=ReportStatus.ACCEPTED,
+        assigned_staff_id=staff.staff_id,
+        researcher_id=researcher.researcher_id,
+        program_id=program.program_id,
+    )
+    db.add(finalized_report)
+    db.commit()
+
+    # Log in as staff
+    client.current_user["value"] = staff_user
+
+    report_id_str = bin_to_uuid(finalized_report.report_id)
+
+    # Triggering re-analyze should return 400 Bad Request
+    response = client.post(f"/triage/{report_id_str}/re-analyze")
+    assert response.status_code == 400
+    assert "Cannot re-trigger AI analysis on a finalized report" in response.json()["detail"]
+

@@ -379,7 +379,6 @@ export function TriageLayout({ children }) {
         ] : []),
         { to: '/triage/team',          icon: UsersRound,      label: t('sidebar.teamLoad') },
         { to: '/triage/performance',   icon: TrendingUp,      label: t('sidebar.myPerformance') },
-        { to: '/triage/notifications', icon: Bell,            label: t('sidebar.notifications') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Triage" />} title="Triage">
