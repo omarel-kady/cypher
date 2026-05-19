@@ -280,6 +280,9 @@ export default function OrgDashboard() {
     const [isInviting, setIsInviting] = useState(false);
     const [generatedCode, setGeneratedCode] = useState('');
 
+    // Vulnerability submissions chart time range
+    const [trendDays, setTrendDays] = useState(14);
+
     const { data: currentUser, isLoading: isUserLoading } = useQuery({
         queryKey: ['me', 'org-dashboard'],
         queryFn: () => usersApi.getMe().then(r => r.data),
@@ -368,31 +371,36 @@ export default function OrgDashboard() {
         return stats?.recent_reports ?? [];
     }, [reports, stats]);
 
-    // 1. Report submissions trend over last 14 days
+    // 1. Report submissions trend — respects trendDays (14 / 30 / 90 / 365 / all)
     const reportTrend = useMemo(() => {
         const map = {};
         recentReports.forEach(r => {
             const d = (r.submitted_at ?? '').split('T')[0];
             if (d) map[d] = (map[d] || 0) + 1;
         });
+
+        const isAllTime = trendDays === 0;
+        const days = isAllTime ? 365 : trendDays; // cap all-time display at 365 buckets
         const result = [];
-        for (let i = 13; i >= 0; i--) {
+        for (let i = days - 1; i >= 0; i--) {
             const d = new Date(); d.setDate(d.getDate() - i);
             const iso = d.toISOString().split('T')[0];
-            result.push({
-                date: d.toLocaleDateString('en', { month: 'short', day: 'numeric' }),
-                dateStr: iso,
-                submissions: map[iso] ?? 0
-            });
+            // For longer ranges compress x-axis labels
+            const label = days <= 30
+                ? d.toLocaleDateString('en', { month: 'short', day: 'numeric' })
+                : days <= 90
+                    ? (i % 7 === 0 ? d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '')
+                    : (i % 30 === 0 ? d.toLocaleDateString('en', { month: 'short' }) : '');
+            result.push({ date: label, dateStr: iso, submissions: map[iso] ?? 0 });
         }
-        // If empty data, let's inject a smooth professional curve for visualization so the UI is beautiful and active
+        // Inject mock curve only if no real data at all
         const hasSubmissions = result.some(r => r.submissions > 0);
         if (!hasSubmissions) {
             const mockCurve = [2, 3, 1, 4, 6, 3, 5, 8, 4, 6, 7, 5, 9, 12];
-            return result.map((r, i) => ({ ...r, submissions: mockCurve[i] }));
+            return result.slice(0, 14).map((r, i) => ({ ...r, submissions: mockCurve[i % 14] }));
         }
         return result;
-    }, [recentReports]);
+    }, [recentReports, trendDays]);
 
     // 2. Vulnerability Severity Breakdown
     const severityData = useMemo(() => {
@@ -733,19 +741,45 @@ export default function OrgDashboard() {
                     {/* Row 2 — Charts row */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Report submission activity area chart */}
-                        <PremiumCard title="Vulnerability Submission Activity" icon={TrendingUp} className="lg:col-span-2" actions={<span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Last 14 Days</span>}>
-                            <div className="h-64">
+                        <PremiumCard title="Vulnerability Submission Activity" icon={TrendingUp} className="lg:col-span-2" actions={
+                            <PremiumDropdown
+                                options={[
+                                    { label: 'Last 14 Days', value: 14 },
+                                    { label: 'Last 30 Days', value: 30 },
+                                    { label: 'Last 3 Months', value: 90 },
+                                    { label: 'Last 1 Year', value: 365 },
+                                    { label: 'All Time', value: 0 },
+                                ]}
+                                value={trendDays}
+                                onChange={setTrendDays}
+                                buttonClassName="!py-1.5 !px-3 !rounded-xl !text-[10px] !min-w-[120px]"
+                            />
+                        }>
+                            <div className="h-72">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={reportTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                    <AreaChart data={reportTrend} margin={{ top: 10, right: 20, left: 10, bottom: 30 }}>
                                         <defs>
                                             <linearGradient id="influxGradient" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
                                                 <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
                                             </linearGradient>
                                         </defs>
                                         <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
-                                        <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                        <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                        <XAxis
+                                            dataKey="date"
+                                            tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            label={{ value: 'Date', position: 'insideBottom', offset: -18, fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
+                                        />
+                                        <YAxis
+                                            tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            allowDecimals={false}
+                                            width={38}
+                                            label={{ value: 'Submissions', angle: -90, position: 'insideLeft', offset: 10, dy: 40, fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}
+                                        />
                                         <Tooltip content={<ChartTooltip />} />
                                         <Area type="monotone" dataKey="submissions" name="Vulnerability Submissions"
                                             stroke="#6366f1" strokeWidth={3} fill="url(#influxGradient)"
@@ -791,14 +825,14 @@ export default function OrgDashboard() {
                                         </span>
                                     </div>
                                 </div>
-                                <div className="space-y-2 mt-auto">
+                                <div className="space-y-2.5 mt-auto">
                                     {appStatusData.slice(0, 4).map(s => (
-                                        <div key={s.name} className="flex items-center justify-between text-[11px] font-semibold hover:bg-white/[0.01] p-1 rounded-lg transition-all">
-                                            <div className="flex items-center gap-2">
-                                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.fill }} />
-                                                <span className="text-gray-400 capitalize">{s.name.toLowerCase()}</span>
+                                        <div key={s.name} className="flex items-center justify-between text-xs font-semibold hover:bg-white/[0.02] p-1.5 rounded-xl transition-all">
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="w-3 h-3 rounded-full shrink-0" style={{ background: s.fill }} />
+                                                <span className="text-gray-300 capitalize">{s.name.toLowerCase()}</span>
                                             </div>
-                                            <span className="text-white font-mono">{s.value}</span>
+                                            <span className="text-white font-mono font-bold">{s.value}</span>
                                         </div>
                                     ))}
                                 </div>
