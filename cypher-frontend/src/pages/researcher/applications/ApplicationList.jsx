@@ -20,11 +20,11 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
     const handleAccept = async () => {
         setLoading('accept');
         try {
-            await applicationsApi.acceptSelection(app.application_id);
+            await applicationsApi.accept(app.application_id);
             toast.success('Engagement invitation accepted!');
             onAccepted();
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Failed to accept invitation');
+            toast.error(err.response?.data?.detail || err.message || 'Failed to accept invitation');
         } finally {
             setLoading(null);
         }
@@ -33,11 +33,11 @@ function SelectionDecisionModal({ app, onAccepted, onDeclined, onClose }) {
     const handleDecline = async () => {
         setLoading('decline');
         try {
-            await applicationsApi.declineSelection(app.application_id);
+            await applicationsApi.reject(app.application_id);
             toast.success('Engagement invitation declined.');
             onDeclined();
         } catch (err) {
-            toast.error(err.response?.data?.detail || 'Failed to decline invitation');
+            toast.error(err.response?.data?.detail || err.message || 'Failed to decline invitation');
         } finally {
             setLoading(null);
         }
