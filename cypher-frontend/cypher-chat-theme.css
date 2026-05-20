@@ -1,4 +1,4 @@
-@layer base {
+@layer chat-base {
   :root {
     --bg: #08090a;
     --panel: #0f1011;
@@ -150,7 +150,7 @@
   }
 }
 
-@layer components {
+@layer chat-components {
   .chat-window {
     border: var(--chat--window--border);
     border-radius: var(--chat--window--border-radius);
