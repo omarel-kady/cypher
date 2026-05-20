@@ -18,7 +18,6 @@ class MFAMethod(str, enum.Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
     SMS = "SMS"
-    WHATSAPP = "WHATSAPP"
     FACE_ID = "FACE_ID"
 
 

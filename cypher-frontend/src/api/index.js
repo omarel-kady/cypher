@@ -16,10 +16,9 @@ export const authApi = {
     sendMfaCode: (data) => api.post('/auth/send-mfa-code', data),
     enableMfaEmail: () => api.post('/auth/enable-mfa/email'),
     enableMfaSms: () => api.post('/auth/enable-mfa/sms'),
-    enableMfaWhatsapp: () => api.post('/auth/enable-mfa/whatsapp'),
     enableMfaFace: () => api.post('/auth/enable-mfa/face'),
     disableMfa: () => api.post('/auth/disable-mfa'),
-    phoneVerifySend: (channel) => api.post('/auth/phone-verify/send', { channel }),
+    phoneVerifySend: () => api.post('/auth/phone-verify/send'),
     phoneVerifyCheck: (firebase_token) => api.post('/auth/phone-verify/check', { firebase_token }),
     // Face ID 2FA — fetch the user's KYC selfie for in-browser comparison (session-token protected)
     getFaceMfaSelfie: (sessionToken) => api.get('/auth/face-mfa/selfie', { params: { session_token: sessionToken } }),

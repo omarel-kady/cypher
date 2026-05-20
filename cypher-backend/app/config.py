@@ -24,10 +24,6 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     UPLOAD_BASE_URL: str = "http://localhost:8000/uploads"
     TRIAGE_NOTIFICATION_EMAIL: str = "triage@cypher.io"
-    TWILIO_ACCOUNT_SID: str = ""
-    TWILIO_AUTH_TOKEN: str = ""
-    TWILIO_FROM_NUMBER: str = ""
-    TWILIO_VERIFY_SERVICE_SID: str = ""
     # KYC settings
     KYC_MAX_SUBMISSIONS_PER_DAY: int = 3
     KYC_FACE_MATCH_THRESHOLD: float = 70.0

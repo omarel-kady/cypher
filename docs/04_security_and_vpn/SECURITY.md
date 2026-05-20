@@ -57,14 +57,13 @@ Passwords are never stored in plaintext. `verify_password` uses constant-time co
 
 ## 3. Multi-Factor Authentication
 
-Five supported methods — user-selectable via `user.mfa_method`:
+Four supported methods — user-selectable via `user.mfa_method`:
 
 | Method | Delivery | Library |
 |---|---|---|
 | `TOTP` | Authenticator app (Google Auth, Authy) | `pyotp` |
 | `EMAIL` | OTP to registered email | Internal email service |
 | `SMS` | Phone number verification via Firebase phone auth | `firebase-admin` |
-| `WHATSAPP` | Enum value present; enabling via API is disabled (returns HTTP 400 — use SMS instead) | — |
 | `FACE_ID` | Biometric face comparison against stored KYC selfie | `onnxruntime` (YuNet + SFace) |
 
 **OTP expiry:** 5 minutes for EMAIL (`OTP_EXPIRE_MINUTES = 5`); Firebase phone tokens have their own TTL.
@@ -83,7 +82,7 @@ Five supported methods — user-selectable via `user.mfa_method`:
 
 ### Firebase Phone Auth (SMS MFA login)
 
-Used during login for users whose `mfa_method` is `SMS` or `WHATSAPP`.
+Used during login for users whose `mfa_method` is `SMS`.
 
 1. `POST /auth/send-mfa-code` — returns `{"message": "firebase", "phone_number": "..."}` for phone methods
 2. Client completes phone verification via Firebase SDK and receives a Firebase ID token
@@ -187,7 +186,7 @@ write_audit(
 
 | Category | Actions |
 |---|---|
-| Auth | `USER_REGISTERED`, `PASSWORD_RESET`, `PASSWORD_CHANGED`, `MFA_ENABLED`, `MFA_DISABLED`, `MFA_METHOD_EMAIL/SMS/WHATSAPP/FACE_ID`, `PHONE_VERIFY_SENT`, `PHONE_VERIFIED` |
+| Auth | `USER_REGISTERED`, `PASSWORD_RESET`, `PASSWORD_CHANGED`, `MFA_ENABLED`, `MFA_DISABLED`, `MFA_METHOD_EMAIL/SMS/FACE_ID`, `PHONE_VERIFY_SENT`, `PHONE_VERIFIED` |
 | Organization | `ORG_CREATED`, `ORG_ONBOARDING_COMPLETED`, `ORG_DOC_SUBMITTED` |
 | Program | `PROGRAM_CREATED`, `PROGRAM_UPDATED`, `PROGRAM_STATUS_CHANGED` |
 | Application | `APPLICATION_SUBMITTED`, `APPLICATION_SELECTED`, `APPLICATION_ACCEPTED_BY_RESEARCHER`, `SELECTION_CANCELLED`, `RESEARCHER_DIRECTLY_INVITED` |

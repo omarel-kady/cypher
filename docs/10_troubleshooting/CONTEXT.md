@@ -78,7 +78,7 @@ Exception: if an organization disputes an accepted report, the report is reopene
 
 - **VPN is hybrid** — org-managed programs use uploaded encrypted credentials (`/vpn/credentials`), while cypher-managed programs use generated access and optional wg-easy peer config. The 5-phase testing/session flow is implemented end-to-end.
 - **python-magic** must be installed (including the native `libmagic` binary) for file type detection on uploads.
-- **Twilio credentials required** for SMS/WhatsApp MFA — without them, OTP delivery falls back to console logging.
+- **Firebase service account credentials required** for SMS MFA verification — without them, phone-based MFA cannot be validated server-side.
 - **SMTP credentials required** for email — without them, email tasks fall back to console logging (no crash).
 - **AI analysis is not deep learning** — TF-IDF + keyword matching + NVIDIA NIM LLM (deepseek-r1); it suggests severity and generates summaries/remediation, but staff always have final say.
 - **Accepted bug payouts are triage-selected** — triage staff choose an exact `final_bounty_amount`, and the backend enforces that it falls inside the configured reward range for the chosen final severity.
@@ -191,8 +191,8 @@ Full admin API surface — every endpoint requires ADMIN role except Super Admin
 ## 10. Current Build Status
 
 **Working:**
-- Full authentication (registration, login, MFA via TOTP/Email/SMS/WhatsApp/Face ID, password reset, email verification)
-- Firebase phone authentication for SMS/WhatsApp MFA and phone number verification (`phone_verified` on user)
+- Full authentication (registration, login, MFA via TOTP/Email/SMS/Face ID, password reset, email verification)
+- Firebase phone authentication for SMS MFA and phone number verification (`phone_verified` on user)
 - Face ID biometric MFA (5th MFA method — `@vladmandic/face-api` in-browser face recognition)
 - reCAPTCHA pre-rendering before OTP send
 - Resend API integration for transactional email (alternative to SMTP)

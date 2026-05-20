@@ -1,8 +1,8 @@
-# Notifications — Multi-Channel Alert System
+# Notifications - Multi-Channel Alert System
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `notifications`, `email`, `sms`, `twilio`, `resend`, `in-app`
+- **Tags:** `notifications`, `email`, `sms`, `firebase`, `resend`, `in-app`
 - **Related Links:** [WEBSOCKETS.md](WEBSOCKETS.md), [COMMUNICATIONS.md](../02_platform_modules/COMMUNICATIONS.md)
 - **Last Updated:** 2026-05-20
 
@@ -15,8 +15,7 @@ graph TD
     Event[Platform Event] --> Router[Notification Router]
     Router --> InApp[In-App WebSocket]
     Router --> Email[Email via SMTP / Resend]
-    Router --> SMS[SMS via Twilio]
-    Router --> WhatsApp[WhatsApp via Twilio]
+    Router --> SMS[SMS via Firebase Phone Auth]
     Router --> DB[(PostgreSQL notifications table)]
 ```
 
@@ -24,23 +23,24 @@ graph TD
 
 ## 2. Channel Priority Matrix
 
-| Event Type | In-App | Email | SMS | WhatsApp |
-|---|:---:|:---:|:---:|:---:|
-| Report status change | ✅ | ✅ | ❌ | ❌ |
-| KYC approved/rejected | ✅ | ✅ | ✅ | ❌ |
-| Payout completed | ✅ | ✅ | ✅ | ✅ |
-| New application received | ✅ | ✅ | ❌ | ❌ |
-| VPN session revoked | ✅ | ✅ | ✅ | ❌ |
-| System maintenance | ✅ | ✅ | ❌ | ❌ |
-| MFA verification code | ❌ | ✅ | ✅ | ✅ |
-| Password reset | ❌ | ✅ | ❌ | ❌ |
-| Dispute filed | ✅ | ✅ | ❌ | ❌ |
+| Event Type | In-App | Email | SMS |
+|---|:---:|:---:|:---:|
+| Report status change | Yes | Yes | No |
+| KYC approved/rejected | Yes | Yes | Yes |
+| Payout completed | Yes | Yes | Yes |
+| New application received | Yes | Yes | No |
+| VPN session revoked | Yes | Yes | Yes |
+| System maintenance | Yes | Yes | No |
+| MFA verification code | No | Yes | Yes |
+| Password reset | No | Yes | No |
+| Dispute filed | Yes | Yes | No |
 
 ---
 
 ## 3. Email Providers
 
-### A. Gmail SMTP (Primary)
+### A. Gmail SMTP
+
 ```env
 MAIL_SERVER=smtp.gmail.com
 MAIL_PORT=587
@@ -48,27 +48,24 @@ MAIL_USERNAME=your@gmail.com
 MAIL_PASSWORD=your-app-password
 ```
 
-### B. Resend API (Alternative — takes priority if configured)
+### B. Resend API
+
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxx
 ```
 
-**Fallback logic:** If `RESEND_API_KEY` is set, all emails route through Resend. Otherwise, fall back to SMTP.
+If `RESEND_API_KEY` is set, email delivery uses Resend. Otherwise it falls back to SMTP.
 
 ---
 
-## 4. Twilio Integration
+## 4. SMS Delivery
 
-```env
-TWILIO_ACCOUNT_SID=ACxxxxxxxx
-TWILIO_AUTH_TOKEN=xxxxxxxx
-TWILIO_FROM_NUMBER=+1234567890
-TWILIO_VERIFY_SERVICE_SID=VAxxxxxxxx
-```
+SMS-based verification is handled through Firebase Phone Auth.
 
-- **SMS:** Used for MFA codes and critical alerts (KYC, payouts)
-- **WhatsApp:** Used for MFA codes and high-priority financial alerts
-- **Rate Limit:** Max 5 SMS per user per hour (abuse prevention)
+- **Primary Use:** phone verification and SMS MFA login
+- **Backend Validation:** Firebase ID tokens are verified server-side
+- **Backend Config:** `FIREBASE_SERVICE_ACCOUNT_JSON`
+- **Client Flow:** the frontend triggers the Firebase challenge and submits the resulting token to the backend
 
 ---
 
@@ -88,13 +85,14 @@ TWILIO_VERIFY_SERVICE_SID=VAxxxxxxxx
 ```
 
 ### Notification Types
+
 | Type | Color | Icon |
 |---|---|---|
-| `success` | Green | ✅ |
-| `warning` | Orange | ⚠️ |
-| `error` | Red | ❌ |
-| `info` | Blue | ℹ️ |
-| `system` | Purple | 🔔 |
+| `success` | Green | Check |
+| `warning` | Orange | Alert |
+| `error` | Red | X |
+| `info` | Blue | Info |
+| `system` | Purple | Bell |
 
 ---
 
@@ -107,4 +105,3 @@ Users can configure per-channel preferences in Settings:
 | In-app notifications | Always ON (cannot disable) |
 | Email notifications | ON |
 | SMS notifications | OFF (opt-in) |
-| WhatsApp notifications | OFF (opt-in) |

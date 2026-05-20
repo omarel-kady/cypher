@@ -67,7 +67,7 @@
 - Use FastAPI `HTTPException` with appropriate status codes — never return 200 for errors
 - Common codes: `400` (bad input), `401` (unauthenticated), `403` (forbidden), `404` (not found), `409` (conflict/duplicate), `422` (validation error from Pydantic)
 - Include a descriptive `detail` string in every `HTTPException`
-- Catch external service errors (Twilio, SMTP) and log them; do not propagate raw exception messages to clients
+- Catch external service errors (Firebase, Resend, SMTP) and log them; do not propagate raw exception messages to clients
 - Celery task failures: tasks should have retry logic for transient errors; log failures to the task logger
 
 ### Frontend

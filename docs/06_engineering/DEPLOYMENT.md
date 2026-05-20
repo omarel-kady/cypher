@@ -73,13 +73,6 @@ MAIL_USERNAME=your@gmail.com
 MAIL_PASSWORD=your-app-password
 MAIL_FROM=your@gmail.com
 
-# ── Twilio SMS/WhatsApp MFA (falls back to console logging if absent) ────────
-
-TWILIO_ACCOUNT_SID=
-TWILIO_AUTH_TOKEN=
-TWILIO_FROM_NUMBER=
-TWILIO_VERIFY_SERVICE_SID=
-
 # ── File uploads ─────────────────────────────────────────────────────────────
 
 MAX_UPLOAD_SIZE_MB=10

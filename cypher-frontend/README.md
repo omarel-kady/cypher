@@ -141,7 +141,7 @@ resolvedTheme()        // → 'dark' | 'light'  (resolves 'system' via matchMedi
 ## Auth Flow
 
 1. Login → `POST /auth/login` → receives `access_token` + `refresh_token` (or a session token if MFA is enabled).
-2. If MFA method is `SMS` or `WHATSAPP`: `POST /auth/send-mfa-code` returns `{"message": "firebase", "phone_number": "..."}` — client completes phone verification via Firebase SDK and obtains a Firebase ID token.
+2. If MFA method is `SMS`: `POST /auth/send-mfa-code` returns `{"message": "firebase", "phone_number": "..."}` — client completes phone verification via Firebase SDK and obtains a Firebase ID token.
 3. `POST /auth/login/2fa` — submits `{otp_code}` for TOTP/Email, `{firebase_token}` for phone-based MFA, or a face descriptor payload for Face ID MFA.
 4. Tokens stored in Zustand (`authStore`) and `localStorage`.
 5. `axios.js` attaches `Authorization: Bearer <token>` on every request.
@@ -152,12 +152,11 @@ resolvedTheme()        // → 'dark' | 'light'  (resolves 'system' via matchMedi
 1. **TOTP** — authenticator app (Google Authenticator, Authy, etc.)
 2. **Email OTP** — one-time code sent to registered email
 3. **SMS** — Firebase phone auth challenge
-4. **WhatsApp** — Firebase phone auth challenge (WhatsApp delivery)
-5. **Face ID** — in-browser biometric match via `@vladmandic/face-api` (no server-side model)
+4. **Face ID** — in-browser biometric match via `@vladmandic/face-api` (no server-side model)
 
 ## Phone Verification
 
-Phone number verification is required before enabling SMS or WhatsApp MFA. The flow uses Firebase:
+Phone number verification is required before enabling SMS MFA. The flow uses Firebase:
 1. `POST /auth/phone-verify/send` — returns `{"method": "firebase", "phone_number": "..."}`.
 2. Client completes the Firebase phone auth challenge and receives a Firebase ID token.
 3. `POST /auth/phone-verify/check` with `{firebase_token}` — marks `phone_verified = true` on the server.

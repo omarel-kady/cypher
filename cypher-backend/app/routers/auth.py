@@ -150,10 +150,6 @@ class SendMFACodeRequest(BaseModel):
     session_token: str
 
 
-class PhoneVerifyRequest(BaseModel):
-    channel: str = "sms"  # 'sms' or 'whatsapp'
-
-
 class PhoneVerifyCheckRequest(BaseModel):
     firebase_token: str
 
@@ -444,13 +440,13 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
 
     user_uuid = bin_to_uuid(user.user_id)
 
-    if user.mfa_enabled and (user.totp_secret or user.mfa_method in (MFAMethod.EMAIL, MFAMethod.SMS, MFAMethod.WHATSAPP, MFAMethod.FACE_ID)):
+    if user.mfa_enabled and (user.totp_secret or user.mfa_method in (MFAMethod.EMAIL, MFAMethod.SMS, MFAMethod.FACE_ID)):
         session_token = create_access_token({"sub": user_uuid, "mfa_pending": True})
         return {
             "mfa_required": True,
             "session_token": session_token,
             "mfa_method": (user.mfa_method or MFAMethod.TOTP).value,
-            "phone_number": user.phone_number if user.mfa_method in (MFAMethod.SMS, MFAMethod.WHATSAPP) else None,
+            "phone_number": user.phone_number if user.mfa_method == MFAMethod.SMS else None,
         }
 
     return _set_tokens(response, user_uuid)
@@ -481,7 +477,7 @@ def login_2fa(body: MFALoginRequest, response: Response, db: Session = Depends(g
             _record_failed_otp(user, db)
             raise HTTPException(401, "Invalid OTP code")
 
-    elif method in (MFAMethod.SMS, MFAMethod.WHATSAPP):
+    elif method == MFAMethod.SMS:
         if not body.firebase_token:
             raise HTTPException(401, "Firebase phone token required")
         from app.services.firebase_service import verify_firebase_phone_token
@@ -762,11 +758,6 @@ def enable_mfa_sms(current_user: User = Depends(get_current_user), db: Session =
     return {"message": "SMS OTP 2FA enabled"}
 
 
-@router.post("/enable-mfa/whatsapp")
-def enable_mfa_whatsapp(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    raise HTTPException(400, "WhatsApp 2FA is not supported. Use SMS instead.")
-
-
 @router.post("/disable-mfa")
 def disable_mfa(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Disable two-factor authentication entirely."""
@@ -788,7 +779,7 @@ def disable_mfa(current_user: User = Depends(get_current_user), db: Session = De
 
 @router.post("/send-mfa-code")
 def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
-    """Send an OTP via email, SMS, or WhatsApp for the pending MFA login step."""
+    """Send an OTP via email for email MFA, or return Firebase metadata for SMS MFA."""
     try:
         payload = decode_token(body.session_token)
         if not payload.get("mfa_pending"):
@@ -805,7 +796,7 @@ def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
     if method == MFAMethod.TOTP:
         raise HTTPException(400, "Use your authenticator app for TOTP — no code to send")
 
-    if method in (MFAMethod.SMS, MFAMethod.WHATSAPP):
+    if method == MFAMethod.SMS:
         # Phone OTP is sent client-side via Firebase Phone Auth — nothing to do here
         return {"message": "firebase", "phone_number": user.phone_number}
 
@@ -827,7 +818,6 @@ def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
 
 @router.post("/phone-verify/send")
 def phone_verify_send(
-    body: PhoneVerifyRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):

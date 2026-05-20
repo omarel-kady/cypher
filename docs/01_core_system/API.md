@@ -20,7 +20,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 |--------|------|------|-------------|
 | `POST` | `/auth/register` | — | Register a new user (researcher, org_member, staff, admin) |
 | `POST` | `/auth/login` | — | Login — returns `access_token` + `refresh_token`; triggers MFA if enabled |
-| `POST` | `/auth/login/2fa` | — | Submit MFA credential to complete login and receive tokens. For `TOTP`/`EMAIL` methods: body `{otp_code}`. For `SMS`/`WHATSAPP` methods: body `{firebase_token}`. For `FACE_ID`: body `{face_image}` (base64 JPEG) |
+| `POST` | `/auth/login/2fa` | — | Submit MFA credential to complete login and receive tokens. For `TOTP`/`EMAIL` methods: body `{otp_code}`. For `SMS` methods: body `{firebase_token}`. For `FACE_ID`: body `{face_image}` (base64 JPEG) |
 | `POST` | `/auth/refresh` | — | Exchange a refresh token for a new access token |
 | `POST` | `/auth/verify-email` | — | Confirm email with token sent on registration |
 | `POST` | `/auth/resend-verification` | — | Re-send email verification link |
@@ -32,10 +32,9 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 | `POST` | `/auth/confirm-mfa` | Required | Confirm TOTP setup with first OTP code |
 | `POST` | `/auth/enable-mfa/email` | Required | Switch MFA method to email OTP |
 | `POST` | `/auth/enable-mfa/sms` | Required | Switch MFA method to SMS OTP (requires verified phone number) |
-| `POST` | `/auth/enable-mfa/whatsapp` | Required | Switch MFA method to WhatsApp OTP (currently returns 400 — use SMS instead) |
 | `POST` | `/auth/enable-mfa/face` | Required | Enable Face ID 2FA — requires an approved KYC selfie on file |
 | `POST` | `/auth/disable-mfa` | Required | Disable MFA |
-| `POST` | `/auth/send-mfa-code` | — | Send OTP via email before confirming login. For SMS/WhatsApp returns `{"message": "firebase", "phone_number": "..."}` — client should complete verification via Firebase SDK |
+| `POST` | `/auth/send-mfa-code` | — | Send OTP via email before confirming login. For SMS returns `{"message": "firebase", "phone_number": "..."}` — client should complete verification via Firebase SDK |
 | `GET` | `/auth/face-mfa/selfie` | — | Return the KYC selfie as base64 for in-browser face comparison. Protected by MFA session token (`?session_token=`) |
 | `POST` | `/auth/phone-verify/send` | Required | Initiate phone number verification. Returns `{"method": "firebase", "phone_number": "..."}` — client completes via Firebase SDK |
 | `POST` | `/auth/phone-verify/check` | Required | Verify phone number using Firebase ID token `{firebase_token}`. Sets `user.phone_verified = true` |

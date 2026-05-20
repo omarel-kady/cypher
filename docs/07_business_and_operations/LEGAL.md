@@ -75,7 +75,7 @@ sequenceDiagram
 | **Data Sharing** | Never sold to third parties; shared with orgs only as needed for reports |
 | **Cookies** | Essential cookies only (auth token, theme preference) |
 | **Analytics** | Anonymous usage metrics for platform improvement |
-| **Third-Party Services** | NVIDIA NIM (AI), Twilio (SMS), Resend (email), Firebase (phone auth) |
+| **Third-Party Services** | NVIDIA NIM (AI), Resend (email), Firebase (phone auth) |
 
 ---
 

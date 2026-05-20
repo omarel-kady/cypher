@@ -42,11 +42,11 @@ Trade-offs: Cannot revoke individual access tokens before expiry (only refresh t
 
 ---
 
-## Multi-Method MFA (TOTP + Email + SMS + WhatsApp)
+## Multi-Method MFA (TOTP + Email + SMS + Face ID)
 Date: early 2025
-Decision: Support four MFA methods: TOTP (authenticator apps), email OTP, SMS OTP (Twilio), WhatsApp OTP (Twilio).
+Decision: Support four MFA methods: TOTP (authenticator apps), email OTP, SMS OTP (Firebase Phone Auth), and Face ID.
 Reason: Different user populations have different device access; researchers may be in regions where SMS is more reliable than authenticator apps; offering multiple methods increases adoption rate over requiring a single method.
-Trade-offs: More code paths to maintain; Twilio dependency for SMS/WhatsApp; if Twilio is down, those MFA methods fail. All non-TOTP methods require external service credentials to be configured.
+Trade-offs: More code paths to maintain; Firebase and email provider dependencies for non-TOTP methods; if those services are unavailable, affected MFA methods fail. All non-TOTP methods require external service credentials to be configured.
 
 ---
 
@@ -61,7 +61,7 @@ Trade-offs: Accuracy is lower than embedding-based models (e.g., OpenAI embeddin
 ## Celery + Redis for Async Tasks
 Date: early 2025
 Decision: All heavy background operations (email delivery, AI analysis, reputation recalculation, withdrawal processing) run as Celery tasks with Redis as broker and result backend.
-Reason: Keeps API response times fast by offloading work; provides built-in retry logic for transient failures (Twilio/SMTP downtime); enables task monitoring; scales horizontally by adding more Celery workers.
+Reason: Keeps API response times fast by offloading work; provides built-in retry logic for transient failures (email provider or infrastructure downtime); enables task monitoring; scales horizontally by adding more Celery workers.
 Trade-offs: Adds operational complexity (Redis + Celery worker process must be running); task failures are silent unless monitored; eventual consistency for reputation scores (lag between review and score update).
 
 ---

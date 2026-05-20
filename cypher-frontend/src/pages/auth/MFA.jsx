@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 import { sendPhoneOTP, confirmPhoneOTP, destroyRecaptcha } from '../../utils/phoneAuth';
 import { compressImageToBase64 } from '../../utils/imageCompression';
 
-const PHONE_METHODS = ['SMS', 'WHATSAPP'];
+const PHONE_METHODS = ['SMS'];
 
 /* ── Face ID capture component ───────────────────────────────────────── */
 function FaceIdCapture({ sessionToken, onSuccess }) {
@@ -228,7 +228,7 @@ export default function MFA() {
             if (isPhoneMethod) {
                 if (!phoneNumber) throw new Error('Phone number not available');
                 await sendPhoneOTP(phoneNumber);
-                toast.info(`Code sent via ${mfaMethod === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}`);
+                toast.info('Code sent via SMS');
             } else {
                 await authApi.sendMfaCode({ session_token: sessionToken });
                 toast.info('Code sent to your email');

@@ -321,7 +321,7 @@ graph TB
     end
 
     subgraph External["External Services"]
-        Twilio["Twilio\n(SMS / WhatsApp)"]
+        Firebase["Firebase\n(Phone Auth)"]
         SMTP["SMTP\n(email)"]
         Gemini["Google Gemini AI\n(document analysis)"]
         NIM["NVIDIA NIM\n(vulnerability AI)"]
@@ -337,7 +337,7 @@ graph TB
     Redis --> Workers
     Workers --> PG
     Workers --> FS
-    Workers --> Twilio
+    UI --> Firebase
     Workers --> SMTP
     DocTask --> Gemini
     AITask --> NIM

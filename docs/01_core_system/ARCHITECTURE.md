@@ -58,7 +58,7 @@ graph TB
     end
 
     subgraph External["External Integrations"]
-        Twilio["Twilio SMS/WA Gateway"]
+        Firebase["Firebase Phone Auth"]
         SMTP["SMTP / Resend API"]
         NIM["NVIDIA NIM API"]
         Gemini["Google Gemini AI"]
@@ -74,7 +74,7 @@ graph TB
     Workers --> PG
     Workers --> FS
     Workers --> SMTP
-    Workers --> Twilio
+    UI --> Firebase
     AT --> NIM
     DT --> Gemini
     API -->|"StaticFiles /uploads"| FS
@@ -289,7 +289,7 @@ Cypher employs a production-grade relational database design in PostgreSQL.
 | **Local OCR** | **EasyOCR** | Latest | Text extraction from identification cards |
 | **Local Biometrics** | **OpenCV ONNX (YuNet/SFace)** | — | Face recognition & MFA comparison |
 | **MFA Firebase** | **Firebase Admin SDK** | Latest | Verification of mobile OTP tokens |
-| **MFA OTP / SMS** | **Twilio** | Latest | Verification SMS/WhatsApp codes |
+| **Phone MFA / Verification** | **Firebase Admin SDK** | Latest | Verification of Firebase phone tokens for SMS login and phone verification |
 | **Transactional Email**| **Resend API / SMTP** | — | Password resets and platform alerts |
 | **AI Inference** | **NVIDIA NIM API** | Latest | Llama cloud models (OpenAI SDK compatible) |
 | **AI Vision Backup** | **Google Gemini API** | Latest | Backup vision analyzer for KYB verification |

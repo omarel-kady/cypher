@@ -90,17 +90,6 @@ def send_mfa_code_email(email: str, otp_code: str):
         logger.error(f"Failed to send MFA code email to {email}: {e}")
 
 
-@celery_app.task(name="send_mfa_code_sms")
-def send_mfa_code_sms(phone_number: str, otp_code: str):
-    """Send a one-time login code via SMS for SMS 2FA."""
-    logger.info(f"[SMS] Sending MFA code to {phone_number}")
-    try:
-        from app.services.email_service import send_sms
-        send_sms(to=phone_number, body=f"Your Cypher login code is: {otp_code}. Expires in 10 minutes.")
-    except Exception as e:
-        logger.error(f"Failed to send MFA code SMS to {phone_number}: {e}")
-
-
 @celery_app.task(name="send_researcher_declined_notification")
 def send_researcher_declined_notification(org_email: str, program_title: str):
     """Notify the organization that the selected researcher declined the engagement."""

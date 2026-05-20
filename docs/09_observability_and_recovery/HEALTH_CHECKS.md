@@ -78,7 +78,7 @@ Before the FastAPI application accepts traffic, it verifies:
 4. ✅ Upload directory exists and is writable
 5. ✅ JWT secret key is configured
 6. ⚠️ NIM API key (optional — degrades gracefully)
-7. ⚠️ Twilio credentials (optional — email-only MFA if missing)
+7. ⚠️ Firebase service account JSON (optional — SMS MFA unavailable if missing)
 
 ---
 

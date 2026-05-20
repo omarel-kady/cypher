@@ -11,14 +11,14 @@
 ## Phase 1: Foundation ✅ Complete
 
 - [x] User registration and authentication (all user types: Researcher, Org Member, Staff, Admin)
-- [x] Multi-factor authentication — TOTP, Email OTP, SMS OTP, WhatsApp OTP via Twilio
+- [x] Multi-factor authentication — TOTP, Email OTP, SMS OTP via Firebase, and Face ID
 - [x] JWT-based session management with refresh tokens
 - [x] Email verification and password reset flows
 - [x] MFA lockout after 5 failed attempts (15-minute cooldown)
 - [x] Role-based route protection in frontend (`ProtectedRoute.jsx`)
 - [x] Audit logging on all auth events
-- [x] Firebase phone authentication for SMS/WhatsApp MFA (`firebase_service.py`)
-- [x] Phone number verification enforcement before SMS/WhatsApp MFA (`phone_verified` column)
+- [x] Firebase phone authentication for SMS MFA (`firebase_service.py`)
+- [x] Phone number verification enforcement before SMS MFA (`phone_verified` column)
 - [x] reCAPTCHA pre-rendering before OTP send
 - [x] Resend API for transactional email (`RESEND_API_KEY`)
 - [x] Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages

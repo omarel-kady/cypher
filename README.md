@@ -19,7 +19,7 @@ A full-stack web application connecting organizations running bug bounty program
 | **Backend** | FastAPI, SQLAlchemy 2.0, Pydantic 2, Alembic |
 | **Database** | PostgreSQL (local/XAMPP or configurable) |
 | **Task Queue** | Celery + Redis |
-| **Auth** | JWT, bcrypt, TOTP (pyotp), Firebase (phone auth), Twilio (SMS/WhatsApp), Face ID |
+| **Auth** | JWT, bcrypt, TOTP (pyotp), Firebase (phone auth), Resend (email OTP), Face ID |
 | **AI** | NVIDIA NIM (deepseek-r1) — vulnerability analysis, CVSS scoring, duplicate detection, executive summaries |
 | **Frontend** | React 19, Vite, React Router 6 |
 | **Styling** | Tailwind CSS |
@@ -181,12 +181,6 @@ MAIL_FROM=your@gmail.com
 MAX_UPLOAD_SIZE_MB=10
 UPLOAD_DIR=uploads
 PLATFORM_FEE_PERCENT=10
-
-# Twilio (SMS/WhatsApp MFA)
-TWILIO_ACCOUNT_SID=
-TWILIO_AUTH_TOKEN=
-TWILIO_FROM_NUMBER=
-TWILIO_VERIFY_SERVICE_SID=
 
 # KYC settings
 KYC_MAX_SUBMISSIONS_PER_DAY=3
@@ -366,7 +360,7 @@ npm run stop
 ## Key Features
 
 - **Researcher scoring & leaderboard** — reputation points accumulated from accepted reports, severity multipliers, and program activity; ranked leaderboard visible to all authenticated users
-- **5-method MFA** — TOTP (authenticator app), Email OTP, SMS, WhatsApp, and Face ID (webcam-based liveness match via `@vladmandic/face-api`)
+- **4-method MFA** — TOTP (authenticator app), Email OTP, SMS, and Face ID (webcam-based liveness match via `@vladmandic/face-api`)
 - **NVIDIA NIM AI pipeline** — deepseek-r1 powers vulnerability severity analysis, CVSS scoring, duplicate detection, and executive summary generation; degrades gracefully when `NVIDIA_API_KEY` is absent
 - **VPN testing environment** — 5-phase flow: (1) server setup & WireGuard key provisioning, (2) MFA confirmation, (3) device compliance check, (4) session activation, (5) anomaly monitoring & session logging
 - **KYC identity verification** — OCR extraction (EasyOCR), face liveness match, admin review workflow
@@ -401,7 +395,7 @@ python seed_egyptian_data.py
 ## Authentication & Security
 
 - **JWT** access tokens (30 min) + refresh tokens (7 days)
-- **MFA** via TOTP (authenticator app), Email OTP, SMS (Twilio), WhatsApp (Twilio), or Face ID (webcam liveness)
+- **MFA** via TOTP (authenticator app), Email OTP, SMS (Firebase), or Face ID (webcam liveness)
 - **Password reset** via email link
 - **KYC identity verification** for researchers (ID document OCR, face liveness match, admin review)
 - **Document verification** (KYC) for organizations

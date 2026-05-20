@@ -122,7 +122,7 @@ current_user: Optional[User] = Depends(get_optional_user)
 
 #### Celery tasks
 Three task modules under `app/tasks/`:
-- `email_tasks.py` — email/SMS/WhatsApp delivery
+- `email_tasks.py` — email delivery and notification fan-out
 - `finance_tasks.py` — AI duplicate detection, CVSS scoring, reputation recalculation, withdrawal processing
 - `kyc_tasks.py` — OCR extraction, face liveness match, cross-validation, KYC status update
 
@@ -477,6 +477,6 @@ REDIS_URL=redis://127.0.0.1:6379/0
 FRONTEND_URL=http://localhost:5173
 ```
 
-Optional (graceful fallback to console logging if absent): `MAIL_*`, `TWILIO_*`.
+Optional (graceful fallback to console logging if absent): `MAIL_*`, `RESEND_API_KEY`.
 
 The frontend reads `VITE_API_URL` from `cypher-frontend/.env.local` (optional; defaults to `http://localhost:8000`).

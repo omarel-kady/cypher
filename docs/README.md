@@ -68,6 +68,7 @@ Main business modules — one file per feature area.
 | [ORGANIZATION.md](02_platform_modules/ORGANIZATION.md) | Onboarding, KYB verification, scope setup, bounty management |
 | [TRIAGE.md](02_platform_modules/TRIAGE.md) | Report validation, duplicate handling, AI-assisted review, queue management |
 | [ADMIN.md](02_platform_modules/ADMIN.md) | Admin powers, emergency controls, moderation, system monitoring |
+| [DASHBOARD_ANALYTICS.md](02_platform_modules/DASHBOARD_ANALYTICS.md) | Unified dashboards, KPIs, data analysis, data science, and admin command center |
 | [REPUTATION.md](02_platform_modules/REPUTATION.md) | Scoring formulas, trust levels, penalties, reputation decay |
 | [PROGRAMS.md](02_platform_modules/PROGRAMS.md) | Program lifecycle, public/private, VPN programs, scope, rewards |
 | [REPORTS.md](02_platform_modules/REPORTS.md) | Report structure, evidence handling, PoC requirements, CVSS rules |
@@ -117,7 +118,7 @@ Real-time platform logic.
 | [LIVE_UPDATES.md](05_realtime_and_events/LIVE_UPDATES.md) | Event-to-UI mapping, Zustand stores, TanStack cache invalidation |
 | [QUEUE_SYNC.md](05_realtime_and_events/QUEUE_SYNC.md) | Triage queue sync, auto-assignment algorithm |
 | [ONLINE_STATUS.md](05_realtime_and_events/ONLINE_STATUS.md) | Redis presence keys, heartbeat protocol |
-| [NOTIFICATIONS.md](05_realtime_and_events/NOTIFICATIONS.md) | Multi-channel alerts (email, SMS, WhatsApp, in-app) |
+| [NOTIFICATIONS.md](05_realtime_and_events/NOTIFICATIONS.md) | Multi-channel alerts (email, SMS, in-app) |
 | [ACTIVITY_FEED.md](05_realtime_and_events/ACTIVITY_FEED.md) | Event log, activity types, retention policies |
 
 ---
@@ -201,7 +202,7 @@ Temporary operational docs.
 | **Backend** | FastAPI, SQLAlchemy 2.0, Pydantic 2, Alembic |
 | **Database** | PostgreSQL |
 | **Task Queue** | Celery + Redis |
-| **Auth** | JWT, bcrypt, TOTP, Firebase, Twilio, Face ID |
+| **Auth** | JWT, bcrypt, TOTP, Firebase, Resend, Face ID |
 | **AI** | NVIDIA NIM (deepseek-r1), SentenceTransformers, scikit-learn, YuNet/SFace |
 | **Frontend** | React 19, Vite, React Router 6, Tailwind CSS |
 | **State** | Zustand + TanStack Query |
