@@ -3,19 +3,15 @@
 ## Document Metadata
 - **Type:** Architecture & System
 - **Tags:** `documentation`, `uml`, `cypher`
-- **Relationships:** Depends on platform context and complements implementation references.
-- **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
-
-
-> Auto-generated — reflects codebase as of `2026-04-26`.  
-> Re-run `md-sync` after structural changes to regenerate.
+- **Relationships:** Depends on platform context and complements architecture references.
+- **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
+- **Last Updated:** 2026-05-20
 
 ---
 
 ## Entity-Relationship Diagram (Core Tables)
 
-The platform's main domains and their relationships.
+The platform's main database domains and their relationships.
 
 ```mermaid
 erDiagram
@@ -292,25 +288,25 @@ erDiagram
 
 ## Component Diagram
 
-Top-level architecture showing service boundaries.
+Top-level component boundaries showing package layers and network connections.
 
 ```mermaid
 graph TB
-    subgraph Browser["Browser (SPA)"]
+    subgraph Browser["Browser (SPA Client)"]
         React["React 19 + Vite"]
         Zustand["Zustand\n(auth / UI state)"]
         TQ["TanStack Query\n(server state)"]
         Axios["axios.js\n(JWT interceptor)"]
     end
 
-    subgraph API["FastAPI (port 8000)"]
+    subgraph API["FastAPI (port 8000 Web Server)"]
         Routers["Routers\n(HTTP layer)"]
         Services["Services\n(business logic)"]
         Models["SQLAlchemy Models"]
         Deps["dependencies.py\n(get_current_user)"]
     end
 
-    subgraph Workers["Celery Workers"]
+    subgraph Workers["Celery Work Queue Processors"]
         EmailTask["email_tasks.py"]
         FinanceTask["finance_tasks.py"]
         KYCTask["kyc_tasks.py"]
@@ -350,6 +346,143 @@ graph TB
 
 ---
 
+## Use Case Diagram
+
+System capabilities and operations partitioned by role constraints.
+
+```mermaid
+graph TD
+    subgraph Roles["System Actors"]
+        Researcher["Researcher"]
+        Org["Org Member"]
+        Triage["Triage Staff"]
+        Admin["Admin / Super Admin"]
+    end
+
+    subgraph ResearcherActions["Researcher Operations"]
+        UC_R1["Complete Profile / KYC Upload"]
+        UC_R2["Apply to Program (NDA Setup)"]
+        UC_R3["Access target via WireGuard VPN"]
+        UC_R4["Submit Vulnerability Report (PDFs)"]
+        UC_R5["Request Balance Withdrawal"]
+    end
+
+    subgraph OrgActions["Organization Operations"]
+        UC_O1["Create Program / Configure Reward Matrix"]
+        UC_O2["Approve Onboarding Handshake"]
+        UC_O3["Hold Escrow Invoice Payment"]
+        UC_O4["Authorize Final Bounty Payout"]
+        UC_O5["Raise Rating Dispute"]
+    end
+
+    subgraph TriageActions["Triage Queue Operations"]
+        UC_T1["Inspect Triage Queue"]
+        UC_T2["Run similarity checks & AI summaries"]
+        UC_T3["Override AI Severity / Accept report"]
+        UC_T4["Request AI Remediation Suggestions"]
+    end
+
+    subgraph AdminActions["Administration Operations"]
+        UC_A1["Approve Researcher KYC & Org KYB"]
+        UC_A2["Manage user status & Ban spammers"]
+        UC_A3["Resolve disputes"]
+        UC_A4["Super Admin: Toggle NVIDIA NIM flags"]
+    end
+
+    Researcher --> UC_R1
+    Researcher --> UC_R2
+    Researcher --> UC_R3
+    Researcher --> UC_R4
+    Researcher --> UC_R5
+
+    Org --> UC_O1
+    Org --> UC_O2
+    Org --> UC_O3
+    Org --> UC_O4
+    Org --> UC_O5
+
+    Triage --> UC_T1
+    Triage --> UC_T2
+    Triage --> UC_T3
+    Triage --> UC_T4
+
+    Admin --> UC_A1
+    Admin --> UC_A2
+    Admin --> UC_A3
+    Admin --> UC_A4
+```
+
+---
+
+## Activity Diagram (Vulnerability Triage Pipeline)
+
+Flowchart mapping report submission, duplicate checks, NLP, NVIDIA NIM consensus scoring, and triage review.
+
+```mermaid
+flowchart TD
+    Start([Researcher Submits Report]) --> CheckTarget{Program Active?}
+    CheckTarget -->|No| RejectReport([Reject Submission])
+    CheckTarget -->|Yes| InsertDB[Insert Vulnerability Report & Bug records]
+    
+    InsertDB --> EnqueueCelery[Enqueue Celery ai_tasks.analyze_report_ai]
+    EnqueueCelery --> RunTFIDF[Run local TF-IDF similarity match vs accepted program bugs]
+    
+    RunTFIDF --> CheckSimilarity{Similarity Score > 0.80?}
+    CheckSimilarity -->|Yes| FlagDuplicate[Link bugs via Similar_Bug records & Flag as Duplicate]
+    CheckSimilarity -->|No| ProceedTriage[Proceed with Scoring]
+    FlagDuplicate --> ProceedTriage
+    
+    ProceedTriage --> CheckNIMToggle{Redis nim_enabled?}
+    
+    CheckNIMToggle -->|Yes| NIMCall[Call meta/llama-3.3-70b-instruct for CVSS / Severity]
+    CheckNIMToggle -->|No| LocalNLP[Call local BERT embedder & MLPClassifier]
+    
+    NIMCall --> ReconcileCVSS[Reconcile CVSS score into Severity Tier]
+    LocalNLP --> ReconcileCVSS
+    
+    ReconcileCVSS --> WriteTriage[Write Triage Record & Update Bug status to IN_TRIAGE]
+    
+    WriteTriage --> StaffReview{Triage Staff Decision}
+    
+    StaffReview -->|Reject / Duplicate| MarkRejected[Update bug status to REJECTED / DUPLICATE]
+    StaffReview -->|Needs Info| MarkNeedsInfo[Update bug status to NEEDS_INFO & notify researcher]
+    StaffReview -->|Accept| MarkAccepted[Update bug status to ACCEPTED & notify Organization]
+    
+    MarkAccepted --> OrgConfirm{Organization Accept & Pay?}
+    OrgConfirm -->|Yes| Payout[Debit Org / Credit Researcher via Ledger]
+    OrgConfirm -->|No - Dispute| DisputeResolve[Admin reviews dispute and issues final verdict]
+```
+
+---
+
+## Communication Diagram
+
+System component linkages and chronological messaging path routing.
+
+```mermaid
+graph TD
+    ResearcherClient["1: Researcher Client"]
+    FastAPIApp["2: FastAPI Web Server"]
+    PostgresDB[("3: PostgreSQL DB")]
+    RedisQueue[("4: Redis Message Broker")]
+    CeleryWorker["5: Celery Task Worker"]
+    NIMApi["6: NVIDIA NIM API"]
+    StaffClient["7: Triage Staff Client"]
+
+    ResearcherClient -->|1. Submit Report POST /reports| FastAPIApp
+    FastAPIApp -->|2. Query user/program context| PostgresDB
+    FastAPIApp -->|3. Save report and bugs| PostgresDB
+    FastAPIApp -->|4. Push analyze job to queue| RedisQueue
+    RedisQueue -->|5. Deliver job payload| CeleryWorker
+    CeleryWorker -->|6. Check duplicate corpus| PostgresDB
+    CeleryWorker -->|7. Query CVSS/Severity analysis| NIMApi
+    CeleryWorker -->|8. Record triage result| PostgresDB
+    StaffClient -->|9. Pull triage queue GET /triage| FastAPIApp
+    FastAPIApp -->|10. Read triage annotations| PostgresDB
+```
+
+---
+
 ## Sequence Diagram — Researcher Submits Vulnerability Report
 
 ```mermaid
@@ -366,7 +499,7 @@ sequenceDiagram
     API->>DB: INSERT vulnerability_report + bug rows
     API->>DB: INSERT attachments (if any)
     API->>Q: enqueue analyze_report task
-    API-->>R: 201 Created {report_id}
+    API-->>R: 210 Created {report_id}
 
     Note over Q,W: Async (seconds later)
     W->>DB: load report + all bugs
@@ -442,41 +575,7 @@ sequenceDiagram
 
 ---
 
-## State Diagram — Report Lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> DRAFT
-    DRAFT --> SUBMITTED : researcher submits
-    SUBMITTED --> IN_REVIEW : triage picks up
-    IN_REVIEW --> ACCEPTED : triage accepts
-    IN_REVIEW --> REJECTED : triage rejects
-    IN_REVIEW --> DISPUTED : researcher disputes
-    ACCEPTED --> RESOLVED : org pays bounty
-    DISPUTED --> IN_REVIEW : admin re-opens
-```
-
----
-
-## State Diagram — Application & Onboarding Lifecycle
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING : researcher applies
-    PENDING --> SELECTED : org selects
-    PENDING --> REJECTED : org rejects
-    PENDING --> CANCELLED : researcher withdraws
-    SELECTED --> ACCEPTED : researcher accepts (3-way handshake)
-    SELECTED --> WITHDRAWN : researcher declines
-    ACCEPTED --> ACTIVE : NDA signed + escrow funded
-    ACTIVE --> [*] : engagement complete
-```
-
----
-
 ## Sequence Diagram — Face ID MFA Setup & Login
-
-The platform supports `FACE_ID` as an MFA method. During setup, the KYC selfie stored during identity verification becomes the reference biometric. At login the user captures a live frame which is compared server-side using YuNet (face detector) and SFace (recognizer) via ONNX Runtime. A cosine-similarity score above the `FACE_MFA_THRESHOLD` (default 60) grants a JWT.
 
 ```mermaid
 sequenceDiagram
@@ -526,8 +625,6 @@ sequenceDiagram
 ---
 
 ## Sequence Diagram — NVIDIA NIM AI Vulnerability Analysis
-
-NVIDIA NIM provides four AI capabilities: deep vulnerability reasoning (deepseek-r1 / llama-3.3-70b), executive summary generation (llama-3.2-3b), remediation suggestions (llama-3.1-405b), and KYB document vision analysis (llama-3.2-11b-vision). The service degrades gracefully when `NVIDIA_API_KEY` is absent or disabled by a Super Admin via the Redis toggle `platform:nim_enabled`. All user-supplied text is sanitized against prompt injection before being sent to the model. Responses are validated for schema correctness and fall back to safe defaults on error.
 
 ```mermaid
 sequenceDiagram
@@ -586,8 +683,6 @@ sequenceDiagram
 
 ## Sequence Diagram — VPN Secure Testing Session (5 Phases)
 
-Researchers access program targets through a WireGuard VPN. The flow enforces five security gates before a session is active: credential provisioning, TOTP MFA confirmation, device compliance posture check, RBAC allowed-IP matrix validation, and live session anomaly detection. KYC identity verification is a prerequisite for VPN access (G5 gate).
-
 ```mermaid
 sequenceDiagram
     participant R as Researcher (Browser)
@@ -634,7 +729,7 @@ sequenceDiagram
     Note over Admin,API: ── Phase 4: RBAC Access Matrix (Admin) ──
     Admin->>API: GET /admin/vpn/rbac
     API->>VPN: ROLE_ALLOWED_IPS matrix (split-tunnel CIDRs per role)
-    API-->>Admin: {access_matrix: [{role, allowed_ips, description}]}\nRESEARCHER → program subnet\nADMIN → all systems + mgmt plane
+    API-->>Admin: {access_matrix: [{role, allowed_ips, description}]}
 
     Note over R,API: ── Phase 5: Session Connect & Anomaly Detection ──
     R->>API: POST /programs/{id}/testing/session/connect {source_ip}
@@ -660,8 +755,6 @@ sequenceDiagram
 
 ## State Diagram — Organization Verification
 
-Organizations must pass a KYB (Know Your Business) verification flow before they can publish programs. The owner submits legal documents via the onboarding wizard; an admin reviews and either approves or rejects. NVIDIA NIM vision analysis pre-scores each document to assist the reviewer.
-
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING : organization created (register)
@@ -678,4 +771,49 @@ stateDiagram-v2
 
 ---
 
-*Last updated: 2026-05-09*
+## State Diagram — Vulnerability Report States
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> SUBMITTED : researcher submits
+    SUBMITTED --> IN_REVIEW : triage picks up
+    IN_REVIEW --> ACCEPTED : triage accepts
+    IN_REVIEW --> REJECTED : triage rejects
+    IN_REVIEW --> NEEDS_INFO : more details needed
+    IN_REVIEW --> DISPUTED : researcher disputes
+    ACCEPTED --> RESOLVED : org pays bounty
+    DISPUTED --> IN_REVIEW : admin reopens
+```
+
+---
+
+## State Diagram — Program States
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> PUBLISHED : org publishes
+    PUBLISHED --> CLOSED : org closes
+    CLOSED --> PUBLISHED : org reopens
+    CLOSED --> ARCHIVED : permanent archive
+```
+
+---
+
+## State Diagram — Application & Handshake States
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING : researcher applies
+    PENDING --> SELECTED : org selects
+    PENDING --> REJECTED : org rejects
+    PENDING --> WITHDRAWN : researcher cancels
+    SELECTED --> ACCEPTED : researcher accepts
+    SELECTED --> WITHDRAWN : researcher declines
+    ACCEPTED --> NDA_SIGNED : researcher signs NDA
+    NDA_SIGNED --> PENDING_ESCROW : awaiting escrow funding
+    PENDING_ESCROW --> ACTIVE : escrow payment hold authorized
+    ACTIVE --> COMPLETED : engagement completed
+    ACTIVE --> SUSPENDED : safety compliance violation
+```
