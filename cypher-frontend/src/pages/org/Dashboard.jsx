@@ -23,7 +23,8 @@ import { formatMoney } from '../../utils/money';
 // ── Design tokens ──────────────────────────────────────────────────────────
 const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-500';
 const GRID_COLOR = 'rgba(255,255,255,0.03)';
-const AXIS_COLOR = 'rgba(255,255,255,0.3)';
+const AXIS_COLOR = 'rgba(255,255,255,0.6)';
+const AXIS_LABEL_COLOR = 'rgba(255,255,255,0.4)';
 
 const SEVERITY_COLORS = {
     CRITICAL: '#ef4444',
@@ -771,7 +772,7 @@ export default function OrgDashboard() {
                                             tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }}
                                             axisLine={false}
                                             tickLine={false}
-                                            label={{ value: 'Date', position: 'insideBottom', offset: -18, fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
+                                            label={{ value: 'Date', position: 'insideBottom', offset: -18, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}
                                         />
                                         <YAxis
                                             tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }}
@@ -779,7 +780,7 @@ export default function OrgDashboard() {
                                             tickLine={false}
                                             allowDecimals={false}
                                             width={38}
-                                            label={{ value: 'Submissions', angle: -90, position: 'insideLeft', offset: 10, dy: 40, fill: 'rgba(255,255,255,0.2)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}
+                                            label={{ value: 'Submissions', angle: -90, position: 'insideLeft', offset: 10, dy: 40, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}
                                         />
                                         <Tooltip content={<ChartTooltip />} />
                                         <Area type="monotone" dataKey="submissions" name="Vulnerability Submissions"
@@ -847,10 +848,10 @@ export default function OrgDashboard() {
                         <PremiumCard title="Severity Breakdown" icon={BarChart3}>
                             <div className="h-64">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={severityData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                    <BarChart data={severityData} margin={{ top: 10, right: 20, left: 10, bottom: 30 }}>
                                         <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
-                                        <XAxis dataKey="severity" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                        <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                        <XAxis dataKey="severity" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} label={{ value: 'Severity', position: 'insideBottom', offset: -18, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }} />
+                                        <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} allowDecimals={false} width={38} label={{ value: 'Count', angle: -90, position: 'insideLeft', offset: 10, dy: 20, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }} />
                                         <Tooltip content={<ChartTooltip />} />
                                         <Bar dataKey="count" name="Identified Bugs" radius={[8, 8, 0, 0]}>
                                             {severityData.map((entry, index) => (
@@ -866,10 +867,10 @@ export default function OrgDashboard() {
                         <PremiumCard title="Financial Analytics & Disbursements" icon={CreditCard} actions={<span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">6 Months Trend</span>}>
                             <div className="h-64">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={financeTrendData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                                    <LineChart data={financeTrendData} margin={{ top: 10, right: 20, left: 20, bottom: 30 }}>
                                         <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
-                                        <XAxis dataKey="month" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                        <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                        <XAxis dataKey="month" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} label={{ value: 'Month', position: 'insideBottom', offset: -18, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }} />
+                                        <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} width={65} label={{ value: 'Amount (EGP)', angle: -90, position: 'insideLeft', offset: 20, dy: 45, fill: AXIS_LABEL_COLOR, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }} />
                                         <Tooltip content={<ChartTooltip />} />
                                         <Legend verticalAlign="top" height={36} iconSize={8} iconType="circle" wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#888' }} />
                                         <Line type="monotone" dataKey="escrow" name="Escrow Pledges" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4, fill: '#111214', stroke: '#f59e0b', strokeWidth: 2 }} activeDot={{ r: 6 }} />
