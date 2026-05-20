@@ -14,7 +14,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 
 ---
 
-## Authentication — `/auth`
+## Authentication — `/auth`"""""
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
