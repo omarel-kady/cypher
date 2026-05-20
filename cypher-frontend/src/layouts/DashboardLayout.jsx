@@ -396,7 +396,7 @@ export function AdminLayout({ children }) {
         { to: '/admin/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
         { to: '/admin/command-center', icon: BarChart2, label: t('sidebar.commandCenter') },
         { to: '/admin/reports', icon: FileText, label: t('sidebar.reports') },
-        { to: '/admin/organizations', icon: Building2, label: t('nav.programs') },
+        { to: '/admin/organizations', icon: Building2, label: t('sidebar.organizations') },
         { to: '/admin/finance', icon: DollarSign, label: t('sidebar.finance') },
         { to: '/admin/documents', icon: ShieldCheck, label: t('sidebar.validation') },
         { to: '/admin/users', icon: User, label: t('sidebar.users') },

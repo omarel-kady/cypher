@@ -4,10 +4,10 @@ import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common.
 import {
     FileText, CheckCircle, XCircle, ScanFace, AlertTriangle,
     ExternalLink, ChevronDown, ChevronUp, Bot, User, Loader2,
-    Clock, RefreshCw, ShieldCheck
+    Clock, RefreshCw, ShieldCheck, Building2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ScrollReveal } from '../../components/animation';
 import KYCReportCard from '../../components/kyc/KYCReportCard';
 
@@ -85,6 +85,12 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
                         <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-white font-semibold text-sm">{docLabel}</span>
                             <AiScoreBadge score={doc.ai_analysis_score} />
+                            {doc.organization && (
+                                <span className="flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">
+                                    <Building2 className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                                    {doc.organization.name}
+                                </span>
+                            )}
                         </div>
                         {doc.user_description && (
                             <p className="text-xs text-gray-400 mt-0.5 truncate max-w-md">{doc.user_description}</p>
@@ -214,10 +220,45 @@ export default function DocumentVerification() {
     const [isProcessing, setIsProcessing]   = useState(false);
     const queryClient = useQueryClient();
 
+    const [selectedOrgId, setSelectedOrgId] = useState('');
+    const [orgSearch, setOrgSearch]         = useState('');
+    const [dropdownOpen, setDropdownOpen]   = useState(false);
+    const dropdownRef = useRef(null);
+
+    // Fetch organizations list for filtering
+    const { data: orgsData } = useQuery({
+        queryKey: ['admin-organizations-list'],
+        queryFn: () => adminApi.getOrganizations({ page_size: 100 }).then(r => r.data?.items ?? []),
+        enabled: activeTab === 'Document Validation',
+    });
+
+    const orgs = orgsData ?? [];
+    const filteredOrgs = orgs.filter(o =>
+        o.name.toLowerCase().includes(orgSearch.toLowerCase()) ||
+        (o.owner_name && o.owner_name.toLowerCase().includes(orgSearch.toLowerCase()))
+    );
+
+    const selectedOrgName = orgs.find(o => o.org_id === selectedOrgId)?.name || 'All Organizations';
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setDropdownOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
     // Admin doc queue
     const { data: documentsData, isLoading: docsLoading, refetch: refetchDocs } = useQuery({
-        queryKey: ['adminDocuments'],
-        queryFn: () => adminApi.getDocuments({ status: 'PENDING', page: 1, page_size: 50 }).then(r => r.data),
+        queryKey: ['adminDocuments', selectedOrgId],
+        queryFn: () => adminApi.getDocuments({
+            status: 'PENDING',
+            organization_id: selectedOrgId || undefined,
+            page: 1,
+            page_size: 50
+        }).then(r => r.data),
         enabled: activeTab === 'Document Validation',
         refetchInterval: activeTab === 'Document Validation' ? 8000 : false,
     });
@@ -306,14 +347,76 @@ export default function DocumentVerification() {
                     )}
 
                     {/* Queue header */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <h2 className="text-base font-bold text-white">Organization Documents</h2>
-                        <button
-                            onClick={() => refetchDocs()}
-                            className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white border border-gray-700 hover:border-gray-500 px-3 py-1.5 rounded-lg transition-colors"
-                        >
-                            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-                        </button>
+                        <div className="flex items-center gap-3">
+                            {/* Searchable Dropdown for Organizations */}
+                            <div className="relative" ref={dropdownRef}>
+                                <button
+                                    onClick={() => setDropdownOpen(!dropdownOpen)}
+                                    className="flex items-center justify-between gap-2 text-xs text-zinc-300 hover:text-white border border-white/10 hover:border-white/20 bg-zinc-900/60 px-3 py-2 rounded-lg transition-colors w-64 text-left h-[38px]"
+                                >
+                                    <div className="flex items-center gap-2 truncate">
+                                        <Building2 className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                                        <span className="truncate">{selectedOrgName}</span>
+                                    </div>
+                                    <ChevronDown className="h-3 w-3 text-zinc-500 shrink-0" />
+                                </button>
+
+                                {dropdownOpen && (
+                                    <div className="absolute right-0 mt-1.5 w-64 rounded-xl bg-zinc-950 border border-white/10 shadow-2xl z-50 p-2 space-y-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Search organization..."
+                                            value={orgSearch}
+                                            onChange={e => setOrgSearch(e.target.value)}
+                                            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            onClick={e => e.stopPropagation()}
+                                        />
+                                        <div className="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar">
+                                            <button
+                                                onClick={() => {
+                                                    setSelectedOrgId('');
+                                                    setOrgSearch('');
+                                                    setDropdownOpen(false);
+                                                }}
+                                                className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                                                    selectedOrgId === '' ? 'bg-indigo-600 text-white font-semibold' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                                }`}
+                                            >
+                                                All Organizations
+                                            </button>
+                                            {filteredOrgs.length === 0 ? (
+                                                <div className="text-zinc-600 text-center py-3 text-xs italic">No orgs found</div>
+                                            ) : (
+                                                filteredOrgs.map(o => (
+                                                    <button
+                                                        key={o.org_id}
+                                                        onClick={() => {
+                                                            setSelectedOrgId(o.org_id);
+                                                            setOrgSearch('');
+                                                            setDropdownOpen(false);
+                                                        }}
+                                                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors truncate ${
+                                                            selectedOrgId === o.org_id ? 'bg-indigo-600 text-white font-semibold' : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                                                        }`}
+                                                    >
+                                                        {o.name}
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <button
+                                onClick={() => refetchDocs()}
+                                className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white border border-gray-700 hover:border-gray-500 px-3 py-2 rounded-lg transition-colors h-[38px] shrink-0"
+                            >
+                                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+                            </button>
+                        </div>
                     </div>
 
                     {docsLoading ? (

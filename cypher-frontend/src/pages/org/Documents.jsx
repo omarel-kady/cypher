@@ -234,6 +234,7 @@ export default function OrgDocuments() {
       setShowUpload(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
       queryClient.invalidateQueries({ queryKey: ['my-org-documents'] });
+      queryClient.invalidateQueries({ queryKey: ['my-org'] });
     },
     onError: (err) => toast.error(err?.response?.data?.detail || 'Upload failed.'),
   });

@@ -29,6 +29,8 @@ export function StatusBadge({ status }) {
         VERIFIED: 'badge-active', // Added for Org verification
         DRAFT: 'badge-draft',
         PENDING: 'badge-pending',
+        PENDING_SUBMISSION: 'badge-draft', // gray badge
+        PENDING_VERIFICATION: 'badge-pending', // yellow badge
         PENDING_ESCROW: 'badge-pending',
         CLOSED: 'badge-closed',
         REJECTED: 'badge-rejected',

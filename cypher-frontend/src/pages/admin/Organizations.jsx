@@ -17,6 +17,13 @@ const STATUS_TABS = [
 ]
 
 function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
+    let displayStatus = org.verified_status;
+    if (org.verified_status === 'PENDING') {
+        displayStatus = 'PENDING_SUBMISSION';
+    } else if (org.verified_status === 'SUBMITTED') {
+        displayStatus = 'PENDING_VERIFICATION';
+    }
+
     return (
         <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
@@ -28,7 +35,7 @@ function PremiumOrgCard({ org, onVerify, onReject, isPending }) {
                     {org.logo_url ? <img src={org.logo_url} alt="" className="w-full h-full object-cover" /> : <div className="text-xl font-semibold text-indigo-400">{org.name[0]}</div>}
                 </div>
                 <div className="flex flex-col gap-1.5 items-end">
-                    <StatusBadge status={org.verified_status} />
+                    <StatusBadge status={displayStatus} />
                     <div className="text-xs text-gray-500">{org.industry || 'Other'}</div>
                 </div>
             </div>
@@ -134,9 +141,9 @@ export default function Organizations() {
 
             <ScrollReveal once={false} delay={0.1} distance={20}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <PremiumStatBox title="Total Organizations" value={total} icon={Building2} color="indigo" trend="SYNCED" />
-                <PremiumStatBox title="Pending Verification" value={orgs.filter(o => o.verified_status === 'SUBMITTED').length} icon={Zap} color="amber" trend="URGENT" />
-                <PremiumStatBox title="Verified Orgs" value={orgs.filter(o => o.verified_status === 'VERIFIED').length} icon={ShieldCheck} color="emerald" trend="+4" />
+                <PremiumStatBox title="Total Organizations" value={data?.data?.stats?.total ?? total} icon={Building2} color="indigo" trend="SYNCED" />
+                <PremiumStatBox title="Pending Verification" value={data?.data?.stats?.submitted ?? 0} icon={Zap} color="amber" trend="URGENT" />
+                <PremiumStatBox title="Verified Orgs" value={data?.data?.stats?.verified ?? 0} icon={ShieldCheck} color="emerald" trend="+4" />
                 <PremiumStatBox title="Total Activity" value="SYNC" icon={Globe} color="blue" trend="LIVE" />
             </div>
             </ScrollReveal>

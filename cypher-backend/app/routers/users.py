@@ -615,12 +615,26 @@ async def upload_document(
     )
     db.add(doc)
     db.commit()
+
+    # Automatically submit organization for verification if status is PENDING or REJECTED
+    from app.models.org import Organization, Organization_Member, OrgVerifiedStatus
+    org_member = db.query(Organization_Member).filter(Organization_Member.user_id == current_user.user_id).first()
+    if org_member:
+        org = db.query(Organization).filter(
+            Organization.organization_id == org_member.organization_id,
+            Organization.deleted_at == None
+        ).first()
+        if org and org.verified_status in (OrgVerifiedStatus.PENDING, OrgVerifiedStatus.REJECTED):
+            org.verified_status = OrgVerifiedStatus.SUBMITTED
+            org.updated_at = datetime.now(timezone.utc)
+            db.commit()
     
     # Trigger Gemini Document AI Task
     from app.tasks.doc_tasks import process_org_document
     process_org_document.delay(doc.document_id)
 
     return {"message": "Document submitted for verification", "document_id": bin_to_uuid(doc.document_id)}
+
 
 
 @router.post("/me/profile-picture")

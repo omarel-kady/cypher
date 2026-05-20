@@ -184,6 +184,7 @@ def admin_stats(
 @router.get("/documents")
 def list_pending_documents(
     status: Optional[str] = Query(None),
+    organization_id: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -200,23 +201,48 @@ def list_pending_documents(
     else:
         query = query.filter(Verification_Document.verification_status == VerificationStatus.PENDING)
 
+    if organization_id:
+        from app.models.org import Organization_Member
+        query = query.join(
+            Organization_Member,
+            Verification_Document.user_id == Organization_Member.user_id
+        ).filter(
+            Organization_Member.organization_id == uuid_to_bin(organization_id),
+            Organization_Member.is_active == True
+        )
+
     total = query.count()
     docs = query.order_by(Verification_Document.submitted_at.asc()).offset((page - 1) * page_size).limit(page_size).all()
 
+    items = []
+    for d in docs:
+        from app.models.org import Organization, Organization_Member
+        org_member = db.query(Organization_Member).filter(
+            Organization_Member.user_id == d.user_id,
+            Organization_Member.is_active == True
+        ).first()
+        org_info = None
+        if org_member:
+            org = db.query(Organization).filter(Organization.organization_id == org_member.organization_id).first()
+            if org:
+                org_info = {
+                    "organization_id": bin_to_uuid(org.organization_id),
+                    "name": org.name
+                }
+        items.append({
+            "document_id": bin_to_uuid(d.document_id),
+            "user_id": bin_to_uuid(d.user_id),
+            "document_type": d.document_type,
+            "submitted_at": d.submitted_at,
+            "file_path": d.file_path,
+            "user_description": d.user_description,
+            "ai_analysis_score": d.ai_analysis_score,
+            "ai_analysis_feedback": d.ai_analysis_feedback,
+            "organization": org_info,
+        })
+
     return {
-        "items": [
-            {
-                "document_id": bin_to_uuid(d.document_id),
-                "user_id": bin_to_uuid(d.user_id),
-                "document_type": d.document_type,
-                "submitted_at": d.submitted_at,
-                "file_path": d.file_path,
-                "user_description": d.user_description,
-                "ai_analysis_score": d.ai_analysis_score,
-                "ai_analysis_feedback": d.ai_analysis_feedback,
-            }
-            for d in docs
-        ],
+        "items": items,
         "total": total, "page": page, "page_size": page_size,
         "pages": (total + page_size - 1) // page_size,
     }
@@ -981,7 +1007,11 @@ def admin_list_organizations(
 
     query = db.query(Organization, User).join(User, Organization.owner_id == User.user_id)
     if verified_status:
-        query = query.filter(Organization.verified_status == verified_status)
+        from app.models.org import OrgVerifiedStatus
+        try:
+            query = query.filter(Organization.verified_status == OrgVerifiedStatus(verified_status))
+        except ValueError:
+            raise HTTPException(400, f"Invalid verified_status: {verified_status}")
     if search:
         query = query.filter(
             Organization.name.ilike(f"%{search}%")
@@ -1022,8 +1052,23 @@ def admin_list_organizations(
             "created_at": org.created_at,
         })
 
-    return {"items": items, "total": total, "page": page, "page_size": page_size,
-            "pages": (total + page_size - 1) // page_size}
+    from app.models.org import OrgVerifiedStatus
+    total_count = db.query(func.count(Organization.organization_id)).scalar() or 0
+    submitted_count = db.query(func.count(Organization.organization_id)).filter(Organization.verified_status == OrgVerifiedStatus.SUBMITTED).scalar() or 0
+    verified_count = db.query(func.count(Organization.organization_id)).filter(Organization.verified_status == OrgVerifiedStatus.VERIFIED).scalar() or 0
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+        "stats": {
+            "total": total_count,
+            "submitted": submitted_count,
+            "verified": verified_count,
+        }
+    }
 
 
 # ── A3: Financial Overview ─────────────────────────────────────────────────
