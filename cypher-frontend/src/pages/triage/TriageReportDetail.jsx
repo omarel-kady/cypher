@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { reportsApi, triageApi } from '../../api';
+import { apiBaseUrl, reportsApi, triageApi } from '../../api';
 import { StatusBadge, SeverityBadge, LoadingSpinner } from '../../components/common.jsx';
 import { PremiumShimmer } from '../../components/PremiumUI';
 import {
@@ -1023,7 +1023,7 @@ export default function TriageReportDetail() {
     useEffect(() => {
         const token = useAuthStore.getState().token;
         if (!token) return;
-        const url = `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/reports/${id}/comments/stream?token=${token}`;
+        const url = `${apiBaseUrl}/reports/${id}/comments/stream?token=${token}`;
         const es = new EventSource(url);
         es.onmessage = (event) => {
             try {

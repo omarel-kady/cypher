@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useAuthStore } from './store/authStore';
 import { useThemeStore } from './store/themeStore';
 import { useLanguageStore } from './store/languageStore';
-import { usersApi } from './api';
+import { apiBaseUrl, chatbotApi, orgsApi, usersApi, walletApi } from './api';
 import { authChannel } from './utils/authChannel';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -356,8 +357,7 @@ function SessionManager() {
     if (!token) return;
     const heartbeat = async () => {
       try {
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-        const res = await fetch(`${baseUrl}/auth/heartbeat`, {
+        const res = await fetch(`${apiBaseUrl}/auth/heartbeat`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -393,9 +393,97 @@ function SessionManager() {
 
 function App() {
   const { token, user } = useAuthStore();
+  const location = useLocation();
+  const [isLaunchingChat, setIsLaunchingChat] = useState(false);
 
   // Only show the Spline viewer for Researcher or Organization members when logged in.
   const showSpline = token && user && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
+  const chatUrl = 'https://terresa-subzonal-consolingly.ngrok-free.dev/webhook/662ed3db-8f15-4eb9-8c1c-607c780f01f0/chat';
+
+  const getReportIdFromRoute = () => {
+    const match = location.pathname.match(/^\/(researcher|org|triage|admin)\/reports\/(edit\/)?([^/]+)$/);
+    return match?.[3] || null;
+  };
+
+  const getBugIdFromRoute = () => {
+    const params = new URLSearchParams(location.search);
+    return params.get('bug_id') || params.get('bugId') || null;
+  };
+
+  const buildChatbotPayload = async () => {
+    let currentUser = user;
+
+    if (!currentUser?.user_id) {
+      const userRes = await usersApi.getMe();
+      currentUser = userRes.data;
+    }
+
+    let organizationId = null;
+    if (currentUser?.user_type === 'ORG_MEMBER') {
+      try {
+        const orgRes = await orgsApi.getMy();
+        organizationId = orgRes.data?.organization_id || null;
+      } catch {
+        organizationId = null;
+      }
+    }
+
+    let walletId = null;
+    try {
+      const walletRes = await walletApi.get();
+      walletId = walletRes.data?.wallet_id || null;
+    } catch {
+      walletId = null;
+    }
+
+    return {
+      user_id: currentUser?.user_id || null,
+      researcher_id: currentUser?.researcher?.researcher_id || null,
+      organization_id: organizationId,
+      wallet_id: walletId,
+      report_id: getReportIdFromRoute(),
+      bug_id: getBugIdFromRoute(),
+      user_type: currentUser?.user_type || null,
+      source_route: `${location.pathname}${location.search}`,
+      clicked_at: new Date().toISOString(),
+    };
+  };
+
+  const handleAssistantClick = async () => {
+    if (isLaunchingChat) return;
+
+    setIsLaunchingChat(true);
+    const pendingChatWindow = window.open('', '_blank');
+
+    try {
+      const payload = await buildChatbotPayload();
+      const response = await chatbotApi.sendClickContext(payload);
+
+      if (!response?.data?.success) {
+        throw new Error('Chatbot context request failed');
+      }
+
+      setTimeout(() => {
+        if (pendingChatWindow && !pendingChatWindow.closed) {
+          pendingChatWindow.location.href = chatUrl;
+          return;
+        }
+
+        window.location.href = chatUrl;
+      }, 5000);
+    } catch (error) {
+      if (pendingChatWindow && !pendingChatWindow.closed) {
+        pendingChatWindow.close();
+      }
+      toast.error(error?.userMessage || 'Failed to launch Cypher AI chat');
+      setIsLaunchingChat(false);
+      return;
+    }
+
+    setTimeout(() => {
+      setIsLaunchingChat(false);
+    }, 5000);
+  };
 
   // Hide the "Built with Spline" watermark inside the shadow DOM
   useEffect(() => {
@@ -428,12 +516,19 @@ function App() {
         <InitialRouter />
         <GlobalNavDock />
         {showSpline && (
-          <div
-            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-left-[109px] lg:-bottom-12 pointer-events-none"
+          <button
+            type="button"
+            onClick={handleAssistantClick}
+            disabled={isLaunchingChat}
+            className="hidden w-[450px] h-56 lg:flex lg:fixed lg:-left-[109px] lg:-bottom-12 items-end justify-start bg-transparent border-0 p-0 disabled:opacity-80"
             style={{ zIndex: 100000 }}
+            title="Open Cypher AI chat"
+            aria-label="Open Cypher AI chat"
           >
-            <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode" class="pointer-events-auto"></spline-viewer>
-          </div>
+            <div className="pointer-events-none w-full h-full">
+              <spline-viewer url="https://prod.spline.design/a2wHZ9K16tepqZFG/scene.splinecode" class="pointer-events-none"></spline-viewer>
+            </div>
+          </button>
         )}
         <ToastContainer
           theme="dark"

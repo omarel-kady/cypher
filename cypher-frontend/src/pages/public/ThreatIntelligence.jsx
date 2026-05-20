@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
+import { apiBaseUrl } from '../../api'
 import { PremiumShimmer } from '../../components/PremiumUI'
 import { TrendingUp, Shield, Users, Bug, AlertCircle } from 'lucide-react'
 import { fadeUp, staggerContainer, staggerItem, viewportOnce } from '../../utils/motionVariants'
@@ -39,7 +40,7 @@ export default function ThreatIntelligence() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['threatIntelligence'],
     queryFn: () =>
-      fetch((import.meta.env.VITE_API_URL || 'http://localhost:8000') + '/intelligence/trends')
+      fetch(`${apiBaseUrl}/intelligence/trends`)
         .then((r) => {
           if (!r.ok) throw new Error('Failed to fetch intelligence')
           return r.json()

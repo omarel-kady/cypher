@@ -1,4 +1,5 @@
 import api from './axios';
+export { apiBaseUrl } from './axios';
 
 export const authApi = {
     register: (data) => api.post('/auth/register', data),
@@ -235,6 +236,11 @@ export const walletApi = {
     get: () => api.get('/wallet'),
     history: (params) => api.get('/wallet/history', { params }),
     withdraw: (data) => api.post('/wallet/withdraw', data),
+};
+
+export const chatbotApi = {
+    sendClickContext: (data) => api.post('/chatbot/context/click', data),
+    getLatestContext: () => api.get('/chatbot/context/latest'),
 };
 
 export const reviewsApi = {

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi } from '../../api';
+import { adminApi, apiBaseUrl } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common.jsx';
 import {
     FileText, CheckCircle, XCircle, ScanFace, AlertTriangle,
@@ -13,7 +13,7 @@ import KYCReportCard from '../../components/kyc/KYCReportCard';
 
 import KYCList from './KYCList';
 
-const BASE_URL = 'http://localhost:8000';
+const BASE_URL = apiBaseUrl;
 const TABS = ['Document Validation', 'Identity (KYC)'];
 
 // ── AI score badge ───────────────────────────────────────────────────────────

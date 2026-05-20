@@ -1,8 +1,12 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
+export const apiBaseUrl =
+    import.meta.env.VITE_API_URL ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://www.cypherplatfrom.me');
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000',
+    baseURL: apiBaseUrl,
     withCredentials: true, // Send HttpOnly refresh_token cookie
     headers: {
         'Content-Type': 'application/json',
@@ -60,7 +64,7 @@ api.interceptors.response.use(
 
             try {
                 const { data } = await axios.post(
-                    `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/auth/refresh`,
+                    `${apiBaseUrl}/auth/refresh`,
                     {},
                     { withCredentials: true }
                 );
@@ -81,7 +85,7 @@ api.interceptors.response.use(
 
         // No response at all = backend is down / unreachable
         if (!error.response) {
-            error.userMessage = 'Cannot reach the server. Make sure the backend is running on 127.0.0.1:8000.';
+            error.userMessage = `Cannot reach the server at ${apiBaseUrl}.`;
             return Promise.reject(error);
         }
 

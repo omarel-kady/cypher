@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi } from '../../api';
+import { adminApi, apiBaseUrl } from '../../api';
 import { LoadingSpinner } from '../../components/common.jsx';
 import {
     X, Check, Loader2, ShieldCheck, ShieldAlert, ArrowLeft,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-const BASE_URL = 'http://localhost:8000';
+const BASE_URL = apiBaseUrl;
 
 function ImageViewer({ src, alt, onClose }) {
     const [scale, setScale] = useState(1);
@@ -382,5 +382,4 @@ export default function KYCDetail() {
         </div>
     );
 }
-
 

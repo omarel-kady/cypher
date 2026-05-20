@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, CheckCircle2, Circle, Trash2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { apiBaseUrl } from '../api';
 import { notificationsApi } from '../api/index';
 import { LoadingSpinner } from './common';
 import { useAuthStore } from '../store/authStore';
@@ -26,8 +27,7 @@ export function NotificationBell() {
     // SSE connection for real-time notifications
     useEffect(() => {
         if (!token) return;
-        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-        const es = new EventSource(`${baseUrl}/notifications/stream?token=${token}`);
+        const es = new EventSource(`${apiBaseUrl}/notifications/stream?token=${token}`);
         esRef.current = es;
 
         es.onopen = () => setSseConnected(true);

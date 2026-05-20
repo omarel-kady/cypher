@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Loader2, User, Calendar, Shield, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { adminApi } from '../../api';
+import { adminApi, apiBaseUrl } from '../../api';
 import ValidationTable from './ValidationTable';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const BASE_URL = apiBaseUrl;
 
 const statusStyle = (s) => {
   if (s === 'APPROVED')            return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';

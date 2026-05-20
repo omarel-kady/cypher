@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `api`, `backend`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-20
 
 
 > Human-readable API reference. The authoritative interactive docs are at `http://localhost:8000/docs` (Swagger UI) and `http://localhost:8000/redoc`.
@@ -46,7 +46,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/users/me` | Required | Get current user profile (includes `phone_verified`, `abuse_score`, researcher sub-object) |
+| `GET` | `/users/me` | Required | Get current user profile (includes `user_id`, `phone_verified`, `abuse_score`, and `researcher.researcher_id` for researchers) |
 | `PATCH` | `/users/me` | Required | Update profile fields |
 | `GET` | `/users/me/skills-interests` | Required | Get researcher skills and interests |
 | `PATCH` | `/users/me/skills-interests` | Required | Update skills, technology areas, and vulnerability preferences |
@@ -66,7 +66,7 @@ All endpoints are prefixed with `http://localhost:8000` in development. Protecte
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | `POST` | `/organizations` | Required (ORG_MEMBER) | Create a new organization |
-| `GET` | `/organizations/my` | Required (ORG_MEMBER) | Get caller's organization |
+| `GET` | `/organizations/my` | Required (ORG_MEMBER) | Get caller's organization, including `organization_id` |
 | `GET` | `/organizations/stats` | Required (ORG_MEMBER) | Get org statistics (programs, reports, payouts, researchers) |
 | `GET` | `/organizations/{org_id}` | Required | Get organization details |
 | `PATCH` | `/organizations/{org_id}` | Required (ORG_MEMBER) | Update organization details |
@@ -180,9 +180,59 @@ Payment and escrow endpoints for org members. After a researcher signs an NDA th
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/wallet` | Required (RESEARCHER, ORG_MEMBER) | Get wallet balance (researchers: personal; org members: org escrow wallet) |
+| `GET` | `/wallet` | Required (RESEARCHER, ORG_MEMBER) | Get wallet balance and wallet metadata, including `wallet_id` (researchers: personal; org members: org escrow wallet) |
 | `GET` | `/wallet/history` | Required (RESEARCHER, ORG_MEMBER) | Get wallet ledger transaction history |
 | `POST` | `/wallet/withdraw` | Required (RESEARCHER) | Request a withdrawal (bank transfer or mobile wallet) |
+
+---
+
+## Chatbot Context — `/chatbot/context`
+
+Static helper endpoints for the floating Cypher AI launcher. The frontend sends the latest click context here, the backend stores the latest global payload under a fixed key, forwards it to the external webhook, and exposes one fixed GET route to read the most recent click data.
+
+Production public URL:
+
+`https://www.cypherplatfrom.me/chatbot/context/latest`
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/chatbot/context/click` | Required | Store the latest chatbot-launch click payload, then forward the same JSON body to the external chatbot webhook |
+| `GET` | `/chatbot/context/latest` | — | Return the latest stored chatbot-launch payload from any user click via one static endpoint |
+
+Expected click payload fields:
+
+```json
+{
+  "user_id": "uuid-or-null",
+  "researcher_id": "uuid-or-null",
+  "organization_id": "uuid-or-null",
+  "wallet_id": "uuid-or-null",
+  "report_id": "uuid-or-null",
+  "bug_id": "uuid-or-null",
+  "user_type": "RESEARCHER-or-ORG_MEMBER",
+  "source_route": "/researcher/dashboard",
+  "clicked_at": "2026-05-20T12:34:56Z"
+}
+```
+
+`GET /chatbot/context/latest` returns the last stored global record in this shape:
+
+```json
+{
+  "has_data": true,
+  "data": {
+    "user_id": "uuid-or-null",
+    "researcher_id": "uuid-or-null",
+    "organization_id": "uuid-or-null",
+    "wallet_id": "uuid-or-null",
+    "report_id": "uuid-or-null",
+    "bug_id": "uuid-or-null",
+    "user_type": "RESEARCHER-or-ORG_MEMBER",
+    "source_route": "/researcher/dashboard",
+    "clicked_at": "2026-05-20T12:34:56Z"
+  }
+}
+```
 
 ---
 

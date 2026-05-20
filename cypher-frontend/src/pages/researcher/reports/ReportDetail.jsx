@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../../store/authStore';
-import { reportsApi, reviewsApi } from '../../../api';
+import { apiBaseUrl, reportsApi, reviewsApi } from '../../../api';
 import { StatusBadge } from '../../../components/common';
 import { Loader2, ArrowLeft, MessageSquare, Star, AlertTriangle, Lock, Unlock, Download, Box, Clock, Zap, ShieldAlert, CheckCircle2, Send, User, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -339,8 +339,7 @@ export default function ResearcherReportDetail() {
     useEffect(() => {
         const token = useAuthStore.getState().token;
         if (!token) return;
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-        const url = `${apiUrl}/reports/${id}/comments/stream?token=${token}`;
+        const url = `${apiBaseUrl}/reports/${id}/comments/stream?token=${token}`;
         const es = new EventSource(url);
         
         es.onmessage = (event) => {
