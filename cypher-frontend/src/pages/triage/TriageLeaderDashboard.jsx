@@ -28,13 +28,14 @@ export default function TriageLeaderDashboard() {
         queryFn: async () => {
             const res = await managementApi.getTeams();
             return res.data;
-        },
-        onSuccess: (data) => {
-            if (data?.length > 0 && !selectedTeam) {
-                setSelectedTeam(data[0].team_id);
-            }
         }
     });
+
+    React.useEffect(() => {
+        if (teams?.length > 0 && !selectedTeam) {
+            setSelectedTeam(teams[0].team_id);
+        }
+    }, [teams, selectedTeam]);
 
     // 2. Fetch team performance stats
     const { data: performance, isLoading: perfLoading } = useQuery({

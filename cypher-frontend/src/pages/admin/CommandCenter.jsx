@@ -44,6 +44,7 @@ const TABS = [
     { id: 'researchers',   label: 'Researchers',     icon: Users },
     { id: 'organizations', label: 'Organizations',   icon: Building2 },
     { id: 'triage',        label: 'Triage',          icon: Activity },
+    { id: 'financials',    label: 'Site Fees',       icon: DollarSign },
 ];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -419,6 +420,131 @@ function PlatformTab({ stats, analytics, auditData, isAnalyticsLoading, period }
                         <div className="text-[10px] text-gray-600 uppercase tracking-widest">Abuse Score {'>'} 70</div>
                         <div className="text-xs text-gray-500">{stats?.banned_users_count ?? 0} accounts banned</div>
                     </div>
+                </ChartCard>
+            </div>
+        </div>
+    );
+}
+
+// ── Financials Tab ─────────────────────────────────────────────────────────
+function FinancialsTab({ stats, analytics, isAnalyticsLoading, period }) {
+    const incomeTrendData = useMemo(() => fillDates(
+        (analytics?.income_trend ?? []).map(r => ({ date: r.date, amount: Math.round(r.amount) })),
+        'amount', period,
+    ), [analytics, period]);
+
+    const recentPayouts = analytics?.recent_payouts ?? [];
+
+    return (
+        <div className="space-y-4">
+            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                    { title: 'Total Revenue (Site Fees)', value: formatMoney(analytics?.financial_summary?.platform_fees_collected ?? 0), icon: DollarSign, color: 'emerald', trend: 'Calculated from payouts' },
+                    { title: 'Total Bounties Volume', value: formatMoney(analytics?.financial_summary?.total_bounties_paid ?? 0), icon: DollarSign, color: 'indigo', trend: 'Bounties paid to date' },
+                    { title: 'Pending Withdrawals', value: analytics?.financial_summary?.pending_withdrawals_count ?? 0, icon: Clock, color: 'amber', trend: 'Awaiting process' },
+                ].map(p => (
+                    <StaggerChildren.Item key={p.title}>
+                        <PremiumStatBox {...p} />
+                    </StaggerChildren.Item>
+                ))}
+            </StaggerChildren>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ChartCard title="Platform Revenue (Site Fees)" subtitle={`Fees collected from bounties over last ${period} days`} icon={DollarSign} className="lg:col-span-2">
+                    {isAnalyticsLoading ? <ChartSkeleton height={240} /> : (
+                        <ResponsiveContainer width="100%" height={240}>
+                            <AreaChart data={incomeTrendData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="gradIncome" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%"  stopColor="#10b981" stopOpacity={0.35} />
+                                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                                <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                <Tooltip content={<ChartTooltip suffix=" EGP" />} />
+                                <Area type="monotone" dataKey="amount" name="Revenue"
+                                    stroke="#10b981" strokeWidth={2} fill="url(#gradIncome)"
+                                    dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: '#10b981' }} />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
+                </ChartCard>
+
+                <ChartCard title="Bounty Income Breakdown" subtitle="Platform cut from paid bounties" icon={DollarSign}>
+                    <div className="flex flex-col h-[240px] justify-between">
+                        <div className="space-y-4">
+                            <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl flex items-center justify-between">
+                                <div>
+                                    <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold">Total Revenue</div>
+                                    <div className="text-2xl font-bold text-emerald-400 mt-1">{formatMoney(analytics?.financial_summary?.platform_fees_collected ?? 0)}</div>
+                                </div>
+                                <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
+                                    <DollarSign size={20} />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <div className="text-[9px] text-zinc-500 uppercase tracking-wider font-semibold">Bounties Volume</div>
+                                    <div className="text-sm font-bold text-white mt-0.5 truncate">{compactMoney(analytics?.financial_summary?.total_bounties_paid ?? 0)}</div>
+                                </div>
+                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <div className="text-[9px] text-zinc-500 uppercase tracking-wider font-semibold">Pending Payouts</div>
+                                    <div className="text-sm font-bold text-amber-400 mt-0.5">{analytics?.financial_summary?.pending_withdrawals_count ?? 0}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="text-[10px] text-gray-500 flex items-center gap-1">
+                            <TrendingUp size={12} className="text-emerald-400" />
+                            <span>Calculated dynamically from live ledger payments.</span>
+                        </div>
+                    </div>
+                </ChartCard>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
+                <ChartCard title="Site Fee Breakdown Per Bounty Paid" subtitle="Platform commission taken from individual bug validation payouts" icon={ShieldCheck}>
+                    {recentPayouts.length > 0 ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs min-w-[600px]">
+                                <thead>
+                                    <tr className="border-b border-white/5 text-gray-500">
+                                        <th className="text-left pb-2 text-[10px] uppercase tracking-widest font-semibold pr-4">Report</th>
+                                        <th className="text-left pb-2 text-[10px] uppercase tracking-widest font-semibold pr-4">Researcher</th>
+                                        <th className="text-center pb-2 text-[10px] uppercase tracking-widest font-semibold pr-4">Severity</th>
+                                        <th className="text-right pb-2 text-[10px] uppercase tracking-widest font-semibold pr-4">Bounty Amount</th>
+                                        <th className="text-right pb-2 text-[10px] uppercase tracking-widest font-semibold pr-4">Site Income (Commission)</th>
+                                        <th className="text-right pb-2 text-[10px] uppercase tracking-widest font-semibold">Payout Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/5">
+                                    {recentPayouts.map(p => (
+                                        <tr key={p.payout_id} className="hover:bg-white/[0.02] transition-colors">
+                                            <td className="py-3 pr-4 font-semibold text-white max-w-[200px] truncate">{p.report_title}</td>
+                                            <td className="py-3 pr-4 text-gray-400">{p.researcher_name}</td>
+                                            <td className="py-3 pr-4 text-center">
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg animate-pulse-subtle"
+                                                      style={{
+                                                          backgroundColor: `${SEVERITY_COLORS[p.severity] || '#6b7280'}15`,
+                                                          color: SEVERITY_COLORS[p.severity] || '#6b7280'
+                                                      }}>
+                                                    {p.severity}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 pr-4 text-right text-gray-300 font-semibold">{formatMoney(p.researcher_amount)}</td>
+                                            <td className="py-3 pr-4 text-right text-emerald-400 font-bold">{formatMoney(p.platform_fee)}</td>
+                                            <td className="py-3 text-right text-gray-500 text-[10px]">{new Date(p.created_at).toLocaleDateString()}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <div className="py-10 text-center text-xs text-gray-600">No recent bounty payouts processed yet</div>
+                    )}
                 </ChartCard>
             </div>
         </div>
@@ -982,6 +1108,10 @@ export default function CommandCenter() {
             )}
             {activeTab === 'triage' && (
                 <TriageTab stats={stats} analytics={analytics}
+                    isAnalyticsLoading={isAnalyticsLoading} period={period} />
+            )}
+            {activeTab === 'financials' && (
+                <FinancialsTab stats={stats} analytics={analytics}
                     isAnalyticsLoading={isAnalyticsLoading} period={period} />
             )}
         </div>

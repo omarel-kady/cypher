@@ -5,11 +5,27 @@ export function formatMoney(value, options = {}) {
   const {
     minimumFractionDigits = 0,
     maximumFractionDigits = 2,
+    compact = false,
+    hideCurrency = false,
   } = options;
 
   const amount = Number(value || 0);
-  return `${amount.toLocaleString(undefined, {
+  
+  const formatOptions = {
     minimumFractionDigits,
     maximumFractionDigits,
-  })} ${DEFAULT_CURRENCY_LABEL}`;
+  };
+
+  if (compact) {
+    formatOptions.notation = 'compact';
+    formatOptions.compactDisplay = 'short';
+  }
+
+  const formattedAmount = amount.toLocaleString(undefined, formatOptions);
+  
+  if (hideCurrency) {
+    return formattedAmount;
+  }
+
+  return `${formattedAmount} ${DEFAULT_CURRENCY_LABEL}`;
 }

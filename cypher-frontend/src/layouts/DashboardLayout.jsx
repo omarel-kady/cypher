@@ -10,7 +10,7 @@ import {
     LayoutDashboard, FileText, Wallet, Send, ChevronLeft, ChevronRight, CreditCard,
     LogOut, User, Shield, Bell, Settings, Users, FolderOpen, ShieldCheck, Wifi, BarChart2,
     Building2, DollarSign, ScrollText, AlertCircle, LifeBuoy, Search, Menu, X, Sun, Moon,
-    UsersRound, TrendingUp, BrainCircuit, Home, Trophy, ScanFace
+    UsersRound, TrendingUp, BrainCircuit, Home, Trophy, ScanFace, Archive
 } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
 import { useQuery } from '@tanstack/react-query';
@@ -366,15 +366,19 @@ export function OrgLayout({ children }) {
 }
 
 export function TriageLayout({ children }) {
+    const { user } = useAuthStore();
     const { t } = useTranslation();
+    const isLeaderOrAdmin = user?.user_type === 'ADMIN' || user?.staff?.role === 'LEADER';
+
     const links = [
         { to: '/triage/dashboard',     icon: LayoutDashboard, label: t('sidebar.dashboard') },
         { to: '/triage/queue',         icon: Search,          label: t('sidebar.queue') },
-        { to: '/triage/leader',        icon: Trophy,          label: 'Leader Console' },
+        ...(isLeaderOrAdmin ? [
+            { to: '/triage/finished', icon: Archive, label: 'Finished Reports' },
+            { to: '/triage/leader',        icon: Trophy,          label: 'Leader Console' }
+        ] : []),
         { to: '/triage/team',          icon: UsersRound,      label: t('sidebar.teamLoad') },
         { to: '/triage/performance',   icon: TrendingUp,      label: t('sidebar.myPerformance') },
-        { to: '/triage/ai-logs',       icon: BrainCircuit,    label: t('sidebar.aiLogs') },
-        { to: '/triage/notifications', icon: Bell,            label: t('sidebar.notifications') },
     ];
     return (
         <MainLayout sidebar={<Sidebar links={links} title="Triage" />} title="Triage">

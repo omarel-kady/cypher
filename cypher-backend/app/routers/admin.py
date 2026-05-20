@@ -624,6 +624,53 @@ def admin_analytics(
         .scalar() or 0
     )
 
+    # Calculate site income trend (platform fees collected per day)
+    from app.models.finance import Bounty_Payout
+    from app.models.user import User as UserModel, Researcher
+
+    income_trend_q = (
+        db.query(
+            cast(Bounty_Payout.created_at, Date).label("date"),
+            func.sum(Bounty_Payout.platform_fee).label("amount"),
+        )
+        .filter(Bounty_Payout.created_at >= since)
+    )
+    if organization_id:
+        income_trend_q = income_trend_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        income_trend_q = income_trend_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).filter(
+            Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id)
+        )
+    income_trend_data = (
+        income_trend_q.group_by(cast(Bounty_Payout.created_at, Date))
+        .order_by(cast(Bounty_Payout.created_at, Date))
+        .all()
+    )
+
+    # Get recent bounty payouts with platform fee detail
+    payout_q = (
+        db.query(
+            Bounty_Payout,
+            Bug.final_severity,
+            Vulnerability_Report.title.label("report_title"),
+            UserModel.full_name.label("researcher_name")
+        )
+        .join(Bug, Bounty_Payout.bug_id == Bug.bug_id)
+        .join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id)
+        .join(Researcher, Bounty_Payout.researcher_id == Researcher.researcher_id)
+        .join(UserModel, Researcher.user_id == UserModel.user_id)
+    )
+    if organization_id:
+        payout_q = payout_q.join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        payout_q = payout_q.filter(Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id))
+
+    recent_payouts = payout_q.order_by(Bounty_Payout.created_at.desc()).limit(15).all()
+
     return {
         "reports_over_time": [
             {"date": str(r.date), "count": r.count} for r in reports_over_time
@@ -636,6 +683,22 @@ def admin_analytics(
         ],
         "bounty_trend": [
             {"date": str(r.date), "amount": float(r.amount or 0)} for r in bounty_trend
+        ],
+        "income_trend": [
+            {"date": str(r.date), "amount": float(r.amount or 0)} for r in income_trend_data
+        ],
+        "recent_payouts": [
+            {
+                "payout_id": bin_to_uuid(p.Bounty_Payout.payout_id),
+                "report_title": p.report_title,
+                "researcher_name": p.researcher_name,
+                "researcher_amount": float(p.Bounty_Payout.researcher_amount),
+                "platform_fee": float(p.Bounty_Payout.platform_fee),
+                "currency": p.Bounty_Payout.currency,
+                "severity": str(p.final_severity).split('.').pop().upper() if p.final_severity else 'NONE',
+                "created_at": p.Bounty_Payout.created_at,
+            }
+            for p in recent_payouts
         ],
         "user_type_distribution": [
             {"user_type": str(r.user_type), "count": r.count} for r in user_type_dist
@@ -1547,7 +1610,8 @@ def list_ai_verifications(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(current_user)
+    if current_user.user_type not in [UserType.ADMIN, UserType.STAFF]:
+        raise HTTPException(403, "Access denied: Staff or Admin only")
     from app.models.triage import CypherAIVerification
     from app.models.program import Program
 

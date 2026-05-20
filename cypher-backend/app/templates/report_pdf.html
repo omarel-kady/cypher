@@ -1,113 +1,629 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Vulnerability Report — {{ report.title }}</title>
+<title>Vulnerability Report — {{ report.title or 'Untitled' }}</title>
 <style>
-  body { font-family: Arial, sans-serif; margin: 40px; color: #1a1a2e; font-size: 12px; }
-  .header { background: #5e6ad2; color: white; padding: 24px; border-radius: 8px; margin-bottom: 24px; }
-  .header h1 { margin: 0; font-size: 20px; }
-  .header p { margin: 4px 0 0; opacity: 0.8; font-size: 11px; }
-  .section { margin-bottom: 24px; }
-  .section h2 { font-size: 13px; font-weight: bold; color: #5e6ad2; border-bottom: 1px solid #e0e0e0; padding-bottom: 4px; margin-bottom: 12px; }
-  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .meta-item label { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; margin-bottom: 2px; }
-  .meta-item span { font-weight: bold; font-size: 12px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  th { background: #f5f5f5; text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; }
-  td { padding: 8px; border-bottom: 1px solid #f0f0f0; font-size: 11px; vertical-align: top; }
-  .severity-critical { background: #fee2e2; color: #dc2626; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .severity-high { background: #fef3c7; color: #d97706; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .severity-medium { background: #dbeafe; color: #2563eb; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .severity-low { background: #d1fae5; color: #059669; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .severity-none { background: #f3f4f6; color: #6b7280; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .badge-status { background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
-  .footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid #e0e0e0; text-align: center; color: #999; font-size: 9px; }
-  .desc-block { margin-top: 12px; }
-  .desc-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; display: block; margin-bottom: 4px; }
-  .desc-text { margin: 0; line-height: 1.6; }
+  /* ========== PAGE SETUP ========== */
+  @page {
+    size: A4;
+    margin: 16mm 14mm 20mm 14mm;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8pt;
+      color: #94a3b8;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    @bottom-left {
+      content: "Cypher Platform • CONFIDENTIAL";
+      font-size: 7pt;
+      color: #cbd5e1;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    @bottom-right {
+      content: "{{ export_date }}";
+      font-size: 7pt;
+      color: #cbd5e1;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+  }
+
+  @page cover {
+    margin: 0;
+    @bottom-center { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ========== UTILITIES ========== */
+  .page-break { page-break-after: always; }
+  .page-break-before { page-break-before: always; }
+  .no-break { page-break-inside: avoid; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .mt-4 { margin-top: 16px; }
+  .mb-1 { margin-bottom: 4px; }
+  .mb-2 { margin-bottom: 8px; }
+  .mb-3 { margin-bottom: 12px; }
+  .mb-4 { margin-bottom: 16px; }
+  .text-center { text-align: center; }
+  .w-full { width: 100%; }
+
+  /* ========== SEVERITY BADGES ========== */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-critical { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .badge-high     { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .badge-medium   { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+  .badge-low      { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+  .badge-none     { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .badge-info     { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+  .badge-dark     { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+  .badge-outline  { background: transparent; color: #64748b; border: 1px solid #cbd5e1; }
+
+  /* ========== COVER PAGE ========== */
+  .cover-page {
+    page: cover;
+    width: 100%;
+    min-height: 297mm;
+    background: linear-gradient(160deg, #0a0b0d 0%, #0f172a 40%, #1e1b4b 100%);
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    position: relative;
+  }
+  .cover-page::before {
+    content: "";
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 280px; height: 280px;
+    background: rgba(94, 106, 210, 0.08);
+    border-radius: 50%;
+  }
+  .cover-page::after {
+    content: "";
+    position: absolute;
+    bottom: -40px; left: -40px;
+    width: 200px; height: 200px;
+    background: rgba(94, 106, 210, 0.06);
+    border-radius: 50%;
+  }
+  .cover-content {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+  }
+  .cover-logo {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 18px auto;
+    display: block;
+  }
+  .cover-brand {
+    font-size: 32pt;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    margin: 0 0 4px 0;
+    background: linear-gradient(90deg, #ffffff 0%, #c7c9ff 50%, #ffffff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-subbrand {
+    font-size: 10pt;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    margin: 0 0 28px 0;
+  }
+  .cover-divider {
+    width: 60px;
+    height: 3px;
+    background: #5e6ad2;
+    border-radius: 2px;
+    margin: 0 auto 28px auto;
+  }
+  .cover-label {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #64748b;
+    margin: 0 0 10px 0;
+  }
+  .cover-title {
+    font-size: 18pt;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.35;
+    margin: 0 0 16px 0;
+  }
+  .cover-meta {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 8.5pt;
+    color: #64748b;
+    margin: 0 0 6px 0;
+  }
+  .cover-confidential {
+    display: inline-block;
+    margin-top: 32px;
+    padding: 6px 16px;
+    border: 1px solid rgba(94, 106, 210, 0.4);
+    border-radius: 20px;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #818cf8;
+  }
+
+  /* ========== PAGE HEADER (content pages) ========== */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .page-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-header-logo {
+    width: 22px;
+    height: 22px;
+  }
+  .page-header-brand {
+    font-size: 11pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #312e81;
+  }
+  .page-header-right {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    border: 1px solid #e2e8f0;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  /* ========== SECTIONS ========== */
+  .section-title {
+    font-size: 11pt;
+    font-weight: 700;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 10px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .section-title-accent {
+    border-bottom-color: #5e6ad2;
+  }
+
+  /* ========== META GRID ========== */
+  .meta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .meta-item {
+    flex: 1 1 calc(50% - 10px);
+    min-width: 220px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  .meta-item.full { flex: 1 1 100%; }
+  .meta-item label {
+    display: block;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+  .meta-item span, .meta-item .value {
+    font-weight: 600;
+    font-size: 9.5pt;
+    color: #0f172a;
+  }
+
+  /* ========== QUALITY SCORES ========== */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .score-label {
+    width: 110px;
+    font-size: 8pt;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .score-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #5e6ad2, #818cf8);
+  }
+  .score-value {
+    width: 36px;
+    text-align: right;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  /* ========== TABLES ========== */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    margin-top: 6px;
+  }
+  table.data-table th {
+    background: #f1f5f9;
+    text-align: left;
+    padding: 7px 9px;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+    font-weight: 700;
+  }
+  table.data-table td {
+    padding: 8px 9px;
+    border-bottom: 1px solid #eef2f7;
+    vertical-align: top;
+  }
+  table.data-table tr:last-child td {
+    border-bottom: 1px solid #e2e8f0;
+  }
+  table.data-table .cell-sev {
+    white-space: nowrap;
+  }
+
+  /* ========== BUG PAGE HEADER ========== */
+  .bug-header {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #5e6ad2;
+    border-radius: 5px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .bug-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bug-header h2 {
+    margin: 0;
+    font-size: 14pt;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .bug-header-meta {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  /* ========== CONTENT BLOCKS ========== */
+  .block {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .block-title {
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5e6ad2;
+    margin: 0 0 8px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #eef2f7;
+  }
+  .block-body {
+    font-size: 9.5pt;
+    color: #334155;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.6;
+  }
+  .block-body p { margin: 0 0 6px 0; }
+  .block-body p:last-child { margin-bottom: 0; }
+
+  /* ========== AI PANEL ========== */
+  .ai-panel {
+    background: linear-gradient(180deg, #fafaff 0%, #f4f6ff 100%);
+    border: 1px solid #c7d2fe;
+    border-radius: 5px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .ai-panel .block-title {
+    color: #4338ca;
+    border-bottom-color: #c7d2fe;
+  }
+  .ai-summary-text {
+    font-size: 9pt;
+    color: #3730a3;
+    white-space: pre-wrap;
+    line-height: 1.55;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* ========== TRIAGE PANEL ========== */
+  .triage-panel {
+    background: linear-gradient(180deg, #fffdfa 0%, #fff8f0 100%);
+    border: 1px solid #fed7aa;
+    border-radius: 5px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .triage-panel .block-title {
+    color: #9a3412;
+    border-bottom-color: #fed7aa;
+  }
+
+  /* ========== TWO COLUMN LAYOUT ========== */
+  .cols-2 {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .cols-2 > .col {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 220px;
+  }
+
+  /* ========== EMPTY STATE ========== */
+  .empty {
+    font-size: 9pt;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 8px 0;
+  }
+
+  /* ========== FOOTER NOTICE ========== */
+  .confidential-notice {
+    margin-top: 24px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    font-size: 7.5pt;
+    color: #64748b;
+    text-align: center;
+  }
+
+  /* ========== PRE-FORMATTED ========== */
+  pre.technical {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 8.5pt;
+    color: #334155;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.5;
+    margin: 0;
+  }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>Vulnerability Report</h1>
-  <p>Cypher Bug Bounty Platform &mdash; CONFIDENTIAL</p>
+<!-- PDF_SECTION:cover -->
+<!-- ========================================================== -->
+<!-- COVER PAGE                                                 -->
+<!-- ========================================================== -->
+<div class="cover-page">
+  <div class="cover-content">
+    {% if logo_data_uri %}
+    <img class="cover-logo" src="{{ logo_data_uri }}" alt="Cypher Logo">
+    {% endif %}
+    <h1 class="cover-brand">CYPHER</h1>
+    <p class="cover-subbrand">Bug Bounty Platform</p>
+    <div class="cover-divider"></div>
+    <p class="cover-label">Vulnerability Report</p>
+    <h2 class="cover-title">{{ report.title or 'Untitled Report' }}</h2>
+    <p class="cover-meta">Report ID: {{ report_id_str }}</p>
+    <p class="cover-meta">{{ export_date }}</p>
+    <div class="cover-confidential">Confidential — Authorized Recipients Only</div>
+  </div>
 </div>
 
-<div class="section">
-  <h2>Report Overview</h2>
-  <div class="meta-grid">
-    <div class="meta-item"><label>Report ID</label><span>{{ report_id_str }}</span></div>
-    <div class="meta-item"><label>Status</label><span class="badge-status">{{ report.status }}</span></div>
-    <div class="meta-item"><label>Title</label><span>{{ report.title or 'Untitled' }}</span></div>
-    <div class="meta-item"><label>Program</label><span>{{ program_name }}</span></div>
-    <div class="meta-item"><label>Researcher</label><span>{{ researcher_username }}</span></div>
-    <div class="meta-item"><label>Submitted</label><span>{{ report.submitted_at.strftime('%Y-%m-%d %H:%M UTC') if report.submitted_at else 'N/A' }}</span></div>
+<!-- PDF_SECTION:summary -->
+<!-- ========================================================== -->
+<!-- REPORT SUMMARY PAGE                                        -->
+<!-- ========================================================== -->
+<div class="page-break"></div>
+
+<!-- Page Header -->
+<div class="page-header no-break">
+  <div class="page-header-left">
+    {% if logo_data_uri %}
+    <img class="page-header-logo" src="{{ logo_data_uri }}" alt="Cypher Logo">
+    {% endif %}
+    <span class="page-header-brand">CYPHER</span>
   </div>
+  <div class="page-header-right">Confidential</div>
+</div>
+
+<!-- Report Metadata -->
+<div class="no-break mb-4">
+  <div class="section-title section-title-accent">Report Overview</div>
+  <div class="meta-grid">
+    <div class="meta-item">
+      <label>Status</label>
+      <span>{% if report.status %}<span class="badge badge-dark">{{ report.status.value }}</span>{% else %}<span class="badge badge-none">UNKNOWN</span>{% endif %}</span>
+    </div>
+    <div class="meta-item">
+      <label>Program</label>
+      <span>{{ program_name }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Researcher</label>
+      <span>{{ researcher_username }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Submitted</label>
+      <span>{{ report.submitted_at.strftime('%Y-%m-%d %H:%M UTC') if report.submitted_at else 'Draft (not submitted)' }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Created</label>
+      <span>{{ report.created_at.strftime('%Y-%m-%d %H:%M UTC') if report.created_at else 'N/A' }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Last Updated</label>
+      <span>{{ report.updated_at.strftime('%Y-%m-%d %H:%M UTC') if report.updated_at else 'N/A' }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Total Bugs</label>
+      <span>{{ bugs_enriched | length }}</span>
+    </div>
+    <div class="meta-item">
+      <label>Lock Status</label>
+      <span>{{ 'Locked' if report.is_locked else 'Unlocked' }}</span>
+    </div>
+  </div>
+
   {% if report.overview %}
-  <div class="desc-block">
-    <span class="desc-label">Overview</span>
-    <p class="desc-text">{{ report.overview }}</p>
+  <div class="block mt-3">
+    <div class="block-title">Executive Overview</div>
+    <div class="block-body">{{ report.overview }}</div>
   </div>
   {% endif %}
 </div>
 
-{% if bugs %}
-<div class="section">
-  <h2>Vulnerability Findings</h2>
-  <table>
+<!-- Quality Scores -->
+{% if report.quality_score_overall is not none %}
+<div class="no-break mb-4">
+  <div class="section-title">Quality Assessment</div>
+  <div class="block">
+    <div class="score-row">
+      <div class="score-label">Overall</div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width: {{ report.quality_score_overall }}%;"></div></div>
+      <div class="score-value">{{ report.quality_score_overall }}/100</div>
+    </div>
+    {% if report.quality_score_reproducibility is not none %}
+    <div class="score-row">
+      <div class="score-label">Reproducibility</div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width: {{ report.quality_score_reproducibility }}%;"></div></div>
+      <div class="score-value">{{ report.quality_score_reproducibility }}/100</div>
+    </div>
+    {% endif %}
+    {% if report.quality_score_evidence is not none %}
+    <div class="score-row">
+      <div class="score-label">Evidence</div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width: {{ report.quality_score_evidence }}%;"></div></div>
+      <div class="score-value">{{ report.quality_score_evidence }}/100</div>
+    </div>
+    {% endif %}
+    {% if report.quality_score_clarity is not none %}
+    <div class="score-row">
+      <div class="score-label">Clarity</div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width: {{ report.quality_score_clarity }}%;"></div></div>
+      <div class="score-value">{{ report.quality_score_clarity }}/100</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Bug Summary Table -->
+{% if bugs_enriched %}
+<div class="no-break mb-4">
+  <div class="section-title">Findings Summary</div>
+  <table class="data-table">
     <thead>
       <tr>
-        <th>Bug Title</th>
-        <th>Bug Type</th>
-        <th>Severity</th>
-        <th>CVSS</th>
-        <th>Status</th>
+        <th style="width:6%">#</th>
+        <th style="width:34%">Bug Title</th>
+        <th style="width:18%">Type</th>
+        <th style="width:14%">Reported</th>
+        <th style="width:14%">Final</th>
+        <th style="width:14%">CVSS</th>
       </tr>
     </thead>
     <tbody>
-      {% for bug in bugs %}
-      {% set sev = (bug.final_severity.value if bug.final_severity else (bug.reported_severity.value if bug.reported_severity else 'NONE')) | lower %}
+      {% for b in bugs_enriched %}
+      {% set rep_sev = (b.bug.reported_severity.value if b.bug.reported_severity else 'NONE') | lower %}
+      {% set fin_sev = (b.bug.final_severity.value if b.bug.final_severity else 'NONE') | lower %}
       <tr>
-        <td>{{ bug.bug_title or '—' }}</td>
-        <td>{{ bug.bug_type or '—' }}</td>
-        <td><span class="severity-{{ sev }}">{{ sev | upper }}</span></td>
-        <td>{{ bug.final_cvss_score or '—' }}</td>
-        <td>{{ bug.status.value if bug.status else '—' }}</td>
+        <td><strong>{{ loop.index }}</strong></td>
+        <td>{{ b.bug.bug_title or 'Untitled Bug' }}</td>
+        <td>{{ b.bug.bug_type or '—' }}{% if b.bug.cwe_type %} <span style="color:#64748b">({{ b.bug.cwe_type }})</span>{% endif %}</td>
+        <td class="cell-sev"><span class="badge badge-{{ rep_sev }}">{{ rep_sev | upper }}</span></td>
+        <td class="cell-sev"><span class="badge badge-{{ fin_sev }}">{{ fin_sev | upper }}</span></td>
+        <td>{{ b.bug.final_cvss_score or '—' }}</td>
       </tr>
-      {% if bug.bug_description %}
-      <tr>
-        <td colspan="5" style="background:#fafafa; font-size:10px; color:#555; padding: 6px 8px;">
-          <strong>Description:</strong> {{ bug.bug_description[:300] }}{% if bug.bug_description | length > 300 %}...{% endif %}
-        </td>
-      </tr>
-      {% endif %}
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% endif %}
 
-{% if triage_decisions %}
-<div class="section">
-  <h2>Triage Decisions</h2>
-  <table>
+<!-- Attachments -->
+{% if attachments %}
+<div class="no-break mb-4">
+  <div class="section-title">Attachments</div>
+  <table class="data-table">
     <thead>
-      <tr>
-        <th>Bug</th>
-        <th>Decision</th>
-        <th>Reviewed At</th>
-        <th>Comment</th>
-      </tr>
+      <tr><th>File Name</th><th>Type</th><th>Size (bytes)</th></tr>
     </thead>
     <tbody>
-      {% for td in triage_decisions %}
+      {% for att in attachments %}
       <tr>
-        <td>{{ td.bug_title }}</td>
-        <td>{{ td.decision }}</td>
-        <td>{{ td.reviewed_at }}</td>
-        <td>{{ td.comment or '—' }}</td>
+        <td>{{ att.file_name }}</td>
+        <td>{{ att.file_type or '—' }}</td>
+        <td>{{ "{:,}".format(att.file_size) if att.file_size else '—' }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -115,9 +631,214 @@
 </div>
 {% endif %}
 
-<div class="footer">
-  Exported on {{ export_date }} &middot; Cypher Platform &middot; This document is confidential and intended only for authorized recipients.
+<div class="confidential-notice no-break">
+  This document contains sensitive security information. Distribution is restricted to authorized parties only.<br>
+  Exported on {{ export_date }} from the Cypher Bug Bounty Platform.
 </div>
+
+<!-- PDF_SECTION:bugs -->
+<!-- ========================================================== -->
+<!-- PER-BUG PAGES                                              -->
+<!-- ========================================================== -->
+{% for b in bugs_enriched %}
+{% set bug = b.bug %}
+{% set triage = b.triage %}
+
+<div class="page-break-before"></div>
+
+<!-- Page Header -->
+<div class="page-header no-break">
+  <div class="page-header-left">
+    {% if logo_data_uri %}
+    <img class="page-header-logo" src="{{ logo_data_uri }}" alt="Cypher Logo">
+    {% endif %}
+    <span class="page-header-brand">CYPHER</span>
+  </div>
+  <div class="page-header-right">Confidential</div>
+</div>
+
+<!-- Bug Header -->
+<div class="bug-header no-break">
+  <div class="bug-header-top">
+    <h2>#{{ loop.index }} &nbsp;{{ bug.bug_title or 'Untitled Bug' }}</h2>
+    <div>
+      {% set fin_sev = (bug.final_severity.value if bug.final_severity else 'NONE') | lower %}
+      <span class="badge badge-{{ fin_sev }}">{{ fin_sev | upper }}</span>
+    </div>
+  </div>
+  <div class="bug-header-meta">
+    <span class="badge badge-info">{{ bug.bug_type or 'Unknown Type' }}</span>
+    {% if bug.cwe_type %}<span class="badge badge-none">CWE: {{ bug.cwe_type }}</span>{% endif %}
+    <span class="badge badge-none">Status: {{ bug.status.value if bug.status else '—' }}</span>
+    {% if bug.final_cvss_score %}<span class="badge badge-none">CVSS: {{ bug.final_cvss_score }}</span>{% endif %}
+    {% if bug.final_bounty_amount %}<span class="badge badge-none">Bounty: ${{ bug.final_bounty_amount }}</span>{% endif %}
+  </div>
+</div>
+
+<!-- ------------------------------ -->
+<!-- USER DATA SECTION              -->
+<!-- ------------------------------ -->
+<div class="section-title section-title-accent">Vulnerability Details</div>
+
+<!-- Target Info -->
+<div class="cols-2 no-break">
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Asset Domain</label>
+      <span class="value">{{ bug.asset_domain or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Asset Identifier</label>
+      <span class="value">{{ bug.asset_identifier or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Endpoint URL</label>
+      <span class="value">{{ bug.endpoint_url or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Affected Component</label>
+      <span class="value">{{ bug.affected_component or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Vulnerable Parameter</label>
+      <span class="value">{{ bug.vulnerable_parameter or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2">
+      <label>Reported Severity</label>
+      <span class="value">
+        {% set rep_sev = (bug.reported_severity.value if bug.reported_severity else 'NONE') | lower %}
+        <span class="badge badge-{{ rep_sev }}">{{ rep_sev | upper }}</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Summary & Description -->
+{% if bug.bug_summary %}
+<div class="block no-break">
+  <div class="block-title">Summary</div>
+  <div class="block-body">{{ bug.bug_summary }}</div>
+</div>
+{% endif %}
+
+{% if bug.bug_description %}
+<div class="block no-break">
+  <div class="block-title">Technical Description</div>
+  <div class="block-body">{{ bug.bug_description }}</div>
+</div>
+{% endif %}
+
+<!-- Reproduction & PoC -->
+{% if bug.reproduction_steps %}
+<div class="block no-break">
+  <div class="block-title">Reproduction Steps</div>
+  <div class="block-body">{{ bug.reproduction_steps }}</div>
+</div>
+{% endif %}
+
+{% if bug.poc_details %}
+<div class="block no-break">
+  <div class="block-title">Proof of Concept</div>
+  <pre class="technical">{{ bug.poc_details }}</pre>
+</div>
+{% endif %}
+
+<!-- Impact & Recommendations -->
+{% if bug.impact %}
+<div class="block no-break">
+  <div class="block-title">Business Impact</div>
+  <div class="block-body">{{ bug.impact }}</div>
+</div>
+{% endif %}
+
+{% if bug.recommendation %}
+<div class="block no-break">
+  <div class="block-title">Fix Recommendation</div>
+  <div class="block-body">{{ bug.recommendation }}</div>
+</div>
+{% endif %}
+
+<!-- ------------------------------ -->
+<!-- AI OUTPUT SECTION              -->
+<!-- ------------------------------ -->
+<div class="section-title" style="margin-top: 18px;">AI Engine Analysis</div>
+
+{% if triage %}
+<div class="cols-2 no-break">
+  <div class="col">
+    <div class="meta-item mb-2" style="background:#eef2ff; border-color:#c7d2fe;">
+      <label>AI Severity</label>
+      <span class="value">
+        {% set ai_sev = (triage.ai_severity.value if triage.ai_severity else 'NONE') | lower %}
+        <span class="badge badge-{{ ai_sev }}">{{ ai_sev | upper }}</span>
+      </span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2" style="background:#eef2ff; border-color:#c7d2fe;">
+      <label>AI CVSS Score</label>
+      <span class="value">{{ triage.ai_cvss or '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2" style="background:#eef2ff; border-color:#c7d2fe;">
+      <label>Similarity Score</label>
+      <span class="value">{{ "%.2f" | format(triage.ai_similarity) if triage.ai_similarity is not none else '—' }}</span>
+    </div>
+  </div>
+  <div class="col">
+    <div class="meta-item mb-2" style="background:#eef2ff; border-color:#c7d2fe;">
+      <label>AI Review Status</label>
+      <span class="value">{{ triage.review_status.value if triage.review_status else '—' }}</span>
+    </div>
+  </div>
+</div>
+
+{% if triage.ai_summary %}
+<div class="ai-panel no-break">
+  <div class="block-title">AI Consensus Summary</div>
+  <div class="ai-summary-text">{{ triage.ai_summary }}</div>
+</div>
+{% endif %}
+
+{% if triage.triage_decision %}
+<div class="triage-panel no-break">
+  <div class="block-title">Triage Decision</div>
+  <div class="cols-2">
+    <div class="col">
+      <div class="meta-item mb-2" style="background:#fff7ed; border-color:#fed7aa;">
+        <label>Decision</label>
+        <span class="value"><span class="badge badge-high">{{ triage.triage_decision.value }}</span></span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="meta-item mb-2" style="background:#fff7ed; border-color:#fed7aa;">
+        <label>Reviewed At</label>
+        <span class="value">{{ triage.reviewed_at.strftime('%Y-%m-%d %H:%M UTC') if triage.reviewed_at else '—' }}</span>
+      </div>
+    </div>
+  </div>
+  {% if triage.triage_comment %}
+  <div class="block-body mt-2" style="font-size:9pt; color:#7c2d12;">{{ triage.triage_comment }}</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty">No AI analysis has been generated for this bug yet.</div>
+{% endif %}
+
+{% endfor %}
 
 </body>
 </html>

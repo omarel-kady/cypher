@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy.orm import Session
 from app.models.user import Staff, User, StaffType
@@ -110,14 +111,20 @@ def reset_report_for_retriage(db: Session, report: Vulnerability_Report) -> None
     db.flush()
 
 
-def get_team_stats(db: Session) -> list[dict]:
-    """Return all triage staff with their load and user details."""
-    staff_rows = (
+def get_team_stats(db: Session, team_id: Optional[bytes] = None, user_id: Optional[bytes] = None) -> list[dict]:
+    """Return all triage staff with their load and user details, optionally filtered."""
+    query = (
         db.query(Staff, User)
         .join(User, User.user_id == Staff.user_id)
-        .filter(Staff.staff_type == StaffType.TRIAGE)
-        .all()
     )
+    if team_id is not None:
+        query = query.filter(Staff.team_id == team_id)
+    elif user_id is not None:
+        query = query.filter(User.user_id == user_id)
+    else:
+        query = query.filter(Staff.staff_type == StaffType.TRIAGE)
+
+    staff_rows = query.all()
     result = []
     for staff, user in staff_rows:
         result.append({
@@ -130,6 +137,9 @@ def get_team_stats(db: Session) -> list[dict]:
             "current_load": staff.current_load,
             "total_reviewed": staff.total_reviewed,
             "hire_date": staff.hire_date.isoformat() if staff.hire_date else None,
+            "role": staff.role.value if staff.role else None,
+            "permission_level": staff.permission_level.value if staff.permission_level else None,
+            "team_id": bin_to_uuid(staff.team_id) if staff.team_id else None,
         })
     return result
 

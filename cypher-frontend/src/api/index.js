@@ -136,6 +136,7 @@ export const applicationsApi = {
 
 export const triageApi = {
     getQueue: (params) => api.get('/triage/queue', { params }),
+    getFinishedReports: (params) => api.get('/triage/finished-reports', { params }),
     review: (reportId, data) => api.post(`/triage/${reportId}/review`, data),
     reviewBug: (reportId, bugId, data) => api.post(`/triage/${reportId}/bugs/${bugId}/review`, data),
     setSeverity: (reportId, data) => api.post(`/triage/${reportId}/set-severity`, data),
@@ -171,6 +172,7 @@ export const managementApi = {
     deleteTeam: (teamId) => api.delete(`/management/teams/${teamId}`),
     getTeamPerformance: (teamId) => api.get(`/management/teams/${teamId}/performance`),
     getAuditLogs: (params) => api.get('/management/audit-logs', { params }),
+    updateMemberPermission: (staffId, data) => api.patch(`/management/members/${staffId}/permissions`, data),
 };
 
 export const reportsApi = {

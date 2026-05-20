@@ -527,6 +527,7 @@ def get_report(
 
     if current_user.user_type == UserType.RESEARCHER:
         researcher = _get_researcher(db, current_user)
+        from app.models.collaborator import ReportCollaborator
         has_collab_access = db.query(ReportCollaborator).filter(
             ReportCollaborator.report_id == report.report_id,
             ReportCollaborator.researcher_id == researcher.researcher_id,
@@ -1404,8 +1405,10 @@ def export_report_pdf(
 
     program = db.query(Program).filter(Program.program_id == report.program_id).first()
 
-    # Build per-bug triage decisions (Triage is keyed by bug_id)
+    # Build per-bug triage decisions and enriched bug list
+    from app.models.report import Attachment
     triage_decisions = []
+    bugs_enriched = []
     for bug in bugs:
         t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
         if t and t.triage_decision:
@@ -1415,6 +1418,29 @@ def export_report_pdf(
                 "reviewed_at": t.reviewed_at.strftime("%Y-%m-%d") if t.reviewed_at else "—",
                 "comment": t.triage_comment,
             })
+        bugs_enriched.append({"bug": bug, "triage": t})
+
+    attachments = db.query(Attachment).filter(Attachment.report_id == report.report_id).all()
+
+    # Load and base64-encode the Cypher logo for embedded PDF rendering
+    logo_data_uri = None
+    try:
+        import base64
+        from PIL import Image
+        from io import BytesIO
+        backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+        project_root = os.path.dirname(backend_dir)
+        logo_path = os.path.join(project_root, "cypher-frontend", "public", "cypher-logo.png")
+        if os.path.exists(logo_path):
+            with Image.open(logo_path) as img:
+                img = img.convert("RGBA")
+                img = img.resize((200, 200), Image.LANCZOS)
+                buf = BytesIO()
+                img.save(buf, format="PNG")
+                logo_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+                logo_data_uri = f"data:image/png;base64,{logo_b64}"
+    except Exception:
+        logo_data_uri = None
 
     # --- render template ---
     template_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
@@ -1428,9 +1454,12 @@ def export_report_pdf(
         report=report,
         report_id_str=report_id,
         bugs=bugs,
+        bugs_enriched=bugs_enriched,
         researcher_username=(researcher_user.username if researcher_user else "Anonymous"),
         program_name=program.title if program else "N/A",
         triage_decisions=triage_decisions,
+        attachments=attachments,
+        logo_data_uri=logo_data_uri,
         export_date=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     )
 
@@ -1448,13 +1477,17 @@ def export_report_pdf(
         # Fallback 1: PyMuPDF (fitz) — already in requirements.txt, works on Windows without native GTK libs
         try:
             import fitz
+            import re
+            # PyMuPDF's HTML renderer has very limited CSS support.
+            # Strip the <style> block so it falls back to basic browser defaults
+            # and avoids crashing on modern CSS (@page, calc, flexbox, gradients).
+            sanitized_html = re.sub(r"<style[^>]*>.*?</style>", "", html, flags=re.DOTALL | re.IGNORECASE)
             doc = fitz.open()
             page = doc.new_page()
-            # Render HTML to the page
-            page.insert_htmlbox(page.rect, html)
+            page.insert_htmlbox(page.rect, sanitized_html)
             pdf_bytes = doc.write()
             doc.close()
-            
+
             return Response(
                 content=pdf_bytes,
                 media_type="application/pdf",

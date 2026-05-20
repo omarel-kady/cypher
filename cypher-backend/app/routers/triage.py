@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.program import Program, Program_Reward_Config
-from app.models.user import User, UserType, Staff
+from app.models.user import User, UserType, Staff, TriageRole
 from app.models.report import Vulnerability_Report, Bug, ReportStatus, BugStatus, Severity
 from app.models.triage import Triage, Similar_Bug, TriageDecision, TriageReviewStatus, CypherAIVerification, AIVerificationStatus
 from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
@@ -59,6 +59,8 @@ class SendMessageRequest(BaseModel):
     content: str
 
 
+from app.models.user import TriagePermission
+
 # ── Guards ───────────────────────────────────────────────────────────────────
 
 def _require_triage_or_admin(user: User):
@@ -69,6 +71,30 @@ def _require_triage_or_admin(user: User):
 def _require_admin(user: User):
     if user.user_type != UserType.ADMIN:
         raise HTTPException(403, "Admin only")
+
+
+def _require_write_permission(user: User, db: Session):
+    if user.user_type == UserType.ADMIN:
+        return
+    if user.user_type != UserType.STAFF:
+        raise HTTPException(403, "Triage staff or admin only")
+    staff = db.query(Staff).filter(Staff.user_id == user.user_id).first()
+    if not staff:
+        raise HTTPException(403, "Staff profile not found")
+    if staff.role == TriageRole.LEADER:
+        return
+    if staff.permission_level not in [TriagePermission.WRITE, TriagePermission.FULL_CONTROL]:
+        raise HTTPException(403, "Action requires WRITE permission")
+
+
+def _require_leader_or_admin(user: User, db: Session):
+    if user.user_type == UserType.ADMIN:
+        return
+    if user.user_type != UserType.STAFF:
+        raise HTTPException(403, "Triage staff or admin only")
+    staff = db.query(Staff).filter(Staff.user_id == user.user_id).first()
+    if not staff or staff.role != TriageRole.LEADER:
+        raise HTTPException(403, "Leader or Admin only")
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -340,6 +366,149 @@ def get_triage_queue(
             "pages": (total + page_size - 1) // page_size}
 
 
+@router.get("/finished-reports")
+def get_finished_reports(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    search: Optional[str] = Query(None, description="Search by report name, researcher name or email"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_triage_or_admin(current_user)
+
+    query = db.query(Vulnerability_Report).filter(
+        Vulnerability_Report.status.in_([ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED])
+    )
+
+    if current_user.user_type == UserType.STAFF:
+        staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+        if not staff:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "pages": 0}
+        
+        if staff.role == TriageRole.LEADER:
+            if staff.team_id:
+                # Query all staff_ids in the leader's team
+                team_staff_ids = db.query(Staff.staff_id).filter(Staff.team_id == staff.team_id).all()
+                team_staff_ids = [s[0] for s in team_staff_ids]
+                query = query.filter(Vulnerability_Report.assigned_staff_id.in_(team_staff_ids))
+            else:
+                # No team, see only themselves
+                query = query.filter(Vulnerability_Report.assigned_staff_id == staff.staff_id)
+        else:
+            # Member: only see themselves
+            query = query.filter(Vulnerability_Report.assigned_staff_id == staff.staff_id)
+
+    if search:
+        query = query.join(ResearcherModel, Vulnerability_Report.researcher_id == ResearcherModel.researcher_id)
+        query = query.join(User, ResearcherModel.user_id == User.user_id)
+        
+        words = [w.strip() for w in search.split() if w.strip()]
+        if words:
+            conditions = []
+            for word in words:
+                conditions.append(Vulnerability_Report.title.ilike(f"%{word}%"))
+                conditions.append(User.full_name.ilike(f"%{word}%"))
+                conditions.append(User.email.ilike(f"%{word}%"))
+                conditions.append(User.username.ilike(f"%{word}%"))
+            query = query.filter(or_(*conditions))
+
+    ordered_query = query.order_by(Vulnerability_Report.submitted_at.desc())
+    
+    if search:
+        all_reports = ordered_query.all()
+        res_ids = {r.researcher_id for r in all_reports}
+        res_details = {}
+        if res_ids:
+            res_data = db.query(
+                ResearcherModel.researcher_id,
+                User.full_name,
+                User.email,
+                User.username
+            ).join(User, ResearcherModel.user_id == User.user_id)\
+             .filter(ResearcherModel.researcher_id.in_(res_ids))\
+             .all()
+            res_details = {
+                r_id: (f_name or "", email or "", u_name or "")
+                for r_id, f_name, email, u_name in res_data
+            }
+        
+        matched_reports = fuzzy_filter_items(
+            all_reports,
+            search,
+            lambda report: [
+                report.title or "",
+                report.status.value if report.status else "",
+                res_details.get(report.researcher_id, ("", "", ""))[0],
+                res_details.get(report.researcher_id, ("", "", ""))[1],
+                res_details.get(report.researcher_id, ("", "", ""))[2],
+            ],
+        )
+        total = len(matched_reports)
+        reports = matched_reports[(page - 1) * page_size: page * page_size]
+    else:
+        total = ordered_query.count()
+        reports = ordered_query.offset((page - 1) * page_size).limit(page_size).all()
+
+    # Pre-fetching to eliminate N+1 query overhead
+    researcher_ids = {r.researcher_id for r in reports}
+    researcher_map = {}
+    if researcher_ids:
+        researchers = db.query(ResearcherModel.researcher_id, User.full_name)\
+            .join(User, ResearcherModel.user_id == User.user_id)\
+            .filter(ResearcherModel.researcher_id.in_(researcher_ids))\
+            .all()
+        researcher_map = {res_id: full_name for res_id, full_name in researchers}
+
+    staff_ids = {r.assigned_staff_id for r in reports if r.assigned_staff_id}
+    staff_map = {}
+    if staff_ids:
+        staff_members = db.query(Staff.staff_id, User.full_name, User.username)\
+            .join(User, Staff.user_id == User.user_id)\
+            .filter(Staff.staff_id.in_(staff_ids))\
+            .all()
+        staff_map = {
+            s_id: {
+                "staff_id": bin_to_uuid(s_id),
+                "full_name": full_name or "Unknown",
+                "username": username or "",
+            }
+            for s_id, full_name, username in staff_members
+        }
+
+    report_ids = {r.report_id for r in reports}
+    bugs_by_report = {}
+    if report_ids:
+        all_bugs = db.query(Bug).filter(Bug.report_id.in_(report_ids)).all()
+        for bug in all_bugs:
+            if bug.report_id not in bugs_by_report:
+                bugs_by_report[bug.report_id] = []
+            bugs_by_report[bug.report_id].append(bug)
+
+    result = []
+    for r in reports:
+        bugs = bugs_by_report.get(r.report_id, [])
+        review_progress = _bug_review_status_counts(bugs)
+        claimed_severity = bugs[0].reported_severity.value if bugs and bugs[0].reported_severity else None
+        result.append({
+            "report_id": bin_to_uuid(r.report_id),
+            "title": r.title,
+            "status": r.status,
+            "submitted_at": r.submitted_at,
+            "created_at": r.submitted_at,
+            "total_bugs": r.total_bugs_submitted or len(bugs),
+            "reviewed_bugs": review_progress["reviewed"],
+            "remaining_bugs": review_progress["remaining"],
+            "review_complete": review_progress["complete"],
+            "claimed_severity": claimed_severity,
+            "quality_score_overall": getattr(r, "quality_score_overall", None),
+            "assigned_to": staff_map.get(r.assigned_staff_id, None),
+            "submitted_by": researcher_map.get(r.researcher_id, "Unknown"),
+        })
+
+    return {"items": result, "total": total, "page": page, "page_size": page_size,
+            "pages": (total + page_size - 1) // page_size}
+
+
 # ── Review ───────────────────────────────────────────────────────────────────
 
 @router.post("/{report_id}/bugs/{bug_id}/review")
@@ -350,7 +519,7 @@ def review_bug(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_write_permission(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
@@ -453,7 +622,7 @@ def review_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_leader_or_admin(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
@@ -574,7 +743,7 @@ def set_severity(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _require_triage_or_admin(current_user)
+    _require_write_permission(current_user, db)
 
     if body.final_cvss_score < 0.0 or body.final_cvss_score > 10.0:
         raise HTTPException(400, "CVSS score must be between 0.0 and 10.0")
@@ -754,7 +923,20 @@ def get_team_members(
 ):
     """List all triage staff with their current load and stats."""
     _require_triage_or_admin(current_user)
-    return triage_service.get_team_stats(db)
+    if current_user.user_type == UserType.ADMIN:
+        return triage_service.get_team_stats(db)
+        
+    staff = db.query(Staff).filter(Staff.user_id == current_user.user_id).first()
+    if not staff:
+        return []
+        
+    if staff.role == TriageRole.LEADER:
+        if staff.team_id:
+            return triage_service.get_team_stats(db, team_id=staff.team_id)
+        else:
+            return triage_service.get_team_stats(db, user_id=current_user.user_id)
+    else:
+        return triage_service.get_team_stats(db, user_id=current_user.user_id)
 
 
 @router.patch("/reports/{report_id}/assign")
@@ -764,14 +946,23 @@ def assign_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Manually (re)assign a report to a specific triage staff member. Admin only."""
-    _require_admin(current_user)
+    """Manually (re)assign a report to a specific triage staff member."""
+    leader_staff = None
+    if current_user.user_type != UserType.ADMIN:
+        leader_staff = _require_leader_or_admin(current_user, db)
 
     report = db.query(Vulnerability_Report).filter(
         Vulnerability_Report.report_id == uuid_to_bin(report_id)
     ).first()
     if not report:
         raise HTTPException(404, "Report not found")
+
+    if leader_staff:
+        target_staff = db.query(Staff).filter(Staff.staff_id == uuid_to_bin(body.staff_id)).first()
+        if not target_staff:
+            raise HTTPException(404, "Target staff member not found")
+        if target_staff.team_id != leader_staff.team_id:
+            raise HTTPException(403, "You can only reassign reports to members of your own team")
 
     try:
         new_staff = triage_service.reassign_report(db, report, body.staff_id)
@@ -1083,6 +1274,9 @@ def re_trigger_ai_analysis(
     ).first()
     if not report:
         raise HTTPException(404, "Report not found")
+
+    if report.status in [ReportStatus.ACCEPTED, ReportStatus.REJECTED, ReportStatus.RESOLVED, ReportStatus.DISPUTED]:
+        raise HTTPException(400, "Cannot re-trigger AI analysis on a finalized report")
 
     report_uuid = bin_to_uuid(report.report_id)
 

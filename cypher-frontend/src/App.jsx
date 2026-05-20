@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -76,6 +76,7 @@ import TriageMyPerformance from './pages/triage/MyPerformance';
 import TriageDashboard from './pages/triage/Dashboard';
 import TriageAILogs from './pages/triage/AILogs';
 import TriageLeaderDashboard from './pages/triage/TriageLeaderDashboard';
+import TriageFinishedReports from './pages/triage/FinishedReports';
 
 // Shared Pages
 import Leaderboard from './pages/shared/Leaderboard';
@@ -149,7 +150,7 @@ function InitialRouter() {
       }
     };
 
-    if (token && !user) {
+    if (token) {
       fetchUser();
     }
   }, [token, user, setUser, clearAuth]);
@@ -242,10 +243,23 @@ function InitialRouter() {
             <Routes>
               <Route path="dashboard" element={<TriageDashboard />} />
               <Route path="queue" element={<TriageQueue />} />
+              <Route path="finished" element={
+                user?.user_type === 'ADMIN' || user?.staff?.role === 'LEADER' ? (
+                  <TriageFinishedReports />
+                ) : (
+                  <Navigate to="/triage/dashboard" replace />
+                )
+              } />
               <Route path="reports/:id" element={<TriageReportDetail />} />
               <Route path="team" element={<TriageTeamLoad />} />
-               <Route path="performance" element={<TriageMyPerformance />} />
-              <Route path="leader" element={<TriageLeaderDashboard />} />
+              <Route path="performance" element={<TriageMyPerformance />} />
+              <Route path="leader" element={
+                user?.user_type === 'ADMIN' || user?.staff?.role === 'LEADER' ? (
+                  <TriageLeaderDashboard />
+                ) : (
+                  <Navigate to="/triage/dashboard" replace />
+                )
+              } />
               <Route path="ai-logs" element={<TriageAILogs />} />
               <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<MyNotifications />} />
