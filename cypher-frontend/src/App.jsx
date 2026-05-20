@@ -139,6 +139,8 @@ function InitialRouter() {
   const { token, user, setUser, clearAuth } = useAuthStore();
 
   useEffect(() => {
+    if (!token || user) return;
+
     let isMounted = true;
 
     const fetchUser = async () => {
@@ -150,9 +152,11 @@ function InitialRouter() {
       }
     };
 
-    if (token) {
-      fetchUser();
-    }
+    fetchUser();
+
+    return () => {
+      isMounted = false;
+    };
   }, [token, user, setUser, clearAuth]);
 
   return (
