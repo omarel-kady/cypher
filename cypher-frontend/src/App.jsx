@@ -412,7 +412,7 @@ function App() {
 
   // Only show the Spline viewer for Researcher or Organization members when logged in.
   const showSpline = token && user && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
-  const chatUrl = 'https://terresa-subzonal-consolingly.ngrok-free.dev/webhook/662ed3db-8f15-4eb9-8c1c-607c780f01f0/chat';
+  const chatUrl = '/support.html';
 
   const getReportIdFromRoute = () => {
     const match = location.pathname.match(/^\/(researcher|org|triage|admin)\/reports\/(edit\/)?([^/]+)$/);
@@ -467,7 +467,7 @@ function App() {
     if (isLaunchingChat) return;
 
     setIsLaunchingChat(true);
-    const pendingChatWindow = window.open('', '_blank');
+    const pendingChatWindow = window.open(chatUrl, '_blank');
 
     try {
       const payload = await buildChatbotPayload();

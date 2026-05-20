@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cypher Support</title>
+    <meta
+      name="description"
+      content="Cypher AI customer-service support for researchers, organizations, triage staff, and admins."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/normalize.css@8.0.1/normalize.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/cypher-chat-vendor.css" />
+    <link rel="stylesheet" href="/cypher-chat-theme.css" />
+    <style>
+      html,
+      body,
+      #cypher-chat {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    <style>
+      .cypher-support-shell {
+        min-height: 100vh;
+      }
+
+      .cypher-support-fallback {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .cypher-support-card {
+        width: min(100%, 560px);
+        background: rgba(15, 16, 17, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 28px;
+        padding: 32px;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+      }
+
+      .cypher-support-kicker {
+        margin: 0 0 10px;
+        color: #a8aff8;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .cypher-support-title {
+        margin: 0;
+        color: #f7f8f8;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(1.8rem, 3vw, 2.4rem);
+        line-height: 1.05;
+      }
+
+      .cypher-support-body {
+        margin: 14px 0 0;
+        color: #d0d6e0;
+        font-size: 0.98rem;
+        line-height: 1.7;
+      }
+
+      .cypher-support-list {
+        margin: 18px 0 0;
+        padding-left: 18px;
+        color: #8a8f98;
+        font-size: 0.92rem;
+        line-height: 1.8;
+      }
+
+      .cypher-support-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .cypher-support-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #f7f8f8;
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 600;
+        transition: 0.18s ease;
+      }
+
+      .cypher-support-link:hover {
+        border-color: rgba(113, 112, 255, 0.35);
+        background: rgba(113, 112, 255, 0.08);
+      }
+
+      .cypher-support-link--primary {
+        background: linear-gradient(135deg, #5e6ad2, #7170ff);
+        border-color: transparent;
+      }
+
+      .cypher-support-link--primary:hover {
+        background: linear-gradient(135deg, #6a75e1, #828fff);
+      }
+
+      .cypher-support-hidden {
+        display: none !important;
+      }
+
+      .cypher-support-loading {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .cypher-support-spinner {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        border: 3px solid rgba(255, 255, 255, 0.08);
+        border-top-color: #7170ff;
+        animation: cypher-spin 0.9s linear infinite;
+      }
+
+      .cypher-support-loading-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cypher-support-loading-title {
+        margin: 0;
+        color: #f7f8f8;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(1.5rem, 2.4vw, 2rem);
+      }
+
+      .cypher-support-loading-text {
+        margin: 0;
+        color: #8a8f98;
+        font-size: 0.95rem;
+        line-height: 1.7;
+      }
+
+      @keyframes cypher-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cypher-support-loading" class="cypher-support-loading">
+      <div class="cypher-support-card">
+        <p class="cypher-support-kicker">Cypher Support</p>
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <div class="cypher-support-spinner" aria-hidden="true"></div>
+          <div class="cypher-support-loading-copy">
+            <h1 class="cypher-support-loading-title">Connecting to Cypher AI</h1>
+            <p class="cypher-support-loading-text">
+              Preparing secure support guidance for programs, reports, triage, payouts, and account workflows.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cypher-chat" class="cypher-chat-shell cypher-chat-shell--fullscreen cypher-support-shell"></div>
+
+    <div id="cypher-support-fallback" class="cypher-support-fallback cypher-support-hidden">
+      <div class="cypher-support-card">
+        <p class="cypher-support-kicker">Cypher Support</p>
+        <h1 class="cypher-support-title">Cypher AI is not configured yet</h1>
+        <p class="cypher-support-body">
+          The support assistant is currently unavailable because the chat endpoint has not been configured for this environment.
+        </p>
+        <ul class="cypher-support-list">
+          <li>Set <code>VITE_CYPHER_AI_WEBHOOK_URL</code> in your frontend environment.</li>
+          <li>Restart or rebuild the frontend after updating the environment.</li>
+          <li>Reopen this support page when configuration is complete.</li>
+        </ul>
+        <div class="cypher-support-actions">
+          <a class="cypher-support-link cypher-support-link--primary" href="/">Return Home</a>
+          <a class="cypher-support-link" href="/faq">Open FAQ</a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/support-entry.js"></script>
+  </body>
+</html>
