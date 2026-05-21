@@ -1984,6 +1984,45 @@ def admin_delete_user(
     return {"message": "User soft-deleted"}
 
 
+class HardDeleteUserRequest(BaseModel):
+    confirmation: str
+
+
+@router.post("/users/{user_id}/hard-delete")
+def admin_hard_delete_user(
+    user_id: str,
+    body: HardDeleteUserRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_admin(current_user)
+    from app.utils.audit import write_audit
+    from app.utils.user_cleanup import hard_delete_user_data
+
+    # 1. Enforce confirmation is "delete" (case insensitive and stripped)
+    if not body.confirmation or body.confirmation.strip().lower() != "delete":
+        raise HTTPException(400, "Confirmation word must be 'delete'")
+
+    # 2. Query the user, ignoring deleted_at filter since they might be soft-deleted
+    target = db.query(User).filter(User.user_id == uuid_to_bin(user_id)).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    # 3. Prevent self-deletion
+    if target.user_id == current_user.user_id:
+        raise HTTPException(400, "Cannot delete yourself")
+
+    # 4. Perform hard delete
+    hard_delete_user_data(db, user_id)
+
+    # 5. Log audit log
+    write_audit(db, "ADMIN_USER_HARD_DELETED", str(bin_to_uuid(current_user.user_id)),
+                "user", user_id, new_payload={})
+    db.commit()
+
+    return {"message": "User and all associated data permanently deleted"}
+
+
 # ── Super Admin: Staff Management ──────────────────────────────────────────
 
 from app.models.user import Admin, AdminLevel, Staff, StaffType
