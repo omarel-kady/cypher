@@ -1477,16 +1477,80 @@ def export_report_pdf(
         # Fallback 1: PyMuPDF (fitz) — already in requirements.txt, works on Windows without native GTK libs
         try:
             import fitz
+            import io
             import re
-            # PyMuPDF's HTML renderer has very limited CSS support.
-            # Strip the <style> block so it falls back to basic browser defaults
-            # and avoids crashing on modern CSS (@page, calc, flexbox, gradients).
-            sanitized_html = re.sub(r"<style[^>]*>.*?</style>", "", html, flags=re.DOTALL | re.IGNORECASE)
-            doc = fitz.open()
-            page = doc.new_page()
-            page.insert_htmlbox(page.rect, sanitized_html)
-            pdf_bytes = doc.write()
-            doc.close()
+
+            # Strip @page CSS blocks to prevent console warnings
+            def strip_page_rules(html_str):
+                while "@page" in html_str.lower():
+                    try:
+                        idx = html_str.lower().index("@page")
+                        brace_count = 0
+                        start_brace = -1
+                        end_brace = -1
+                        for i in range(idx, len(html_str)):
+                            if html_str[i] == '{':
+                                if brace_count == 0:
+                                    start_brace = i
+                                brace_count += 1
+                            elif html_str[i] == '}':
+                                brace_count -= 1
+                                if brace_count == 0:
+                                    end_brace = i
+                                    break
+                        if start_brace != -1 and end_brace != -1:
+                            html_str = html_str[:idx] + html_str[end_brace+1:]
+                        else:
+                            break
+                    except ValueError:
+                        break
+                return html_str
+
+            sanitized_html = strip_page_rules(html)
+
+            # Extract head (styles) to prepend to each part
+            head_content = ""
+            head_match = re.search(r"<head>.*?</head>", sanitized_html, re.DOTALL | re.IGNORECASE)
+            if head_match:
+                head_content = head_match.group(0)
+
+            # Split HTML by the page break delimiter
+            parts = sanitized_html.split("<!-- pagebreak -->")
+
+            # Generate PDF with dynamic page routing using Story and DocumentWriter
+            pdf_stream = io.BytesIO()
+            writer = fitz.DocumentWriter(pdf_stream)
+            mediabox = fitz.paper_rect("A4")
+            where = mediabox + (36, 36, -36, -36)  # margins: 36pt (0.5 in)
+
+            for i, part in enumerate(parts):
+                # Ensure each part is a valid HTML document with the styles prepended
+                if i > 0:
+                    part_html = f"<!DOCTYPE html><html>{head_content}<body>{part}</body></html>"
+                else:
+                    part_html = part + "</body></html>"
+                
+                story = fitz.Story(html=part_html)
+                more = True
+                while more:
+                    device = writer.begin_page(mediabox)
+                    more, _ = story.place(where)
+                    story.draw(device)
+                    writer.end_page()
+            writer.close()
+            pdf_bytes = pdf_stream.getvalue()
+
+            # Draw cover page background color in post-processing in-memory
+            try:
+                doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+                if len(doc) > 0:
+                    page = doc[0]
+                    r, g, b = 15/255, 23/255, 42/255
+                    page.draw_rect(page.rect, color=(r, g, b), fill=(r, g, b), overlay=False)
+                    pdf_bytes = doc.write()
+                doc.close()
+            except Exception:
+                pass
 
             return Response(
                 content=pdf_bytes,
