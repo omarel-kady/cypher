@@ -209,11 +209,21 @@ export default function MFA() {
 
     useEffect(() => {
         if (!sessionToken) { navigate('/login'); return; }
+        let isMounted = true;
+        let timer = null;
+
         if (isEmailOrPhone && !codeSentRef.current) {
-            codeSentRef.current = true;
-            sendCode();
+            timer = setTimeout(() => {
+                if (isMounted) {
+                    codeSentRef.current = true;
+                    sendCode();
+                }
+            }, 250);
         }
+
         return () => {
+            isMounted = false;
+            if (timer) clearTimeout(timer);
             if (isPhoneMethod) {
                 destroyRecaptcha();
             }
