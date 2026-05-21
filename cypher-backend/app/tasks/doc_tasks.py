@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 
+from celery import Task
 from app.tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -16,11 +17,12 @@ logger = logging.getLogger(__name__)
     max_retries=3,
     default_retry_delay=30,
 )
-def process_org_document(self, document_id: bytes) -> dict:
+def process_org_document(self: Task, document_id: bytes | str) -> dict:
     from app.database import get_db
-    from app.models.verification import Verification_Document, VerificationStatus
+    from app.models.verification import Verification_Document
     from app.services.nvidia_nim_service import analyze_organization_document
-    from app.utils.uuid_helpers import uuid_to_bin, bin_to_uuid
+    from app.utils.uuid_helpers import uuid_to_bin
+    from celery.exceptions import MaxRetriesExceededError
 
     db = next(get_db())
 
@@ -38,6 +40,31 @@ def process_org_document(self, document_id: bytes) -> dict:
 
         logger.info("[DOC %s] Running NIM Vision AI analysis", document_id)
         
+        # Restore file from database if it does not exist on disk
+        import os
+        if not os.path.exists(doc.file_path):
+            rel_path = doc.file_path.replace("\\", "/")
+            from app.config import settings
+            upload_prefix = settings.UPLOAD_DIR.replace("\\", "/")
+            if rel_path.startswith(upload_prefix):
+                rel_path = rel_path[len(upload_prefix):].lstrip("/")
+            if rel_path.startswith("uploads/"):
+                rel_path = rel_path[len("uploads/"):].lstrip("/")
+            
+            from sqlalchemy import text
+            res = db.execute(
+                text("SELECT file_data FROM file_storage WHERE path = :path"),
+                {"path": rel_path}
+            ).first()
+            
+            if res:
+                os.makedirs(os.path.dirname(doc.file_path), exist_ok=True)
+                with open(doc.file_path, "wb") as f:
+                    f.write(res.file_data)
+                logger.info("[DOC %s] Restored document file from database to %s", document_id, doc.file_path)
+            else:
+                logger.error("[DOC %s] Document file not found on disk or in database: %s", document_id, rel_path)
+
         # Analyze Document
         score, feedback = analyze_organization_document(
             file_path=doc.file_path,
@@ -63,7 +90,7 @@ def process_org_document(self, document_id: bytes) -> dict:
         logger.exception("[DOC %s] AI Processing failed: %s", document_id, exc)
         try:
             self.retry(exc=exc)
-        except self.MaxRetriesExceededError:
+        except MaxRetriesExceededError:
             if "doc" in dir() and doc:
                 doc.ai_analysis_score = None
                 doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"

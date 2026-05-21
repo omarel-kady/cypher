@@ -530,6 +530,14 @@ def submit_verification_documents(
     with open(file_path, "wb") as f:
         f.write(contents)
 
+    from app.models.file_storage import FileStorage
+    db_file = FileStorage(
+        path=f"org_docs/{filename}",
+        content_type=file.content_type,
+        file_data=contents
+    )
+    db.add(db_file)
+
     file_url = f"/uploads/org_docs/{filename}"
 
     # Update org status to SUBMITTED

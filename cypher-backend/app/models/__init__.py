@@ -16,6 +16,7 @@ from app.models.notification import Notification
 from app.models.certification import ResearcherCertification
 from app.models.collaborator import ReportCollaborator
 from app.models.benchmark import OrgBenchmark
+from app.models.file_storage import FileStorage
 
 __all__ = [
     "User", "Researcher", "Staff", "Admin",
@@ -36,4 +37,5 @@ __all__ = [
     "ResearcherCertification",
     "ReportCollaborator",
     "OrgBenchmark",
+    "FileStorage",
 ]

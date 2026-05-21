@@ -611,6 +611,14 @@ async def upload_document(
     with open(file_path, "wb") as f:
         f.write(contents)
 
+    from app.models.file_storage import FileStorage
+    db_file = FileStorage(
+        path=f"documents/{file_id}.{ext}",
+        content_type=file.content_type,
+        file_data=contents
+    )
+    db.add(db_file)
+
     doc = Verification_Document(
         document_id=generate_uuid_bin(),
         user_id=current_user.user_id,
@@ -668,13 +676,22 @@ async def upload_profile_picture(
     with open(file_path, "wb") as f:
         f.write(contents)
 
+    from app.models.file_storage import FileStorage
+    db_file = FileStorage(
+        path=f"profile_pics/{file_name}",
+        content_type=file.content_type,
+        file_data=contents
+    )
+    db.add(db_file)
+
     pic_url = f"{settings.UPLOAD_BASE_URL}/profile_pics/{file_name}"
 
     if current_user.user_type == UserType.RESEARCHER:
         researcher = db.query(Researcher).filter(Researcher.user_id == current_user.user_id).first()
         if researcher:
             researcher.profile_pic_url = pic_url
-            db.commit()
+
+    db.commit()
 
     return {"profile_pic_url": pic_url}
 
@@ -683,6 +700,7 @@ async def upload_profile_picture(
 async def upload_certification_file(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     if current_user.user_type != UserType.RESEARCHER:
         raise HTTPException(403, "Only researchers can upload certificate files")
@@ -704,6 +722,15 @@ async def upload_certification_file(
 
     with open(file_path, "wb") as f:
         f.write(contents)
+
+    from app.models.file_storage import FileStorage
+    db_file = FileStorage(
+        path=f"certificates/{file_name}",
+        content_type=file.content_type,
+        file_data=contents
+    )
+    db.add(db_file)
+    db.commit()
 
     file_url = f"{settings.UPLOAD_BASE_URL}/certificates/{file_name}"
     return {"file_url": file_url}

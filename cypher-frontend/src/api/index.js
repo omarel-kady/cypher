@@ -43,7 +43,7 @@ export const usersApi = {
             form.append('description', description);
         }
         return api.post(`/users/me/documents?document_type=${type}`, form, {
-            headers: { 'Content-Type': 'multipart/form-data' },
+            headers: { 'Content-Type': undefined },
         });
     },
     getMyDocuments: () => api.get('/users/me/documents'),
@@ -51,12 +51,12 @@ export const usersApi = {
     uploadProfilePicture: (file) => {
         const form = new FormData();
         form.append('file', file);
-        return api.post('/users/me/profile-picture', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+        return api.post('/users/me/profile-picture', form, { headers: { 'Content-Type': undefined } });
     },
     uploadCertificateFile: (file) => {
         const form = new FormData();
         form.append('file', file);
-        return api.post('/users/me/certifications/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+        return api.post('/users/me/certifications/upload', form, { headers: { 'Content-Type': undefined } });
     },
     getUserProfile: (userId) => api.get(`/users/${userId}/profile`),
     getResearcherStats: () => api.get('/users/me/researcher-stats'),
@@ -77,7 +77,7 @@ export const orgsApi = {
         const form = new FormData();
         form.append('file', file);
         return api.post(`/organizations/${orgId}/verify-documents`, form, {
-            headers: { 'Content-Type': 'multipart/form-data' },
+            headers: { 'Content-Type': undefined },
         });
     },
     submitForVerification: (orgId) => api.post(`/organizations/${orgId}/submit-for-verification`),
@@ -186,7 +186,7 @@ export const reportsApi = {
         const form = new FormData();
         form.append('file', file);
         return api.post(`/reports/${reportId}/attachments`, form, {
-            headers: { 'Content-Type': 'multipart/form-data' },
+            headers: { 'Content-Type': undefined },
         });
     },
     // B1
