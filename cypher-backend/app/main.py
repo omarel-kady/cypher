@@ -142,6 +142,8 @@ def create_app() -> FastAPI:
             settings.FRONTEND_URL.rstrip("/"),
             "https://www.cypherplatfrom.me",
             "https://cypherplatfrom.me",
+            "https://www.cypherplatform.me",
+            "https://cypherplatform.me",
             "http://localhost:5173",
             "http://127.0.0.1:5173",
             "http://localhost:5174",
