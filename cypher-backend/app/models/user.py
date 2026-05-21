@@ -59,7 +59,7 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     full_name = Column(String(255), nullable=False)
     username = Column(String(100), unique=True, nullable=False, index=True)
-    phone_number = Column(String(50), nullable=True)
+    phone_number = Column(String(50), unique=True, nullable=True)
     mfa_enabled = Column(Boolean, default=False, nullable=False)
     mfa_method = Column(Enum(MFAMethod), default=MFAMethod.TOTP, nullable=True)
     totp_secret = Column(String(64), nullable=True)  # encrypted TOTP secret
@@ -67,7 +67,7 @@ class User(Base):
     email_otp_expires_at = Column(DateTime, nullable=True)
     phone_otp_code = Column(String(10), nullable=True)
     phone_otp_expires_at = Column(DateTime, nullable=True)
-    phone_verified = Column(Boolean, default=False, nullable=False)
+    phone_verified = Column(Boolean, default=None, nullable=True)
     mfa_otp_attempts = Column(Integer, default=0, nullable=False)
     mfa_otp_locked_until = Column(DateTime, nullable=True)
     notification_preference = Column(

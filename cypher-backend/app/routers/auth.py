@@ -246,6 +246,11 @@ def register(
         raise HTTPException(400, "Email already registered")
     if db.query(User).filter(User.username == body.username).first():
         raise HTTPException(400, "Username already taken")
+    if body.phone_number:
+        normalized_phone = normalize_phone(body.phone_number)
+        if normalized_phone:
+            if db.query(User).filter(User.phone_number == normalized_phone).first():
+                raise HTTPException(400, "Phone number already registered")
 
     user = User(
         user_id=generate_uuid_bin(),

@@ -464,8 +464,15 @@ def update_profile(
     if body.phone_number is not None:
         normalized_phone = normalize_phone(body.phone_number)
         if normalized_phone != current_user.phone_number:
-            current_user.phone_number = normalized_phone
-            current_user.phone_verified = False  # re-verify on number change
+            if normalized_phone:
+                existing = db.query(User).filter(User.phone_number == normalized_phone).first()
+                if existing and existing.user_id != current_user.user_id:
+                    raise HTTPException(400, "Phone number already registered")
+                current_user.phone_number = normalized_phone
+                current_user.phone_verified = None  # re-verify on number change
+            else:
+                current_user.phone_number = None
+                current_user.phone_verified = None
     if body.notification_preference:
         current_user.notification_preference = body.notification_preference
 
