@@ -383,12 +383,14 @@ def _trigger_email_task(task_name: str, **kwargs):
     from app.tasks.email_tasks import (
         send_verification_email, send_password_reset_email,
         send_selection_notification, send_report_status_notification,
+        send_mfa_code_email,
     )
     tasks = {
         "send_verification_email": send_verification_email,
         "send_password_reset_email": send_password_reset_email,
         "send_selection_notification": send_selection_notification,
         "send_report_status_notification": send_report_status_notification,
+        "send_mfa_code_email": send_mfa_code_email,
     }
     if task_name in tasks:
         tasks[task_name].delay(**kwargs)
@@ -783,7 +785,11 @@ def disable_mfa(current_user: User = Depends(get_current_user), db: Session = De
 
 
 @router.post("/send-mfa-code")
-def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
+def send_mfa_code(
+    body: SendMFACodeRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     """Send an OTP via email for email MFA, or return Firebase metadata for SMS MFA."""
     try:
         payload = decode_token(body.session_token)
@@ -811,8 +817,10 @@ def send_mfa_code(body: SendMFACodeRequest, db: Session = Depends(get_db)):
         user.email_otp_expires_at = datetime.now(timezone.utc) + timedelta(minutes=OTP_EXPIRE_MINUTES)
         db.commit()
         try:
-            from app.tasks.email_tasks import send_mfa_code_email
-            send_mfa_code_email.delay(email=user.email, otp_code=otp_code)
+            background_tasks.add_task(
+                _trigger_email_task, "send_mfa_code_email",
+                email=user.email, otp_code=otp_code
+            )
         except Exception as e:
             logger.error(f"send_mfa_code email error: {e}")
             raise HTTPException(503, "Could not send verification code. Please try again.")

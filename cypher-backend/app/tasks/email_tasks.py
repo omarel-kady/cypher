@@ -1,8 +1,42 @@
 import logging
+import threading
+from celery import Task
 from app.tasks.celery_app import celery_app
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+class EmailTask(Task):
+    def delay(self, *args, **kwargs):
+        return self.apply_async(args=args, kwargs=kwargs)
+
+    def apply_async(self, args=None, kwargs=None, **options):
+        args = args or ()
+        kwargs = kwargs or {}
+        
+        def _dispatch():
+            use_celery = False
+            try:
+                insp = self.app.control.inspect(timeout=0.5)
+                stats = insp.stats()
+                if stats:
+                    use_celery = True
+            except Exception:
+                use_celery = False
+                
+            if use_celery:
+                logger.info(f"[EMAIL TASK] Celery worker(s) active. Dispatching {self.name} via Celery queue.")
+                super(EmailTask, self).apply_async(args=args, kwargs=kwargs, **options)
+            else:
+                logger.info(f"[EMAIL TASK] No active Celery workers. Executing {self.name} directly in background thread.")
+                try:
+                    self.run(*args, **kwargs)
+                except Exception as e:
+                    logger.error(f"[EMAIL TASK] Direct execution of {self.name} failed: {e}")
+                    
+        threading.Thread(target=_dispatch, daemon=True).start()
+        return None
+
 
 def _create_in_app_notification(email: str, title: str, message: str):
     from app.database import SessionLocal
@@ -27,7 +61,7 @@ def _create_in_app_notification(email: str, title: str, message: str):
         db.close()
 
 
-@celery_app.task(name="send_verification_email")
+@celery_app.task(name="send_verification_email", base=EmailTask)
 def send_verification_email(user_id: str, email: str, token: str):
     """Send email verification link to newly registered user."""
     verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
@@ -44,7 +78,7 @@ def send_verification_email(user_id: str, email: str, token: str):
         logger.error(f"Failed to send verification email to {email}: {e}")
 
 
-@celery_app.task(name="send_password_reset_email")
+@celery_app.task(name="send_password_reset_email", base=EmailTask)
 def send_password_reset_email(email: str, token: str):
     """Send password reset OTP/link."""
     reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
@@ -60,7 +94,7 @@ def send_password_reset_email(email: str, token: str):
         logger.error(f"Failed to send password reset email to {email}: {e}")
 
 
-@celery_app.task(name="send_selection_notification")
+@celery_app.task(name="send_selection_notification", base=EmailTask)
 def send_selection_notification(researcher_email: str, program_title: str, nda_url: str = None):
     """Notify researcher they have been selected for a program."""
     logger.info(f"[EMAIL] Notifying {researcher_email} of selection for {program_title}")
@@ -75,7 +109,7 @@ def send_selection_notification(researcher_email: str, program_title: str, nda_u
         logger.error(f"Failed to send selection notification: {e}")
 
 
-@celery_app.task(name="send_mfa_code_email")
+@celery_app.task(name="send_mfa_code_email", base=EmailTask)
 def send_mfa_code_email(email: str, otp_code: str):
     """Send a one-time login code via email for Email 2FA."""
     logger.info(f"[EMAIL] Sending MFA code to {email}")
@@ -90,7 +124,7 @@ def send_mfa_code_email(email: str, otp_code: str):
         logger.error(f"Failed to send MFA code email to {email}: {e}")
 
 
-@celery_app.task(name="send_researcher_declined_notification")
+@celery_app.task(name="send_researcher_declined_notification", base=EmailTask)
 def send_researcher_declined_notification(org_email: str, program_title: str):
     """Notify the organization that the selected researcher declined the engagement."""
     logger.info(f"[EMAIL] Notifying {org_email} that researcher declined for {program_title}")
@@ -114,7 +148,7 @@ def send_researcher_declined_notification(org_email: str, program_title: str):
         logger.error(f"Failed to send researcher-declined notification: {e}")
 
 
-@celery_app.task(name="send_identity_reveal_notification")
+@celery_app.task(name="send_identity_reveal_notification", base=EmailTask)
 def send_identity_reveal_notification(
     org_email: str, program_title: str, researcher_name: str, researcher_email: str
 ):
@@ -143,7 +177,7 @@ def send_identity_reveal_notification(
         logger.error(f"Failed to send identity reveal notification: {e}")
 
 
-@celery_app.task(name="send_report_status_notification")
+@celery_app.task(name="send_report_status_notification", base=EmailTask)
 def send_report_status_notification(email: str, report_title: str, new_status: str, report_id: str | None = None):
     """Notify researcher or org of report status change."""
     logger.info(f"[EMAIL] Report '{report_title}' status changed to {new_status} → {email}")
@@ -164,7 +198,7 @@ def send_report_status_notification(email: str, report_title: str, new_status: s
         logger.error(f"Failed to send report status notification: {e}")
 
 
-@celery_app.task(name="send_vpn_ready_email")
+@celery_app.task(name="send_vpn_ready_email", base=EmailTask)
 def send_vpn_ready_email(
     researcher_email: str,
     researcher_name: str,
@@ -202,7 +236,7 @@ def send_vpn_ready_email(
         logger.error(f"Failed to send VPN-ready email to {researcher_email}: {e}")
 
 
-@celery_app.task(name="send_org_invitation_email")
+@celery_app.task(name="send_org_invitation_email", base=EmailTask)
 def send_org_invitation_email(
     recipient_email: str,
     org_name: str,
@@ -230,7 +264,7 @@ def send_org_invitation_email(
         logger.error(f"Failed to send org invitation email to {recipient_email}: {e}")
 
 
-@celery_app.task(name="send_platform_announcement")
+@celery_app.task(name="send_platform_announcement", base=EmailTask)
 def send_platform_announcement(email: str, subject: str, message: str, channel: str):
     """Send a platform-wide announcement to a single user (EMAIL or IN_APP)."""
     logger.info(f"[ANNOUNCE] Sending '{subject}' to {email} via {channel}")
@@ -244,7 +278,7 @@ def send_platform_announcement(email: str, subject: str, message: str, channel: 
         _create_in_app_notification(email, subject, message)
 
 
-@celery_app.task(name="send_kyc_status_notification")
+@celery_app.task(name="send_kyc_status_notification", base=EmailTask)
 def send_kyc_status_notification(email: str, full_name: str, approved: bool, admin_feedback: str):
     """Notify user that their KYC identity verification has been reviewed."""
     logger.info(f"[EMAIL] Sending KYC status notification to {email}: approved={approved}")
@@ -279,7 +313,7 @@ def send_kyc_status_notification(email: str, full_name: str, approved: bool, adm
         logger.error(f"Failed to send KYC status notification to {email}: {e}")
 
 
-@celery_app.task(name="send_edit_permission_result")
+@celery_app.task(name="send_edit_permission_result", base=EmailTask)
 def send_edit_permission_result(researcher_email: str, report_title: str, approved: bool, note: str):
     """Notify a researcher of the outcome of their edit permission request."""
     logger.info(f"[EMAIL] Sending edit permission result to {researcher_email}: approved={approved}")
