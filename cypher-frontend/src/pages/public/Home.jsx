@@ -2,8 +2,9 @@ import { useLayoutEffect, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Shield, ChevronRight, Menu, X } from 'lucide-react'
+import { Shield, ChevronRight, Menu, X, Linkedin } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
+import useSEO from '../../utils/useSEO'
 import GradientText from '../../components/animation/GradientText'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '../../components/LanguageSwitcher'
@@ -218,12 +219,24 @@ function LandingFooter() {
             <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
               {t('footer.tagline')}
             </p>
-            <div
-              className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium"
-              style={{ borderColor: 'rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.05)', color: '#34d399' }}
-            >
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {t('footer.badge')}
+            <div className="flex gap-4 mt-4 items-center">
+              <a
+                href="https://www.linkedin.com/company/cypherplatform"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-500 hover:text-indigo-400 transition-colors p-1"
+                title="Follow Cypher on LinkedIn"
+                aria-label="Cypher LinkedIn Page"
+              >
+                <Linkedin size={18} />
+              </a>
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium"
+                style={{ borderColor: 'rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.05)', color: '#34d399' }}
+              >
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {t('footer.badge')}
+              </div>
             </div>
           </div>
 
@@ -258,6 +271,12 @@ function LandingFooter() {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 export default function Home() {
+  useSEO({
+    title: 'Cypher — Advanced Bug Bounty & Crowdsourced Security Platform',
+    description: 'Secure, isolate, and scale your vulnerability disclosure program. Connect with elite security researchers using custom WireGuard VPN target testing, face liveness verification, and AI-assisted triage.',
+    keywords: 'bug bounty, cybersecurity, vulnerability disclosure, ethical hacking, secure VPN, biometrics KYC, safe escrow payouts, threat intelligence'
+  });
+
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
 

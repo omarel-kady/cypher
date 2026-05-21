@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import {
   Shield, Target, Heart, Zap, Users, Globe, Award,
-  CheckCircle, ArrowRight, Lock, Eye, TrendingUp
+  CheckCircle, ArrowRight, Lock, Eye, TrendingUp, Linkedin
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal, FadeIn } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 function GridBackground() {
   return (
@@ -55,8 +56,8 @@ const values = [
   },
   {
     icon: Globe,
-    title: 'Global Impact',
-    desc: 'With researchers and programs spanning 60+ countries, Cypher is building a borderless community of defenders protecting digital infrastructure worldwide.',
+    title: 'Unified Collaboration',
+    desc: 'Cypher connects security researchers and organizations within a structured ecosystem to streamline vulnerability disclosure, audit, and remediation.',
     color: 'purple',
   },
 ];
@@ -75,15 +76,14 @@ const team = [
     initials: 'OH',
     name: 'Omar Hassan Mohamed Hassan',
     role: 'Full-Stack Developer',
-    studentId: '221006227',
     color: '#6366f1',
     bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+    linkedin: 'https://www.linkedin.com/in/omarhassanelkady/',
   },
   {
     initials: 'FT',
     name: 'Farida Tamer Salah Elmaghraby',
     role: 'Full-Stack Developer',
-    studentId: '221005756',
     color: '#8b5cf6',
     bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
   },
@@ -91,29 +91,34 @@ const team = [
     initials: 'YW',
     name: 'Youssef Wael Mahmoud Farag',
     role: 'Full-Stack Developer',
-    studentId: '221006140',
     color: '#ec4899',
     bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
+    linkedin: 'https://www.linkedin.com/in/youssef-wael-datascience/',
   },
   {
     initials: 'YK',
     name: 'Youssef Mahmoud Kamel',
     role: 'Full-Stack Developer',
-    studentId: '221005212',
     color: '#10b981',
     bio: 'Business Information Systems graduation project team member contributing equally across the full stack.',
   },
 ];
 
 const milestones = [
-  { year: '2021', event: 'Cypher founded by former security researchers frustrated with the status quo.' },
-  { year: '2022', event: 'Launched private beta. First 50 programs onboarded. 10M EGP in researcher payouts.' },
-  { year: '2023', event: 'Introduced VPN testing environments. Expanded to 15 countries. Series A funding closed.' },
-  { year: '2024', event: 'Reached 1,000 researchers and 200 programs. Launched AI-assisted triage.' },
-  { year: '2025', event: '2,400+ researchers. 210M+ EGP in payouts. Expanding globally across 60+ countries.' },
+  { year: 'Sep 2025', event: 'Project Initiation: Devised platform mission, vision, competitor benchmarking, SWOT, and strategic alignment.' },
+  { year: 'Oct 2025', event: 'System Analysis & Design: Developed comprehensive UML models (Class, Sequence, Activity) mapping out full database & system boundaries.' },
+  { year: 'Nov - Dec 2025', event: 'Backend Foundation: Formulated FastAPI architecture, JWT security protocols, and PostgreSQL relational schemas.' },
+  { year: 'Jan - Feb 2026', event: 'Advanced Integrations: Configured WireGuard VPN tunnels, @vladmandic/face-api KYC liveness, and AI triage parsing.' },
+  { year: 'Mar - May 2026', event: 'Workflow Polish: Built responsive dashboards, invoice tracking, LLM chatbot, automated escrow payout, and deployed on Vercel.' },
 ];
 
 export default function AboutUs() {
+  useSEO({
+    title: 'About the Team & Platform — Cypher',
+    description: 'Learn about Cypher, a crowdsourced bug bounty and vulnerability disclosure platform engineered as a graduation project by four full-stack developers. Discover our secure VPN, AI triage, and KYC features.',
+    keywords: 'about cypher, bug bounty graduation project, cybersecurity team, full-stack developers, cypher platform team'
+  });
+
   return (
     <PublicLayout>
       {/* ── Hero ── */}
@@ -125,15 +130,15 @@ export default function AboutUs() {
           </ScrollReveal>
           <ScrollReveal once={false} delay={0.2} distance={30}>
             <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 tracking-tight">
-              We Exist to Make the{' '}
+              A Next-Gen Platform for{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-                Internet Safer
+                Crowdsourced Security
               </span>
             </h1>
           </ScrollReveal>
           <ScrollReveal once={false} delay={0.3} distance={24}>
-            <p className="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed mb-10">
-              Cypher was founded by security researchers who were tired of slow platforms, delayed payouts, and unclear scope definitions. We built the platform we always wished existed.
+            <p className="text-lg text-gray-400 max-w-3xl mx-auto leading-relaxed mb-10">
+              Cypher is a high-performance Bug Bounty and Vulnerability Disclosure Platform engineered as a graduation project by four Business Information Systems students. We built a production-ready ecosystem bridging organizations and security researchers through automated and secured operations.
             </p>
           </ScrollReveal>
           <ScrollReveal once={false} delay={0.4} distance={20}>
@@ -162,12 +167,12 @@ export default function AboutUs() {
                 </div>
                 {/* Floating stats */}
                 <div className="absolute -top-4 -right-4 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
-                  <p className="text-lg font-bold text-white">60+</p>
-                  <p className="text-xs text-gray-500">Countries</p>
+                  <p className="text-lg font-bold text-white">4 Roles</p>
+                  <p className="text-xs text-gray-500">System Access</p>
                 </div>
                 <div className="absolute -bottom-4 -left-4 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
-                  <p className="text-lg font-bold text-indigo-400">210M EGP</p>
-                  <p className="text-xs text-gray-500">Paid Out</p>
+                  <p className="text-lg font-bold text-indigo-400">Secure</p>
+                  <p className="text-xs text-gray-500">WireGuard VPN</p>
                 </div>
               </div>
             </div>
@@ -176,24 +181,24 @@ export default function AboutUs() {
             {/* Copy */}
             <ScrollReveal direction="right" delay={0.15} once={false}>
             <div>
-              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Our Mission</p>
-              <h2 className="text-3xl font-bold text-white mb-5">Bridging the Gap Between Hackers and Organizations</h2>
+              <p className="text-indigo-400 text-sm font-semibold uppercase tracking-widest mb-4">Our Technical Vision</p>
+              <h2 className="text-3xl font-bold text-white mb-5">Solving Critical Cybersecurity Challenges</h2>
               <p className="text-gray-400 leading-relaxed mb-5">
-                For too long, there has been an adversarial relationship between security researchers and the companies they protect. Researchers report findings only to be ignored or, worse, threatened with legal action.
+                Modern vulnerability disclosure requires high trust, rapid response, and deep technical isolation. Cypher addresses these requirements by building a multi-role collaborative environment integrated with advanced system infrastructure:
               </p>
-              <p className="text-gray-400 leading-relaxed mb-6">
-                Cypher changes that. We created a platform where researchers are treated as trusted partners, where their work is validated fairly and rewarded promptly, and where organizations get the expert insights they need to ship secure products.
-              </p>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {[
-                  'Fair and fast bug bounty payouts',
-                  'Vetted, identity-verified researchers',
-                  'Expert triage within 48 hours',
-                  'Isolated VPN testing environments',
+                  { title: 'Isolated VPN Testing (WireGuard)', desc: 'Provides safe, isolated corporate testing targets with live compliance checks and anomaly logs.' },
+                  { title: 'Biometric Face Liveness Verification', desc: 'Prevents sybil attacks through in-browser liveness detection powered by @vladmandic/face-api.' },
+                  { title: 'AI-Assisted Automated Triage', desc: 'Utilizes Large Language Models to read incoming bug reports and classify severity ratings automatically.' },
+                  { title: 'Safe Payout Escrow Mechanics', desc: 'Secures payment confidence with multi-party invoices, wallet balances, and transparent escrow.' },
                 ].map(item => (
-                  <li key={item} className="flex items-center gap-3 text-sm text-gray-300">
-                    <CheckCircle size={16} className="text-green-400 flex-shrink-0" />
-                    {item}
+                  <li key={item.title} className="flex gap-3 text-sm">
+                    <CheckCircle size={16} className="text-green-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-gray-200">{item.title}</strong>
+                      <p className="text-gray-400 mt-0.5">{item.desc}</p>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -277,9 +282,21 @@ export default function AboutUs() {
             </div>
           </ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {team.map(({ initials, name, role, studentId, color, bio }, i) => (
+            {team.map(({ initials, name, role, color, bio, linkedin }, i) => (
               <ScrollReveal key={name} delay={i * 0.1} direction="scale" once={false}>
-              <div className="card border border-gray-800 p-6 text-center group hover:border-indigo-500/40 hover:-translate-y-1 transition-all duration-300 min-h-[340px] flex flex-col items-center">
+              <div className="card relative border border-gray-800 p-6 text-center group hover:border-indigo-500/40 hover:-translate-y-1 transition-all duration-300 min-h-[340px] flex flex-col items-center">
+                {linkedin && (
+                  <a
+                    href={linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute top-4 right-4 text-gray-500 hover:text-indigo-400 transition-all duration-300 transform hover:scale-110 p-1.5 bg-white/5 hover:bg-white/10 rounded-lg border border-white/5 hover:border-white/10"
+                    title={`${name}'s LinkedIn Profile`}
+                    aria-label={`${name}'s LinkedIn Profile`}
+                  >
+                    <Linkedin size={16} />
+                  </a>
+                )}
                 <div
                   className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold text-white mx-auto mb-4 shadow-lg"
                   style={{ backgroundColor: color }}
@@ -291,11 +308,6 @@ export default function AboutUs() {
                     {name}
                   </h3>
                   <p className="text-sm font-semibold text-indigo-400 mb-3">{role}</p>
-                  <div className="mb-4 flex justify-center">
-                    <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-gray-300">
-                      ID: {studentId}
-                    </span>
-                  </div>
                   <p className="text-sm text-gray-400 leading-relaxed mt-auto">{bio}</p>
                 </div>
               </div>
@@ -318,13 +330,23 @@ export default function AboutUs() {
               <p className="text-gray-400 mb-8 max-w-md mx-auto">
                 Whether you're a researcher protecting systems or an organization seeking to be protected — Cypher is built for you.
               </p>
-              <div className="flex justify-center gap-4 flex-wrap">
+              <div className="flex justify-center gap-4 flex-wrap items-center">
                 <Link to="/register" className="btn-primary px-8 py-3 text-base">
                   Get Started Free
                 </Link>
                 <Link to="/faq" className="btn-secondary px-8 py-3 text-base">
                   Got Questions?
                 </Link>
+                <a
+                  href="https://www.linkedin.com/company/cypherplatform"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-3 rounded-xl border border-white/10 hover:border-indigo-500/40 bg-white/5 hover:bg-white/10 text-white font-medium transition-all inline-flex items-center gap-2"
+                  title="Follow Cypher Platform on LinkedIn"
+                >
+                  <Linkedin size={18} className="text-indigo-400" />
+                  Follow Cypher
+                </a>
               </div>
             </div>
           </div>

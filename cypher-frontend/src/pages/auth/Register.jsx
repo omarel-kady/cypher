@@ -191,9 +191,9 @@ function ResearcherPanel() {
 
         <div className="flex flex-col gap-2.5 w-full max-w-xs">
           {[
-            { icon: Users,      value: '2,400+',  label: 'Active researchers', color: '#7170ff' },
-            { icon: Bug,        value: '12,800+', label: 'Bugs found & fixed', color: '#a78bfa' },
-            { icon: DollarSign, value: '210M+ EGP', label: 'Total paid out',   color: '#818cf8' },
+            { icon: Users,      value: '4 Roles',  label: 'Vetted Access Control', color: '#7170ff' },
+            { icon: Bug,        value: 'AI Triage', label: 'LLM Report Analysis', color: '#a78bfa' },
+            { icon: DollarSign, value: 'Escrow Pay', label: 'Relational Wallet Payouts',   color: '#818cf8' },
           ].map((stat) => { const SI = stat.icon; return (
             <div key={stat.label} className="flex items-center gap-3 rounded-xl px-4 py-2.5" style={{ background: 'rgba(113,112,255,0.07)', border: '1px solid rgba(113,112,255,0.13)' }}>
               <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: stat.color + '20', border: `1px solid ${stat.color}38` }}><SI size={13} style={{ color: stat.color }} /></div>
@@ -292,9 +292,9 @@ function OrganizationPanel() {
 
         <div className="flex gap-3 w-full max-w-xs">
           {[
-            { icon: Users,       value: '380+',  label: 'Organizations', color: '#10b981' },
-            { icon: CheckCircle, value: '98.7%', label: 'Resolved',      color: '#34d399' },
-            { icon: Zap,         value: '36hrs', label: 'Triage SLA',    color: '#6ee7b7' },
+            { icon: Users,       value: 'WireGuard',  label: 'VPN Lab Environments', color: '#10b981' },
+            { icon: CheckCircle, value: 'KYC Face', label: 'Biometric Liveness',      color: '#34d399' },
+            { icon: Zap,         value: 'MFA Secure', label: 'Multi-Factor Auth',    color: '#6ee7b7' },
           ].map((stat) => { const SI = stat.icon; return (
             <div key={stat.label} className="flex-1 rounded-xl px-2 py-2.5 text-center" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.12)' }}>
               <SI size={14} className="mx-auto mb-1" style={{ color: stat.color }} />

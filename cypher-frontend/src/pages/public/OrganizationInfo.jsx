@@ -13,7 +13,7 @@ function DashboardMockup() {
   const stats = [
     { label: 'Open Reports',    value: '12',     delta: '+3 today',       color: '#7170ff' },
     { label: 'Resolved',        value: '48',     delta: '98% rate',       color: '#10b981' },
-    { label: 'Pending Payout',  value: '210K EGP', delta: '7 reports',    color: '#f59e0b' },
+    { label: 'Pending Payout',  value: '12,500 EGP', delta: '+2 reports',    color: '#f59e0b' },
     { label: 'Active Hunters',  value: '134',    delta: 'this week',      color: '#06b6d4' },
   ];
 
@@ -125,7 +125,7 @@ const orgFeatures = [
   {
     icon: Users,
     title: 'Researcher Access',
-    desc: 'Tap into 2,400+ KYC-verified researchers instantly. Invite specific researchers to private programs.',
+    desc: 'Tap into KYC-verified researchers instantly. Invite specific researchers to private programs.',
   },
   {
     icon: Zap,
@@ -277,7 +277,7 @@ export default function OrganizationInfo() {
                   >
                     <Building2 size={15} className="text-emerald-400" />
                   </div>
-                  380+ organizations active
+                  Secure Multi-Tenant Programs
                 </div>
                 <div className="flex items-center gap-2.5 text-sm" style={{ color: 'var(--text-4)' }}>
                   <div
@@ -289,7 +289,7 @@ export default function OrganizationInfo() {
                   >
                     <TrendingUp size={15} className="text-emerald-400" />
                   </div>
-                  98.7% resolution rate
+                  KYC-Vetted Hunter Verification
                 </div>
               </div>
               </ScrollReveal>
@@ -308,10 +308,10 @@ export default function OrganizationInfo() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="grid grid-cols-2 gap-4">
               {[
-                { label: 'Avg. Vulns Found/mo', value: '12',    icon: Bug,          color: '#ef4444' },
-                { label: 'Organizations',        value: '380+',  icon: Building2,    color: '#10b981' },
-                { label: 'Avg. Triage Time',     value: '36hrs', icon: Zap,          color: '#f59e0b' },
-                { label: 'Resolution Rate',      value: '98.7%', icon: CheckCircle,  color: '#7170ff' },
+                { label: 'Monitoring Status', value: 'Live Status',    icon: Bug,          color: '#ef4444' },
+                { label: 'Architecture',        value: 'Multi-Tenant',  icon: Building2,    color: '#10b981' },
+                { label: 'Response Speed',     value: 'Auto-Triage', icon: Zap,          color: '#f59e0b' },
+                { label: 'Vetted Hunters',      value: '100% Verified', icon: CheckCircle,  color: '#7170ff' },
               ].map(({ label, value, icon: Icon, color }) => (
                 <div
                   key={label}
@@ -337,7 +337,7 @@ export default function OrganizationInfo() {
                 <p>
                   You define what gets tested — APIs, web apps, mobile apps, infrastructure — and set the reward
                   structure. Our network of{' '}
-                  <span className="text-emerald-300">2,400+ vetted researchers</span> does the testing, and our
+                  <span className="text-emerald-300">vetted security researchers</span> does the testing, and our
                   triage team filters out the noise so your engineers only see real, validated vulnerabilities.
                 </p>
                 <p>
@@ -527,7 +527,7 @@ export default function OrganizationInfo() {
                 </h3>
                 <ul className="space-y-3">
                   {[
-                    'Access to 2,400+ vetted security researchers',
+                    'Access to vetted security researchers',
                     'Expert triage — only validated reports reach you',
                     'Real-time analytics and program dashboard',
                     'Integrated wallet and payment management',
@@ -580,7 +580,7 @@ export default function OrganizationInfo() {
                 <Building2 size={40} className="text-emerald-400 mx-auto mb-5" />
                 <h2 className="text-3xl font-bold text-white mb-4">Ready to Secure Your Platform?</h2>
                 <p className="mb-8 max-w-md mx-auto" style={{ color: 'var(--text-3)' }}>
-                  Join 380+ organizations already using Cypher to find and fix vulnerabilities before
+                  Join vetted organizations already using Cypher to find and fix vulnerabilities before
                   attackers do.
                 </p>
                 <div className="flex justify-center gap-4 flex-wrap">

@@ -214,13 +214,13 @@ export default function ResearcherInfo() {
                   <div className="w-8 h-8 rounded-lg bg-indigo-900/50 border border-indigo-800/40 flex items-center justify-center">
                     <Users size={15} className="text-indigo-400" />
                   </div>
-                  2,400+ active researchers
+                  4 Unified Roles (Admin, Triage, Org, Hunter)
                 </div>
                 <div className="flex items-center gap-2.5 text-sm" style={{ color: 'var(--text-4)' }}>
                   <div className="w-8 h-8 rounded-lg bg-indigo-900/50 border border-indigo-800/40 flex items-center justify-center">
                     <DollarSign size={15} className="text-indigo-400" />
                   </div>
-                  210M+ EGP paid out
+                  100% Functional Escrow Wallets
                 </div>
               </div>
               </ScrollReveal>
@@ -278,10 +278,10 @@ export default function ResearcherInfo() {
 
             <div className="grid grid-cols-2 gap-4">
               {[
-                { label: 'Avg. Critical Bounty', value: '410K EGP', icon: DollarSign, color: '#ef4444' },
-                { label: 'Programs Available',   value: '380+',   icon: FileText,   color: '#7170ff' },
-                { label: 'Community Size',        value: '2,400+', icon: Users,      color: '#10b981' },
-                { label: 'Avg. Triage Time',      value: '36hrs',  icon: Zap,        color: '#f59e0b' },
+                { label: 'System Access', value: '4 Roles', icon: Users, color: '#7170ff' },
+                { label: 'VPN Labs',   value: 'WireGuard',   icon: Lock,   color: '#ef4444' },
+                { label: 'KYC Verification',        value: 'Biometric', icon: Fingerprint,      color: '#10b981' },
+                { label: 'LLM Severity Analysis',      value: 'AI Triage',  icon: Zap,        color: '#f59e0b' },
               ].map(({ label, value, icon: Icon, color }) => (
                 <div
                   key={label}

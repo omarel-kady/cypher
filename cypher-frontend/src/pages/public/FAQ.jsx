@@ -40,8 +40,8 @@ const faqCategories = [
         a: "Cypher stands out with its isolated VPN testing environments, expert triage team with 48-hour SLA, identity-verified researchers, real-time audit trails, and instant wallet payouts. We're built by security researchers who know what both sides need.",
       },
       {
-        q: 'What countries does Cypher support?',
-        a: 'Cypher currently supports researchers and organizations from 60+ countries. Our payout infrastructure supports international transfers, and our platform is available in English with regional support expanding.',
+        q: 'What organizations and researchers can use Cypher?',
+        a: 'Cypher is a fully functional web-based platform designed to support security researchers and organizations globally. Its onboarding and validation frameworks, including automated KYC and bank-transfer simulation, are built to accommodate standard international profiles.',
       },
     ],
   },

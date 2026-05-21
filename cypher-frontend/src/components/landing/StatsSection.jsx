@@ -5,10 +5,10 @@ import {
 } from 'lucide-react'
 
 const stats = [
-  { value: '2,400+', label: 'Registered Researchers', icon: Users,        color: '#00F0FF' },
-  { value: '210M+ EGP', label: 'Total Payouts',       icon: DollarSign,   color: '#10b981' },
-  { value: '380+',   label: 'Active Programs',         icon: FileText,     color: '#4F46E5' },
-  { value: '98.7%',  label: 'Resolution Rate',         icon: CheckCircle,  color: '#f59e0b' },
+  { value: '4 Roles', label: 'System Access Roles', icon: Users,        color: '#00F0FF' },
+  { value: 'WireGuard', label: 'Isolated VPN Labs',    icon: ShieldCheck,  color: '#10b981' },
+  { value: 'AI Triage', label: 'LLM Severity Analysis',icon: FileText,     color: '#4F46E5' },
+  { value: 'Biometric KYC', label: 'Face Liveness check', icon: CheckCircle,  color: '#f59e0b' },
 ]
 
 const principles = [
