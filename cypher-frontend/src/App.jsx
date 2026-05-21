@@ -471,27 +471,42 @@ function App() {
     if (isLaunchingChat) return;
 
     setIsLaunchingChat(true);
-    const pendingChatWindow = window.open(chatUrl, '_blank');
+    const pendingChatWindow = window.open('about:blank', '_blank');
+
+    if (pendingChatWindow && !pendingChatWindow.closed) {
+      pendingChatWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Connecting to Cypher AI</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f1011;color:#f7f8f8;font-family:Inter,system-ui,sans-serif}.card{width:min(100%,560px);background:rgba(15,16,17,.96);border:1px solid rgba(255,255,255,.08);border-radius:28px;padding:32px;box-shadow:0 24px 80px rgba(0,0,0,.38)}.kicker{margin:0 0 10px;color:#a8aff8;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.row{display:flex;align-items:center;gap:18px}.spinner{width:42px;height:42px;border-radius:999px;border:3px solid rgba(255,255,255,.08);border-top-color:#7170ff;animation:spin .9s linear infinite}.title{margin:0;color:#f7f8f8;font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:clamp(1.5rem,2.4vw,2rem)}.text{margin:10px 0 0;color:#8a8f98;font-size:.95rem;line-height:1.7}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body><div class="card"><p class="kicker">Cypher Support</p><div class="row"><div class="spinner" aria-hidden="true"></div><div><h1 class="title">Connecting to Cypher AI</h1><p class="text">Preparing your secure support session.</p></div></div></div></body></html>`);
+      pendingChatWindow.document.close();
+    }
+
+    const withTimeout = (promise, ms) =>
+      Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          window.setTimeout(() => reject(new Error('Cypher AI launch timed out')), ms);
+        }),
+      ]);
 
     try {
-      const payload = await buildChatbotPayload();
-      const response = await chatbotApi.sendClickContext(payload);
+      const payload = await withTimeout(buildChatbotPayload(), 10000);
+      const response = await withTimeout(chatbotApi.createSessionContext(payload), 10000);
 
-      if (!response?.data?.success) {
+      const chatSessionId = response?.data?.data?.chat_session_id;
+
+      if (!response?.data?.success || !chatSessionId) {
         throw new Error('Chatbot context request failed');
       }
 
-      setTimeout(() => {
-        if (pendingChatWindow && !pendingChatWindow.closed) {
-          pendingChatWindow.location.href = chatUrl;
-          return;
-        }
+      const sessionChatUrl = `${chatUrl}?chat_session_id=${encodeURIComponent(chatSessionId)}`;
 
-        window.location.href = chatUrl;
-      }, 5000);
+      if (pendingChatWindow && !pendingChatWindow.closed) {
+        pendingChatWindow.location.replace(sessionChatUrl);
+      } else {
+        window.location.href = sessionChatUrl;
+      }
     } catch (error) {
       if (pendingChatWindow && !pendingChatWindow.closed) {
-        pendingChatWindow.close();
+        pendingChatWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Cypher AI Unavailable</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0f1011;color:#f7f8f8;font-family:Inter,system-ui,sans-serif}.card{width:min(100%,560px);background:rgba(15,16,17,.96);border:1px solid rgba(255,255,255,.08);border-radius:28px;padding:32px;box-shadow:0 24px 80px rgba(0,0,0,.38)}.kicker{margin:0 0 10px;color:#a8aff8;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.title{margin:0;color:#f7f8f8;font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:clamp(1.5rem,2.4vw,2rem)}.text{margin:14px 0 0;color:#8a8f98;font-size:.95rem;line-height:1.7}.link{display:inline-flex;margin-top:24px;padding:12px 18px;border-radius:16px;background:linear-gradient(135deg,#5e6ad2,#7170ff);color:#fff;text-decoration:none;font-weight:600}</style></head><body><div class="card"><p class="kicker">Cypher Support</p><h1 class="title">Cypher AI could not open</h1><p class="text">Please close this tab and try again from inside your dashboard. If the issue continues, refresh the page and retry.</p><a class="link" href="/">Return Home</a></div></body></html>`);
+        pendingChatWindow.document.close();
       }
       toast.error(error?.userMessage || 'Failed to launch Cypher AI chat');
       setIsLaunchingChat(false);
@@ -500,7 +515,7 @@ function App() {
 
     setTimeout(() => {
       setIsLaunchingChat(false);
-    }, 5000);
+    }, 500);
   };
 
   // Hide the "Built with Spline" watermark inside the shadow DOM
