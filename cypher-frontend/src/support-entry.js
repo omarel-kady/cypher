@@ -32,37 +32,67 @@ if (!hasWebhook) {
     'Please reopen Cypher AI from inside your dashboard so the support session can be linked to your authenticated account.'
   );
 } else {
-  createChat({
-    webhookUrl,
-    sessionId: chatSessionId,
-    target: '#cypher-chat',
-    mode: 'fullscreen',
-    showWelcomeScreen: false,
-    loadPreviousSession: false,
-    metadata: {
-      chat_session_id: chatSessionId,
-      access_mode: 'authenticated_support',
-      api_base_url: apiBaseUrl,
-    },
-    allowFileUploads: true,
-    allowedFilesMimeTypes: "",
-    enableStreaming: false,
-    initialMessages: [
-      'Hi there! 👋',
-      'My name is cypher. How can I assist you today?'
-    ],
-    i18n: {
-      en: {
-        title: 'Cypher AI',
-        subtitle: 'Your intelligent security workspace for faster, clearer decisions.',
-        inputPlaceholder: 'How can Cypher AI assist with your security workflow today?',
-        footer: '',
-        getStarted: 'Start chat'
-      }
-    }
-  });
+  const initChat = async () => {
+    let fullName = '';
+    try {
+      const authData = JSON.parse(sessionStorage.getItem('cypher-auth') || '{}');
+      let user = authData.state?.user;
+      const token = authData.state?.token;
 
-  requestAnimationFrame(() => {
-    loadingRoot?.classList.add('cypher-support-hidden');
-  });
+      if (!user && token) {
+        const res = await fetch(`${apiBaseUrl}/users/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const userData = await res.json();
+          user = userData.data || userData;
+        }
+      }
+
+      if (user?.full_name) {
+        fullName = user.full_name;
+      }
+    } catch (e) {
+      console.error('Error fetching user context:', e);
+    }
+
+    createChat({
+      webhookUrl,
+      sessionId: chatSessionId,
+      target: '#cypher-chat',
+      mode: 'fullscreen',
+      showWelcomeScreen: false,
+      loadPreviousSession: false,
+      metadata: {
+        chat_session_id: chatSessionId,
+        access_mode: 'authenticated_support',
+        api_base_url: apiBaseUrl,
+      },
+      allowFileUploads: true,
+      allowedFilesMimeTypes: "",
+      enableStreaming: false,
+      initialMessages: fullName ? [
+        `Hi ${fullName}! 👋`,
+        'My name is Cypher AI. How can I assist you today?'
+      ] : [
+        'Hi there! 👋',
+        'My name is Cypher AI. How can I assist you today?'
+      ],
+      i18n: {
+        en: {
+          title: 'Cypher AI',
+          subtitle: 'Your intelligent security workspace for faster, clearer decisions.',
+          inputPlaceholder: 'How can Cypher AI assist with your security workflow today?',
+          footer: '',
+          getStarted: 'Start chat'
+        }
+      }
+    });
+
+    requestAnimationFrame(() => {
+      loadingRoot?.classList.add('cypher-support-hidden');
+    });
+  };
+
+  initChat();
 }
