@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REDIS_URL: str = "redis://localhost:6379/0"
+    CHATBOT_CONTEXT_SERVICE_TOKEN: str = ""
+    CHATBOT_CONTEXT_TTL_SECONDS: int = 3600
     MAIL_SERVER: str = "smtp.mailtrap.io"
     MAIL_PORT: int = 587
     MAIL_USERNAME: str = ""

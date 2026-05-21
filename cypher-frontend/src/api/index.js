@@ -240,8 +240,7 @@ export const walletApi = {
 };
 
 export const chatbotApi = {
-    sendClickContext: (data) => api.post('/chatbot/context/click', data),
-    getLatestContext: () => api.get('/chatbot/context/latest'),
+    createSessionContext: (data) => api.post('/chatbot/context/session', data),
 };
 
 export const reviewsApi = {
