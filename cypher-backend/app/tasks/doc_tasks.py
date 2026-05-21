@@ -25,6 +25,7 @@ def process_org_document(self: Task, document_id: bytes | str) -> dict:
     from celery.exceptions import MaxRetriesExceededError
 
     db = next(get_db())
+    doc: Verification_Document | None = None
 
     try:
         # Handle both string (from Celery JSON) and bytes
@@ -40,10 +41,15 @@ def process_org_document(self: Task, document_id: bytes | str) -> dict:
 
         logger.info("[DOC %s] Running NIM Vision AI analysis", document_id)
         
+        # Cast fields to avoid Pyright warnings
+        doc_file_path = str(doc.file_path)
+        doc_type = str(doc.document_type.value)
+        doc_user_description = str(doc.user_description or "No description provided.")
+
         # Restore file from database if it does not exist on disk
         import os
-        if not os.path.exists(doc.file_path):
-            rel_path = doc.file_path.replace("\\", "/")
+        if not os.path.exists(doc_file_path):
+            rel_path = doc_file_path.replace("\\", "/")
             from app.config import settings
             upload_prefix = settings.UPLOAD_DIR.replace("\\", "/")
             if rel_path.startswith(upload_prefix):
@@ -58,23 +64,23 @@ def process_org_document(self: Task, document_id: bytes | str) -> dict:
             ).first()
             
             if res:
-                os.makedirs(os.path.dirname(doc.file_path), exist_ok=True)
-                with open(doc.file_path, "wb") as f:
+                os.makedirs(os.path.dirname(doc_file_path), exist_ok=True)
+                with open(doc_file_path, "wb") as f:
                     f.write(res.file_data)
-                logger.info("[DOC %s] Restored document file from database to %s", document_id, doc.file_path)
+                logger.info("[DOC %s] Restored document file from database to %s", document_id, doc_file_path)
             else:
                 logger.error("[DOC %s] Document file not found on disk or in database: %s", document_id, rel_path)
 
         # Analyze Document
         score, feedback = analyze_organization_document(
-            file_path=doc.file_path,
-            document_type=doc.document_type.value,
-            user_description=doc.user_description or "No description provided."
+            file_path=doc_file_path,
+            document_type=doc_type,
+            user_description=doc_user_description
         )
 
         # Update Database
-        doc.ai_analysis_score = score
-        doc.ai_analysis_feedback = feedback
+        doc.ai_analysis_score = score  # type: ignore
+        doc.ai_analysis_feedback = feedback  # type: ignore
         db.commit()
 
         logger.info(
@@ -91,9 +97,9 @@ def process_org_document(self: Task, document_id: bytes | str) -> dict:
         try:
             self.retry(exc=exc)
         except MaxRetriesExceededError:
-            if "doc" in dir() and doc:
-                doc.ai_analysis_score = None
-                doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"
+            if doc is not None:
+                doc.ai_analysis_score = None  # type: ignore
+                doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"  # type: ignore
                 db.commit()
         return {"error": str(exc)}
     finally:
