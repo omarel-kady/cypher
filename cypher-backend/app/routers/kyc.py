@@ -51,7 +51,7 @@ def _image_url(path: Optional[str]) -> Optional[str]:
     upload_prefix = settings.UPLOAD_DIR.replace("\\", "/")
     if rel.startswith(upload_prefix):
         rel = rel[len(upload_prefix):].lstrip("/")
-    return f"/uploads/{rel}"
+    return f"{settings.UPLOAD_BASE_URL}/{rel}"
 
 
 # ---------------------------------------------------------------------------

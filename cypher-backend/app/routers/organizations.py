@@ -538,7 +538,7 @@ def submit_verification_documents(
     )
     db.add(db_file)
 
-    file_url = f"/uploads/org_docs/{filename}"
+    file_url = f"{settings.UPLOAD_BASE_URL}/org_docs/{filename}"
 
     # Update org status to SUBMITTED
     org.verified_status = OrgVerifiedStatus.SUBMITTED
