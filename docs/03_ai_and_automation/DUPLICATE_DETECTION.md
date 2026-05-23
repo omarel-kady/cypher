@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `duplicate`, `tfidf`, `cosine-similarity`, `detection`
 - **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [REPORT_STATES.md](../08_flows_and_states/REPORT_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 
@@ -17,8 +17,8 @@ graph TD
     Vectorize --> Compare[Cosine Similarity Against Corpus]
     Compare --> Score{Max Score >= 0.80?}
     Score -->|Yes| Flag[Flag as DUPLICATE Candidate]
-    Score -->|No| Pass[Continue to Severity Prediction]
-    Flag --> Top3[Return Top-3 Similar Reports]
+    Score -->|No| Pass[Continue to Triage Process]
+    Flag --> Relate[Write Similar_Bug link to Database]
 ```
 
 ---
@@ -28,43 +28,48 @@ graph TD
 | Parameter | Value |
 |---|---|
 | **Vectorizer** | `sklearn.feature_extraction.text.TfidfVectorizer` |
-| **Max Features** | 5,000 |
-| **N-gram Range** | (1, 2) — unigrams and bigrams |
-| **Stop Words** | English defaults + custom security terms |
-| **Min Document Frequency** | 2 |
-| **Sublinear TF** | `True` (logarithmic term frequency scaling) |
+| **Max Features** | 1,000 |
+| **Stop Words** | `"english"` |
+| **Input Fields** | `bug_title`, `bug_type`, `bug_summary`, `bug_description`, `asset_domain`, `vulnerable_parameter`, `reproduction_steps`, `poc_details`, `impact`, `recommendation` |
 
 ---
 
 ## 3. Corpus Scope
 
-The comparison corpus is scoped to prevent false positives:
+The comparison corpus is scoped strictly to prevent false positives:
 
 | Filter | Rule |
 |---|---|
-| **Same Program** | Only compare within the same program's reports |
-| **Status Filter** | Include `ACCEPTED`, `IN_TRIAGE`, `PAID` reports only |
-| **Time Window** | Reports from last 12 months |
-| **Minimum Reports** | Corpus must have >= 5 reports for comparison to activate |
+| **Same Program** | Only compare within the same program's reports (`Vulnerability_Report.program_id == report.program_id`) |
+| **Status Filter** | Include `BugStatus.CONFIRMED` reports only |
+| **Time Trigger** | Automatically scheduled via Celery background tasks on new non-draft submissions or updates |
 
 ---
 
 ## 4. Similarity Scoring
 
+The calculation uses `scikit-learn` to compute the cosine similarity of the sparse vectors:
+
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-vectorizer = TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True)
+# Initialize vectorizer
+vectorizer = TfidfVectorizer(stop_words="english", max_features=1000)
 
-# Fit on corpus + new report
-corpus_texts = [r.title + " " + r.description for r in corpus_reports]
-corpus_texts.append(new_report_text)
+# Build text list containing existing bugs + incoming new bug
+all_texts = [_get_bug_text(b) for b in confirmed_bugs]
+all_texts.append(new_bug_text)
 
-tfidf_matrix = vectorizer.fit_transform(corpus_texts)
+# Run vectorization
+tfidf_matrix = vectorizer.fit_transform(all_texts)
 
-# Compare last vector (new report) against all others
-similarities = cosine_similarity(tfidf_matrix[-1:], tfidf_matrix[:-1]).flatten()
+# Slice vectors
+new_vec = tfidf_matrix[-1]
+existing_vecs = tfidf_matrix[:-1]
+
+# Calculate cosine similarities
+similarities = cosine_similarity(new_vec, existing_vecs)[0]
 ```
 
 ---
@@ -73,40 +78,29 @@ similarities = cosine_similarity(tfidf_matrix[-1:], tfidf_matrix[:-1]).flatten()
 
 | Similarity Score | Action |
 |---|---|
-| `>= 0.95` | Auto-close as DUPLICATE (if `ai:auto_duplicate_close` Redis toggle = true) |
-| `0.80 – 0.94` | Flag as DUPLICATE candidate — staff must confirm or override |
-| `0.60 – 0.79` | Show "Similar Reports" panel — informational only |
-| `< 0.60` | No duplicate indication |
+| `>= 0.80` | Flag as DUPLICATE candidate — links are created in the `similar_bug` table, and triage reviews the match. |
+| `< 0.80` | Passed — no duplicate candidate flagged. |
 
 ---
 
-## 6. Output Payload
+## 6. Output Database Schema
 
-```json
-{
-  "is_duplicate_candidate": true,
-  "max_similarity": 0.87,
-  "similar_reports": [
-    {
-      "report_id": "uuid-1",
-      "title": "SQL Injection in /api/users",
-      "similarity": 0.87,
-      "status": "ACCEPTED"
-    },
-    {
-      "report_id": "uuid-2",
-      "title": "SQLi via user search endpoint",
-      "similarity": 0.82,
-      "status": "PAID"
-    }
-  ]
-}
+When a duplicate is detected, a link is saved in the `similar_bug` table:
+
+```sql
+CREATE TABLE similar_bug (
+    id UUID PRIMARY KEY,
+    triage_id UUID REFERENCES triage(triage_id) ON DELETE CASCADE,
+    similar_bug_id UUID REFERENCES bug(bug_id) ON DELETE CASCADE,
+    similarity_score FLOAT NOT NULL,
+    created_at TIMESTAMP
+);
 ```
 
 ---
 
 ## 7. Known Limitations
 
-- TF-IDF is a bag-of-words approach — it does not understand semantic meaning.
-- Reports with different vocabulary describing the same vulnerability may score low.
-- Mitigated by combining with SentenceTransformer embeddings for semantic similarity as a secondary check.
+- **Syntactic Matcher**: TF-IDF relies on exact term overlap (keywords). It does not understand synonyms or semantic equivalents.
+- **Style-sensitive**: Reports describing the same bug in completely different words may bypass this syntactic detector.
+- **Mitigation**: Swapping to SentenceTransformers (`all-MiniLM-L6-v2`) dense vector embeddings is recommended to capture semantic equivalents (contextual similarity) as a secondary check.

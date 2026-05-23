@@ -1,3 +1,11 @@
+import os
+import sys
+
+# Ensure backend root is in python path for all Celery worker processes
+backend_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if backend_root not in sys.path:
+    sys.path.insert(0, backend_root)
+
 from celery import Celery
 from celery.schedules import crontab
 from app.config import settings

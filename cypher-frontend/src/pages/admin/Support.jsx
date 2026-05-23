@@ -100,7 +100,8 @@ export default function Support() {
   const banMutation         = mutation(() => adminApi.setUserStatus(selectedUser.user_id, { is_active: !detail?.is_active, reason: 'Admin action' }), detail?.is_active ? 'User banned' : 'User restored')
   const disableMfaMutation  = mutation(() => adminApi.disableMfa(selectedUser.user_id), 'MFA disabled')
   const removeKycMutation   = mutation(() => adminApi.removeKyc(selectedUser.user_id), 'KYC data removed')
-  const deleteUserMutation  = mutation(() => adminApi.deleteUser(selectedUser.user_id), 'User deleted')
+  const deleteUserMutation  = mutation(() => adminApi.deleteUser(selectedUser.user_id), 'User permanently deleted')
+  const softDeleteUserMutation = mutation(() => adminApi.softDeleteUser(selectedUser.user_id), 'User soft-deleted')
 
   const abuseMutation = useMutation({
     mutationFn: (delta) => adminApi.adjustAbuseScore(selectedUser.user_id, { delta, reason: 'Admin adjustment' }),
@@ -295,7 +296,8 @@ export default function Support() {
               <button onClick={() => setModal('ban')} className={`btn text-xs flex items-center gap-1.5 ${detail.is_active ? 'btn-secondary text-red-400 border-red-500/20' : 'btn-primary'}`}>
                 <Ban size={12} /> {detail.is_active ? 'Ban User' : 'Restore'}
               </button>
-              <button onClick={() => setModal('delete-user')} className="btn btn-danger text-xs flex items-center gap-1.5 ml-auto"><Trash2 size={12} /> Delete</button>
+              <button onClick={() => setModal('soft-delete-user')} className="btn btn-secondary text-xs flex items-center gap-1.5 ml-auto text-orange-400 border-orange-500/20"><Trash2 size={12} /> Soft Delete</button>
+              <button onClick={() => setModal('delete-user')} className="btn btn-danger text-xs flex items-center gap-1.5"><Trash2 size={12} /> Hard Delete</button>
             </div>
           </div>
 
@@ -457,6 +459,22 @@ export default function Support() {
                   <button className="btn btn-secondary text-xs" onClick={() => setModal(null)}>Cancel</button>
                   <button className="btn btn-danger text-xs" disabled={deleteUserMutation.isPending} onClick={() => deleteUserMutation.mutate()}>
                     {deleteUserMutation.isPending ? 'Deleting…' : 'Delete'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'soft-delete-user' && (
+              <>
+                <div className="text-center space-y-1">
+                  <Trash2 size={20} className="text-orange-400 mx-auto" />
+                  <p className="text-sm font-semibold text-white">Soft Delete User</p>
+                  <p className="text-xs text-gray-500">Are you sure you want to deactivate <span className="text-white">{detail?.full_name}</span>? Their data will remain in the system.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button className="btn btn-secondary text-xs" onClick={() => setModal(null)}>Cancel</button>
+                  <button className="btn text-xs bg-orange-600 hover:bg-orange-500 text-white border-orange-600" disabled={softDeleteUserMutation.isPending} onClick={() => softDeleteUserMutation.mutate()}>
+                    {softDeleteUserMutation.isPending ? 'Deleting…' : 'Soft Delete'}
                   </button>
                 </div>
               </>

@@ -2,9 +2,9 @@
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `severity`, `mlp`, `classifier`, `prediction`, `cpu`
+- **Tags:** `severity`, `mlp`, `classifier`, `prediction`, `cpu`, `scikit-learn`
 - **Related Links:** [NLP_ENGINE.md](NLP_ENGINE.md), [CVSS_ENGINE.md](CVSS_ENGINE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 
@@ -12,13 +12,10 @@
 
 ```mermaid
 graph LR
-    Input[384-dim Embedding] --> H1[Hidden Layer 1: 256 neurons, ReLU]
-    H1 --> D1[Dropout 0.3]
-    D1 --> H2[Hidden Layer 2: 128 neurons, ReLU]
-    H2 --> D2[Dropout 0.3]
-    D2 --> H3[Hidden Layer 3: 64 neurons, ReLU]
-    H3 --> Out[Output Layer: 5 neurons, Softmax]
-    Out --> Label[CRITICAL / HIGH / MEDIUM / LOW / INFO]
+    Input[384-dim Embedding] --> H1[Hidden Layer 1: 512 neurons, ReLU]
+    H1 --> H2[Hidden Layer 2: 256 neurons, ReLU]
+    H2 --> Out[Output Layer: 4 neurons, Softmax]
+    Out --> Label[CRITICAL / HIGH / MEDIUM / LOW]
 ```
 
 ---
@@ -28,15 +25,14 @@ graph LR
 | Property | Value |
 |---|---|
 | **Type** | Multi-Layer Perceptron (MLP) |
-| **Framework** | PyTorch |
-| **Input Dimension** | 384 (from SentenceTransformer embedding) |
-| **Hidden Layers** | 3 (256 → 128 → 64) |
-| **Activation** | ReLU (hidden), Softmax (output) |
-| **Dropout** | 0.3 between hidden layers |
-| **Output Classes** | 5 (CRITICAL, HIGH, MEDIUM, LOW, INFORMATIONAL) |
-| **Device** | CPU only |
-| **Model File** | `ml_models/severity_classifier.pt` |
-| **File Size** | ~2 MB |
+| **Framework** | scikit-learn |
+| **Input Dimension** | 384 (from SentenceTransformer `all-MiniLM-L6-v2` embedding) |
+| **Hidden Layers** | 2 (512 → 256) |
+| **Activation** | ReLU (hidden), Softmax (output, resolved via `predict_proba`) |
+| **Output Classes** | 4 (CRITICAL, HIGH, MEDIUM, LOW) |
+| **Device** | CPU for inference, GPU/CPU for training |
+| **Model File** | `ML_Cypher/models/sentence_transformer_clf.joblib` |
+| **File Size** | ~3.9 MB |
 
 ---
 
@@ -44,29 +40,38 @@ graph LR
 
 | Property | Value |
 |---|---|
-| **Source** | Historical accepted vulnerability reports |
-| **Labels** | Manual severity assigned by triage staff |
-| **Split** | 80% train / 10% validation / 10% test |
-| **Minimum Samples** | 500 labeled reports recommended |
-| **Retraining Frequency** | Monthly or after 100 new labeled reports |
+| **Source** | Consolidated `pending_training.csv` dataset (151,624 reports, including original bugs + mapped NVD CVEs) |
+| **Labels** | Confirmed bug severities |
+| **Split** | 80% train / 20% test |
+| **Class Balancing** | `RandomOverSampler` from `imbalanced-learn` (fixes low/critical under-representation) |
+| **Training Environment** | Google Colab (GPU-accelerated) |
 
 ---
 
 ## 4. Inference Pipeline
 
+The inference pipeline runs locally on CPU using global memory caching to achieve sub-millisecond predictions.
+
 ```python
-import torch
-from models.severity_mlp import SeverityMLP
+import joblib
+from sentence_transformers import SentenceTransformer
 
-model = SeverityMLP(input_dim=384, hidden_dims=[256, 128, 64], num_classes=5)
-model.load_state_dict(torch.load('ml_models/severity_classifier.pt', map_location='cpu'))
-model.eval()
+# Load serialized model payload
+payload = joblib.load('ML_Cypher/models/sentence_transformer_clf.joblib')
+clf = payload['model']
+le = payload['label_encoder']
 
-with torch.no_grad():
-    embedding_tensor = torch.FloatTensor(embedding).unsqueeze(0)
-    logits = model(embedding_tensor)
-    probabilities = torch.softmax(logits, dim=1)
-    confidence, predicted_class = torch.max(probabilities, dim=1)
+# Generate dense embedding
+embedder = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
+embedding = embedder.encode([combined_text], show_progress_bar=False)
+
+# Predict numeric class index and decode it
+pred_idx = clf.predict(embedding)[0]
+severity_label = le.inverse_transform([pred_idx])[0]
+
+# Calculate confidence score
+probs = clf.predict_proba(embedding)[0]
+confidence = float(probs[pred_idx])
 ```
 
 ---
@@ -75,14 +80,13 @@ with torch.no_grad():
 
 ```json
 {
-  "predicted_severity": "HIGH",
-  "confidence": 0.847,
+  "predicted_severity": "CRITICAL",
+  "confidence": 0.9998,
   "probabilities": {
-    "CRITICAL": 0.05,
-    "HIGH": 0.847,
-    "MEDIUM": 0.08,
-    "LOW": 0.02,
-    "INFORMATIONAL": 0.003
+    "CRITICAL": 0.9998,
+    "HIGH": 0.0001,
+    "MEDIUM": 0.0001,
+    "LOW": 0.0000
   }
 }
 ```
@@ -95,12 +99,12 @@ with torch.no_grad():
 |---|---|
 | >= 0.90 | High confidence — auto-suggest to triage staff |
 | 0.70–0.89 | Medium confidence — suggest with "Review Recommended" flag |
-| < 0.70 | Low confidence — severity marked as "Unclassified" for manual entry |
+| < 0.70 | Low confidence — suggested with low-certainty caution flag |
 
 ---
 
-## 7. Model Limitations
+## 7. Model Strengths & Limitations
 
-- Trained on historical data — new vulnerability types may be misclassified until retrained.
-- Bias towards most common severity in training set (usually MEDIUM).
-- Does not consider exploit complexity or environmental factors — those come from NIM CVSS analysis.
+* **Balanced Recall**: Thanks to `RandomOverSampler` class balancing, the model has balanced recall (~90%) across all 4 classes (LOW, MEDIUM, HIGH, CRITICAL).
+* **Speed**: Uses global caching in [advanced_severity_classifier.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/advanced_severity_classifier.py) to avoid reloading PyTorch/SentenceTransformers on every API call.
+* **Context length**: The SentenceTransformer has a 512-token limit. Text exceeding this limit is truncated during vector generation.
