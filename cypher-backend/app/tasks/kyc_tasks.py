@@ -70,8 +70,7 @@ def process_kyc_verification(self, report_id: str) -> dict:
             "City": None,  # Will be extracted from ID
         }
         
-        # Remove empty fields
-        expected_data = {k: v for k, v in expected_data.items() if v}
+        # Keep all keys so the LLM always extracts and checks these fields even if the user didn't enter them
 
         ocr_result = analyze_id_document(
             front_b64=report.id_front_b64,

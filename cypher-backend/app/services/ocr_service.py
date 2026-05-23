@@ -18,9 +18,8 @@ logger = logging.getLogger(__name__)
 
 VALIDATION_PROMPT = """You are a strict document OCR specialist and Identity Verification AI.
 You have two tasks:
-1. Extract ALL visible text fields from the provided identity document image(s) (Front and/or Back).
-2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text are identical, the status MUST be "PASS". Allow for minor spelling differences or name re-ordering.**
-3. **Authenticity Assessment**: Check the document for any signs of tampering, photoshopping, inconsistent fonts, blurry text on clear backgrounds, or non-standard formatting. Determine if the document appears to be a real physical card or a digital manipulation.
+1. Extract ALL visible text fields from the provided identity document image(s) (Front and/or Back) exactly in their native language script as written on the card (e.g. in Arabic characters if the document is an Egyptian ID). Do NOT translate names, cities, or addresses to English. Do NOT output placeholder or fake mocked data.
+2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text represent the same value (allowing for translation/transliteration between Arabic and English, minor spelling differences, or name re-ordering), the status MUST be "PASS".** For example, the claimed English name 'youssef' or 'youssef wael' matches the extracted Arabic name 'يوسف وائل محمود' and should be marked as PASS.
 
 User's Claimed Data:
 {expected_data}
@@ -32,7 +31,7 @@ For date fields, use YYYY-MM-DD format. For gender, output MALE or FEMALE.
 You must return EXACTLY this JSON structure:
 {{
   "extracted": {{
-    "full_name": "full name as written on card or null",
+    "full_name": "full name in native script as written on card or null",
     "full_name_arabic": "Arabic name if visible or null",
     "date_of_birth": "YYYY-MM-DD format or null",
     "gender": "MALE or FEMALE or null",
@@ -41,8 +40,8 @@ You must return EXACTLY this JSON structure:
     "nationality": "nationality as written or null",
     "document_country": "2-letter ISO country code or null",
     "id_type": "NATIONAL_ID or PASSPORT or DRIVER_LICENSE or null",
-    "address": "full address if visible or null",
-    "city": "city name if visible or null"
+    "address": "full address in native script if visible or null",
+    "city": "city name in native script if visible or null"
   }},
   "ai_validation": {{
     "summary": "GOOD, MODERATE, or BAD",
@@ -53,16 +52,16 @@ You must return EXACTLY this JSON structure:
     "field_checks": [
       {{
         "field": "Full Name",
-        "user_value": "User's claimed name",
-        "ocr_value": "Extracted name",
+        "user_value": "User's claimed name or null",
+        "ocr_value": "Extracted native name",
         "status": "PASS",
         "note": "Explanation if mismatch"
       }}
     ]
   }}
 }}
-Note on "status" in field_checks: Use "PASS" if the OCR matches the claimed data (allow for minor spelling differences or name re-ordering). Use "FAIL" if there's a clear mismatch. Use "SKIPPED" if the field is not present on the ID or could not be read. Use "WARN" if it's a partial match.
-Make sure to include field_checks for: "Full Name", "Name on ID", "Date of Birth", "Gender", "ID Number", "Nationality", "Address", and "City" based on what's in the User's Claimed Data.
+Note on "status" in field_checks: Use "PASS" if the OCR matches or is a valid transliteration of the claimed data. Use "FAIL" if there's a clear mismatch. Use "SKIPPED" if the field is not present on the ID or could not be read. Use "WARN" if it's a partial match.
+Make sure to include field_checks for all of the following fields, regardless of whether they are null or not provided in the claimed data: "Full Name", "Name on ID", "Arabic Name", "Date of Birth", "Gender", "ID Number", "Nationality", "Address", and "City". For fields not provided by the user, set 'user_value' to null, extract the value from the ID card, and set the status to 'SKIPPED' (with a note that it was extracted from the card but not claimed by the user).
 The confidence_score must be a number between 0.0 and 100.0 representing your overall confidence in the verification.
 """
 

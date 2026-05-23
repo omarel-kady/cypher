@@ -125,6 +125,10 @@ export default function KYCDetail() {
         queryKey: ['kyc-report', id],
         queryFn: () => adminApi.getKYCReport(id).then((r) => r.data),
         enabled: !!id,
+        refetchInterval: (query) => {
+            const status = query.state.data?.overall_status;
+            return status === 'PROCESSING' ? 3000 : false;
+        }
     });
 
     const retriggerMutation = useMutation({
@@ -248,7 +252,7 @@ export default function KYCDetail() {
                             <tbody className="divide-y divide-white/5">
                                 {validationResults.length > 0 ? (
                                     validationResults.map((v, i) => {
-                                        const isIdNumber = v.field?.toLowerCase().includes('id_number') || v.field?.toLowerCase().includes('national id');
+                                        const isIdNumber = v.field?.toLowerCase().includes('id number') || v.field?.toLowerCase().includes('id_number') || v.field?.toLowerCase().includes('national id');
                                         const isFacialMatch = v.field?.toLowerCase().includes('facial match');
 
                                         // Parse facial score from strings like "72.5%" → 72.5
@@ -285,15 +289,12 @@ export default function KYCDetail() {
                                                     );
                                                 }
                                             }
-                                            if (isIdNumber && val.length === 14) {
+                                            const strVal = (typeof val === 'string' || typeof val === 'number') ? String(val) : '';
+                                            if (isIdNumber && strVal.length === 14) {
                                                 return (
-                                                    <div className="flex gap-0.5">
-                                                        {val.split('').map((digit, idx) => (
-                                                            <div key={idx} className="w-5 h-7 flex items-center justify-center border border-white/10 bg-white/[0.03] rounded-sm text-[11px] font-mono font-bold text-indigo-400 shadow-inner">
-                                                                {digit}
-                                                            </div>
-                                                        ))}
-                                                    </div>
+                                                    <span className="font-mono text-sm tracking-[0.2em] bg-white/[0.03] border border-white/10 px-3 py-1.5 rounded-lg text-indigo-400 font-bold shadow-inner inline-block">
+                                                        {strVal}
+                                                    </span>
                                                 );
                                             }
                                             return val;
