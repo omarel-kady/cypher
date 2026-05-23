@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { usersApi } from '../../api';
+import { usersApi, orgsApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
   UploadCloud, FileText, CheckCircle, XCircle, Clock,
@@ -82,11 +82,10 @@ function DocumentTypeSelect({ value, onChange }) {
   );
 }
 
-function DocCard({ doc, onRetrigger, isRetriggering }) {
+function DocCard({ doc }) {
   const label = DOCUMENT_TYPES.find(d => d.value === doc.document_type)?.label ?? doc.document_type;
   const status = STATUS_CONFIG[doc.verification_status] || STATUS_CONFIG.PENDING;
   const StatusIcon = status.icon;
-  const ai = AI_CONFIG[doc.ai_analysis_score];
 
   // Subtle background tints per status
   const bgTint = {
@@ -121,43 +120,15 @@ function DocCard({ doc, onRetrigger, isRetriggering }) {
         </div>
       </div>
 
-      {/* Stats bar */}
-      <div className="flex items-center relative z-10 mb-5 py-4 border-y border-white/5">
-        <div className="flex-1">
-            <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5 flex items-center gap-1.5">
-              <Bot size={10} /> AI Analysis
-            </div>
-            {ai ? (
-              <div className="flex items-center gap-2">
-                <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.1em] ${ai.cls}`}>
-                  {ai.label}
-                </span>
-                <button
-                  onClick={() => onRetrigger(doc.document_id)}
-                  disabled={isRetriggering}
-                  title="Re-run AI analysis"
-                  className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300 hover:border-indigo-500/40 hover:scale-110 active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none"
-                >
-                  {isRetriggering
-                    ? <Loader2 size={12} className="animate-spin" />
-                    : <RefreshCw size={12} />
-                  }
-                </button>
-              </div>
-            ) : (
-              <span className="text-[10px] font-bold text-white/20 italic lowercase">analysing...</span>
-            )}
+      {/* Reference bar */}
+      {doc.user_description && (
+        <div className="flex items-center relative z-10 mb-5 py-4 border-y border-white/5">
+          <div className="flex-1 min-w-0">
+             <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5">Reference</div>
+             <div className="text-[10px] font-bold text-white/60 truncate uppercase tracking-tight">{doc.user_description}</div>
+          </div>
         </div>
-        {doc.user_description && (
-          <>
-            <div className="w-px h-8 bg-white/5 mx-4 shrink-0" />
-            <div className="flex-1 min-w-0">
-               <div className="text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 mb-1.5">Reference</div>
-               <div className="text-[10px] font-bold text-white/60 truncate uppercase tracking-tight">{doc.user_description}</div>
-            </div>
-          </>
-        )}
-      </div>
+      )}
 
       {/* Contextual Message */}
       <div className="relative z-10 mt-auto pt-2">
@@ -171,12 +142,17 @@ function DocCard({ doc, onRetrigger, isRetriggering }) {
           ) : doc.verification_status === 'APPROVED' ? (
             <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
                <Shield size={12} className="text-emerald-400" />
-               <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400">Identity Verified</span>
+               <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400">Approved</span>
+            </div>
+          ) : doc.ai_analysis_score ? (
+            <div className="flex items-center gap-2 px-3 py-2 bg-[#1d2433] rounded-xl border border-blue-500/20">
+               <Clock size={12} className="text-blue-400 animate-pulse" />
+               <span className="text-[9px] font-black uppercase tracking-widest text-blue-400/80">Awaiting Admin Review</span>
             </div>
           ) : (
             <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/5 rounded-xl border border-amber-500/10">
-               <RefreshCw size={12} className="text-amber-400 animate-spin-slow" />
-               <span className="text-[9px] font-black uppercase tracking-widest text-amber-400/60">Verification Pending</span>
+               <RefreshCw size={12} className="text-amber-400 animate-spin" />
+               <span className="text-[9px] font-black uppercase tracking-widest text-amber-400/60">AI Processing...</span>
             </div>
           )}
       </div>
@@ -220,7 +196,15 @@ export default function OrgDocuments() {
     return () => { document.body.style.overflow = 'unset'; };
   }, [showUpload]);
 
-  const { data: documentsData = [], isLoading } = useQuery({
+  const { data: org } = useQuery({
+    queryKey: ['my-org'],
+    queryFn: () => orgsApi.getMy().then(r => r.data),
+    staleTime: 30000,
+  });
+
+  const isOwner = org?.is_owner;
+
+  const { data: documentsData = [], isLoading: docsLoading } = useQuery({
     queryKey: ['my-org-documents'],
     queryFn: () => usersApi.getMyDocuments().then(r => r.data),
     refetchInterval: 8000,
@@ -260,6 +244,8 @@ export default function OrgDocuments() {
   const pendingDocs = documentsData.filter(d => d.verification_status === 'PENDING');
   const rejectedDocs = documentsData.filter(d => d.verification_status === 'REJECTED');
 
+  const isLoading = docsLoading;
+
   if (isLoading) return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -281,14 +267,14 @@ export default function OrgDocuments() {
           title="Secure Documents"
           subtitle="Secure document repository for organizational verification and legal compliance."
           variant="premium"
-          actions={
+          actions={isOwner && (
             <EncryptButton
               onClick={() => setShowUpload(!showUpload)}
               targetText={showUpload ? 'Cancel' : 'New Document'}
               icon={showUpload ? X : Plus}
               className={showUpload ? "!bg-red-500/10 !border-red-500/20 !text-red-400 hover:!text-red-300" : ""}
             />
-          }
+          )}
         />
       </div>
 
@@ -299,7 +285,7 @@ export default function OrgDocuments() {
         <PremiumStatBox title="Rejected Documents" value={rejectedCount} icon={XCircle} color="red" trend="FLAGGED" />
       </div>
 
-      {showUpload && createPortal(
+      {isOwner && showUpload && createPortal(
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl transition-all duration-300">
           <div className="animate-fade-in-up w-full max-w-2xl bg-[#111214] border border-white/5 rounded-2xl p-5 space-y-6 shadow-2xl relative overflow-hidden">
             <button
@@ -414,7 +400,7 @@ export default function OrgDocuments() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
+            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
           </div>
         )}
       </div>
@@ -488,7 +474,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
+                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
               </div>
             )}
           </div>
@@ -517,7 +503,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
+                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
               </div>
             )}
           </div>

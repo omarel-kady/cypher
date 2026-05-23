@@ -115,6 +115,7 @@ class Researcher(Base):
     date_of_birth = Column(Date, nullable=True)
     nationality = Column(String(100), nullable=True)
     kyc_address = Column(String(500), nullable=True)
+    kyc_city = Column(String(100), nullable=True)
     id_number = Column(String(255), nullable=True)  # stored encrypted
     gender = Column(String(10), nullable=True)  # MALE / FEMALE
     full_name_on_id = Column(String(500), nullable=True)  # name as printed on ID

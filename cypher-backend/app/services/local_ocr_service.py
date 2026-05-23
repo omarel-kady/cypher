@@ -120,12 +120,12 @@ def decode_egyptian_id(id_number: str) -> Dict[str, Any]:
     """Decode the 14-digit Egyptian ID to extract birth date, governorate, and gender."""
     governorates = {
         '01': 'Cairo', '02': 'Alexandria', '03': 'Port Said', '04': 'Suez',
-        '11': 'Damietta', '12': 'Dakahlia', '13': 'Ash Sharqia', '14': 'Kaliobeya',
-        '15': 'Kafr El - Sheikh', '16': 'Gharbia', '17': 'Monoufia', '18': 'El Beheira',
+        '11': 'Damietta', '12': 'Dakahlia', '13': 'Sharqia', '14': 'Qalyubia',
+        '15': 'Kafr El Sheikh', '16': 'Gharbia', '17': 'Monufia', '18': 'Beheira',
         '19': 'Ismailia', '21': 'Giza', '22': 'Beni Suef', '23': 'Fayoum',
-        '24': 'El Menia', '25': 'Assiut', '26': 'Sohag', '27': 'Qena',
+        '24': 'Minya', '25': 'Assiut', '26': 'Sohag', '27': 'Qena',
         '28': 'Aswan', '29': 'Luxor', '31': 'Red Sea', '32': 'New Valley',
-        '33': 'Matrouh', '34': 'North Sinai', '35': 'South Sinai', '88': 'Foreign'
+        '33': 'Matrouh', '34': 'North Sinai', '35': 'South Sinai', '88': 'Foreign (Born Abroad)'
     }
 
     if not id_number or len(id_number) < 14 or not id_number.isdigit():

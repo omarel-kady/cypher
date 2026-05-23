@@ -67,7 +67,7 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
             "ID Number": researcher.id_number if researcher else None,
             "Nationality": researcher.nationality if researcher else None,
             "Address": researcher.kyc_address if researcher else None,
-            "City": None,  # Will be extracted from ID
+            "City": researcher.kyc_city if researcher else None,
         }
         
         # Keep all keys so the LLM always extracts and checks these fields even if the user didn't enter them
@@ -103,8 +103,7 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
             ai_validation=ai_validation,
         )
 
-        # 3. Final Assessment: Accepted if YES >= NO
-        # We count all results that aren't skipped or informational
+        # 3. Final Assessment: Accepted only if there are zero failures and at least one pass
         pass_count = 0
         fail_count = 0
         for vr in validation_results:
@@ -114,7 +113,7 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
             elif status == "FAIL":
                 fail_count += 1
 
-        is_accepted = pass_count >= fail_count and pass_count > 0
+        is_accepted = (fail_count == 0) and (pass_count > 0)
         
         # Store results for DB compatibility and UI display
         report.risk_level = "LOW" if is_accepted else "HIGH"

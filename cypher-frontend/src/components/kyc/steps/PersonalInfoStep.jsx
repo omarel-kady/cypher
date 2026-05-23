@@ -21,12 +21,12 @@ import {
 
 const EGYPTIAN_CITIES = [
   'Cairo', 'Alexandria', 'Port Said', 'Suez',
-  'Damietta', 'Dakahlia', 'Ash Sharqia', 'Kaliobeya',
-  'Kafr El - Sheikh', 'Gharbia', 'Monoufia', 'El Beheira',
+  'Damietta', 'Dakahlia', 'Sharqia', 'Qalyubia',
+  'Kafr El Sheikh', 'Gharbia', 'Monufia', 'Beheira',
   'Ismailia', 'Giza', 'Beni Suef', 'Fayoum',
-  'El Menia', 'Assiut', 'Sohag', 'Qena',
+  'Minya', 'Assiut', 'Sohag', 'Qena',
   'Aswan', 'Luxor', 'Red Sea', 'New Valley',
-  'Matrouh', 'North Sinai', 'South Sinai', 'Abroad'
+  'Matrouh', 'North Sinai', 'South Sinai', 'Foreign (Born Abroad)'
 ];
 
 export default function PersonalInfoStep({ onNext }) {
@@ -139,7 +139,7 @@ export default function PersonalInfoStep({ onNext }) {
       <div className="kyc-form-row">
         {/* Nationality */}
         <div className="kyc-field" style={{ flex: 2 }}>
-          <label className="kyc-field__label">Nationality</label>
+          <label className="kyc-field__label">Nationality *</label>
           <button
             type="button"
             onClick={() => setDropOpen(v => !v)}
@@ -186,7 +186,7 @@ export default function PersonalInfoStep({ onNext }) {
 
         {/* Gender */}
         <div className="kyc-field" style={{ flex: 1 }}>
-          <label className="kyc-field__label">Gender</label>
+          <label className="kyc-field__label">Gender *</label>
           <div className="kyc-gender-toggle">
             <button
               type="button"
@@ -210,7 +210,7 @@ export default function PersonalInfoStep({ onNext }) {
 
       {/* ── Row 2: Full Name on ID ──────────────────────────────── */}
       <div className="kyc-field">
-        <label className="kyc-field__label">Full Name (as on ID)</label>
+        <label className="kyc-field__label">Full Name (as on ID) *</label>
         <div className="kyc-field__input-wrap">
           <User size={15} className="kyc-field__icon" />
           <input
@@ -230,7 +230,7 @@ export default function PersonalInfoStep({ onNext }) {
         <div className="kyc-field">
           <label className="kyc-field__label">
             <Languages size={13} className="inline mr-1" />
-            Full Name (Arabic)
+            Full Name (Arabic) *
           </label>
           <div className="kyc-field__input-wrap">
             <input
@@ -243,14 +243,14 @@ export default function PersonalInfoStep({ onNext }) {
               style={{ textAlign: 'right' }}
             />
           </div>
-          <p className="kyc-field__hint">Optional — helps cross-validate Arabic text on your ID</p>
+          <p className="kyc-field__hint">Required — must match the Arabic name on your ID</p>
         </div>
       )}
 
       {/* ── ID type toggle (MULTI only) ─────────────────────────── */}
       {idConfig?.type === 'MULTI' && (
         <div className="kyc-field">
-          <label className="kyc-field__label">Document Type</label>
+          <label className="kyc-field__label">Document Type *</label>
           <div className="kyc-gender-toggle">
             <button
               type="button"
@@ -276,7 +276,7 @@ export default function PersonalInfoStep({ onNext }) {
       <div className="kyc-form-row">
         {/* Date of Birth */}
         <div className="kyc-field" style={{ flex: 1 }}>
-          <label className="kyc-field__label">Date of Birth</label>
+          <label className="kyc-field__label">Date of Birth *</label>
           <div className="kyc-field__input-wrap">
             <Calendar size={15} className="kyc-field__icon" />
             <input
@@ -293,7 +293,7 @@ export default function PersonalInfoStep({ onNext }) {
         {/* ID Number */}
         {fieldConfig && (
           <div className="kyc-field" style={{ flex: 1 }}>
-            <label className="kyc-field__label">{fieldConfig.label}</label>
+            <label className="kyc-field__label">{fieldConfig.label} *</label>
             
             {fieldConfig.maxLength === 14 ? (
               <div className="kyc-digit-group">
@@ -347,7 +347,7 @@ export default function PersonalInfoStep({ onNext }) {
         <div className="kyc-field" style={{ flex: 2 }}>
           <label className="kyc-field__label">
             <MapPin size={13} className="inline mr-1" />
-            Address
+            Address *
           </label>
           <div className="kyc-field__input-wrap">
             <textarea
@@ -363,7 +363,7 @@ export default function PersonalInfoStep({ onNext }) {
  
         {/* City */}
         <div className="kyc-field" style={{ flex: 1, position: 'relative' }}>
-          <label className="kyc-field__label">City</label>
+          <label className="kyc-field__label">City *</label>
           {nationality?.code === 'EG' ? (
             <>
               <button

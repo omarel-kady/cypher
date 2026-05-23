@@ -593,6 +593,14 @@ async def upload_document(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    from app.models.org import Organization_Member
+    org_member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True
+    ).first()
+    if org_member and not org_member.is_owner:
+        raise HTTPException(403, "Only the organization owner is allowed to upload verification documents")
+
     allowed_types = ["image/jpeg", "image/png", "application/pdf"]
     if file.content_type not in allowed_types:
         raise HTTPException(400, f"Unsupported file type: {file.content_type}. Allowed: jpeg, png, pdf")
@@ -738,9 +746,26 @@ async def upload_certification_file(
 
 @router.get("/me/documents")
 def get_my_documents(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    docs = db.query(Verification_Document).filter(
-        Verification_Document.user_id == current_user.user_id
-    ).order_by(Verification_Document.submitted_at.desc()).all()
+    from app.models.org import Organization_Member
+    org_member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True
+    ).first()
+    
+    if org_member:
+        member_ids = db.query(Organization_Member.user_id).filter(
+            Organization_Member.organization_id == org_member.organization_id,
+            Organization_Member.is_active == True
+        ).all()
+        member_ids = [m[0] for m in member_ids]
+        docs = db.query(Verification_Document).filter(
+            Verification_Document.user_id.in_(member_ids)
+        ).order_by(Verification_Document.submitted_at.desc()).all()
+    else:
+        docs = db.query(Verification_Document).filter(
+            Verification_Document.user_id == current_user.user_id
+        ).order_by(Verification_Document.submitted_at.desc()).all()
+
     return [
         {
             "document_id":        bin_to_uuid(d.document_id),
@@ -763,11 +788,29 @@ def retrigger_document_analysis(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Re-trigger AI analysis for a specific document owned by the current user."""
-    doc = db.query(Verification_Document).filter(
-        Verification_Document.document_id == uuid_to_bin(document_id),
-        Verification_Document.user_id == current_user.user_id,
+    """Re-trigger AI analysis for a specific document owned by the current user or their organization."""
+    from app.models.org import Organization_Member
+    org_member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == current_user.user_id,
+        Organization_Member.is_active == True
     ).first()
+    
+    if org_member:
+        member_ids = db.query(Organization_Member.user_id).filter(
+            Organization_Member.organization_id == org_member.organization_id,
+            Organization_Member.is_active == True
+        ).all()
+        member_ids = [m[0] for m in member_ids]
+        doc = db.query(Verification_Document).filter(
+            Verification_Document.document_id == uuid_to_bin(document_id),
+            Verification_Document.user_id.in_(member_ids),
+        ).first()
+    else:
+        doc = db.query(Verification_Document).filter(
+            Verification_Document.document_id == uuid_to_bin(document_id),
+            Verification_Document.user_id == current_user.user_id,
+        ).first()
+
     if not doc:
         raise HTTPException(404, "Document not found")
 

@@ -268,6 +268,18 @@ def review_document(
     doc.verified_at = datetime.now(timezone.utc)
     doc.verified_by_user_id = current_user.user_id
 
+    # Auto-verify organization if approved, or reject if rejected
+    from app.models.org import Organization, Organization_Member, OrgVerifiedStatus
+    org_member = db.query(Organization_Member).filter(
+        Organization_Member.user_id == doc.user_id,
+        Organization_Member.is_active == True
+    ).first()
+    if org_member:
+        org = db.query(Organization).filter(Organization.organization_id == org_member.organization_id).first()
+        if org:
+            org.verified_status = OrgVerifiedStatus.VERIFIED if body.approved else OrgVerifiedStatus.REJECTED
+            org.updated_at = datetime.now(timezone.utc)
+
     db.commit()
     return {"message": "Document reviewed"}
 

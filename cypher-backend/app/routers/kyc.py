@@ -177,7 +177,7 @@ async def submit_kyc_verification(
     report_id = bin_to_uuid(report.report_id)
 
     # Persist identity fields to researcher profile for cross-validation
-    if body.nationality or body.id_number or body.date_of_birth or body.gender or body.full_name_on_id or body.address or body.full_name_arabic:
+    if body.nationality or body.id_number or body.date_of_birth or body.gender or body.full_name_on_id or body.address or body.city or body.full_name_arabic:
         from app.models.user import Researcher
         from datetime import date as _date
         researcher = db.query(Researcher).filter(
@@ -199,6 +199,8 @@ async def submit_kyc_verification(
                 researcher.full_name_on_id = body.full_name_on_id
             if body.address:
                 researcher.kyc_address = body.address
+            if body.city:
+                researcher.kyc_city = body.city
             if body.full_name_arabic:
                 researcher.full_name_arabic = body.full_name_arabic
             db.flush()

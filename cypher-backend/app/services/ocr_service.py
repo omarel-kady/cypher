@@ -20,6 +20,7 @@ VALIDATION_PROMPT = """You are a strict document OCR specialist and Identity Ver
 You have two tasks:
 1. Extract ALL visible text fields from the provided identity document image(s) (Front and/or Back) exactly in their native language script as written on the card (e.g. in Arabic characters if the document is an Egyptian ID). Do NOT translate names, cities, or addresses to English. Do NOT output placeholder or fake mocked data.
 2. Compare the extracted fields against the User's Claimed Data provided below. **CRITICAL: If the extracted text and claimed text represent the same value (allowing for translation/transliteration between Arabic and English, minor spelling differences, or name re-ordering), the status MUST be "PASS".** For example, the claimed English name 'youssef' or 'youssef wael' matches the extracted Arabic name 'يوسف وائل محمود' and should be marked as PASS.
+   For Egyptian IDs, a claimed city/governorate of 'Foreign (Born Abroad)' is a match for an extracted city/governorate of 'Foreign' or 'Foreign (Born Abroad)' and MUST be marked as PASS.
 
 User's Claimed Data:
 {expected_data}
@@ -158,6 +159,26 @@ def _repair_json(text: str) -> str:
     text = re.sub(r'\\u(?![0-9a-fA-F]{4})', 'u', text)
     return text
 
+def normalize_egyptian_city(city_name: Optional[str]) -> str:
+    """Normalize city/governorate names for strict database matching."""
+    if not city_name:
+        return ""
+    c = str(city_name).strip().lower()
+    # remove common prefixes like "el ", "el - ", "ash ", "al "
+    c = re.sub(r'^(el\s*-\s*|el\s+|ash\s+|al\s+)', '', c)
+    # remove dashes and spaces
+    c = c.replace("-", "").replace(" ", "")
+    mappings = {
+        "kaliobeya": "qalyubia",
+        "monoufia": "monufia",
+        "menia": "minya",
+        "elmenia": "minya",
+        "abroad": "foreign",
+        "foreign(bornabroad)": "foreign",
+    }
+    return mappings.get(c, c)
+
+
 def _build_local_only_result(local_data: Dict[str, Any], expected_data: Dict[str, Any]) -> Dict[str, Any]:
     """Helper to build a mock PASS/FAIL validation result when NVIDIA NIM is offline/unconfigured."""
     field_checks = []
@@ -194,8 +215,19 @@ def _build_local_only_result(local_data: Dict[str, Any], expected_data: Dict[str
             u_norm = str(u_val).strip().lower()
             o_norm = str(o_val).strip().lower()
             if u_norm != o_norm:
-                status = "PASS"
-                note = "Transliterated match assumed"
+                if field_name == "City":
+                    if normalize_egyptian_city(u_norm) == normalize_egyptian_city(o_norm):
+                        status = "PASS"
+                        note = "City match confirmed via normalization"
+                    else:
+                        status = "FAIL"
+                        note = f"City mismatch: claimed '{u_val}' but card shows '{o_val}'"
+                elif field_name in ("Date of Birth", "Gender", "ID Number", "Nationality"):
+                    status = "FAIL"
+                    note = f"Mismatch: claimed '{u_val}' but card shows '{o_val}'"
+                else:
+                    status = "PASS"
+                    note = "Transliterated match assumed"
         
         field_checks.append({
             "field": field_name,
@@ -207,7 +239,7 @@ def _build_local_only_result(local_data: Dict[str, Any], expected_data: Dict[str
         
     pass_count = sum(1 for c in field_checks if c["status"] == "PASS")
     fail_count = sum(1 for c in field_checks if c["status"] == "FAIL")
-    is_accepted = pass_count >= fail_count
+    is_accepted = (fail_count == 0) and (pass_count > 0)
     
     return {
         "extracted": local_data,
@@ -318,6 +350,7 @@ Generate the semantic cross-validation and return ONLY valid JSON matching this 
   }}
 }}
 Note on "status" in field_checks: Use "PASS" if the OCR matches or is a valid transliteration of the claimed data (allow for minor spelling differences or name re-ordering, e.g. 'youssef' matches 'يوسف'). Use "FAIL" if there's a clear mismatch. Use "SKIPPED" if the field is not present or not provided.
+For Egyptian IDs, a claimed city/governorate of 'Foreign (Born Abroad)' matches an extracted city/governorate of 'Foreign' or 'Foreign (Born Abroad)' and MUST be marked as PASS.
 Make sure to include field_checks for all of the following fields, regardless of whether they are null or not provided in the claimed data: "Full Name", "Name on ID", "Arabic Name", "Date of Birth", "Gender", "ID Number", "Nationality", "Address", and "City". For fields not provided by the user, set 'user_value' to null, and mark the status as 'SKIPPED'.
 The confidence_score must be a number between 0.0 and 100.0 representing your overall confidence in the verification.
 """

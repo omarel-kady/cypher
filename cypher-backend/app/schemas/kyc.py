@@ -47,15 +47,16 @@ _MAX_IMAGE_BYTES = 5_000_000  # 5 MB — allows high-quality scans / PDF pages
 class KYCVerificationCreate(BaseModel):
     """Full KYC submission: selfie + ID front/back + personal identity fields."""
     selfie_b64:   str
-    id_front_b64: Optional[str] = None
-    id_back_b64:  Optional[str] = None
-    nationality:       Optional[str] = None   # ISO-3166-1 alpha-2 (e.g. "EG")
-    id_number:         Optional[str] = None   # raw user-entered value
-    id_type:           Optional[str] = None   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
-    date_of_birth:     Optional[str] = None   # YYYY-MM-DD
-    gender:            Optional[str] = None   # "MALE" | "FEMALE"
-    full_name_on_id:   Optional[str] = None   # name exactly as printed on the ID
-    address:           Optional[str] = None
+    id_front_b64: str
+    id_back_b64:  str
+    nationality:       str   # ISO-3166-1 alpha-2 (e.g. "EG")
+    id_number:         str   # raw user-entered value
+    id_type:           str   # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
+    date_of_birth:     str   # YYYY-MM-DD
+    gender:            str   # "MALE" | "FEMALE"
+    full_name_on_id:   str   # name exactly as printed on the ID
+    address:           str
+    city:              str
     full_name_arabic:  Optional[str] = None   # Arabic name on the ID
     liveness_score:    Optional[float] = None # 0.0 - 1.0 from browser-side check
 
