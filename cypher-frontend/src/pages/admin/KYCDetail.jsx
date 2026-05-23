@@ -11,6 +11,12 @@ import { toast } from 'react-toastify';
 
 const BASE_URL = apiBaseUrl;
 
+function resolveImageUrl(url) {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    return `${BASE_URL}${url}`;
+}
+
 function ImageViewer({ src, alt, onClose }) {
     const [scale, setScale] = useState(1);
     const [isDragging, setIsDragging] = useState(false);
@@ -361,11 +367,11 @@ export default function KYCDetail() {
                                 ].map(img => (
                                     <div 
                                         key={img.id}
-                                        onClick={() => img.url && setViewerImage({ src: `${BASE_URL}${img.url}`, alt: img.label })}
+                                        onClick={() => img.url && setViewerImage({ src: resolveImageUrl(img.url), alt: img.label })}
                                         className="relative group aspect-[16/9] bg-black rounded-xl border border-white/5 overflow-hidden cursor-pointer hover:border-indigo-500/50 transition-all shadow-lg"
                                     >
                                         {img.url ? (
-                                            <img src={`${BASE_URL}${img.url}`} className="h-full w-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={img.label}/>
+                                            <img src={resolveImageUrl(img.url)} className="h-full w-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={img.label}/>
                                         ) : (
                                             <div className="h-full w-full flex items-center justify-center text-[10px] text-gray-700 uppercase italic">Missing {img.label}</div>
                                         )}

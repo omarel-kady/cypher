@@ -540,6 +540,35 @@ def submit_verification_documents(
 
     file_url = f"{settings.UPLOAD_BASE_URL}/org_docs/{filename}"
 
+    # Also create a Verification_Document so the admin Document Validation queue
+    # can surface this submission (the queue only reads Verification_Document rows).
+    # We mirror the file into the documents pool so the existing admin URL
+    # (/static/documents/<filename>) resolves correctly via FileStorage.
+    from app.models.verification import Verification_Document, VerificationStatus, DocumentType
+    import shutil
+    docs_dir = os.path.join(settings.UPLOAD_DIR, "documents")
+    os.makedirs(docs_dir, exist_ok=True)
+    doc_file_path = os.path.join(docs_dir, filename)
+    shutil.copy2(file_path, doc_file_path)
+
+    db_file_for_queue = FileStorage(
+        path=f"documents/{filename}",
+        content_type=file.content_type,
+        file_data=contents
+    )
+    db.add(db_file_for_queue)
+
+    verification_doc = Verification_Document(
+        document_id=generate_uuid_bin(),
+        user_id=current_user.user_id,
+        file_path=doc_file_path,
+        document_type=DocumentType.BUSINESS_REG,
+        submitted_at=datetime.now(timezone.utc),
+        verification_status=VerificationStatus.PENDING,
+        user_description="Organization verification document",
+    )
+    db.add(verification_doc)
+
     # Update org status to SUBMITTED
     org.verified_status = OrgVerifiedStatus.SUBMITTED
     org.updated_at = datetime.now(timezone.utc)

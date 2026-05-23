@@ -46,11 +46,19 @@ def _image_url(path: Optional[str]) -> Optional[str]:
     """Convert a local file path to a /static/... URL."""
     if not path:
         return None
-    # Strip the UPLOAD_DIR prefix and produce a static URL
     rel = path.replace("\\", "/")
     upload_prefix = settings.UPLOAD_DIR.replace("\\", "/")
+    # Strip the UPLOAD_DIR prefix (relative paths)
     if rel.startswith(upload_prefix):
         rel = rel[len(upload_prefix):].lstrip("/")
+    else:
+        # Defensive: handle absolute paths or edge cases by looking
+        # for the uploads segment, otherwise use as-is.
+        idx = rel.find("/uploads/")
+        if idx != -1:
+            rel = rel[idx + len("/uploads/"):]
+        else:
+            rel = rel.lstrip("/")
     return f"{settings.UPLOAD_BASE_URL}/{rel}"
 
 
@@ -244,9 +252,12 @@ def list_kyc_queue(
         except ValueError:
             raise HTTPException(400, f"Invalid status: {status}")
     else:
-        # Default: show items needing attention
+        # Default: show items needing attention (including those still processing
+        # so admins can see submissions that haven't finished AI analysis yet)
         query = query.filter(
-            KYCVerificationReport.overall_status == KYCStatus.PENDING_ADMIN_REVIEW
+            KYCVerificationReport.overall_status.in_(
+                [KYCStatus.PENDING_ADMIN_REVIEW, KYCStatus.PROCESSING]
+            )
         )
     if risk_level:
         query = query.filter(KYCVerificationReport.risk_level == risk_level)

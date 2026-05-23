@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi } from '../../api';
+import { adminApi, orgsApi } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState, StatCard } from '../../components/common.jsx';
 import { 
     ScanFace, CheckCircle, AlertTriangle, Search, Filter, 
     ShieldAlert, ShieldCheck, Star, ChevronRight, User, Mail,
-    Download, Zap, CheckSquare, Square, Loader2, Activity
+    Download, Zap, CheckSquare, Square, Loader2, Activity,
+    Building2, XCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ScrollReveal } from '../../components/animation';
@@ -22,12 +23,16 @@ export default function KYCList({ isTab }) {
     const [bulkFeedback, setBulkFeedback] = useState('');
     const [showBulkPanel, setShowBulkPanel] = useState(false);
 
+    // Org inline review state
+    const [actionOrg, setActionOrg] = useState(null);
+    const [orgFeedback, setOrgFeedback] = useState('');
+
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm.trim()), 250);
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    const { data: kycData, isLoading } = useQuery({
+    const { data: kycData, isLoading: kycLoading } = useQuery({
         queryKey: ['kyc-queue', statusFilter, riskFilter, debouncedSearchTerm],
         queryFn: () => adminApi.getKYCQueue({ 
             status: statusFilter || undefined, 
@@ -36,6 +41,12 @@ export default function KYCList({ isTab }) {
             page: 1, 
             page_size: 100 
         }).then(r => r.data),
+    });
+
+    const { data: orgsData, isLoading: orgsLoading } = useQuery({
+        queryKey: ['admin-org-pending-verifications'],
+        queryFn: () => orgsApi.getPendingVerifications().then(r => r.data),
+        refetchInterval: 15000,
     });
 
     const { data: aiHealth } = useQuery({
@@ -74,11 +85,56 @@ export default function KYCList({ isTab }) {
         },
     });
 
+    const orgReviewMutation = useMutation({
+        mutationFn: ({ orgId, approved, feedback }) =>
+            orgsApi.adminVerify(orgId, { approved, feedback }),
+        onSuccess: (_, vars) => {
+            toast.success(vars.approved ? 'Organization verified ✅' : 'Organization rejected ❌');
+            setActionOrg(null);
+            setOrgFeedback('');
+            queryClient.invalidateQueries(['admin-org-pending-verifications']);
+            queryClient.invalidateQueries(['admin-organizations']);
+            queryClient.invalidateQueries(['admin-organizations-list']);
+        },
+        onError: (err) => {
+            toast.error(err?.response?.data?.detail || 'Failed to review organization');
+        },
+    });
+
     const kycReports = kycData?.items || [];
+    const rawOrgs = orgsData || [];
+
+    // Filter orgs client-side to match active filters
+    const filteredOrgs = rawOrgs.filter(o => {
+        // Status filter: only SUBMITTED orgs are returned by the API,
+        // so they only show when filter is empty or PENDING_ADMIN_REVIEW
+        if (statusFilter && statusFilter !== 'PENDING_ADMIN_REVIEW') return false;
+        // Search filter
+        if (debouncedSearchTerm) {
+            const term = debouncedSearchTerm.toLowerCase();
+            const nameMatch = (o.name || '').toLowerCase().includes(term);
+            const emailMatch = (o.billing_contact_email || '').toLowerCase().includes(term);
+            const legalMatch = (o.legal_company_name || '').toLowerCase().includes(term);
+            return nameMatch || emailMatch || legalMatch;
+        }
+        return true;
+    });
+
+    // Build unified items list
+    const unifiedItems = [
+        ...kycReports.map(r => ({ type: 'kyc', data: r, key: r.report_id })),
+        ...filteredOrgs.map(o => ({ type: 'org', data: o, key: o.organization_id })),
+    ].sort((a, b) => {
+        const aDate = new Date(a.data.submitted_at || a.data.created_at || 0);
+        const bDate = new Date(b.data.submitted_at || b.data.created_at || 0);
+        return bDate - aDate;
+    });
+
+    const isLoading = kycLoading || orgsLoading;
 
     const stats = {
-        total: kycReports.length,
-        pending: kycReports.filter(r => r.overall_status === 'PENDING_ADMIN_REVIEW').length,
+        total: kycReports.length + filteredOrgs.length,
+        pending: kycReports.filter(r => r.overall_status === 'PENDING_ADMIN_REVIEW').length + filteredOrgs.length,
         approved: kycReports.filter(r => r.overall_status === 'APPROVED').length,
         rejected: kycReports.filter(r => r.overall_status === 'REJECTED').length,
     };
@@ -91,10 +147,13 @@ export default function KYCList({ isTab }) {
     };
 
     const toggleSelectAll = () => {
-        if (selectedIds.size === kycReports.length) {
+        const selectableKycIds = unifiedItems
+            .filter(item => item.type === 'kyc')
+            .map(item => item.data.report_id);
+        if (selectedIds.size === selectableKycIds.length && selectableKycIds.length > 0) {
             setSelectedIds(new Set());
         } else {
-            setSelectedIds(new Set(kycReports.map(r => r.report_id)));
+            setSelectedIds(new Set(selectableKycIds));
         }
     };
 
@@ -119,7 +178,6 @@ export default function KYCList({ isTab }) {
         );
     };
 
-
     const getRiskColor = (risk) => {
         if (risk === 'LOW') return 'text-emerald-400';
         if (risk === 'MEDIUM') return 'text-amber-400';
@@ -127,6 +185,18 @@ export default function KYCList({ isTab }) {
     };
 
     const aiHealthy = aiHealth?.status === 'ok';
+
+    const handleOrgConfirm = () => {
+        if (actionOrg.action === 'reject' && !orgFeedback.trim()) {
+            toast.warning('Please provide a rejection reason.');
+            return;
+        }
+        orgReviewMutation.mutate({
+            orgId: actionOrg.org.organization_id,
+            approved: actionOrg.action === 'approve',
+            feedback: orgFeedback || (actionOrg.action === 'approve' ? 'Organization verified.' : 'Organization rejected.'),
+        });
+    };
 
     return (
         <div className="space-y-6">
@@ -171,7 +241,7 @@ export default function KYCList({ isTab }) {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4" />
                         <input
                             type="text"
-                            placeholder="Search by email or username..."
+                            placeholder="Search by email, username or org name..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full bg-[#0b0d14] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors placeholder:text-gray-600"
@@ -298,11 +368,11 @@ export default function KYCList({ isTab }) {
                 <div className="bg-[#111214] border border-white/5 rounded-2xl overflow-hidden">
                     {isLoading ? (
                         <div className="flex justify-center py-20"><LoadingSpinner size="lg" /></div>
-                    ) : kycReports.length === 0 ? (
+                    ) : unifiedItems.length === 0 ? (
                         <EmptyState 
                             icon={ScanFace} 
-                            title="No KYC submissions found" 
-                            description="There are currently no KYC submissions matching your filters." 
+                            title="No verification requests found" 
+                            description="There are currently no KYC or organization verification requests matching your filters." 
                         />
                     ) : (
                         <div className="overflow-x-auto">
@@ -311,10 +381,10 @@ export default function KYCList({ isTab }) {
                                     <tr>
                                         <th className="px-4 py-4">
                                             <button onClick={toggleSelectAll} className="text-gray-400 hover:text-white transition-colors">
-                                                {selectedIds.size === kycReports.length && kycReports.length > 0 ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                                                {selectedIds.size > 0 && selectedIds.size === unifiedItems.filter(i => i.type === 'kyc').length ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
                                             </button>
                                         </th>
-                                        <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">User</th>
+                                        <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Entity</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Status</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">AI Result</th>
                                         <th className="px-6 py-4 font-semibold text-xs uppercase tracking-wider">Risk</th>
@@ -323,73 +393,204 @@ export default function KYCList({ isTab }) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/5">
-                                    {kycReports.map(r => (
-                                        <tr 
-                                            key={r.report_id} 
-                                            onClick={() => navigate(`/admin/kyc/${r.report_id}`)}
-                                            className="hover:bg-white/[0.03] transition-colors cursor-pointer group"
-                                        >
-                                            <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                                                <button 
-                                                    onClick={() => toggleSelect(r.report_id)}
-                                                    className="text-gray-400 hover:text-white transition-colors"
+                                    {unifiedItems.map(item => {
+                                        if (item.type === 'kyc') {
+                                            const r = item.data;
+                                            return (
+                                                <tr 
+                                                    key={r.report_id} 
+                                                    onClick={() => navigate(`/admin/kyc/${r.report_id}`)}
+                                                    className="hover:bg-white/[0.03] transition-colors cursor-pointer group"
                                                 >
-                                                    {selectedIds.has(r.report_id) ? <CheckSquare className="h-4 w-4 text-indigo-400" /> : <Square className="h-4 w-4" />}
-                                                </button>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 border border-indigo-500/20">
-                                                        <User className="h-4 w-4 text-indigo-400" />
-                                                    </div>
-                                                    <div>
-                                                        <div className="font-bold text-white text-sm">{r.user_full_name || 'Unknown'}</div>
-                                                        <div className="text-gray-500 text-xs mt-0.5 flex items-center gap-1">
-                                                            <Mail className="h-3 w-3" />
-                                                            {r.user_email || 'No email'}
+                                                    <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
+                                                        <button 
+                                                            onClick={() => toggleSelect(r.report_id)}
+                                                            className="text-gray-400 hover:text-white transition-colors"
+                                                        >
+                                                            {selectedIds.has(r.report_id) ? <CheckSquare className="h-4 w-4 text-indigo-400" /> : <Square className="h-4 w-4" />}
+                                                        </button>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-9 h-9 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 border border-indigo-500/20">
+                                                                <User className="h-4 w-4 text-indigo-400" />
+                                                            </div>
+                                                            <div>
+                                                                <div className="font-bold text-white text-sm">{r.user_full_name || 'Unknown'}</div>
+                                                                <div className="text-gray-500 text-xs mt-0.5 flex items-center gap-1">
+                                                                    <Mail className="h-3 w-3" />
+                                                                    {r.user_email || 'No email'}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        {getStatusBadge(r.overall_status)}
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        {r.ai_summary ? (
+                                                            <div className="flex items-center gap-2">
+                                                                <span className={`font-black text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border ${
+                                                                    r.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' : 'bg-red-500/5 text-red-400 border-red-500/20'
+                                                                }`}>
+                                                                    {r.ai_summary}
+                                                                </span>
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-gray-600 italic text-[10px] uppercase">Processing...</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        {r.risk_level ? (
+                                                            <span className={`text-[10px] font-black uppercase tracking-widest ${getRiskColor(r.risk_level)}`}>
+                                                                {r.risk_level}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-gray-600">—</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right text-gray-500 text-xs font-mono">
+                                                        {new Date(r.submitted_at).toLocaleDateString()}
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        <ChevronRight className="h-4 w-4 text-gray-600 group-hover:text-indigo-400 transition-colors inline-block" />
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }
+
+                                        // Organization row
+                                        const o = item.data;
+                                        return (
+                                            <tr 
+                                                key={o.organization_id}
+                                                className="hover:bg-white/[0.03] transition-colors group"
+                                            >
+                                                <td className="px-4 py-4">
+                                                    <span className="inline-block w-4" />
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0 border border-amber-500/20">
+                                                            <Building2 className="h-4 w-4 text-amber-400" />
+                                                        </div>
+                                                        <div>
+                                                            <div className="font-bold text-white text-sm">{o.name}</div>
+                                                            <div className="text-gray-500 text-xs mt-0.5 flex items-center gap-1">
+                                                                <Mail className="h-3 w-3" />
+                                                                {o.billing_contact_email || 'No billing email'}
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                {getStatusBadge(r.overall_status)}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                {r.ai_summary ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <span className={`font-black text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border ${
-                                                            r.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' : 'bg-red-500/5 text-red-400 border-red-500/20'
-                                                        }`}>
-                                                            {r.ai_summary}
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-gray-600 italic text-[10px] uppercase">Processing...</span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                {r.risk_level ? (
-                                                    <span className={`text-[10px] font-black uppercase tracking-widest ${getRiskColor(r.risk_level)}`}>
-                                                        {r.risk_level}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    {getStatusBadge('PENDING_ADMIN_REVIEW')}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border bg-amber-500/5 text-amber-400 border-amber-500/20">
+                                                        ORG REQUEST
                                                     </span>
-                                                ) : (
+                                                </td>
+                                                <td className="px-6 py-4">
                                                     <span className="text-gray-600">—</span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 text-right text-gray-500 text-xs font-mono">
-                                                {new Date(r.submitted_at).toLocaleDateString()}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <ChevronRight className="h-4 w-4 text-gray-600 group-hover:text-indigo-400 transition-colors inline-block" />
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-gray-500 text-xs font-mono">
+                                                    {o.created_at ? new Date(o.created_at).toLocaleDateString() : '—'}
+                                                </td>
+                                                <td className="px-6 py-4 text-right">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button
+                                                            onClick={() => { setActionOrg({ org: o, action: 'approve' }); setOrgFeedback(''); }}
+                                                            disabled={orgReviewMutation.isPending}
+                                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition-colors disabled:opacity-50"
+                                                        >
+                                                            <CheckCircle className="h-3 w-3" /> Verify
+                                                        </button>
+                                                        <button
+                                                            onClick={() => { setActionOrg({ org: o, action: 'reject' }); setOrgFeedback(''); }}
+                                                            disabled={orgReviewMutation.isPending}
+                                                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold transition-colors disabled:opacity-50"
+                                                        >
+                                                            <XCircle className="h-3 w-3" /> Reject
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
                     )}
                 </div>
             </ScrollReveal>
+
+            {/* Org Review Modal */}
+            {actionOrg && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
+                    <div className="bg-[#111214] border border-white/10 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+                        <h3 className="text-base font-semibold text-white mb-2">
+                            {actionOrg.action === 'approve' ? 'Verify Organization' : 'Reject Organization'}
+                        </h3>
+                        <p className="text-sm text-gray-400 mb-4">
+                            {actionOrg.action === 'approve'
+                                ? `Approve "${actionOrg.org.name}"? This will mark the organization as verified.`
+                                : `Reject "${actionOrg.org.name}"? You must provide a reason.`}
+                        </p>
+
+                        <div className="space-y-3 mb-5">
+                            <div className="bg-white/[0.03] rounded-xl p-3 border border-white/5">
+                                <div className="text-xs text-gray-500 mb-1">Legal Company Name</div>
+                                <div className="text-sm text-white font-medium">{actionOrg.org.legal_company_name || 'Not provided'}</div>
+                            </div>
+                            <div className="bg-white/[0.03] rounded-xl p-3 border border-white/5">
+                                <div className="text-xs text-gray-500 mb-1">Registration / Tax ID</div>
+                                <div className="text-sm text-white font-medium">{actionOrg.org.registration_number || actionOrg.org.tax_id || 'Not provided'}</div>
+                            </div>
+                            <div className="bg-white/[0.03] rounded-xl p-3 border border-white/5">
+                                <div className="text-xs text-gray-500 mb-1">Representative</div>
+                                <div className="text-sm text-white font-medium">{actionOrg.org.legal_representative_name || 'Not provided'}</div>
+                            </div>
+                        </div>
+
+                        {actionOrg.action === 'reject' && (
+                            <div className="mb-5">
+                                <label className="block text-xs font-semibold text-gray-400 mb-1.5">
+                                    Rejection reason <span className="text-red-400">*</span>
+                                </label>
+                                <textarea
+                                    value={orgFeedback}
+                                    onChange={e => setOrgFeedback(e.target.value)}
+                                    rows={3}
+                                    placeholder="e.g. Documents are incomplete, invalid registration number..."
+                                    className="w-full bg-gray-800 border border-gray-600 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none"
+                                />
+                            </div>
+                        )}
+
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => { setActionOrg(null); setOrgFeedback(''); }}
+                                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-600 text-gray-300 hover:text-white text-sm transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleOrgConfirm}
+                                disabled={orgReviewMutation.isPending || (actionOrg.action === 'reject' && !orgFeedback.trim())}
+                                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 ${
+                                    actionOrg.action === 'approve'
+                                        ? 'bg-emerald-600 hover:bg-emerald-500'
+                                        : 'bg-red-600 hover:bg-red-500'
+                                }`}
+                            >
+                                {orgReviewMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                                {actionOrg.action === 'approve' ? 'Confirm Verify' : 'Confirm Reject'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

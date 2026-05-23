@@ -8,6 +8,12 @@ import ValidationTable from './ValidationTable';
 
 const BASE_URL = apiBaseUrl;
 
+function resolveImageUrl(url) {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    return `${BASE_URL}${url}`;
+}
+
 const statusStyle = (s) => {
   if (s === 'APPROVED')            return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
   if (s === 'PENDING_ADMIN_REVIEW') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
@@ -87,7 +93,7 @@ export default function KYCReportCard({ report, onClose }) {
               <div className="rounded-xl overflow-hidden bg-black/40 border border-white/5 aspect-video flex items-center justify-center">
                 {url ? (
                   <img
-                    src={`${BASE_URL}${url}`}
+                    src={resolveImageUrl(url)}
                     alt={label}
                     className="w-full h-full object-contain"
                     style={mirror ? { transform: 'scaleX(-1)' } : {}}

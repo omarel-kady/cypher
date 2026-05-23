@@ -33,6 +33,7 @@ def process_kyc_verification(self, report_id: str) -> dict:
     from app.config import settings
 
     db: Session = next(get_db())
+    report = None  # ensure it's always in scope for the fallback handler
 
     try:
         report = db.query(KYCVerificationReport).filter(
@@ -155,10 +156,16 @@ def process_kyc_verification(self, report_id: str) -> dict:
         try:
             self.retry(exc=exc)
         except self.MaxRetriesExceededError:
-            if "report" in dir() and report:
-                report.overall_status = KYCStatus.PENDING_ADMIN_REVIEW
-                report.admin_feedback = "Automated processing failed after 3 retries — manual review required."
-                db.commit()
+            if report:
+                try:
+                    report.overall_status = KYCStatus.PENDING_ADMIN_REVIEW
+                    report.admin_feedback = "Automated processing failed after 3 retries — manual review required."
+                    db.commit()
+                except Exception as commit_err:
+                    logger.exception(
+                        "[KYC %s] Failed to commit fallback status update: %s",
+                        report_id, commit_err
+                    )
         return {"error": str(exc)}
     finally:
         db.close()
