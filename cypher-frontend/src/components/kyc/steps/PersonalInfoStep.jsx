@@ -19,6 +19,16 @@ import {
   DRIVERS_LICENSE_CONFIG,
 } from '../nationalityConfig';
 
+const EGYPTIAN_CITIES = [
+  'Cairo', 'Alexandria', 'Port Said', 'Suez',
+  'Damietta', 'Dakahlia', 'Ash Sharqia', 'Kaliobeya',
+  'Kafr El - Sheikh', 'Gharbia', 'Monoufia', 'El Beheira',
+  'Ismailia', 'Giza', 'Beni Suef', 'Fayoum',
+  'El Menia', 'Assiut', 'Sohag', 'Qena',
+  'Aswan', 'Luxor', 'Red Sea', 'New Valley',
+  'Matrouh', 'North Sinai', 'South Sinai', 'Abroad'
+];
+
 export default function PersonalInfoStep({ onNext }) {
   const [search,        setSearch]        = useState('');
   const [dropOpen,      setDropOpen]      = useState(false);
@@ -31,6 +41,8 @@ export default function PersonalInfoStep({ onNext }) {
   const [address,       setAddress]       = useState('');
   const [city,          setCity]          = useState('');
   const [arabicName,    setArabicName]    = useState('');
+  const [cityDropOpen,  setCityDropOpen]  = useState(false);
+  const [citySearch,    setCitySearch]    = useState('');
   const [error,         setError]         = useState(null);
 
   // Max date = 18 years ago
@@ -69,6 +81,8 @@ export default function PersonalInfoStep({ onNext }) {
     setSearch('');
     setIdNumber('');
     setError(null);
+    setCity('');
+    setCitySearch('');
   };
 
   const handleIdNumberChange = (e) => {
@@ -84,10 +98,14 @@ export default function PersonalInfoStep({ onNext }) {
     if (!nationality) { setError('Please select your nationality.'); return; }
     if (!gender) { setError('Please select your gender.'); return; }
     if (!fullNameOnId.trim()) { setError('Please enter your full name as it appears on your ID.'); return; }
+    if (showArabicName && !arabicName.trim()) { setError('Please enter your Arabic name as it appears on your ID.'); return; }
     if (!dob) { setError('Please enter your date of birth.'); return; }
     if (!idNumber.trim()) { setError('Please enter your ID number.'); return; }
     const validationError = fieldConfig?.validate(idNumber);
     if (validationError) { setError(validationError); return; }
+    if (!address.trim()) { setError('Please enter your address.'); return; }
+    if (!city.trim()) { setError('Please select or enter your city.'); return; }
+
     onNext({
       nationality: nationality.code,
       id_number: idNumber,
@@ -95,9 +113,9 @@ export default function PersonalInfoStep({ onNext }) {
       date_of_birth: dob,
       gender,
       full_name_on_id: fullNameOnId.trim(),
-      address: address.trim() || undefined,
-      city: city.trim() || undefined,
-      full_name_arabic: arabicName.trim() || undefined,
+      address: address.trim(),
+      city: city.trim(),
+      full_name_arabic: showArabicName ? arabicName.trim() : undefined,
     });
   };
 
@@ -334,7 +352,7 @@ export default function PersonalInfoStep({ onNext }) {
           <div className="kyc-field__input-wrap">
             <textarea
               className="kyc-field__textarea"
-              placeholder="Enter your address as it appears on your ID (optional)"
+              placeholder="Enter your address as it appears on your ID"
               value={address}
               onChange={e => { setAddress(e.target.value); setError(null); }}
               rows={1}
@@ -342,23 +360,71 @@ export default function PersonalInfoStep({ onNext }) {
             />
           </div>
         </div>
-
+ 
         {/* City */}
-        <div className="kyc-field" style={{ flex: 1 }}>
+        <div className="kyc-field" style={{ flex: 1, position: 'relative' }}>
           <label className="kyc-field__label">City</label>
-          <div className="kyc-field__input-wrap">
-            <MapPin size={15} className="kyc-field__icon" />
-            <input
-              type="text"
-              className="kyc-field__input"
-              placeholder="e.g. Cairo"
-              value={city}
-              onChange={e => { setCity(e.target.value); setError(null); }}
-            />
-          </div>
+          {nationality?.code === 'EG' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setCityDropOpen(v => !v)}
+                className="kyc-field__trigger"
+                style={{ height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'between', width: '100%', textAlign: 'left' }}
+              >
+                <span className={city ? 'text-white' : 'text-gray-500'} style={{ flex: 1 }}>
+                  {city ? city : 'Select city…'}
+                </span>
+                <Search size={15} className="text-gray-500 shrink-0" />
+              </button>
+
+              {cityDropOpen && (
+                <div className="kyc-dropdown" style={{ top: '100%', left: 0, width: '100%', zIndex: 10 }}>
+                  <div className="kyc-dropdown__search">
+                    <Search size={13} className="kyc-dropdown__search-icon" />
+                    <input
+                      autoFocus
+                      type="text"
+                      placeholder="Search city…"
+                      value={citySearch}
+                      onChange={e => setCitySearch(e.target.value)}
+                      className="kyc-dropdown__input"
+                    />
+                  </div>
+                  <div className="kyc-dropdown__list" style={{ maxHeight: '180px' }}>
+                    {EGYPTIAN_CITIES.filter(c => c.toLowerCase().includes(citySearch.toLowerCase())).length === 0 ? (
+                      <p className="kyc-dropdown__empty">No results</p>
+                    ) : (
+                      EGYPTIAN_CITIES.filter(c => c.toLowerCase().includes(citySearch.toLowerCase())).map(c => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => { setCity(c); setCityDropOpen(false); setCitySearch(''); setError(null); }}
+                          className={`kyc-dropdown__option ${city === c ? 'kyc-dropdown__option--active' : ''}`}
+                        >
+                          {c}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="kyc-field__input-wrap">
+              <MapPin size={15} className="kyc-field__icon" />
+              <input
+                type="text"
+                className="kyc-field__input"
+                placeholder="e.g. London"
+                value={city}
+                onChange={e => { setCity(e.target.value); setError(null); }}
+              />
+            </div>
+          )}
         </div>
       </div>
-      <p className="kyc-field__hint mb-6" style={{ marginTop: '-12px' }}>Optional — helps verify location on document</p>
+      <p className="kyc-field__hint mb-6" style={{ marginTop: '-12px' }}>Required — must match details printed on your ID document</p>
 
       {/* Error */}
       {error && (
