@@ -401,7 +401,10 @@ export default function OrgOnboarding() {
                                                     className="w-full bg-black/60 border border-white/5 rounded-2xl px-6 py-4 text-center text-2xl font-mono tracking-[0.5em] text-indigo-400 focus:border-indigo-500 outline-none"
                                                 />
                                                 <div className="flex gap-3">
-                                                    <button onClick={() => setMfaMethod(null)} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-white transition-colors">Cancel</button>
+                                                    <button onClick={() => {
+                                                        setMfaMethod(null);
+                                                        toast.info('You can always set up Two-Factor Authentication later from your Account Settings.');
+                                                    }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-white transition-colors">Cancel</button>
                                                     <button
                                                         onClick={handleConfirmTOTP}
                                                         disabled={mfaConfirmCode.length !== 6 || isActivatingMfa}
@@ -464,7 +467,12 @@ export default function OrgOnboarding() {
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-3 pt-4">
-                                                        <button onClick={() => { setMfaMethod(null); setIsVerifyingPhone(false); setIsSavingPhone(false); }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-white transition-colors">Cancel</button>
+                                                        <button onClick={() => { 
+                                                            setMfaMethod(null); 
+                                                            setIsVerifyingPhone(false); 
+                                                            setIsSavingPhone(false); 
+                                                            toast.info('You can always set up Two-Factor Authentication later from your Account Settings.');
+                                                        }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-white transition-colors">Cancel</button>
                                                         <button
                                                             onClick={handleSavePhone}
                                                             disabled={isSavingPhone}
@@ -516,14 +524,16 @@ export default function OrgOnboarding() {
                                 </div>
                             </PremiumCard>
 
-                            <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={handleSkipToDashboard}>Skip Setup</button>
-                                <button
-                                    onClick={() => setStep(2)}
-                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-4 shadow-lg shadow-white/10 hover:shadow-indigo-500/20"
-                                >
-                                    Proceed <ArrowRight size={18} />
-                                </button>
+                            <div className="mt-12 flex justify-end items-center px-6">
+                                <div className="flex items-center gap-4">
+                                    <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={handleSkipToDashboard}>Skip Setup</button>
+                                    <button
+                                        onClick={() => setStep(2)}
+                                        className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-4 shadow-lg shadow-white/10 hover:shadow-indigo-500/20"
+                                    >
+                                        Proceed <ArrowRight size={18} />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     )}

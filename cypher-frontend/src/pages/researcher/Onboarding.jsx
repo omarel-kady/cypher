@@ -360,11 +360,13 @@ export default function Onboarding() {
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex justify-between items-center mt-12 bg-slate-900 border-t border-slate-800 p-4 fixed bottom-0 left-0 right-0 z-10 w-full px-[10%] shrink-0">
-                                <button className="text-slate-400 hover:text-white px-4 py-2" onClick={handleSkipToDashboard}>Skip</button>
-                                <button onClick={nextStep} disabled={!experience} className="btn-primary px-8 py-2.5 rounded-lg font-medium flex items-center gap-2">
-                                    Next
-                                </button>
+                            <div className="flex justify-end items-center mt-12 bg-slate-900 border-t border-slate-800 p-4 fixed bottom-0 left-0 right-0 z-10 w-full px-[10%] shrink-0">
+                                <div className="flex items-center gap-4">
+                                    <button className="text-slate-400 hover:text-white px-4 py-2" onClick={handleSkipToDashboard}>Skip</button>
+                                    <button onClick={nextStep} disabled={!experience} className="btn-primary px-8 py-2.5 rounded-lg font-medium flex items-center gap-2">
+                                        Next
+                                    </button>
+                                </div>
                             </div>
                         </motion.div>
                     )}
@@ -613,7 +615,10 @@ export default function Onboarding() {
                                                     className="w-full bg-slate-800/80 border border-slate-700 rounded-2xl px-6 py-4 text-center text-2xl font-mono tracking-[0.5em] text-indigo-400 focus:border-indigo-500 outline-none"
                                                 />
                                                 <div className="flex gap-3">
-                                                    <button onClick={() => setMfaMethod(null)} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white">Cancel</button>
+                                                    <button onClick={() => {
+                                                        setMfaMethod(null);
+                                                        toast.info('You can always set up Two-Factor Authentication later from your Account Settings.');
+                                                    }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white">Cancel</button>
                                                     <button
                                                         onClick={handleConfirmTOTP}
                                                         disabled={mfaConfirmCode.length !== 6 || isActivatingMfa}
@@ -681,7 +686,12 @@ export default function Onboarding() {
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-3 pt-4">
-                                                        <button onClick={() => { setMfaMethod(null); setIsVerifyingPhone(false); setIsSavingPhone(false); }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white">Cancel</button>
+                                                        <button onClick={() => { 
+                                                            setMfaMethod(null); 
+                                                            setIsVerifyingPhone(false); 
+                                                            setIsSavingPhone(false); 
+                                                            toast.info('You can always set up Two-Factor Authentication later from your Account Settings.');
+                                                        }} className="flex-1 py-4 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white">Cancel</button>
                                                         <button
                                                             onClick={handleSavePhone}
                                                             disabled={isSavingPhone}
