@@ -59,6 +59,9 @@ export default function OrgOnboarding() {
     const [isUploadingDocs, setIsUploadingDocs] = useState(false);
     const fileInputRef = useRef(null);
 
+    const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+    const logoInputRef = useRef(null);
+
     const [profile, setProfile] = useState({
         logo_url: '',
         website: '',
@@ -66,6 +69,22 @@ export default function OrgOnboarding() {
         description: '',
         country: '',
     });
+
+    const handleLogoUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            setIsUploadingLogo(true);
+            const res = await usersApi.uploadProfilePicture(file);
+            pf('logo_url', res.data.profile_pic_url);
+            toast.success('Logo uploaded!');
+        } catch (err) {
+            toast.error(err.userMessage || 'Failed to upload logo');
+        } finally {
+            setIsUploadingLogo(false);
+            if (logoInputRef.current) logoInputRef.current.value = '';
+        }
+    };
 
     const [legal, setLegal] = useState({
         legal_company_name: '',
@@ -498,10 +517,10 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={handleSkipToDashboard}>Skip for now</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={handleSkipToDashboard}>Skip Setup</button>
                                 <button
                                     onClick={() => setStep(2)}
-                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-4"
+                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-4 shadow-lg shadow-white/10 hover:shadow-indigo-500/20"
                                 >
                                     Proceed <ArrowRight size={18} />
                                 </button>
@@ -516,13 +535,21 @@ export default function OrgOnboarding() {
                                 <div className="space-y-8 py-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-3">
-                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Logo URL</label>
-                                            <input
-                                                value={profile.logo_url}
-                                                onChange={e => pf('logo_url', e.target.value)}
-                                                className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800"
-                                                placeholder="https://assets.node.io/logo.png"
-                                            />
+                                            <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Organization Logo</label>
+                                            <div className="flex flex-col gap-3">
+                                                {profile.logo_url && (
+                                                    <img src={profile.logo_url} alt="Logo" className="h-16 w-16 rounded-2xl object-cover border border-white/10" />
+                                                )}
+                                                <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                                                <button
+                                                    onClick={() => logoInputRef.current?.click()}
+                                                    disabled={isUploadingLogo}
+                                                    className="w-full bg-black/60 border border-white/5 rounded-3xl p-5 text-sm text-left text-gray-400 font-semibold hover:border-indigo-500/50 transition-all flex items-center justify-between"
+                                                >
+                                                    {isUploadingLogo ? 'Uploading...' : 'Upload Logo Image'}
+                                                    <Upload size={18} className="text-indigo-400" />
+                                                </button>
+                                            </div>
                                         </div>
                                         <div className="space-y-3">
                                             <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4 italic">Website *</label>
@@ -575,13 +602,12 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(1)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={() => setStep(1)}>Back</button>
                                 <button
                                     onClick={() => setStep(3)}
-                                    disabled={!profile.website || !profile.industry || !profile.description}
-                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-4"
+                                    className="px-10 py-5 bg-white text-black hover:bg-indigo-500 hover:text-white rounded-3xl text-xs font-semibold uppercase tracking-widest transition-all flex items-center gap-4 shadow-lg shadow-white/10 hover:shadow-indigo-500/20"
                                 >
-                                    Proceed <ArrowRight size={18} />
+                                    {(!profile.website || !profile.industry || !profile.description) ? 'Skip' : 'Proceed'} <ArrowRight size={18} />
                                 </button>
                             </div>
                         </div>
@@ -627,13 +653,23 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(2)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={() => setStep(2)}>Back</button>
                                 <button
-                                    onClick={handleSaveProfile}
-                                    disabled={!legal.legal_company_name || !legal.registered_address || !legal.legal_representative_name || onboardingMutation.isPending}
+                                    onClick={() => {
+                                        if (!legal.legal_company_name || !legal.registered_address || !legal.legal_representative_name) {
+                                            setStep(4);
+                                        } else {
+                                            handleSaveProfile();
+                                        }
+                                    }}
+                                    disabled={onboardingMutation.isPending}
                                     className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4 disabled:opacity-50"
                                 >
-                                    {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <><ArrowRight size={18} /> Save Legal Info</>}
+                                    {onboardingMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : (
+                                        (!legal.legal_company_name || !legal.registered_address || !legal.legal_representative_name)
+                                        ? <><ArrowRight size={18} /> Skip</>
+                                        : <><ArrowRight size={18} /> Save Legal Info</>
+                                    )}
                                 </button>
                             </div>
                         </div>
@@ -721,9 +757,9 @@ export default function OrgOnboarding() {
                             </PremiumCard>
 
                             <div className="mt-12 flex justify-between items-center px-6">
-                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic" onClick={() => setStep(3)}>Abort Step</button>
+                                <button className="text-xs font-semibold text-gray-600 hover:text-white uppercase tracking-widest transition-colors italic px-6 py-3 rounded-2xl border border-white/10 hover:bg-white/5" onClick={() => setStep(3)}>Back</button>
                                 <div className="flex items-center gap-6">
-                                    <button className="text-xs font-semibold text-gray-500 hover:text-white uppercase tracking-widest transition-all italic" onClick={() => navigate('/org/dashboard')}>Bypass for now</button>
+                                    <button className="text-xs font-semibold text-gray-500 hover:text-white uppercase tracking-widest transition-all italic" onClick={() => navigate('/org/dashboard')}>Skip</button>
                                     <button
                                         onClick={handleDocUpload}
                                         disabled={documents.length === 0 || isUploadingDocs}

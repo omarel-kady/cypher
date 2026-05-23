@@ -504,7 +504,7 @@ function ProfileSection({ user }) {
     const avatarRef = useRef(null);
     const [avatarUrl, setAvatarUrl] = useState(user?.researcher?.profile_pic_url || null);
 
-    const { register, handleSubmit, formState: { errors }, getValues } = useForm({
+    const { register, handleSubmit, formState: { errors }, getValues, setValue, watch } = useForm({
         resolver: zodResolver(profileSchema),
         defaultValues: {
             full_name: user?.full_name || '',
@@ -603,12 +603,15 @@ function ProfileSection({ user }) {
                         <label className="block text-xs text-gray-500 ml-1">Notification preference</label>
                         <div className="flex gap-2 flex-wrap">
                             {['EMAIL', 'SMS', 'BOTH', 'NONE'].map((opt) => {
-                                const watched = getValues('notification_preference');
+                                const watched = watch('notification_preference');
                                 return (
                                     <button
                                         key={opt}
                                         type="button"
-                                        onClick={() => mutation.mutate({ ...getValues(), notification_preference: opt })}
+                                        onClick={() => {
+                                            setValue('notification_preference', opt, { shouldDirty: true });
+                                            mutation.mutate({ ...getValues(), notification_preference: opt });
+                                        }}
                                         className={`px-4 py-2 rounded-lg border text-xs font-semibold transition-all ${watched === opt ? 'bg-indigo-600/30 border-indigo-500/50 text-indigo-300' : 'bg-white/[0.02] border-white/5 text-gray-500 hover:text-gray-300 hover:border-white/15'}`}
                                     >
                                         {opt}
@@ -1332,6 +1335,10 @@ function KYCSection({ user }) {
             throw err;
         }),
         retry: false,
+        refetchInterval: (query) => {
+            const status = query.state.data?.overall_status;
+            return status === 'PROCESSING' ? 3000 : false;
+        }
     });
 
     const handleWizardComplete = async () => {

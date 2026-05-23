@@ -132,7 +132,7 @@ export default function KYCDetail() {
     });
 
     const retriggerMutation = useMutation({
-        mutationFn: () => adminApi.retriggerKYCAnalysis(id),
+        mutationFn: (engine) => adminApi.retriggerKYCAnalysis(id, engine),
         onSuccess: () => {
             queryClient.invalidateQueries(['kyc-report', id]);
             toast.success('AI analysis retriggered. Please wait a few moments.');
@@ -171,7 +171,7 @@ export default function KYCDetail() {
                         <ArrowLeft size={16} /> Back to Queue
                     </button>
                     <button
-                        onClick={() => retriggerMutation.mutate()}
+                        onClick={() => retriggerMutation.mutate('local')}
                         disabled={retriggerMutation.isPending || report.overall_status === 'PROCESSING'}
                         className="flex items-center gap-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 px-4 py-2 text-sm font-medium text-indigo-400 transition-all hover:bg-indigo-500/20 disabled:opacity-50"
                     >
@@ -180,7 +180,19 @@ export default function KYCDetail() {
                         ) : (
                             <BrainCircuit size={16} />
                         )}
-                        Retrigger AI Analysis
+                        Retrigger Local OCR
+                    </button>
+                    <button
+                        onClick={() => retriggerMutation.mutate('nvidia')}
+                        disabled={retriggerMutation.isPending || report.overall_status === 'PROCESSING'}
+                        className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 px-4 py-2 text-sm font-medium text-amber-400 transition-all hover:bg-amber-500/20 disabled:opacity-50"
+                    >
+                        {retriggerMutation.isPending || report.overall_status === 'PROCESSING' ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                            <BrainCircuit size={16} />
+                        )}
+                        Retrigger with NVIDIA NIM
                     </button>
                     <div className="h-4 w-px bg-white/10" />
                     <div>
@@ -245,7 +257,16 @@ export default function KYCDetail() {
                                 <tr className="border-b border-white/5 bg-white/[0.02]">
                                     <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">Field</th>
                                     <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">User Entered</th>
-                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">ID Extracted</th>
+                                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-wider text-gray-500">
+                                        ID Extracted
+                                        <span className={`ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase tracking-widest ${
+                                            (report.ocr_extracted_data?.ocr_engine_used || 'navida') === 'ocr'
+                                                ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                        }`}>
+                                            {(report.ocr_extracted_data?.ocr_engine_used || 'navida') === 'ocr' ? 'ocr' : 'navida'}
+                                        </span>
+                                    </th>
                                     <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-gray-500">Match</th>
                                 </tr>
                             </thead>

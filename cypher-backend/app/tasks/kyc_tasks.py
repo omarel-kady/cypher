@@ -16,11 +16,11 @@ logger = logging.getLogger(__name__)
     max_retries=3,
     default_retry_delay=30,
 )
-def process_kyc_verification(self, report_id: str) -> dict:
+def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> dict:
     """
     Process a KYC verification report:
       1. Run face quality check on the selfie
-      2. Run NVIDIA NIM OCR on ID front + back (if present)
+      2. Run OCR on ID front + back (local or NVIDIA NIM)
       3. Cross-validate OCR results against researcher profile
       4. Store results → advance to PENDING_ADMIN_REVIEW
     """
@@ -76,6 +76,7 @@ def process_kyc_verification(self, report_id: str) -> dict:
             front_b64=report.id_front_b64,
             back_b64=report.id_back_b64,
             expected_data=expected_data,
+            ocr_engine=ocr_engine,
         )
 
         ocr_data = ocr_result.get("extracted", {})

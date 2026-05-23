@@ -27,6 +27,7 @@ class OCRExtractedData(BaseModel):
     id_type: Optional[str] = None         # "NATIONAL_ID" | "PASSPORT" | "DRIVER_LICENSE"
     mrz_line1: Optional[str] = None
     mrz_line2: Optional[str] = None
+    ocr_engine_used: Optional[str] = None
 
 
 class ValidationResult(BaseModel):

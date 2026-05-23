@@ -688,6 +688,7 @@ def _review_kyc_report_core(
 @router.post("/reports/{report_id}/retrigger")
 async def retrigger_kyc_analysis(
     report_id: str,
+    engine: str = Query("auto", description="OCR engine: auto, local, or nvidia"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -709,7 +710,7 @@ async def retrigger_kyc_analysis(
 
     # Trigger the Celery task
     from app.tasks.kyc_tasks import process_kyc_verification
-    process_kyc_verification.delay(report_id)
+    process_kyc_verification.delay(report_id, ocr_engine=engine)
 
-    logger.info("[KYC Admin] Retriggered AI analysis for report %s", report_id)
+    logger.info("[KYC Admin] Retriggered AI analysis for report %s using engine %s", report_id, engine)
     return {"message": "AI analysis retriggered successfully", "report_id": report_id}
