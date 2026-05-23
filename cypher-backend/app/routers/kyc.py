@@ -6,7 +6,11 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import base64
+import mimetypes
+import os
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -60,6 +64,36 @@ def _image_url(path: Optional[str]) -> Optional[str]:
         else:
             rel = rel.lstrip("/")
     return f"{settings.UPLOAD_BASE_URL}/{rel}"
+
+
+def _admin_report_image_url(report_id: str, image_kind: str) -> str:
+    return f"/kyc/admin/{report_id}/image/{image_kind}"
+
+
+def _decode_image_b64(value: Optional[str]) -> Optional[bytes]:
+    if not value:
+        return None
+    raw_b64 = value.split(",", 1)[1] if "," in value else value
+    return base64.b64decode(raw_b64)
+
+
+def _read_report_image_from_disk(path: Optional[str]) -> Optional[bytes]:
+    if not path:
+        return None
+    normalized = path.replace("\\", os.sep).replace("/", os.sep)
+    candidates = [normalized]
+    if not os.path.isabs(normalized):
+        candidates.append(os.path.join(settings.UPLOAD_DIR, normalized))
+    for candidate in candidates:
+        if os.path.exists(candidate) and os.path.isfile(candidate):
+            with open(candidate, "rb") as f:
+                return f.read()
+    return None
+
+
+def _image_media_type(path: Optional[str]) -> str:
+    media_type, _ = mimetypes.guess_type(path or "")
+    return media_type or "image/jpeg"
 
 
 # ---------------------------------------------------------------------------
@@ -357,9 +391,9 @@ def get_kyc_report_detail(
         user_full_name=user.full_name if user else None,
         nationality=researcher.nationality if researcher else None,
         gender=researcher.gender if researcher else None,
-        id_front_url=_image_url(report.id_front_path),
-        id_back_url=_image_url(report.id_back_path),
-        selfie_url=_image_url(report.selfie_path),
+        id_front_url=_admin_report_image_url(report_id, "id_front"),
+        id_back_url=_admin_report_image_url(report_id, "id_back"),
+        selfie_url=_admin_report_image_url(report_id, "selfie"),
         ocr_extracted_data=ocr_data,
         face_match_confidence=report.face_match_confidence,
         validation_results=validation_results,
@@ -376,6 +410,51 @@ def get_kyc_report_detail(
         admin_feedback=report.admin_feedback,
         admin_override_reason=report.admin_override_reason,
     )
+
+
+@router.get("/admin/{report_id}/image/{image_kind}")
+def get_kyc_report_image(
+    report_id: str,
+    image_kind: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Serve a KYC report image to admins without exposing generic upload paths."""
+    _require_admin(current_user)
+
+    image_fields = {
+        "selfie": ("selfie_b64", "selfie_path"),
+        "id_front": ("id_front_b64", "id_front_path"),
+        "id_back": ("id_back_b64", "id_back_path"),
+    }
+    if image_kind not in image_fields:
+        raise HTTPException(404, "KYC image not found")
+
+    report = db.query(KYCVerificationReport).filter(
+        KYCVerificationReport.report_id == report_id
+    ).first()
+    if not report:
+        raise HTTPException(404, "KYC report not found")
+
+    b64_field, path_field = image_fields[image_kind]
+    path = getattr(report, path_field)
+
+    try:
+        image_bytes = _decode_image_b64(getattr(report, b64_field))
+    except Exception:
+        logger.warning("[KYC Admin] Invalid base64 image for report %s field %s", report_id, b64_field)
+        image_bytes = None
+
+    if image_bytes is None:
+        try:
+            image_bytes = _read_report_image_from_disk(path)
+        except Exception as exc:
+            logger.warning("[KYC Admin] Failed reading image from disk for report %s: %s", report_id, exc)
+
+    if not image_bytes:
+        raise HTTPException(404, "KYC image not found")
+
+    return Response(content=image_bytes, media_type=_image_media_type(path))
 
 
 @router.post("/admin/{report_id}/review")

@@ -1,21 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi, apiBaseUrl } from '../../api';
+import { adminApi } from '../../api';
+import api from '../../api/axios';
 import { LoadingSpinner } from '../../components/common.jsx';
 import {
     X, Check, Loader2, ShieldCheck, ShieldAlert, ArrowLeft,
     Maximize2, ZoomIn, ZoomOut, BrainCircuit, User
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-
-const BASE_URL = apiBaseUrl;
-
-function resolveImageUrl(url) {
-    if (!url) return null;
-    if (url.startsWith('http')) return url;
-    return `${BASE_URL}${url}`;
-}
 
 function ImageViewer({ src, alt, onClose }) {
     const [scale, setScale] = useState(1);
@@ -67,6 +60,55 @@ function ImageViewer({ src, alt, onClose }) {
                     style={{ transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`, transition: isDragging ? 'none' : 'transform 0.1s ease-out' }}
                     className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl rounded-sm"
                 />
+            </div>
+        </div>
+    );
+}
+
+function KYCImageCard({ image, onOpen }) {
+    const [objectUrl, setObjectUrl] = useState(null);
+    const [loadError, setLoadError] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        let nextObjectUrl = null;
+
+        if (!image.url) return undefined;
+
+        api.get(image.url, { responseType: 'blob' })
+            .then((response) => {
+                if (!active) return;
+                nextObjectUrl = URL.createObjectURL(response.data);
+                setObjectUrl(nextObjectUrl);
+            })
+            .catch(() => {
+                if (active) setLoadError(true);
+            });
+
+        return () => {
+            active = false;
+            if (nextObjectUrl) URL.revokeObjectURL(nextObjectUrl);
+        };
+    }, [image.url]);
+
+    const canOpen = Boolean(objectUrl);
+
+    return (
+        <div
+            onClick={() => canOpen && onOpen({ src: objectUrl, alt: image.label })}
+            className={`relative group aspect-[16/9] bg-black rounded-xl border border-white/5 overflow-hidden transition-all shadow-lg ${
+                canOpen ? 'cursor-pointer hover:border-indigo-500/50' : 'cursor-default'
+            }`}
+        >
+            {objectUrl ? (
+                <img src={objectUrl} className="h-full w-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={image.label}/>
+            ) : (
+                <div className="h-full w-full flex items-center justify-center text-[10px] text-gray-700 uppercase italic">
+                    {loadError ? `Unable to load ${image.label}` : image.url ? `Loading ${image.label}` : `Missing ${image.label}`}
+                </div>
+            )}
+            <div className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest text-white backdrop-blur-sm border border-white/10">
+                {image.label}
             </div>
         </div>
     );
@@ -365,20 +407,7 @@ export default function KYCDetail() {
                                     { id: 'front', url: report.id_front_url, label: 'ID Front' },
                                     { id: 'back', url: report.id_back_url, label: 'ID Back' }
                                 ].map(img => (
-                                    <div 
-                                        key={img.id}
-                                        onClick={() => img.url && setViewerImage({ src: resolveImageUrl(img.url), alt: img.label })}
-                                        className="relative group aspect-[16/9] bg-black rounded-xl border border-white/5 overflow-hidden cursor-pointer hover:border-indigo-500/50 transition-all shadow-lg"
-                                    >
-                                        {img.url ? (
-                                            <img src={resolveImageUrl(img.url)} className="h-full w-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" alt={img.label}/>
-                                        ) : (
-                                            <div className="h-full w-full flex items-center justify-center text-[10px] text-gray-700 uppercase italic">Missing {img.label}</div>
-                                        )}
-                                        <div className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest text-white backdrop-blur-sm border border-white/10">
-                                            {img.label}
-                                        </div>
-                                    </div>
+                                    <KYCImageCard key={`${img.id}:${img.url || 'missing'}`} image={img} onOpen={setViewerImage} />
                                 ))}
                             </div>
                         </div>
@@ -388,4 +417,3 @@ export default function KYCDetail() {
         </div>
     );
 }
-
