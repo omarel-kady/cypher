@@ -96,6 +96,18 @@ export default function Onboarding() {
     const [phoneVerified, setPhoneVerified] = useState(user?.phone_verified || false);
     const [verifyingPhoneNumber, setVerifyingPhoneNumber] = useState('');
 
+    const markOnboardingComplete = (currentUser) => {
+        if (!currentUser) return currentUser;
+
+        return {
+            ...currentUser,
+            researcher: {
+                ...(currentUser.researcher || {}),
+                onboarding_completed: true,
+            },
+        };
+    };
+
     // Completes the whole onboarding process by updating backend flags and navigating away.
     const finishMutation = useMutation({
         mutationFn: async () => {
@@ -115,12 +127,20 @@ export default function Onboarding() {
             const res = await usersApi.updateMe({ onboarding_completed: true });
             return res.data;
         },
-        onSuccess: (data) => {
-            setUser(data.user);
-            toast.success("Welcome to Cypher!");
-            navigate('/researcher/dashboard');
+        onMutate: () => {
+            const previousUser = useAuthStore.getState().user;
+            setUser(markOnboardingComplete(previousUser));
+            return { previousUser };
         },
-        onError: (err) => {
+        onSuccess: (data) => {
+            const updatedUser = data?.user || useAuthStore.getState().user;
+            setUser(markOnboardingComplete(updatedUser));
+            queryClient.invalidateQueries({ queryKey: ['me'] });
+            toast.success("Welcome to Cypher!");
+            navigate('/researcher/dashboard', { replace: true });
+        },
+        onError: (err, _variables, context) => {
+            if (context?.previousUser) setUser(context.previousUser);
             toast.error(err.userMessage || "Failed to complete onboarding.");
         }
     });
@@ -138,7 +158,10 @@ export default function Onboarding() {
         setVulnerabilities(prev => prev.includes(vuln) ? prev.filter(a => a !== vuln) : [...prev, vuln]);
     };
 
-    const handleSkipToDashboard = () => finishMutation.mutate();
+    const handleSkipToDashboard = () => {
+        if (finishMutation.isPending) return;
+        finishMutation.mutate();
+    };
 
     // The animation variants for step transitions
     const stepVariants = {

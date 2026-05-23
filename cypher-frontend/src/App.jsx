@@ -414,8 +414,11 @@ function App() {
   const location = useLocation();
   const [isLaunchingChat, setIsLaunchingChat] = useState(false);
 
+  const isOnboardingRoute = location.pathname.startsWith('/researcher/onboarding') ||
+    location.pathname.startsWith('/org/onboarding');
+
   // Only show the Spline viewer for Researcher or Organization members when logged in.
-  const showSpline = token && user && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
+  const showSpline = token && user && !isOnboardingRoute && (user.user_type === 'RESEARCHER' || user.user_type === 'ORG_MEMBER');
   const chatUrl = '/support.html';
 
   const getReportIdFromRoute = () => {
