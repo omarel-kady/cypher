@@ -34,15 +34,15 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
     return (
         <div
             onClick={onClick}
-            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all ${theme.hoverBorder} hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`group relative bg-[#111214] border border-white/5 p-3.5 sm:p-4 rounded-[20px] sm:rounded-[24px] overflow-hidden transition-all ${theme.hoverBorder} hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-36 sm:h-40 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
         >
             <div className={`absolute -top-10 -right-10 w-32 h-32 ${theme.glow} blur-[60px] rounded-full ${theme.hoverGlow} transition-all duration-700`} />
-            <div className="relative flex justify-between items-start mb-4">
-                <div className={`w-10 h-10 rounded-2xl ${theme.bg} flex items-center justify-center border ${theme.border} group-hover:scale-110 transition-transform`}>
-                    <Icon className={`w-5 h-5 ${theme.text}`} />
+            <div className="relative flex justify-between items-start mb-3">
+                <div className={`w-8 h-8 rounded-xl ${theme.bg} flex items-center justify-center border ${theme.border} group-hover:scale-110 transition-transform shrink-0`}>
+                    <Icon className={`w-4 h-4 ${theme.text}`} />
                 </div>
                 {trend && (
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-lg border shadow-lg ${color === 'emerald' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 shadow-emerald-500/5' :
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border shadow-md shrink-0 uppercase tracking-wider ${color === 'emerald' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 shadow-emerald-500/5' :
                             color === 'red' ? 'text-red-400 bg-red-500/10 border-red-500/20 shadow-red-500/5' :
                                 color === 'amber' ? 'text-amber-400 bg-amber-500/10 border-amber-500/20 shadow-amber-500/5' :
                                     'text-indigo-400 bg-indigo-500/10 border-indigo-500/20 shadow-indigo-500/5'
@@ -52,8 +52,8 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-[10px] sm:text-[11px] uppercase tracking-[0.15em] mb-1 sm:mb-2 leading-tight whitespace-normal line-clamp-2">{title}</h3>
-                <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
+                <h3 className="text-indigo-400 font-extrabold text-[10px] uppercase tracking-[0.12em] mb-1 leading-tight whitespace-normal line-clamp-2">{title}</h3>
+                <div className="text-xl sm:text-2xl lg:text-[22px] xl:text-3xl font-black text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg leading-none">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
                 <ResponsiveContainer width="100%" height="100%">

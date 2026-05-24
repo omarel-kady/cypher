@@ -563,7 +563,7 @@ export default function OrgDashboard() {
         return (
             <div className="space-y-6 pb-20">
                 <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                     {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[28px]" />)}
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -584,7 +584,7 @@ export default function OrgDashboard() {
             </ScrollReveal>
 
             {/* ── KPI Grid Section ── */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 <StaggerChildren.Item>
                     <PremiumStatBox
                         title="Active Programs"
@@ -595,7 +595,7 @@ export default function OrgDashboard() {
                         }
                         icon={Globe}
                         color="emerald"
-                        trend="Running now"
+                        trend="Active"
                         onClick={() => navigate('/org/programs')}
                     />
                 </StaggerChildren.Item>
@@ -609,7 +609,7 @@ export default function OrgDashboard() {
                         }
                         icon={Zap}
                         color="sky"
-                        trend="Awaiting Triage"
+                        trend="Triage"
                         onClick={() => navigate('/org/reports')}
                     />
                 </StaggerChildren.Item>
@@ -623,7 +623,7 @@ export default function OrgDashboard() {
                         }
                         icon={CheckCircle}
                         color="indigo"
-                        trend="All time"
+                        trend="Total"
                         onClick={() => navigate('/org/reports')}
                     />
                 </StaggerChildren.Item>
@@ -652,7 +652,7 @@ export default function OrgDashboard() {
                         }
                         icon={Users}
                         color="purple"
-                        trend="Collaborators"
+                        trend="Team"
                         onClick={() => setActiveTab('actions_team')}
                     />
                 </StaggerChildren.Item>
@@ -666,7 +666,7 @@ export default function OrgDashboard() {
                         }
                         icon={TrendingUp}
                         color="amber"
-                        trend="Engaged"
+                        trend="Active"
                         onClick={() => navigate('/org/applications')}
                     />
                 </StaggerChildren.Item>

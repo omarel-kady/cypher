@@ -294,7 +294,7 @@ export default function ResearcherDashboard() {
         return (
             <div className="space-y-6 pb-20">
                 <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                     {Array(5).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-32 rounded-[24px]" />)}
                 </div>
                 <PremiumShimmer className="h-36 rounded-[24px]" />
@@ -321,7 +321,7 @@ export default function ResearcherDashboard() {
             </ScrollReveal>
 
             {/* Row 1 — KPI Strip (With navigation clicks configured) */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 {[
                     {
                         title: 'Reports Submitted',
