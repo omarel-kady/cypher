@@ -271,10 +271,10 @@ function TopHeader({ title }) {
                             <div
                                 className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-xl"
                                 style={{
-                                    background: 'rgba(15,15,18,0.95)',
+                                    background: 'var(--dropdown-bg, rgba(15,15,18,0.95))',
                                     backdropFilter: 'blur(20px)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
-                                    boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                                    border: '1px solid var(--border)',
+                                    boxShadow: theme === 'dark' ? '0 8px 32px rgba(0,0,0,0.5)' : '0 8px 32px rgba(94,106,210,0.08)',
                                 }}
                             >
                                 <button

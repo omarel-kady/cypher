@@ -182,6 +182,11 @@
     --text-2: #d0d6e0;
     --text-3: #8a8f98;
     --text-4: #62666d;
+    --grid-color: rgba(255, 255, 255, 0.05);
+    --axis-color: rgba(255, 255, 255, 0.6);
+    --axis-label-color: rgba(255, 255, 255, 0.4);
+    --radial-track: rgba(255, 255, 255, 0.06);
+    --dropdown-bg: rgba(15, 15, 18, 0.95);
   }
 
   /* ── Theme transition (smooth on every element) ── */
@@ -222,12 +227,12 @@
 
   /* ── Light mode — indigo-tinted premium palette ── */
   html.light {
-    --bg: #F4F6FB;
+    --bg: #EAEFF8;
     --panel: #FFFFFF;
     --surface: #FFFFFF;
-    --surface-2: #F0F2F9;
-    --border: rgba(94, 106, 210, 0.12);
-    --border-subtle: rgba(94, 106, 210, 0.07);
+    --surface-2: #DFE4F2;
+    --border: rgba(94, 106, 210, 0.16);
+    --border-subtle: rgba(94, 106, 210, 0.09);
     --accent: #5e6ad2;
     --accent-light: #4c59c0;
     --accent-hover: #3d4abd;
@@ -235,6 +240,11 @@
     --text-2: #34395E;
     --text-3: #646E96;
     --text-4: #9BA4C5;
+    --grid-color: rgba(15, 18, 33, 0.08);
+    --axis-color: rgba(15, 18, 33, 0.6);
+    --axis-label-color: rgba(15, 18, 33, 0.5);
+    --radial-track: rgba(94, 106, 210, 0.12);
+    --dropdown-bg: rgba(255, 255, 255, 0.95);
   }
 
   html.light ::-webkit-scrollbar-track {
@@ -307,18 +317,46 @@
     color: var(--text-2) !important;
   }
 
-  html.light .bg-\[\#111214\],
-  html.light .bg-\[\#08090a\],
-  html.light .bg-\[\#0d0e10\],
-  html.light .bg-\[\#0f1012\],
-  html.light .bg-\[\#191a1b\],
+  html.light [class*="bg-[#111214]"],
+  html.light [class*="bg-[#08090a]"],
+  html.light [class*="bg-[#0a0a0b]"],
+  html.light [class*="bg-[#0a0a0c]"],
+  html.light [class*="bg-[#0a0b0d]"],
+  html.light [class*="bg-[#0b0d14]"],
+  html.light [class*="bg-[#0c0d0e]"],
+  html.light [class*="bg-[#0c0d0f]"],
+  html.light [class*="bg-[#0d0e10]"],
+  html.light [class*="bg-[#0f1011]"],
+  html.light [class*="bg-[#0f1012]"],
+  html.light [class*="bg-[#121316]"],
+  html.light [class*="bg-[#191a1b]"],
+  html.light [class*="bg-[#1a1b1e]"],
+  html.light [class*="bg-[#17181c]"],
+  html.light [class*="from-[#111214]"],
+  html.light [class*="from-[#12131a]"],
   html.light .bg-gray-900 {
+    background: var(--panel) !important;
     background-color: var(--panel) !important;
+  }
+
+  /* ── Bright accents to darker version in light mode ── */
+  html.light .text-indigo-300, html.light .text-indigo-400 { color: #4f46e5 !important; }
+  html.light .text-emerald-300, html.light .text-emerald-400 { color: #059669 !important; }
+  html.light .text-purple-300, html.light .text-purple-400 { color: #7c3aed !important; }
+  html.light .text-sky-300, html.light .text-sky-400 { color: #0284c7 !important; }
+  html.light .text-amber-300, html.light .text-amber-400 { color: #d97706 !important; }
+  html.light .text-red-300, html.light .text-red-400 { color: #dc2626 !important; }
+
+  /* Remap common white translucent background utilities */
+  html.light [class*="bg-white/"] {
+    background-color: rgba(94, 106, 210, 0.04) !important;
   }
 
   html.light .bg-gray-800,
   html.light .bg-zinc-800,
-  html.light .bg-zinc-900 {
+  html.light .bg-zinc-900,
+  html.light .bg-zinc-950,
+  html.light .bg-gray-950 {
     background-color: var(--surface-2) !important;
   }
 
@@ -330,8 +368,11 @@
 
   html.light .border-white\/5,
   html.light .border-white\/10,
+  html.light .border-white\/20,
   html.light .border-zinc-700,
-  html.light .border-gray-700 {
+  html.light .border-zinc-800,
+  html.light .border-gray-700,
+  html.light .border-gray-800 {
     border-color: var(--border) !important;
   }
 
@@ -354,6 +395,25 @@
   html.light textarea::placeholder {
     color: var(--text-4) !important;
     opacity: 0.5;
+  }
+
+  /* ── Light: Sidebar link state and hover background overrides ── */
+  html.light .text-white\/75 {
+    color: var(--text-3) !important;
+  }
+
+  html.light .text-white\/60 {
+    color: var(--text-4) !important;
+  }
+
+  html.light .hover\:text-white:hover {
+    color: var(--text) !important;
+  }
+
+  html.light [class*="hover:bg-white/"]:hover,
+  html.light .hover\:bg-white\/5:hover,
+  html.light .hover\:bg-white\/10:hover {
+    background-color: rgba(94, 106, 210, 0.06) !important;
   }
 }
 
@@ -916,18 +976,18 @@
    Hover / focus / placeholder overrides are intentionally
    excluded so interactive states keep their own colours.
    ═══════════════════════════════════════════════════════════ */
-.dash-page .text-gray-600:not([class*="hover\:"]):not([class*="group-hover\:"]),
-.dash-page .text-zinc-600:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+html:not(.light) .dash-page .text-gray-600:not([class*="hover\:"]):not([class*="group-hover\:"]),
+html:not(.light) .dash-page .text-zinc-600:not([class*="hover\:"]):not([class*="group-hover\:"]) {
   color: rgb(129 140 248 / 0.45) !important; /* indigo-400/45 */
 }
 
-.dash-page .text-gray-500:not([class*="hover\:"]):not([class*="group-hover\:"]),
-.dash-page .text-zinc-500:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+html:not(.light) .dash-page .text-gray-500:not([class*="hover\:"]):not([class*="group-hover\:"]),
+html:not(.light) .dash-page .text-zinc-500:not([class*="hover\:"]):not([class*="group-hover\:"]) {
   color: rgb(129 140 248 / 0.65) !important; /* indigo-400/65 */
 }
 
-.dash-page .text-gray-400:not([class*="hover\:"]):not([class*="group-hover\:"]),
-.dash-page .text-zinc-400:not([class*="hover\:"]):not([class*="group-hover\:"]) {
+html:not(.light) .dash-page .text-gray-400:not([class*="hover\:"]):not([class*="group-hover\:"]),
+html:not(.light) .dash-page .text-zinc-400:not([class*="hover\:"]):not([class*="group-hover\:"]) {
   color: rgb(165 180 252 / 0.85) !important; /* indigo-300/85 */
 }
 

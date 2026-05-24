@@ -177,9 +177,9 @@ export default function ProgramAnalytics() {
                     ) : (
                         <ResponsiveContainer width="100%" height={220}>
                             <BarChart data={mttrData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                                <XAxis dataKey="severity" tick={{ fill: '#6b7280', fontSize: 10 }} />
-                                <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" />
+                                <XAxis dataKey="severity" tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
+                                <YAxis tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
                                 <Tooltip content={<CustomTooltip />} />
                                 <Bar dataKey="days" name="Days" radius={[4, 4, 0, 0]}>
                                     {mttrData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
@@ -203,9 +203,9 @@ export default function ProgramAnalytics() {
                     ) : (
                         <ResponsiveContainer width="100%" height={220}>
                             <AreaChart data={severityData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                                <XAxis dataKey="month" tick={{ fill: '#6b7280', fontSize: 10 }} />
-                                <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" />
+                                <XAxis dataKey="month" tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
+                                <YAxis tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
                                 <Tooltip content={<CustomTooltip />} />
                                 <Legend wrapperStyle={{ fontSize: '10px' }} />
                                 <Area type="monotone" dataKey="CRITICAL" stackId="1" stroke="#ef4444" fill="#ef4444" fillOpacity={0.3} />
@@ -225,9 +225,9 @@ export default function ProgramAnalytics() {
                     </div>
                     <ResponsiveContainer width="100%" height={220}>
                         <BarChart data={funnelData} layout="vertical" margin={{ top: 5, right: 10, left: 20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                            <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 10 }} />
-                            <YAxis type="category" dataKey="name" tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" />
+                            <XAxis type="number" tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
+                            <YAxis type="category" dataKey="name" tick={{ fill: 'var(--text-2)', fontSize: 10 }} />
                             <Tooltip content={<CustomTooltip />} />
                             <Bar dataKey="value" name="Count" fill="#10b981" radius={[0, 4, 4, 0]} />
                         </BarChart>

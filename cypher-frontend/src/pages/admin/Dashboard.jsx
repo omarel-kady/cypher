@@ -36,8 +36,8 @@ const USER_TYPE_COLORS = {
 };
 
 const CHART_BG   = 'transparent';
-const GRID_COLOR = 'rgba(255,255,255,0.05)';
-const AXIS_COLOR = 'rgba(255,255,255,0.25)';
+const GRID_COLOR = 'var(--grid-color)';
+const AXIS_COLOR = 'var(--axis-color)';
 
 /* ── Helpers ─────────────────────────────────────────────────── */
 function fmtDate(dateStr) {
@@ -99,7 +99,7 @@ function RadialMetric({ label, value, max = 100, color, suffix = '%' }) {
         <div className="flex items-center gap-3">
             <div className="relative w-10 h-10 flex-shrink-0">
                 <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="var(--radial-track)" strokeWidth="3" />
                     <circle
                         cx="18" cy="18" r="15" fill="none"
                         stroke={color} strokeWidth="3"

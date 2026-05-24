@@ -134,7 +134,7 @@ export default function TriageLeaderDashboard() {
                         <div className="h-[400px] w-full pt-6">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" vertical={false} />
                                     <XAxis 
                                         dataKey="name" 
                                         stroke="#52525b" 

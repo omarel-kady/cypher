@@ -22,9 +22,9 @@ import { formatMoney } from '../../utils/money';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-500';
-const GRID_COLOR = 'rgba(255,255,255,0.03)';
-const AXIS_COLOR = 'rgba(255,255,255,0.6)';
-const AXIS_LABEL_COLOR = 'rgba(255,255,255,0.4)';
+const GRID_COLOR = 'var(--grid-color)';
+const AXIS_COLOR = 'var(--axis-color)';
+const AXIS_LABEL_COLOR = 'var(--axis-label-color)';
 
 const SEVERITY_COLORS = {
     CRITICAL: '#ef4444',
@@ -75,7 +75,7 @@ function CircularProgress({ value, max = 100, label, color, subtext, icon: Icon 
         <div className="flex flex-col items-center justify-center p-6 bg-white/[0.01] border border-white/5 rounded-[32px] hover:border-white/10 transition-all flex-1 text-center min-w-[140px]">
             <div className="relative w-24 h-24 mb-3">
                 <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="6" />
+                    <circle cx="50" cy="50" r="40" fill="none" stroke="var(--radial-track)" strokeWidth="6" />
                     <circle cx="50" cy="50" r="40" fill="none"
                         stroke={color} strokeWidth="7" strokeLinecap="round"
                         strokeDasharray={circumference} strokeDashoffset={offset}
@@ -126,7 +126,7 @@ function BenchmarkCircle({ benchmark }) {
                                 <feComposite in="SourceGraphic" in2="blur" operator="over" />
                             </filter>
                         </defs>
-                        <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="8" />
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--radial-track)" strokeWidth="8" />
                         <circle cx="50" cy="50" r="40" fill="none"
                             stroke={`url(#grad-sec-${grade})`} strokeWidth="8" strokeLinecap="round"
                             strokeDasharray={circumference} strokeDashoffset={offset}
@@ -207,7 +207,7 @@ function ReputationCircle({ score }) {
                                 <feComposite in="SourceGraphic" in2="blur" operator="over" />
                             </filter>
                         </defs>
-                        <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="8" />
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--radial-track)" strokeWidth="8" />
                         <circle cx="50" cy="50" r="40" fill="none"
                             stroke="url(#grad-rep)" strokeWidth="8" strokeLinecap="round"
                             strokeDasharray={circumference} strokeDashoffset={offset}

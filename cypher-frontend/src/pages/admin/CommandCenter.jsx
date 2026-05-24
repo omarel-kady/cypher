@@ -36,8 +36,8 @@ const STATUS_COLORS = {
     ACCEPTED: '#10b981', REJECTED: '#ef4444', RESOLVED: '#10b981',
     DUPLICATE: '#8b5cf6', WONT_FIX: '#6b7280',
 };
-const GRID = 'rgba(255,255,255,0.05)';
-const AXIS = 'rgba(255,255,255,0.25)';
+const GRID = 'var(--grid-color)';
+const AXIS = 'var(--axis-color)';
 
 const TABS = [
     { id: 'platform',      label: 'Platform',       icon: Globe },
@@ -206,7 +206,7 @@ function RadialMetric({ label, value, color, suffix = '%' }) {
         <div className="flex items-center gap-3">
             <div className="relative w-10 h-10 flex-shrink-0">
                 <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="var(--radial-track)" strokeWidth="3" />
                     <circle cx="18" cy="18" r="15" fill="none" stroke={color} strokeWidth="3"
                         strokeDasharray={`${(pct / 100) * 94.2} 94.2`} strokeLinecap="round" />
                 </svg>

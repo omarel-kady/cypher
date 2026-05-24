@@ -18,8 +18,8 @@ import { formatMoney } from '../../utils/money';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-500';
-const GRID_COLOR = 'rgba(255,255,255,0.03)';
-const AXIS_COLOR = 'rgba(255,255,255,0.6)';
+const GRID_COLOR = 'var(--grid-color)';
+const AXIS_COLOR = 'var(--axis-color)';
 
 // ── Activity Heatmap (GitHub-style, 52 weeks) ──────────────────────────────
 function ActivityHeatmap({ reports, isLoading }) {
@@ -120,7 +120,7 @@ function AcceptanceDonut({ accepted, total }) {
     const rate = total > 0 ? Math.round((accepted / total) * 100) : 0;
     const data = [
         { name: 'Accepted', value: accepted, fill: '#10b981' },
-        { name: 'Other', value: Math.max(0, total - accepted), fill: 'rgba(255,255,255,0.04)' },
+        { name: 'Other', value: Math.max(0, total - accepted), fill: 'var(--radial-track)' },
     ];
     return (
         <div className="flex flex-col items-center justify-between h-[180px] py-1 w-full">

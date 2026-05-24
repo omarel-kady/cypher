@@ -48,7 +48,7 @@ function ReassignModal({ onAssign, onClose, members = [] }) {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 className="relative w-full max-w-md rounded-[32px] p-8 space-y-8 shadow-2xl" 
-                style={{ background: 'rgba(12,13,15,0.98)', border: '1px solid rgba(255,255,255,0.1)' }}
+                style={{ background: 'var(--dropdown-bg, rgba(12,13,15,0.98))', border: '1px solid var(--border)' }}
             >
                 <h3 className="text-sm font-semibold text-white">Reassign Report</h3>
 
