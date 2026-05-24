@@ -566,7 +566,7 @@ export default function OrgDashboard() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                     {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[28px]" />)}
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-56 rounded-[36px]" />)}
                 </div>
             </div>
@@ -709,7 +709,7 @@ export default function OrgDashboard() {
             {activeTab === 'analytics' ? (
                 <div className="space-y-6">
                     {/* Row 1 — Security circular benchmarks & Performance */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <BenchmarkCircle benchmark={benchmark} />
                         <ReputationCircle score={org?.reputation_score} />
 
