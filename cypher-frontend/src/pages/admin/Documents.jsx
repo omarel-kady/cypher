@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { adminApi, apiBaseUrl } from '../../api';
+import { adminApi, usersApi, apiBaseUrl } from '../../api';
 import { PageHeader, LoadingSpinner, EmptyState } from '../../components/common.jsx';
 import {
     FileText, CheckCircle, XCircle, ScanFace, AlertTriangle,
@@ -45,7 +45,7 @@ const DOC_LABELS = {
 };
 
 // ── Single Document Validation Card ─────────────────────────────────────────
-function DocValidationCard({ doc, onVerify, isProcessing }) {
+function DocValidationCard({ doc, onVerify, onRetrigger, isProcessing, isRetriggering }) {
     const [expanded, setExpanded] = useState(false);
     const [action,   setAction]   = useState(null);  // 'approve' | 'reject'
     const [feedback, setFeedback] = useState('');
@@ -100,6 +100,17 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
+                    {/* Re-analyze button */}
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onRetrigger(doc.document_id); }}
+                        disabled={isRetriggering}
+                        title="Re-run AI analysis"
+                        className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-400/70 hover:text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 px-2.5 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                    >
+                        <RefreshCw className={`h-3 w-3 ${isRetriggering ? 'animate-spin' : ''}`} />
+                        {isRetriggering ? 'Re-analyzing…' : 'Re-analyze'}
+                    </button>
+
                     {fileUrl && (
                         <a
                             href={fileUrl}
@@ -133,7 +144,7 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
                         </div>
                     )}
 
-                    {/* Gemini AI Assessment — admin only */}
+                    {/* NVIDIA NIM AI Assessment */}
                     <div className={`flex items-start gap-3 rounded-xl p-4 border ${
                         doc.ai_analysis_score === 'GOOD'     ? 'bg-emerald-900/20 border-emerald-500/20' :
                         doc.ai_analysis_score === 'BAD'      ? 'bg-red-900/20     border-red-500/20' :
@@ -218,6 +229,7 @@ function DocValidationCard({ doc, onVerify, isProcessing }) {
 export default function DocumentVerification() {
     const [activeTab, setActiveTab]         = useState('Document Validation');
     const [isProcessing, setIsProcessing]   = useState(false);
+    const [retriggeringId, setRetriggeringId] = useState(null);
     const queryClient = useQueryClient();
 
     const [selectedOrgId, setSelectedOrgId] = useState('');
@@ -278,6 +290,20 @@ export default function DocumentVerification() {
             setIsProcessing(false);
         }
     };
+
+    const { mutate: retriggerAi } = useMutation({
+        mutationFn: (documentId) => usersApi.retriggerDocumentAnalysis(documentId),
+        onMutate:  (documentId) => setRetriggeringId(documentId),
+        onSuccess: () => {
+            toast.success('AI re-analysis started — results will update shortly.');
+            queryClient.invalidateQueries({ queryKey: ['adminDocuments'] });
+            setRetriggeringId(null);
+        },
+        onError: (err) => {
+            toast.error(err?.response?.data?.detail || 'Failed to retrigger analysis.');
+            setRetriggeringId(null);
+        },
+    });
 
     const documents  = documentsData?.items ?? [];
 
@@ -430,7 +456,9 @@ export default function DocumentVerification() {
                                     key={doc.document_id}
                                     doc={doc}
                                     onVerify={handleVerify}
+                                    onRetrigger={retriggerAi}
                                     isProcessing={isProcessing}
+                                    isRetriggering={retriggeringId === doc.document_id}
                                 />
                             ))}
                         </div>

@@ -82,7 +82,7 @@ function DocumentTypeSelect({ value, onChange }) {
   );
 }
 
-function DocCard({ doc }) {
+function DocCard({ doc, onRetrigger, isRetriggering }) {
   const label = DOCUMENT_TYPES.find(d => d.value === doc.document_type)?.label ?? doc.document_type;
   const status = STATUS_CONFIG[doc.verification_status] || STATUS_CONFIG.PENDING;
   const StatusIcon = status.icon;
@@ -130,8 +130,16 @@ function DocCard({ doc }) {
         </div>
       )}
 
+      {/* AI Feedback */}
+      {doc.ai_analysis_feedback && (
+        <div className="relative z-10 mb-4 flex items-start gap-2 text-[10px] text-gray-400 bg-white/[0.03] border border-white/5 rounded-xl p-3">
+          <Bot size={12} className="text-indigo-400 shrink-0 mt-0.5" />
+          <p className="line-clamp-3"><span className="text-indigo-400 font-bold">AI: </span>{doc.ai_analysis_feedback}</p>
+        </div>
+      )}
+
       {/* Contextual Message */}
-      <div className="relative z-10 mt-auto pt-2">
+      <div className="relative z-10 mt-auto pt-2 space-y-3">
           {doc.verification_status === 'REJECTED' ? (
             <div className="p-3 bg-red-500/10 rounded-2xl border border-red-500/20">
                <div className="text-[8px] font-black uppercase tracking-widest text-red-400 mb-1 flex items-center gap-1">
@@ -155,6 +163,16 @@ function DocCard({ doc }) {
                <span className="text-[9px] font-black uppercase tracking-widest text-amber-400/60">AI Processing...</span>
             </div>
           )}
+
+          {/* Re-analyze button — always visible for owner */}
+          <button
+            onClick={() => onRetrigger(doc.document_id)}
+            disabled={isRetriggering}
+            className="w-full flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-indigo-400/60 hover:text-indigo-300 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/10 hover:border-indigo-500/30 px-3 py-2 rounded-xl transition-all disabled:opacity-40"
+          >
+            <RefreshCw size={10} className={isRetriggering ? 'animate-spin' : ''} />
+            {isRetriggering ? 'Re-analyzing…' : 'Re-analyze with AI'}
+          </button>
       </div>
     </div>
   );
@@ -400,7 +418,7 @@ export default function OrgDocuments() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+            {pendingDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
           </div>
         )}
       </div>
@@ -474,7 +492,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+                {approvedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
               </div>
             )}
           </div>
@@ -503,7 +521,7 @@ export default function OrgDocuments() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
-                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} />)}
+                {rejectedDocs.map(doc => <DocCard key={doc.document_id} doc={doc} onRetrigger={retriggerAi} isRetriggering={retriggeringId === doc.document_id} />)}
               </div>
             )}
           </div>
