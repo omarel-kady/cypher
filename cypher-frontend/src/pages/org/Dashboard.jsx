@@ -110,7 +110,7 @@ function BenchmarkCircle({ benchmark }) {
 
     return (
         <PremiumCard title="Security Grade" icon={Globe} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
                 <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
@@ -191,7 +191,7 @@ function ReputationCircle({ score }) {
 
     return (
         <PremiumCard title="Org Reputation" icon={Star} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
                 <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
@@ -563,7 +563,7 @@ export default function OrgDashboard() {
         return (
             <div className="space-y-6 pb-20">
                 <div className="h-10 w-64 bg-white/5 rounded-lg animate-pulse" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                     {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[28px]" />)}
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -584,7 +584,7 @@ export default function OrgDashboard() {
             </ScrollReveal>
 
             {/* ── KPI Grid Section ── */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                 <StaggerChildren.Item>
                     <PremiumStatBox
                         title="Active Programs"

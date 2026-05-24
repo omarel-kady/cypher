@@ -52,7 +52,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-[10px] sm:text-[11px] uppercase tracking-[0.15em] mb-1 sm:mb-2 leading-none whitespace-nowrap truncate">{title}</h3>
+                <h3 className="text-indigo-400 font-extrabold text-[10px] sm:text-[11px] uppercase tracking-[0.15em] mb-1 sm:mb-2 leading-tight whitespace-normal line-clamp-2">{title}</h3>
                 <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
