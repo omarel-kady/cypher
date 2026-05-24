@@ -652,9 +652,9 @@ async def upload_document(
             org.updated_at = datetime.now(timezone.utc)
             db.commit()
     
-    # Trigger Gemini Document AI Task
+    # Trigger NIM Document AI Task — pass string UUID (bytes can't be JSON-serialized by Celery)
     from app.tasks.doc_tasks import process_org_document
-    process_org_document.delay(doc.document_id)
+    process_org_document.delay(bin_to_uuid(doc.document_id))
 
     return {"message": "Document submitted for verification", "document_id": bin_to_uuid(doc.document_id)}
 
@@ -821,7 +821,7 @@ def retrigger_document_analysis(
 
     # Re-dispatch the Celery AI task
     from app.tasks.doc_tasks import process_org_document
-    process_org_document.delay(doc.document_id)
+    process_org_document.delay(bin_to_uuid(doc.document_id))
 
     return {"message": "AI analysis retriggered", "document_id": document_id}
 
