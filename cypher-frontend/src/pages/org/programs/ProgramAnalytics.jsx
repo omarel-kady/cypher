@@ -180,8 +180,8 @@ export default function ProgramAnalytics() {
                                 <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" />
                                 <XAxis dataKey="severity" tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
                                 <YAxis tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
-                                <Tooltip content={<CustomTooltip />} />
-                                <Bar dataKey="days" name="Days" radius={[4, 4, 0, 0]}>
+                                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(99, 102, 241, 0.04)', radius: [4, 4, 0, 0] }} />
+                                <Bar dataKey="days" name="Days" radius={[4, 4, 0, 0]} activeBar={{ opacity: 0.8 }}>
                                     {mttrData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                                 </Bar>
                             </BarChart>
@@ -228,8 +228,8 @@ export default function ProgramAnalytics() {
                             <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-color)" />
                             <XAxis type="number" tick={{ fill: 'var(--text-3)', fontSize: 10 }} />
                             <YAxis type="category" dataKey="name" tick={{ fill: 'var(--text-2)', fontSize: 10 }} />
-                            <Tooltip content={<CustomTooltip />} />
-                            <Bar dataKey="value" name="Count" fill="#10b981" radius={[0, 4, 4, 0]} />
+                            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.04)', radius: [0, 4, 4, 0] }} />
+                            <Bar dataKey="value" name="Count" fill="#10b981" radius={[0, 4, 4, 0]} activeBar={{ fill: '#10b981', opacity: 0.85, radius: [0, 4, 4, 0] }} />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>

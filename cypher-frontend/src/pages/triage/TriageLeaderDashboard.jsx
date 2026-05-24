@@ -148,9 +148,10 @@ export default function TriageLeaderDashboard() {
                                     <Tooltip 
                                         contentStyle={{ backgroundColor: '#0f1113', border: '1px solid #ffffff10', borderRadius: '16px', fontSize: '10px', fontWeight: 'bold' }}
                                         itemStyle={{ color: '#fff' }}
+                                        cursor={{ fill: 'rgba(99, 102, 241, 0.04)', radius: [4, 4, 0, 0] }}
                                     />
-                                    <Bar dataKey="resolved" fill="#6366f1" radius={[4, 4, 0, 0]} name="Resolved" />
-                                    <Bar dataKey="pending" fill="#f59e0b" radius={[4, 4, 0, 0]} name="Pending" />
+                                    <Bar dataKey="resolved" fill="#6366f1" radius={[4, 4, 0, 0]} name="Resolved" activeBar={{ opacity: 0.85 }} />
+                                    <Bar dataKey="pending" fill="#f59e0b" radius={[4, 4, 0, 0]} name="Pending" activeBar={{ opacity: 0.85 }} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>

@@ -629,8 +629,8 @@ function ResearchersTab({ stats, analytics, researcherOptions, researcherId, set
                                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
                                 <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                 <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                                <Tooltip content={<ChartTooltip suffix=" EGP" />} />
-                                <Bar dataKey="amount" name="Payout" radius={[4, 4, 0, 0]}>
+                                <Tooltip content={<ChartTooltip suffix=" EGP" />} cursor={{ fill: 'rgba(16, 185, 129, 0.04)', radius: [4, 4, 0, 0] }} />
+                                <Bar dataKey="amount" name="Payout" radius={[4, 4, 0, 0]} activeBar={{ fill: '#10b981', radius: [4, 4, 0, 0] }}>
                                     {bountyData.map((_, i) => (
                                         <Cell key={i} fill={`rgba(16,185,129,${0.4 + (i / Math.max(bountyData.length - 1, 1)) * 0.6})`} />
                                     ))}
@@ -786,8 +786,8 @@ function OrganizationsTab({ stats, analytics, orgOptions, orgId, setOrgId, isAna
                                 <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
                                 <XAxis dataKey="date" tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                 <YAxis tick={{ fill: AXIS, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                                <Tooltip content={<ChartTooltip suffix=" EGP" />} />
-                                <Bar dataKey="amount" name="Amount" radius={[4, 4, 0, 0]}>
+                                <Tooltip content={<ChartTooltip suffix=" EGP" />} cursor={{ fill: 'rgba(99, 102, 241, 0.04)', radius: [4, 4, 0, 0] }} />
+                                <Bar dataKey="amount" name="Amount" radius={[4, 4, 0, 0]} activeBar={{ fill: '#818cf8', radius: [4, 4, 0, 0] }}>
                                     {bountyData.map((_, i) => (
                                         <Cell key={i} fill={`rgba(99,102,241,${0.4 + (i / Math.max(bountyData.length - 1, 1)) * 0.6})`} />
                                     ))}

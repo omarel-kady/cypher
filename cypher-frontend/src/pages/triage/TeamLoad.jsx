@@ -196,6 +196,17 @@ export default function TeamLoad() {
     const isLeaderOrAdmin = isAdmin || user?.staff?.role === 'LEADER';
     const qc = useQueryClient();
 
+    useEffect(() => {
+        if (showModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [showModal]);
+
     const { data, isLoading } = useQuery({
         queryKey: ['triageTeamMembers'],
         queryFn: () => triageApi.getTeamMembers().then(r => r.data),

@@ -316,7 +316,7 @@ export default function AdminDashboard() {
                                             <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
                                             <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                             <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                                            <Tooltip content={<ChartTooltip />} />
+                                            <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(99, 102, 241, 0.25)', strokeWidth: 1 }} />
                                             <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 10, color: '#9ca3af', paddingTop: 8 }} />
                                             <Area type="monotone" dataKey="reports" name="Reports"       stroke="#6366f1" strokeWidth={2} fill="url(#gradReports)" dot={false} activeDot={{ r: 4, fill: '#6366f1' }} />
                                             <Area type="monotone" dataKey="users"   name="Registrations" stroke="#10b981" strokeWidth={2} fill="url(#gradUsers)"   dot={false} activeDot={{ r: 4, fill: '#10b981' }} />
@@ -373,8 +373,8 @@ export default function AdminDashboard() {
                                             <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
                                             <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                             <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                                            <Tooltip content={<ChartTooltip prefix="" suffix=" EGP" />} />
-                                            <Bar dataKey="amount" name="Amount" radius={[4, 4, 0, 0]}>
+                                            <Tooltip content={<ChartTooltip prefix="" suffix=" EGP" />} cursor={{ fill: 'rgba(99, 102, 241, 0.04)', radius: [4, 4, 0, 0] }} />
+                                            <Bar dataKey="amount" name="Amount" radius={[4, 4, 0, 0]} activeBar={{ fill: '#818cf8', radius: [4, 4, 0, 0] }}>
                                                 {bountyData.map((_, i) => (
                                                     <Cell key={i} fill={`rgba(99,102,241,${0.4 + (i / Math.max(bountyData.length - 1, 1)) * 0.6})`} />
                                                 ))}

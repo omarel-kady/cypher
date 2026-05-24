@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orgsApi } from '../../api';
 import { toast } from 'react-toastify';
 import {
     Users, Mail, Copy, RefreshCw, Trash2, X, Plus, Loader2,
-    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink, Search, Activity
+    CheckCircle, Clock, UserX, Shield, Crown, Zap, ShieldCheck, Key, ArrowRight, ExternalLink, Search, Activity,
+    Eye, ChevronDown
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 import { PageHeader, EmptyState, EncryptButton } from '../../components/common';
@@ -94,6 +97,93 @@ function PremiumAgentCard({ m, isOwner, onRemove, isRemoving }) {
 }
 
 
+function CustomRoleDropdown({ value, onChange }) {
+    const [isOpen, setIsOpen] = useState(false);
+    
+    const options = [
+        { value: 'MEMBER', label: 'MEMBER', desc: 'Standard team member access', icon: Users },
+        { value: 'ADMIN', label: 'ADMIN', desc: 'Full administrative control', icon: Shield },
+        { value: 'VIEWER', label: 'VIEWER', desc: 'Read-only view access', icon: Eye },
+    ];
+    
+    const selectedOption = options.find(opt => opt.value === value) || options[0];
+    const SelectedIcon = selectedOption.icon;
+    
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleOutsideClick = (e) => {
+            if (!e.target.closest('.custom-role-dropdown-container')) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('click', handleOutsideClick);
+        return () => document.removeEventListener('click', handleOutsideClick);
+    }, [isOpen]);
+    
+    return (
+        <div className="relative custom-role-dropdown-container">
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-full flex items-center justify-between bg-black/45 hover:bg-black/60 border border-white/10 hover:border-indigo-500/30 rounded-xl text-xs text-white p-3 outline-none focus:border-indigo-500/50 transition-all cursor-pointer shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]"
+            >
+                <div className="flex items-center gap-3">
+                    <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <SelectedIcon size={14} />
+                    </div>
+                    <div className="text-left">
+                        <span className="font-semibold block text-white/90 leading-tight">{selectedOption.label}</span>
+                    </div>
+                </div>
+                <ChevronDown 
+                    size={14} 
+                    className={`text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} 
+                />
+            </button>
+            
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                        transition={{ duration: 0.15, ease: 'easeOut' }}
+                        className="absolute z-50 left-0 right-0 mt-2 rounded-2xl overflow-hidden border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl bg-[#0c0d0f]/95 p-1.5 space-y-1"
+                    >
+                        {options.map((opt) => {
+                            const OptIcon = opt.icon;
+                            const isSelected = opt.value === value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(opt.value);
+                                        setIsOpen(false);
+                                    }}
+                                    className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left text-xs transition-all ${
+                                        isSelected 
+                                            ? 'bg-indigo-500/10 border border-indigo-500/20 text-white shadow-[inset_0_1px_1px_rgba(99,102,241,0.1)]' 
+                                            : 'border border-transparent hover:bg-white/[0.04] text-white/60 hover:text-white'
+                                    }`}
+                                >
+                                    <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-indigo-500/20 text-indigo-400' : 'bg-white/5 text-gray-400'}`}>
+                                        <OptIcon size={14} />
+                                    </div>
+                                    <div>
+                                        <span className="font-semibold block leading-snug">{opt.label}</span>
+                                        <span className="text-[10px] text-gray-500 block leading-tight mt-0.5">{opt.desc}</span>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+}
+
 export default function TeamManagement() {
     const { user } = useAuthStore();
     const navigate = useNavigate();
@@ -102,6 +192,17 @@ export default function TeamManagement() {
     const [inviteEmail, setInviteEmail] = useState('');
     const [inviteRole, setInviteRole] = useState('MEMBER');
     const [searchQuery, setSearchQuery] = useState('');
+
+    useEffect(() => {
+        if (showEmailModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [showEmailModal]);
 
     const { data: org } = useQuery({
         queryKey: ['my-org'],
@@ -340,8 +441,8 @@ export default function TeamManagement() {
                 </div>
             )}
 
-            {showEmailModal && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
+            {showEmailModal && createPortal(
+                    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
                         <div
                             className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden"
                         >
@@ -370,15 +471,10 @@ export default function TeamManagement() {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-xs text-gray-500 ml-1">Role</label>
-                                        <select
+                                        <CustomRoleDropdown
                                             value={inviteRole}
-                                            onChange={e => setInviteRole(e.target.value)}
-                                            className="input w-full appearance-none cursor-pointer"
-                                        >
-                                            <option value="MEMBER">MEMBER</option>
-                                            <option value="ADMIN">ADMIN</option>
-                                            <option value="VIEWER">VIEWER</option>
-                                        </select>
+                                            onChange={setInviteRole}
+                                        />
                                     </div>
                                 </div>
 
@@ -395,7 +491,7 @@ export default function TeamManagement() {
                             </div>
                         </div>
                     </div>
-                )}
+                , document.body)}
         </div>
     );
 }
