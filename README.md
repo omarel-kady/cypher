@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `overview`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [API](API.md), [ARCHITECTURE](ARCHITECTURE.md), [CONTEXT](CONTEXT.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-24
 
 
 A full-stack web application connecting organizations running bug bounty programs with security researchers who discover vulnerabilities. Cypher manages the entire workflow: program creation, researcher applications, vulnerability reporting, triage, payments, and dispute resolution.
@@ -206,8 +206,8 @@ FIREBASE_SERVICE_ACCOUNT_JSON=
 TRIAGE_NOTIFICATION_EMAIL=triage@cypher.io
 
 # VPN server configuration (WireGuard)
-VPN_SERVER_ENDPOINT=vpn.cypher.io:51820
-VPN_SERVER_PUBLIC_KEY=<SERVER_PUBLIC_KEY>
+VPN_SERVER_ENDPOINT=35.202.69.61:51820
+VPN_SERVER_PUBLIC_KEY=mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=
 VPN_CLIENT_IP_POOL=10.100.0.0/16
 VPN_DNS_SERVERS=10.100.0.1, 1.1.1.1
 ```

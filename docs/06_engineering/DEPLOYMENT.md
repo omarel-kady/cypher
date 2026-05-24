@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `deployment`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-24
 
 
 > Setup and deployment guide. Currently configured for local development only — production notes are in section 5.
@@ -105,8 +105,8 @@ TRIAGE_NOTIFICATION_EMAIL=triage@cypher.io
 
 # ── VPN (hybrid config) ───────────────────────────────────────────────────────
 
-VPN_SERVER_ENDPOINT=vpn.cypher.io:51820
-VPN_SERVER_PUBLIC_KEY=<SERVER_PUBLIC_KEY>
+VPN_SERVER_ENDPOINT=35.202.69.61:51820
+VPN_SERVER_PUBLIC_KEY=mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=
 VPN_CLIENT_IP_POOL=10.100.0.0/16
 VPN_DNS_SERVERS=10.100.0.1, 1.1.1.1
 VPN_BUSINESS_HOURS_START=8

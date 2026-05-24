@@ -4,7 +4,7 @@
 - **Type:** Documentation
 - **Tags:** `documentation`, `vpn`, `wireguard`, `wg-easy`, `cypher`
 - **Relationships:** Complements [docs/VPN.md](docs/VPN.md), [README](README.md), and backend VPN service code.
-- **Last Updated:** 2026-05-18
+- **Last Updated:** 2026-05-24
 
 ## Current Working Setup
 

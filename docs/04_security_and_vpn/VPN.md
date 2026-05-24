@@ -836,7 +836,7 @@ All settings live in `cypher-backend/.env` and are loaded via `pydantic_settings
 | Key | Default | Description |
 |-----|---------|-------------|
 | `VPN_SERVER_ENDPOINT` | `35.202.69.61:51820` | WireGuard server `Endpoint` in generated configs |
-| `VPN_SERVER_PUBLIC_KEY` | (key value) | WireGuard server `PublicKey` in generated configs |
+| `VPN_SERVER_PUBLIC_KEY` | `mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=` | WireGuard server `PublicKey` in generated configs |
 | `VPN_CLIENT_IP_POOL` | `10.100.0.0/16` | IP pool for peer address allocation |
 | `VPN_DNS_SERVERS` | `10.100.0.1, 1.1.1.1` | Split-tunnel DNS (internal first) |
 | `WG_EASY_URL` | `http://35.202.69.61:51821` | wg-easy management panel base URL |
