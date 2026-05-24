@@ -1463,9 +1463,9 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
 
                 <div className="space-y-4">
                     <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Threat Level / Experience</label>
-                    <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
+                    <div className="flex flex-wrap gap-2.5">
                         {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
-                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`px-4 py-4 rounded-2xl border text-xs font-semibold uppercase tracking-widest transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`flex-1 min-w-[85px] px-2 py-4 rounded-2xl border text-xs font-semibold uppercase tracking-widest text-center transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
                                 {option}
                             </button>
                         ))}

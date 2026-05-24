@@ -13,6 +13,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollReveal } from '../../../components/animation';
 import { formatMoney } from '../../../utils/money';
+import { useThemeStore } from '../../../store/themeStore';
 
 /* ── Program type config ─────────────────────────────────────── */
 const TYPE_MAP = {
@@ -22,6 +23,15 @@ const TYPE_MAP = {
     NETWORK: { icon: Wifi,       label: 'Network', color: '#fbbf24', bg: 'rgba(251,191,36,0.08)',  border: 'rgba(251,191,36,0.2)',  glow: 'rgba(251,191,36,0.15)' },
     CLOUD:   { icon: Cloud,      label: 'Cloud',   color: '#22d3ee', bg: 'rgba(34,211,238,0.08)',  border: 'rgba(34,211,238,0.2)',  glow: 'rgba(34,211,238,0.15)' },
     OTHER:   { icon: Bug,        label: 'Other',   color: '#94a3b8', bg: 'rgba(148,163,184,0.08)', border: 'rgba(148,163,184,0.15)', glow: 'rgba(148,163,184,0.1)' },
+};
+
+const TYPE_MAP_LIGHT = {
+    WEB:     { icon: Globe,      label: 'Web',     color: '#0284c7', bg: 'rgba(2,132,199,0.06)',  border: 'rgba(2,132,199,0.15)', glow: 'rgba(2,132,199,0.08)' },
+    API:     { icon: Code2,      label: 'API',     color: '#4f46e5', bg: 'rgba(79,70,229,0.06)',  border: 'rgba(79,70,229,0.15)', glow: 'rgba(79,70,229,0.08)' },
+    MOBILE:  { icon: Smartphone, label: 'Mobile',  color: '#7c3aed', bg: 'rgba(124,58,237,0.06)', border: 'rgba(124,58,237,0.15)', glow: 'rgba(124,58,237,0.08)' },
+    NETWORK: { icon: Wifi,       label: 'Network', color: '#d97706', bg: 'rgba(217,119,6,0.06)',  border: 'rgba(217,119,6,0.15)',  glow: 'rgba(217,119,6,0.08)' },
+    CLOUD:   { icon: Cloud,      label: 'Cloud',   color: '#0891b2', bg: 'rgba(8,145,178,0.06)',  border: 'rgba(8,145,178,0.15)', glow: 'rgba(8,145,178,0.08)' },
+    OTHER:   { icon: Bug,        label: 'Other',   color: '#475569', bg: 'rgba(71,85,105,0.06)',  border: 'rgba(71,85,105,0.15)', glow: 'rgba(71,85,105,0.08)' },
 };
 
 /* ── Tag color palette (cycles by index) ─────────────────────── */
@@ -35,10 +45,21 @@ const TAG_PALETTE = [
     { text: '#fb923c', bg: 'rgba(251,146,60,0.1)',   border: 'rgba(251,146,60,0.25)' },
 ];
 
-function tagColor(tag) {
+const TAG_PALETTE_LIGHT = [
+    { text: '#1d4ed8', bg: 'rgba(29,78,216,0.06)',  border: 'rgba(29,78,216,0.15)' }, // blue
+    { text: '#047857', bg: 'rgba(4,120,87,0.06)',   border: 'rgba(4,120,87,0.15)' },  // emerald
+    { text: '#be185d', bg: 'rgba(190,24,93,0.06)',  border: 'rgba(190,24,93,0.15)' },  // pink
+    { text: '#b45309', bg: 'rgba(180,83,9,0.06)',   border: 'rgba(180,83,9,0.15)' },   // amber
+    { text: '#6d28d9', bg: 'rgba(109,40,217,0.06)', border: 'rgba(109,40,217,0.15)' }, // purple
+    { text: '#0369a1', bg: 'rgba(3,105,161,0.06)',  border: 'rgba(3,105,161,0.15)' },  // sky
+    { text: '#c2410c', bg: 'rgba(194,65,12,0.06)',  border: 'rgba(194,65,12,0.15)' },  // orange
+];
+
+function tagColor(tag, isLight = false) {
     let hash = 0;
     for (let i = 0; i < tag.length; i++) hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-    return TAG_PALETTE[Math.abs(hash) % TAG_PALETTE.length];
+    const palette = isLight ? TAG_PALETTE_LIGHT : TAG_PALETTE;
+    return palette[Math.abs(hash) % palette.length];
 }
 
 const TYPE_TABS = [
@@ -58,11 +79,17 @@ const VISIBILITY_TABS = [
 
 /* ── Featured / Recommended card (wide horizontal) ───────────── */
 function FeaturedCard({ prog, index, onTagClick }) {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const navigate = useNavigate();
-    const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
+    const t = isLight ? (TYPE_MAP_LIGHT[prog.program_type] || TYPE_MAP_LIGHT.OTHER) : (TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER);
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
     const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
+
+    const bgGradient = isLight
+        ? `linear-gradient(135deg, #ffffff 0%, ${t.bg} 100%)`
+        : `linear-gradient(135deg, #0d0e10 0%, ${t.glow} 100%)`;
 
     return (
         <motion.div
@@ -71,7 +98,7 @@ function FeaturedCard({ prog, index, onTagClick }) {
             transition={{ delay: index * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => navigate(`/programs/${prog.program_id}`)}
             className="relative flex-shrink-0 w-[340px] sm:w-[420px] h-[280px] flex flex-col cursor-pointer rounded-[28px] overflow-hidden border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl group"
-            style={{ background: `linear-gradient(135deg, #0d0e10 0%, ${t.glow} 100%)`, borderColor: t.border }}
+            style={{ background: bgGradient, borderColor: isLight ? 'rgba(94, 106, 210, 0.16)' : t.border }}
         >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 style={{ background: `radial-gradient(ellipse at 70% 20%, ${t.glow}, transparent 70%)` }} />
@@ -86,8 +113,8 @@ function FeaturedCard({ prog, index, onTagClick }) {
                         <div className="text-[10px] font-bold uppercase tracking-widest mb-0.5" style={{ color: t.color }}>{t.label}</div>
                         <div className="flex items-center gap-1.5">
                             {prog.visibility === 'PRIVATE'
-                                ? <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 uppercase tracking-widest"><Lock size={8} /> Private</span>
-                                : <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 uppercase tracking-widest"><Unlock size={8} /> Open</span>
+                                ? <span className="flex items-center gap-1 text-[10px] font-bold text-amber-500 uppercase tracking-widest"><Lock size={8} /> Private</span>
+                                : <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-500 uppercase tracking-widest"><Unlock size={8} /> Open</span>
                             }
                         </div>
                     </div>
@@ -112,7 +139,7 @@ function FeaturedCard({ prog, index, onTagClick }) {
                 {tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {tags.slice(0, 3).map(tag => {
-                            const c = tagColor(tag);
+                            const c = tagColor(tag, isLight);
                             return (
                                 <button
                                     key={tag}
@@ -127,7 +154,7 @@ function FeaturedCard({ prog, index, onTagClick }) {
                                 </button>
                             );
                         })}
-                        {tags.length > 3 && <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold text-zinc-600 bg-white/5 border border-white/10">+{tags.length - 3}</span>}
+                        {tags.length > 3 && <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold text-zinc-600 border ${isLight ? 'bg-black/5 border-zinc-200' : 'bg-white/5 border-white/10'}`}>+{tags.length - 3}</span>}
                     </div>
                 )}
             </div>
@@ -147,8 +174,10 @@ function FeaturedCard({ prog, index, onTagClick }) {
 
 /* ── Main program card (grid) ────────────────────────────────── */
 function ProgramCard({ prog, index, onTagClick }) {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const navigate = useNavigate();
-    const t = TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER;
+    const t = isLight ? (TYPE_MAP_LIGHT[prog.program_type] || TYPE_MAP_LIGHT.OTHER) : (TYPE_MAP[prog.program_type] || TYPE_MAP.OTHER);
     const TypeIcon = t.icon;
     const tags = prog.tags || [];
     const rangeMax = prog.bounty_range_max ? Number(prog.bounty_range_max) : null;
@@ -160,7 +189,7 @@ function ProgramCard({ prog, index, onTagClick }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(index * 0.05, 0.4), duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => navigate(`/programs/${prog.program_id}`)}
-            className="group relative flex flex-col h-full cursor-pointer rounded-[24px] overflow-hidden border border-white/[0.06] bg-[#0f1012] transition-all duration-300 hover:-translate-y-1 hover:border-white/[0.12] hover:shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
+            className={`group relative flex flex-col h-full cursor-pointer rounded-[24px] overflow-hidden border ${isLight ? 'border-zinc-200 bg-white hover:shadow-[0_20px_50px_rgba(94,106,210,0.06)]' : 'border-white/5 bg-[#0f1012] hover:border-white/[0.12] hover:shadow-[0_20px_60px_rgba(0,0,0,0.6)]'} transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/30`}
         >
             {/* Type color accent line at top */}
             <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${t.color}40, ${t.color}00)` }} />
@@ -178,7 +207,7 @@ function ProgramCard({ prog, index, onTagClick }) {
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-widest"
-                            style={{ color: isPrivate ? '#fbbf24' : '#34d399', background: isPrivate ? 'rgba(251,191,36,0.08)' : 'rgba(52,211,153,0.08)', borderColor: isPrivate ? 'rgba(251,191,36,0.2)' : 'rgba(52,211,153,0.2)' }}>
+                            style={{ color: isPrivate ? '#d97706' : '#059669', background: isPrivate ? 'rgba(217,119,6,0.06)' : 'rgba(5,150,105,0.06)', borderColor: isPrivate ? 'rgba(217,119,6,0.15)' : 'rgba(5,150,105,0.15)' }}>
                             {isPrivate ? '🔒 Private' : '🌐 Open'}
                         </span>
                         <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: t.color }}>{t.label}</span>
@@ -187,7 +216,7 @@ function ProgramCard({ prog, index, onTagClick }) {
 
                 {/* Title + description */}
                 <div className="mb-4">
-                    <h3 className="text-sm font-bold text-white tracking-tight mb-1.5 line-clamp-2 group-hover:text-indigo-300 transition-colors"
+                    <h3 className="text-sm font-bold text-white tracking-tight mb-1.5 line-clamp-2 group-hover:text-indigo-600 transition-colors"
                         style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
                         {prog.title}
                     </h3>
@@ -200,7 +229,7 @@ function ProgramCard({ prog, index, onTagClick }) {
                 {tags.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5 mb-4">
                         {tags.slice(0, 5).map(tag => {
-                            const c = tagColor(tag);
+                            const c = tagColor(tag, isLight);
                             return (
                                 <button
                                     key={tag}
@@ -216,7 +245,7 @@ function ProgramCard({ prog, index, onTagClick }) {
                             );
                         })}
                         {tags.length > 5 && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold text-zinc-600 bg-white/[0.03] border border-white/[0.06]">
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold text-zinc-600 border ${isLight ? 'bg-black/5 border-zinc-200' : 'bg-white/[0.03] border-white/[0.06]'}`}>
                                 +{tags.length - 5}
                             </span>
                         )}
@@ -229,7 +258,7 @@ function ProgramCard({ prog, index, onTagClick }) {
                 <div className="flex-1" />
 
                 {/* Bounty Range + CTA */}
-                <div className="border-t border-white/[0.06] pt-4 flex items-center justify-between">
+                <div className={`border-t ${isLight ? 'border-zinc-100' : 'border-white/[0.06]'} pt-4 flex items-center justify-between`}>
                     <div>
                         <div className="text-[9px] font-bold text-zinc-700 uppercase tracking-widest mb-0.5">Max Bounty</div>
                         <div className="text-base font-bold tracking-tight" style={{ color: rangeMax ? t.color : '#3f3f46', fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -274,6 +303,8 @@ function CardSkeleton() {
 
 /* ── Main page ───────────────────────────────────────────────── */
 export default function ResearcherProgramList() {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const location = useLocation();
     const [page, setPage] = useState(1);
     const [searchInput, setSearchInput] = useState(location.state?.search || '');
@@ -355,13 +386,26 @@ export default function ResearcherProgramList() {
         return [...all].sort((a, b) => Number(b.bounty_range_max) - Number(a.bounty_range_max)).slice(0, 6);
     }, [programs, recommendedData]);
 
+    const heroBg = isLight
+        ? 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)'
+        : 'linear-gradient(135deg, #0a0b0d 0%, #0d0f15 100%)';
+    const heroBorder = isLight
+        ? 'rgba(94, 106, 210, 0.16)'
+        : 'rgba(255, 255, 255, 0.06)';
+    const searchBg = isLight ? 'bg-black/5 focus:bg-black/10 text-zinc-900' : 'bg-white/[0.04] focus:bg-white/[0.06] text-white';
+    const searchBorder = isLight ? 'border-zinc-200 focus:border-indigo-500/30' : 'border-white/[0.08] focus:border-indigo-500/50';
+    const searchPlaceholder = isLight ? 'placeholder-zinc-400' : 'placeholder-zinc-600';
+    const filterBtnBg = isLight ? 'bg-black/5 hover:bg-black/10' : 'bg-white/[0.03] hover:bg-white/[0.05]';
+    const filterBtnBorder = isLight ? 'border-zinc-200' : 'border-white/[0.06]';
+    const dividerBg = isLight ? 'bg-zinc-200' : 'bg-white/10';
+
     return (
         <div className="pb-24 space-y-10 leading-none">
 
             {/* ── HERO (compact) ───────────────────────────────────── */}
             <ScrollReveal delay={0} distance={16}>
-                <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#090a0c]"
-                    style={{ background: 'linear-gradient(135deg, #0a0b0d 0%, #0d0f15 100%)' }}>
+                <div className="relative overflow-hidden rounded-2xl border transition-all duration-300"
+                    style={{ background: heroBg, borderColor: heroBorder }}>
                     <div className="absolute inset-0 pointer-events-none">
                         <div className="absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-indigo-600/[0.06] blur-[80px]" />
                     </div>
@@ -381,12 +425,12 @@ export default function ResearcherProgramList() {
                                         <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider opacity-70">Browse, review scope & rewards, then apply</p>
                                     </div>
                                 </div>
-                                <div className="hidden sm:block w-px h-8 bg-white/10" />
+                                <div className={`hidden sm:block w-px h-8 ${dividerBg}`} />
                                 <div className="flex items-center gap-5">
                                     {[
-                                        { label: 'Active', value: total, color: '#818cf8' },
-                                        { label: 'Open', value: programs.filter(p => p.visibility === 'PUBLIC').length, color: '#34d399' },
-                                        { label: 'Invite', value: programs.filter(p => p.visibility === 'PRIVATE').length, color: '#fbbf24' },
+                                        { label: 'Active', value: total, color: isLight ? '#4f46e5' : '#818cf8' },
+                                        { label: 'Open', value: programs.filter(p => p.visibility === 'PUBLIC').length, color: isLight ? '#059669' : '#34d399' },
+                                        { label: 'Invite', value: programs.filter(p => p.visibility === 'PRIVATE').length, color: isLight ? '#d97706' : '#fbbf24' },
                                     ].map((s, i) => (
                                         <div key={i} className="text-center">
                                             <div className="text-xl tracking-tight" style={{ color: s.color, fontFamily: "'Bebas Neue', sans-serif" }}>
@@ -407,7 +451,7 @@ export default function ResearcherProgramList() {
                                         placeholder="Search programs or tags…"
                                         value={searchInput}
                                         onChange={e => setSearchInput(e.target.value)}
-                                        className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/50 focus:bg-white/[0.06] transition-all"
+                                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl ${searchBg} border ${searchBorder} text-xs ${searchPlaceholder} outline-none transition-all`}
                                     />
                                     {searchInput && (
                                         <button onClick={() => setSearchInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors">
@@ -417,7 +461,7 @@ export default function ResearcherProgramList() {
                                 </div>
                                 <button
                                     onClick={() => setShowBountyRange(v => !v)}
-                                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[10px] font-bold text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.05] transition-all uppercase tracking-widest whitespace-nowrap"
+                                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl ${filterBtnBg} border ${filterBtnBorder} text-[10px] font-bold text-zinc-500 hover:text-zinc-300 transition-all uppercase tracking-widest whitespace-nowrap`}
                                 >
                                     <span className="flex items-center gap-2"><Zap size={13} /> Bounty Range {minBounty || maxBounty ? `· ${formatMoney(minBounty || 0)} - ${maxBounty ? formatMoney(maxBounty) : '∞'}` : ''}</span>
                                     <Filter size={12} />
@@ -428,10 +472,10 @@ export default function ResearcherProgramList() {
                                             className="flex gap-2">
                                             <input type="number" placeholder="Min EGP" value={minBounty}
                                                 onChange={e => { setMinBounty(e.target.value); setPage(1); }}
-                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                                className={`flex-1 px-4 py-3 rounded-xl ${searchBg} border ${searchBorder} text-xs ${searchPlaceholder} outline-none transition-all`} />
                                             <input type="number" placeholder="Max EGP" value={maxBounty}
                                                 onChange={e => { setMaxBounty(e.target.value); setPage(1); }}
-                                                className="flex-1 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-indigo-500/40 transition-all" />
+                                                className={`flex-1 px-4 py-3 rounded-xl ${searchBg} border ${searchBorder} text-xs ${searchPlaceholder} outline-none transition-all`} />
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -448,20 +492,20 @@ export default function ResearcherProgramList() {
                     <div className="flex items-center gap-1.5 flex-wrap">
                         {TYPE_TABS.map(tab => {
                             const active = typeFilter === tab.value;
-                            const t = TYPE_MAP[tab.value] || null;
+                            const t = active ? (isLight ? TYPE_MAP_LIGHT[tab.value] : TYPE_MAP[tab.value]) : null;
                             return (
                                 <button
                                     key={tab.value}
                                     onClick={() => { setTypeFilter(tab.value); setPage(1); }}
                                     className="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all border"
                                     style={active ? {
-                                        background: t ? t.bg : 'rgba(99,102,241,0.15)',
-                                        borderColor: t ? t.border : 'rgba(99,102,241,0.3)',
-                                        color: t ? t.color : '#818cf8',
+                                        background: t ? t.bg : (isLight ? 'rgba(94,106,210,0.12)' : 'rgba(99,102,241,0.15)'),
+                                        borderColor: t ? t.border : (isLight ? 'rgba(94,106,210,0.25)' : 'rgba(99,102,241,0.3)'),
+                                        color: t ? t.color : (isLight ? '#4c59c0' : '#818cf8'),
                                     } : {
                                         background: 'transparent',
-                                        borderColor: 'rgba(255,255,255,0.06)',
-                                        color: '#52525b',
+                                        borderColor: isLight ? 'rgba(94, 106, 210, 0.12)' : 'rgba(255,255,255,0.06)',
+                                        color: isLight ? 'var(--text-3)' : '#52525b',
                                     }}
                                 >
                                     {tab.label}
@@ -470,7 +514,7 @@ export default function ResearcherProgramList() {
                         })}
                     </div>
 
-                    <div className="w-px h-5 bg-white/10 hidden sm:block" />
+                    <div className={`w-px h-5 ${dividerBg} hidden sm:block`} />
 
                     {/* Visibility pills */}
                     <div className="flex items-center gap-1.5">
@@ -483,13 +527,13 @@ export default function ResearcherProgramList() {
                                     onClick={() => { setVisibilityFilter(tab.value); setPage(1); }}
                                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all border"
                                     style={active ? {
-                                        background: 'rgba(99,102,241,0.12)',
-                                        borderColor: 'rgba(99,102,241,0.3)',
-                                        color: '#818cf8',
+                                        background: isLight ? 'rgba(94,106,210,0.12)' : 'rgba(99,102,241,0.12)',
+                                        borderColor: isLight ? 'rgba(94,106,210,0.25)' : 'rgba(99,102,241,0.3)',
+                                        color: isLight ? '#4c59c0' : '#818cf8',
                                     } : {
                                         background: 'transparent',
-                                        borderColor: 'rgba(255,255,255,0.06)',
-                                        color: '#52525b',
+                                        borderColor: isLight ? 'rgba(94, 106, 210, 0.12)' : 'rgba(255,255,255,0.06)',
+                                        color: isLight ? 'var(--text-3)' : '#52525b',
                                     }}
                                 >
                                     <Icon size={11} /> {tab.label}
