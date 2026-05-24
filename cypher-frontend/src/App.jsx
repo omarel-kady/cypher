@@ -322,11 +322,30 @@ function InitialRouter() {
 
 function ThemeApplier() {
   const { theme } = useThemeStore();
+  const token = useAuthStore((s) => s.token);
+  const location = useLocation();
 
   useEffect(() => {
     const root = document.documentElement;
 
     const apply = (prefersDark) => {
+      // Light mode should only be active for logged-in users inside dashboard folders
+      const isAuthOrPublicPath = [
+        '/login', '/register', '/mfa', '/forgot-password', 
+        '/reset-password', '/verify-email', '/'
+      ].some(path => location.pathname === path || location.pathname.startsWith(path + '/'));
+
+      const isDashboardPath = [
+        '/researcher', '/org', '/triage', '/admin', '/programs'
+      ].some(path => location.pathname.startsWith(path));
+
+      const allowLightMode = token && isDashboardPath && !isAuthOrPublicPath;
+
+      if (!allowLightMode) {
+        root.classList.remove('light');
+        return;
+      }
+
       if (theme === 'system') {
         root.classList.toggle('light', !prefersDark);
       } else {
@@ -343,7 +362,7 @@ function ThemeApplier() {
     } else {
       apply(theme === 'dark');
     }
-  }, [theme]);
+  }, [theme, token, location.pathname]);
 
   return null;
 }
