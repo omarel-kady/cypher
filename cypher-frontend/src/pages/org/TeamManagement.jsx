@@ -444,7 +444,7 @@ export default function TeamManagement() {
             {showEmailModal && createPortal(
                     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
                         <div
-                            className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden"
+                            className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative"
                         >
                             <div className="relative z-10">
                                 <div className="flex items-center justify-between mb-6">
