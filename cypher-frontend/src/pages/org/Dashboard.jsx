@@ -112,10 +112,10 @@ function BenchmarkCircle({ benchmark }) {
         <PremiumCard title="Security Grade" icon={Globe} className="flex flex-col justify-between min-h-[300px]">
             <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
-                <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
+                <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
                     <div className="absolute inset-4 rounded-full blur-[20px] transition-all duration-1000" style={{ background: gradeTheme.bgGlow }} />
-                    <svg className="w-40 h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
+                    <svg className="w-36 h-36 sm:w-40 sm:h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
                         <defs>
                             <linearGradient id={`grad-sec-${grade}`} x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stopColor={gradeTheme.gradFrom} />
@@ -193,10 +193,10 @@ function ReputationCircle({ score }) {
         <PremiumCard title="Org Reputation" icon={Star} className="flex flex-col justify-between min-h-[300px]">
             <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
-                <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
+                <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
                     <div className="absolute inset-4 rounded-full blur-[20px] transition-all duration-1000" style={{ background: bgGlow }} />
-                    <svg className="w-40 h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
+                    <svg className="w-36 h-36 sm:w-40 sm:h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
                         <defs>
                             <linearGradient id="grad-rep" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stopColor={gradFrom} />
@@ -584,7 +584,7 @@ export default function OrgDashboard() {
             </ScrollReveal>
 
             {/* ── KPI Grid Section ── */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                 <StaggerChildren.Item>
                     <PremiumStatBox
                         title="Active Programs"
@@ -715,23 +715,23 @@ export default function OrgDashboard() {
 
                         <PremiumCard title="AI Copilot Performance" icon={Zap}>
                             <div className="grid grid-cols-2 gap-3 mb-4 h-full">
-                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">Avg Triage Speed</span>
                                     <span className="text-2xl font-black text-emerald-400 tracking-tight flex items-baseline gap-1">
                                         2.1s <span className="text-[9px] text-gray-600 font-normal lowercase tracking-normal">AI auto-check</span>
                                     </span>
                                 </div>
-                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">Deduplicated</span>
                                     <span className="text-2xl font-black text-indigo-400 tracking-tight flex items-baseline gap-1">
                                         28 <span className="text-[9px] text-gray-600 font-normal lowercase tracking-normal">reports</span>
                                     </span>
                                 </div>
-                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">AI Accuracy Rate</span>
                                     <span className="text-2xl font-black text-white tracking-tight">98.4%</span>
                                 </div>
-                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">SLA Response Rate</span>
                                     <span className="text-2xl font-black text-emerald-400 tracking-tight">100%</span>
                                 </div>
@@ -802,8 +802,8 @@ export default function OrgDashboard() {
                                                 data={appStatusData}
                                                 cx="50%"
                                                 cy="50%"
-                                                innerRadius={82}
-                                                outerRadius={108}
+                                                innerRadius="60%"
+                                                outerRadius="80%"
                                                 paddingAngle={4}
                                                 dataKey="value"
                                                 startAngle={90}

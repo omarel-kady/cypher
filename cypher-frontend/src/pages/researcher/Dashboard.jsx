@@ -321,7 +321,7 @@ export default function ResearcherDashboard() {
             </ScrollReveal>
 
             {/* Row 1 — KPI Strip (With navigation clicks configured) */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 {[
                     { 
                         title: 'Reports Submitted', 

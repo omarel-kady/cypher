@@ -34,7 +34,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
     return (
         <div
             onClick={onClick}
-            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all ${theme.hoverBorder} hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`group relative bg-[#111214] border border-white/5 p-4 sm:p-5 xl:p-6 rounded-[24px] sm:rounded-[32px] overflow-hidden transition-all ${theme.hoverBorder} hover:shadow-[0_20px_50px_rgba(0,0,0,0.5)] hover:-translate-y-1 flex flex-col h-40 sm:h-48 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
         >
             <div className={`absolute -top-10 -right-10 w-32 h-32 ${theme.glow} blur-[60px] rounded-full ${theme.hoverGlow} transition-all duration-700`} />
             <div className="relative flex justify-between items-start mb-4">
@@ -53,7 +53,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
                 )}
             </div>
             <div className="mb-2">
-                <h3 className="text-indigo-400 font-extrabold text-[10px] sm:text-[11px] uppercase tracking-[0.15em] mb-1 sm:mb-2 leading-none whitespace-nowrap truncate">{title}</h3>
+                <h3 className="text-indigo-400 font-extrabold text-[10px] sm:text-[11px] uppercase tracking-[0.12em] mb-1 sm:mb-2 leading-tight whitespace-normal line-clamp-2">{title}</h3>
                 <div className="text-2xl sm:text-4xl font-semibold text-white tracking-tighter uppercase group-hover:text-indigo-200 transition-colors drop-shadow-lg">{value}</div>
             </div>
             <div className="mt-auto h-8 opacity-20 group-hover:opacity-100 transition-opacity">
@@ -80,10 +80,10 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
 
 export function PremiumCard({ children, className = "", title, icon: Icon, actions }) {
     return (
-        <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 p-5 sm:p-6 lg:p-8 rounded-[24px] sm:rounded-[32px] lg:rounded-[40px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             {(title || actions) && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-20">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-6 sm:mb-8 relative z-20">
                     <h3 className="text-white font-semibold text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase">
                         {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8" />}
                         {title}
