@@ -308,6 +308,69 @@ if backend_root not in sys.path:
 
 ---
 
+## 12. Frontend Modal & Dropdown UX Quirks
+
+This section covers common layout, scroll, and stacking issues encountered with modals and custom dropdowns on dashboard views.
+
+### 12a. Background Page Remains Scrollable Behind Modals
+**Symptom:** When a modal is open, the user can still scroll the background page.
+
+**Fix:** Use a React `useEffect` to toggle `overflow: hidden` on `document.body` based on the modal's open state:
+```javascript
+useEffect(() => {
+    if (showModal) {
+        document.body.style.overflow = 'hidden';
+    } else {
+        document.body.style.overflow = '';
+    }
+    return () => {
+        document.body.style.overflow = '';
+    };
+}, [showModal]);
+```
+
+### 12b. Modal Card Aligned to Viewport Bottom instead of Center
+**Symptom:** A modal with `fixed inset-0 flex items-center justify-center` is pushed to the bottom of the screen (often cut off by the OS taskbar).
+
+**Root Cause:** The modal is rendered nested inside an animated container (like a Framer Motion page wrapper or `.reveal-up` animated card) that uses a CSS `transform` or `filter`. Under CSS specifications, any element with a `transform` or `filter` on it acts as a containing block for all its `position: fixed` descendants, restricting the modal to the boundary/height of that nested page container.
+
+**Fix:** Render the modal directly under the `<body>` element using a React Portal. This bypasses the parent transform stacking context:
+```jsx
+import { createPortal } from 'react-dom';
+
+// Inside your render return:
+{showModal && createPortal(
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
+        <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative">
+            {/* Modal Card content */}
+        </div>
+    </div>,
+    document.body
+)}
+```
+
+### 12c. Basic/OS-Dependent Dropdown Design
+**Symptom:** Native HTML `<select>` elements look plain, inconsistent across platforms, and cannot be custom styled (e.g. glassmorphism, indicators, or sub-labels).
+
+**Fix:** Upgrade native selects to custom dropdowns using controlled state and absolute positioning:
+1. Create a button representing the dropdown trigger showing the selected option.
+2. Render an absolutely positioned options list (`absolute z-50 left-0 right-0`) when open.
+3. Manage list toggling via React state and close on outside click.
+4. Animate transitions using Framer Motion (`AnimatePresence` + `motion.div`).
+
+### 12d. Custom Dropdown Cut Off / Clipped by Modal Container
+**Symptom:** The custom absolute dropdown menu options (such as the bottom items) are invisible or clipped by the card borders.
+
+**Root Cause:** The parent modal card container has `overflow-hidden` applied (e.g., to contain radial glows or round corners). Because absolute elements are clipped by any ancestor containing block with `overflow: hidden`, the dropdown menu list gets cut off when it extends beyond the modal card's border.
+
+**Fix:** Remove the `overflow-hidden` class from the modal card container. Since the dropdown is absolutely positioned, it will float cleanly on top of the modal borders and bottom button controls.
+```diff
+- <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden">
++ <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative">
+```
+
+---
+
 ## Related
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) — full setup guide and env variable reference
@@ -316,4 +379,4 @@ if backend_root not in sys.path:
 
 ---
 
-*Last updated: 2026-05-23 — updated by AI assistant.*
+*Last updated: 2026-05-24 — updated by AI assistant.*
