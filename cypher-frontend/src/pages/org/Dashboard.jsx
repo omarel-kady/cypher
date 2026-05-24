@@ -110,7 +110,7 @@ function BenchmarkCircle({ benchmark }) {
 
     return (
         <PremiumCard title="Security Grade" icon={Globe} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
                 <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
@@ -191,7 +191,7 @@ function ReputationCircle({ score }) {
 
     return (
         <PremiumCard title="Org Reputation" icon={Star} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
                 <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
@@ -566,7 +566,7 @@ export default function OrgDashboard() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                     {Array(6).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-40 rounded-[28px]" />)}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {Array(3).fill(0).map((_, i) => <PremiumShimmer key={i} className="h-56 rounded-[36px]" />)}
                 </div>
             </div>
@@ -674,7 +674,7 @@ export default function OrgDashboard() {
 
             {/* ── Tabs Selector ── */}
             <ScrollReveal>
-                <div className="relative z-10 flex border-b border-white/5 p-1 bg-white/[0.01] rounded-2xl max-w-md">
+                <div className="relative z-10 flex border-b border-white/5 p-1 bg-white/[0.01] rounded-2xl w-full sm:max-w-md">
                     <button
                         onClick={() => setActiveTab('analytics')}
                         className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${
@@ -709,7 +709,7 @@ export default function OrgDashboard() {
             {activeTab === 'analytics' ? (
                 <div className="space-y-6">
                     {/* Row 1 — Security circular benchmarks & Performance */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <BenchmarkCircle benchmark={benchmark} />
                         <ReputationCircle score={org?.reputation_score} />
 
@@ -981,7 +981,7 @@ export default function OrgDashboard() {
                                     {recentReports.filter(r => ['SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO'].includes(r.status?.value || r.status)).slice(0, 5).map(report => {
                                         const status = typeof report.status === 'object' ? report.status?.value : report.status;
                                         return (
-                                            <div key={report.report_id} className="flex items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
+                                            <div key={report.report_id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
                                                 <div className="min-w-0 flex-1">
                                                     <h4 className="text-xs font-bold text-white uppercase tracking-tight truncate mb-1">{report.title}</h4>
                                                     <div className="flex items-center gap-2">
@@ -995,7 +995,7 @@ export default function OrgDashboard() {
 
                                                 <Link
                                                     to={`/org/reports/${report.report_id}`}
-                                                    className="px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center gap-1.5"
+                                                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center gap-1.5"
                                                 >
                                                     <Eye size={12} /> Review Finding
                                                 </Link>
@@ -1028,7 +1028,7 @@ export default function OrgDashboard() {
                                     </div>
                                 </div>
 
-                                <div className="flex gap-2">
+                                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                                     <div className="flex-1">
                                         <label className="block text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Role Assigned</label>
                                         <PremiumDropdown
@@ -1045,7 +1045,7 @@ export default function OrgDashboard() {
                                     <button
                                         type="submit"
                                         disabled={isInviting || !inviteEmail}
-                                        className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-end shrink-0"
+                                        className="w-full sm:w-auto justify-center flex items-center px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-end shrink-0"
                                     >
                                         Invite
                                     </button>
