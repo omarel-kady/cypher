@@ -14,6 +14,7 @@ import {
 import { toast } from 'react-toastify';
 import { formatMoney } from '../../../utils/money';
 import { useAuthStore } from '../../../store/authStore';
+import { useThemeStore } from '../../../store/themeStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     fadeUp, fadeIn, slideRight,
@@ -28,6 +29,15 @@ const PROGRAM_TYPE_ICONS = {
     NETWORK: { icon: Wifi,       label: 'Network / Infra', color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20',  glow: 'rgba(251,191,36,0.12)'    },
     CLOUD:   { icon: Cloud,      label: 'Cloud Services',  color: 'text-cyan-400',   bg: 'bg-cyan-500/10',   border: 'border-cyan-500/20',   glow: 'rgba(34,211,238,0.12)'    },
     OTHER:   { icon: Bug,        label: 'Other',           color: 'text-gray-400',   bg: 'bg-gray-500/10',   border: 'border-gray-500/20',   glow: 'rgba(148,163,184,0.08)'   },
+};
+
+const PROGRAM_TYPE_ICONS_LIGHT = {
+    WEB:     { icon: Globe,      label: 'Web Application', color: 'text-sky-700',    bg: 'bg-sky-600/10',    border: 'border-sky-600/20',    glow: 'rgba(2,132,199,0.08)'    },
+    API:     { icon: Code2,      label: 'API / Backend',   color: 'text-indigo-700', bg: 'bg-indigo-600/10', border: 'border-indigo-600/20', glow: 'rgba(79,70,229,0.08)'    },
+    MOBILE:  { icon: Smartphone, label: 'Mobile App',      color: 'text-violet-700', bg: 'bg-violet-600/10', border: 'border-violet-600/20', glow: 'rgba(124,58,237,0.08)'   },
+    NETWORK: { icon: Wifi,       label: 'Network / Infra', color: 'text-amber-700',  bg: 'bg-amber-600/10',  border: 'border-amber-600/20',  glow: 'rgba(217,119,6,0.08)'    },
+    CLOUD:   { icon: Cloud,      label: 'Cloud Services',  color: 'text-cyan-700',   bg: 'bg-cyan-600/10',   border: 'border-cyan-600/20',   glow: 'rgba(8,145,178,0.08)'    },
+    OTHER:   { icon: Bug,        label: 'Other',           color: 'text-gray-700',   bg: 'bg-gray-600/10',   border: 'border-gray-600/20',   glow: 'rgba(71,85,105,0.08)'   },
 };
 
 const ASSET_TYPE_ICONS = {
@@ -59,6 +69,8 @@ function formatDate(d) {
 
 /* ─── Invitation Panel ─────────────────────────────────────────────────────── */
 function InvitationsPanel({ programId }) {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const [email, setEmail] = useState('');
     const [isSending, setIsSending] = useState(false);
     const queryClient = useQueryClient();
@@ -115,8 +127,8 @@ function InvitationsPanel({ programId }) {
             {invitations.length > 0 && (
                 <div className="space-y-2 pt-1">
                     {invitations.map(inv => (
-                        <div key={inv.invitation_id} className="flex items-center justify-between py-2 px-3 rounded-xl bg-white/3 border border-white/8">
-                            <span className="text-gray-300 font-mono text-xs">{inv.invited_email}</span>
+                        <div key={inv.invitation_id} className={`flex items-center justify-between py-2 px-3 rounded-xl border ${isLight ? 'bg-black/5 border-black/10' : 'bg-white/3 border-white/8'}`}>
+                            <span className={`font-mono text-xs ${isLight ? 'text-zinc-700' : 'text-gray-300'}`}>{inv.invited_email}</span>
                             <StatusBadge status={inv.status} />
                         </div>
                     ))}
@@ -128,6 +140,8 @@ function InvitationsPanel({ programId }) {
 
 /* ─── Scope Validator Widget ─────────────────────────────────────────────── */
 function ScopeValidator({ inScope, outScope }) {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const [query, setQuery] = useState('');
     const [result, setResult] = useState(null);
 
@@ -153,9 +167,12 @@ function ScopeValidator({ inScope, outScope }) {
     };
 
     return (
-        <div className="mt-6 p-4 rounded-xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+        <div className="mt-6 p-4 rounded-xl space-y-4" style={{ 
+            background: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', 
+            border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.05)' 
+        }}>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Search size={14} className="text-violet-400" /> Test an Asset
+                <Search size={14} className={isLight ? 'text-violet-600' : 'text-violet-400'} /> Test an Asset
             </h3>
             <div className="flex gap-2">
                 <input
@@ -165,7 +182,11 @@ function ScopeValidator({ inScope, outScope }) {
                     className="input flex-1 text-sm"
                 />
                 <button onClick={checkScope}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20 transition-all">
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all ${
+                        isLight 
+                            ? 'bg-violet-600/10 text-violet-700 hover:bg-violet-600/20 border border-violet-600/20' 
+                            : 'bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 border border-violet-500/20'
+                    }`}>
                     Check
                 </button>
             </div>
@@ -175,14 +196,14 @@ function ScopeValidator({ inScope, outScope }) {
                         key={result.status}
                         initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className={`p-3 rounded-lg flex items-start gap-2 text-sm border ${
-                            result.status === 'IN_SCOPE'     ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' :
-                            result.status === 'OUT_OF_SCOPE' ? 'bg-red-500/10     border-red-500/20     text-red-300'     :
-                                                               'bg-gray-500/10    border-gray-500/20    text-gray-300'
+                            result.status === 'IN_SCOPE'     ? (isLight ? 'bg-emerald-600/10 border-emerald-600/20 text-emerald-800' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300') :
+                            result.status === 'OUT_OF_SCOPE' ? (isLight ? 'bg-red-600/10     border-red-600/20     text-red-800'     : 'bg-red-500/10     border-red-500/20     text-red-300')     :
+                                                               (isLight ? 'bg-gray-600/10    border-gray-600/20    text-gray-800'    : 'bg-gray-500/10    border-gray-500/20    text-gray-300')
                         }`}
                     >
-                        {result.status === 'IN_SCOPE'     && <CheckCircle   size={16} className="mt-0.5 text-emerald-400 shrink-0" />}
-                        {result.status === 'OUT_OF_SCOPE' && <X             size={16} className="mt-0.5 text-red-400 shrink-0" />}
-                        {result.status === 'UNKNOWN'      && <AlertTriangle size={16} className="mt-0.5 text-gray-400 shrink-0" />}
+                        {result.status === 'IN_SCOPE'     && <CheckCircle   size={16} className={`mt-0.5 shrink-0 ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`} />}
+                        {result.status === 'OUT_OF_SCOPE' && <X             size={16} className={`mt-0.5 shrink-0 ${isLight ? 'text-red-600' : 'text-red-400'}`} />}
+                        {result.status === 'UNKNOWN'      && <AlertTriangle size={16} className={`mt-0.5 shrink-0 ${isLight ? 'text-gray-600' : 'text-gray-400'}`} />}
                         <div>
                             <div className="font-semibold text-xs uppercase tracking-widest mb-1">
                                 {result.status === 'IN_SCOPE' ? 'In Scope' : result.status === 'OUT_OF_SCOPE' ? 'Out of Scope' : 'Not Found in Scope'}
@@ -198,6 +219,8 @@ function ScopeValidator({ inScope, outScope }) {
 
 /* ─── Apply / Status Sidebar Card ───────────────────────────────────────────── */
 function ApplyCard({ programId, myApp, onApplySuccess }) {
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
     const navigate = useNavigate();
     const [coverLetter, setCoverLetter] = useState('');
     const [isApplying, setIsApplying] = useState(false);
@@ -243,7 +266,7 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                         <ShieldCheck size={22} className="text-emerald-400" />
                     </div>
                     <div>
-                        <p className="text-sm font-semibold text-emerald-300">Approved Researcher</p>
+                        <p className={`text-sm font-semibold ${isLight ? 'text-emerald-700' : 'text-emerald-300'}`}>Approved Researcher</p>
                         <p className="text-xs text-gray-400 mt-1">You have active access to test this program.</p>
                     </div>
                     <button
@@ -275,7 +298,7 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                         <Star size={22} className="text-indigo-400" />
                     </div>
                     <div>
-                        <p className="text-sm font-semibold text-indigo-300">You've Been Selected!</p>
+                        <p className={`text-sm font-semibold ${isLight ? 'text-indigo-700' : 'text-indigo-300'}`}>You've Been Selected!</p>
                         <p className="text-xs text-gray-400 mt-1 leading-relaxed">
                             Sign the NDA to activate your access and start testing.
                         </p>
@@ -303,14 +326,14 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                         <Clock size={22} className="text-amber-400" />
                     </div>
                     <div>
-                        <p className="text-sm font-semibold text-amber-300">Application Under Review</p>
+                        <p className={`text-sm font-semibold ${isLight ? 'text-amber-700' : 'text-amber-300'}`}>Application Under Review</p>
                         <p className="text-xs text-gray-400 mt-1 leading-relaxed">
                             The organization is reviewing your application. You'll be notified of their decision.
                         </p>
                     </div>
-                    <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-amber-500/8 border border-amber-500/15">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                        <span className="text-xs text-amber-400 font-medium">Pending Review</span>
+                    <div className={`flex items-center justify-center gap-2 py-2 px-4 rounded-xl ${isLight ? 'bg-amber-600/10 border border-amber-600/20' : 'bg-amber-500/8 border border-amber-500/15'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isLight ? 'bg-amber-600' : 'bg-amber-400'}`} />
+                        <span className={`text-xs font-medium ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>Pending Review</span>
                     </div>
                     <button
                         onClick={() => navigate('/researcher/applications')}
@@ -335,7 +358,7 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                         <X size={22} className="text-red-400" />
                     </div>
                     <div>
-                        <p className="text-sm font-semibold text-red-300">Application Not Accepted</p>
+                        <p className={`text-sm font-semibold ${isLight ? 'text-red-700' : 'text-red-300'}`}>Application Not Accepted</p>
                         <p className="text-xs text-gray-400 mt-1">This application was not approved.</p>
                     </div>
                 </div>
@@ -347,7 +370,10 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
     return (
         <motion.div variants={slideRight} initial="hidden" animate="visible"
             className="rounded-2xl p-5 sticky top-6"
-            style={{ background: '#0b0d14', border: '1px solid rgba(99,102,241,0.22)' }}
+            style={{ 
+                background: isLight ? '#ffffff' : '#0b0d14', 
+                border: isLight ? '1px solid rgba(99,102,241,0.18)' : '1px solid rgba(99,102,241,0.22)' 
+            }}
         >
             <div>
                 <div className="flex items-center gap-3 mb-4">
@@ -356,7 +382,7 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                     </div>
                     <div>
                         <h3 className="text-sm font-semibold text-white">Apply to Test</h3>
-                        <p className="text-xs text-indigo-400/60 mt-0.5">Submit your application</p>
+                        <p className={`text-xs mt-0.5 ${isLight ? 'text-indigo-600/70' : 'text-indigo-400/60'}`}>Submit your application</p>
                     </div>
                 </div>
                 <p className="text-xs text-gray-400 leading-relaxed mb-5">
@@ -404,6 +430,8 @@ export default function ProgramDetail() {
     const navigate = useNavigate();
     const { user } = useAuthStore();
     const queryClient = useQueryClient();
+    const { theme } = useThemeStore();
+    const isLight = theme === 'light';
 
     /* ── Data fetching ── */
     const { data: program, isLoading } = useQuery({
@@ -464,7 +492,9 @@ export default function ProgramDetail() {
     }
 
     /* ── Derived values ── */
-    const typeInfo = PROGRAM_TYPE_ICONS[program.program_type] || PROGRAM_TYPE_ICONS.OTHER;
+    const typeInfo = isLight
+        ? (PROGRAM_TYPE_ICONS_LIGHT[program.program_type] || PROGRAM_TYPE_ICONS_LIGHT.OTHER)
+        : (PROGRAM_TYPE_ICONS[program.program_type] || PROGRAM_TYPE_ICONS.OTHER);
     const TypeIcon = typeInfo.icon;
     const rc       = program.reward_config;
     const inScope  = scopes.filter(s => s.is_in_scope);
@@ -487,6 +517,26 @@ export default function ProgramDetail() {
     const hasRewards = !!rc;
     const hasPolicies = program.setting?.disclosure_policy || program.setting?.testing_limitation || program.setting?.safe_harbor != null;
 
+    const getTierColor = (key, isLightMode) => {
+        if (isLightMode) {
+            switch (key) {
+                case 'low': return 'text-sky-700';
+                case 'medium': return 'text-amber-700';
+                case 'high': return 'text-orange-700';
+                case 'critical': return 'text-red-700';
+                default: return '';
+            }
+        } else {
+            switch (key) {
+                case 'low': return 'text-sky-400';
+                case 'medium': return 'text-amber-400';
+                case 'high': return 'text-orange-400';
+                case 'critical': return 'text-red-400';
+                default: return '';
+            }
+        }
+    };
+
     return (
         <div className="max-w-5xl mx-auto pb-16 space-y-5">
 
@@ -504,7 +554,10 @@ export default function ProgramDetail() {
             <motion.div
                 variants={fadeUp} initial="hidden" animate="visible"
                 className="relative rounded-[24px] p-6 sm:p-7 overflow-hidden"
-                style={{ background: '#0b0d14', border: `1px solid rgba(255,255,255,0.08)` }}
+                style={{ 
+                    background: isLight ? '#ffffff' : '#0b0d14', 
+                    border: isLight ? '1px solid rgba(94, 106, 210, 0.16)' : '1px solid rgba(255,255,255,0.08)' 
+                }}
             >
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-start gap-6">
                     {/* Type icon */}
@@ -553,7 +606,11 @@ export default function ProgramDetail() {
                                 {tags.map((t, i) => (
                                     <button key={i}
                                         onClick={() => navigate('/researcher/programs', { state: { search: t } })}
-                                        className="flex items-center gap-1.5 bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-xs font-medium px-3 py-1 rounded-lg hover:bg-indigo-500/25 transition-colors">
+                                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-lg transition-colors border ${
+                                            isLight 
+                                                ? 'bg-indigo-600/10 border-indigo-600/20 text-indigo-700 hover:bg-indigo-600/20' 
+                                                : 'bg-indigo-500/15 border-indigo-500/25 text-indigo-300 hover:bg-indigo-500/25'
+                                        }`}>
                                         <Tag size={10} />{t}
                                     </button>
                                 ))}
@@ -573,8 +630,12 @@ export default function ProgramDetail() {
                                 </div>
                             )}
                             {/* Bounty badge */}
-                            <div className="flex items-center gap-2 text-indigo-300 bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20">
-                                <Zap size={14} className="text-indigo-400" />
+                            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
+                                isLight 
+                                    ? 'text-indigo-700 bg-indigo-600/10 border-indigo-600/20' 
+                                    : 'text-indigo-300 bg-indigo-500/10 border-indigo-500/20'
+                            }`}>
+                                <Zap size={14} className={isLight ? 'text-indigo-600' : 'text-indigo-400'} />
                                 <span className="text-base tracking-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                                     {isVDP
                                         ? 'VDP / Points Program'
@@ -583,8 +644,12 @@ export default function ProgramDetail() {
                                 </span>
                             </div>
                             {program.vpn_enabled && (
-                                <div className="flex items-center gap-1.5 text-xs text-amber-300 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">
-                                    <ShieldCheck size={13} className="text-amber-400" />
+                                <div className={`flex items-center gap-1.5 text-xs px-3 py-1 rounded-lg border ${
+                                    isLight 
+                                        ? 'text-amber-700 bg-amber-600/10 border-amber-600/20' 
+                                        : 'text-amber-300 bg-amber-500/10 border-amber-500/20'
+                                }`}>
+                                    <ShieldCheck size={13} className={isLight ? 'text-amber-600' : 'text-amber-400'} />
                                     VPN access required - {program.vpn_mode === 'CYPHER_MANAGED' ? 'Cypher-managed WireGuard' : 'Organization credentials'}
                                 </div>
                             )}
@@ -594,11 +659,11 @@ export default function ProgramDetail() {
 
                 {/* Description */}
                 {program.description && (
-                    <div className="mt-6 pt-5 border-t border-white/8">
+                    <div className={`mt-6 pt-5 border-t ${isLight ? 'border-zinc-200' : 'border-white/8'}`}>
                         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                             <BookOpen size={13} /> Program Overview
                         </p>
-                        <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">{program.description}</p>
+                        <p className={`text-sm leading-relaxed whitespace-pre-wrap ${isLight ? 'text-zinc-800' : 'text-gray-200'}`}>{program.description}</p>
                     </div>
                 )}
             </motion.div>
@@ -612,20 +677,26 @@ export default function ProgramDetail() {
                     {/* Bounty Rewards */}
                     <Section>
                         <div className="rounded-2xl p-6 sm:p-7"
-                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
+                            style={{ 
+                                background: isLight ? '#ffffff' : '#0b0d14', 
+                                border: isLight ? '1px solid rgba(94, 106, 210, 0.16)' : '1px solid rgba(255,255,255,0.08)' 
+                            }}>
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
                                 <ShieldAlert size={15} className="text-amber-400" /> Bounty Rewards (EGP)
                             </h2>
 
                             {!hasRewards ? (
-                                <div className="flex items-start gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                                <div className={`flex items-start gap-3 p-4 rounded-xl border ${isLight ? 'bg-black/2 border-black/5' : 'bg-white/[0.02] border-white/5'}`}>
                                     <AlertTriangle size={14} className="text-gray-500 shrink-0 mt-0.5" />
                                     <p className="text-sm text-gray-500">Reward configuration not yet published.</p>
                                 </div>
                             ) : isVDP ? (
                                 /* VDP / no bounty */
                                 <div className="flex flex-col items-center justify-center py-8 space-y-3 rounded-xl"
-                                    style={{ background: 'rgba(99,102,241,0.04)', border: '1px solid rgba(99,102,241,0.12)' }}>
+                                    style={{ 
+                                        background: isLight ? 'rgba(99,102,241,0.03)' : 'rgba(99,102,241,0.04)', 
+                                        border: isLight ? '1px solid rgba(99,102,241,0.18)' : '1px solid rgba(99,102,241,0.12)' 
+                                    }}>
                                     <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
                                         <ShieldCheck size={22} className="text-indigo-400" />
                                     </div>
@@ -644,10 +715,11 @@ export default function ProgramDetail() {
                                         {activeTiers.map(({ key, label, color, bg, border }) => {
                                             const min = rc[key]?.[0];
                                             const max = rc[key]?.[1];
+                                            const computedColor = getTierColor(key, isLight);
                                             return (
                                                 <motion.div key={key} variants={staggerItem}
                                                     className={`p-4 rounded-xl border text-center ${bg} ${border}`}>
-                                                    <div className={`text-xs font-semibold uppercase tracking-wider mb-2 ${color}`}>{label}</div>
+                                                    <div className={`text-xs font-semibold uppercase tracking-wider mb-2 ${computedColor}`}>{label}</div>
                                                     <div className="text-lg font-bold text-white">{fmt(min)}</div>
                                                     <div className="text-xs text-gray-500 mt-0.5">to {fmt(max)}</div>
                                                 </motion.div>
@@ -658,14 +730,18 @@ export default function ProgramDetail() {
                                     {/* Visual bar chart — only when critical max > 0 */}
                                     {highestMax > 0 && (
                                         <div className="p-5 rounded-xl space-y-3"
-                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                            style={{ 
+                                                background: isLight ? 'rgba(0,0,0,0.015)' : 'rgba(255,255,255,0.02)', 
+                                                border: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' 
+                                            }}>
                                             <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-4">Reward Structure</p>
                                             {activeTiers.map(({ key, label, color, bar }) => {
                                                 const max = Number(rc[key]?.[1] ?? 0);
                                                 const pct = highestMax > 0 ? Math.round((max / highestMax) * 100) : 0;
+                                                const computedColor = getTierColor(key, isLight);
                                                 return (
                                                     <div key={key} className="flex items-center gap-4">
-                                                        <span className={`text-xs font-medium w-14 shrink-0 ${color}`}>{label}</span>
+                                                        <span className={`text-xs font-medium w-14 shrink-0 ${computedColor}`}>{label}</span>
                                                         <div className="flex-1 h-4 bg-white/5 rounded-full overflow-hidden">
                                                             <motion.div
                                                                 initial={{ width: 0 }}
@@ -691,7 +767,10 @@ export default function ProgramDetail() {
                     {/* Vulnerability Scope */}
                     <Section delay={0.04}>
                         <div className="rounded-2xl p-6 sm:p-7"
-                            style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
+                            style={{ 
+                                background: isLight ? '#ffffff' : '#0b0d14', 
+                                border: isLight ? '1px solid rgba(94, 106, 210, 0.16)' : '1px solid rgba(255,255,255,0.08)' 
+                            }}>
                             <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
                                 <CheckCircle size={15} className="text-emerald-400" /> Vulnerability Scope
                             </h2>
@@ -709,24 +788,33 @@ export default function ProgramDetail() {
                                             <Lock size={22} className="text-amber-400" />
                                         </div>
                                         <div>
-                                            <p className="text-sm font-semibold text-amber-200">Scope Locked</p>
+                                            <p className={`text-sm font-semibold ${isLight ? 'text-amber-700' : 'text-amber-200'}`}>Scope Locked</p>
                                             <p className="text-xs text-gray-400 mt-2 leading-relaxed max-w-xs mx-auto">
                                                 Full scope details are revealed after your application is approved and the NDA is signed.
                                             </p>
                                         </div>
                                         <div className="flex flex-col sm:flex-row gap-3 pt-1 w-full max-w-xs">
                                             <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
-                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                style={{ 
+                                                    background: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)', 
+                                                    border: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' 
+                                                }}>
                                                 <CheckSquare size={12} className="text-amber-400" /> Apply
                                             </div>
                                             <div className="text-gray-600 hidden sm:flex items-center">→</div>
                                             <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
-                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                style={{ 
+                                                    background: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)', 
+                                                    border: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' 
+                                                }}>
                                                 <FileText size={12} className="text-amber-400" /> Sign NDA
                                             </div>
                                             <div className="text-gray-600 hidden sm:flex items-center">→</div>
                                             <div className="flex-1 flex items-center gap-2 justify-center py-2.5 px-3 rounded-xl text-xs font-medium text-gray-400"
-                                                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                                style={{ 
+                                                    background: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)', 
+                                                    border: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.06)' 
+                                                }}>
                                                 <Globe size={12} className="text-emerald-400" /> View Scope
                                             </div>
                                         </div>
@@ -747,15 +835,22 @@ export default function ProgramDetail() {
                                                 return (
                                                     <motion.div key={i} variants={staggerItem}
                                                         className="flex items-center gap-3 p-3.5 rounded-xl group hover:border-emerald-500/25 transition-all"
-                                                        style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)' }}>
-                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                                                        style={{ 
+                                                            background: isLight ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.04)', 
+                                                            border: isLight ? '1px solid rgba(16,185,129,0.2)' : '1px solid rgba(16,185,129,0.12)' 
+                                                        }}>
+                                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                                                            isLight ? 'bg-emerald-600/10 border-emerald-600/20 text-emerald-700' : 'bg-emerald-500/12 border-emerald-500/20 text-emerald-400'
+                                                        }`}>
                                                             <AssetIcon size={14} />
                                                         </div>
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-sm font-mono font-medium text-white truncate">{s.asset_identifier}</div>
                                                             {noteText && <div className="text-xs text-gray-500 truncate mt-0.5">{noteText}</div>}
                                                         </div>
-                                                        <span className="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/18 px-2.5 py-0.5 rounded-full shrink-0">
+                                                        <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0 border ${
+                                                            isLight ? 'text-emerald-700 bg-emerald-600/10 border-emerald-600/20' : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/18'
+                                                        }`}>
                                                             {assetType === 'OTHER' ? 'Asset' : assetType}
                                                         </span>
                                                     </motion.div>
@@ -770,9 +865,14 @@ export default function ProgramDetail() {
                                             </p>
                                             {outScope.map((s, i) => (
                                                 <motion.div key={i} variants={staggerItem}
-                                                    className="flex items-center gap-3 p-3.5 rounded-xl"
-                                                    style={{ background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.12)' }}>
-                                                    <div className="w-8 h-8 rounded-lg bg-red-500/12 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0">
+                                                    className="flex items-center gap-3 p-3.5 rounded-xl border"
+                                                    style={{ 
+                                                        background: isLight ? 'rgba(239,68,68,0.06)' : 'rgba(239,68,68,0.04)', 
+                                                        border: isLight ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(239,68,68,0.12)' 
+                                                    }}>
+                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                                                        isLight ? 'bg-red-600/10 border-red-600/20 text-red-700' : 'bg-red-500/12 border-red-500/20 text-red-400'
+                                                    }`}>
                                                         <X size={14} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
@@ -798,7 +898,10 @@ export default function ProgramDetail() {
                     {hasPolicies && (
                         <Section delay={0.06}>
                             <div className="rounded-2xl p-6 sm:p-7 space-y-5"
-                                style={{ background: '#0b0d14', border: '1px solid rgba(255,255,255,0.08)' }}>
+                                style={{ 
+                                    background: isLight ? '#ffffff' : '#0b0d14', 
+                                    border: isLight ? '1px solid rgba(94, 106, 210, 0.16)' : '1px solid rgba(255,255,255,0.08)' 
+                                }}>
                                 <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                                     <FileText size={15} className="text-violet-400" /> Program Policies
                                 </h2>
@@ -834,7 +937,10 @@ export default function ProgramDetail() {
                                     <div>
                                         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Disclosure Policy</p>
                                         <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap rounded-xl p-4"
-                                            style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                            style={{ 
+                                                background: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', 
+                                                border: isLight ? '1px solid rgba(0,0,0,0.06)' : '1px solid rgba(255,255,255,0.05)' 
+                                            }}>
                                             {program.setting.disclosure_policy}
                                         </p>
                                     </div>
@@ -874,7 +980,10 @@ export default function ProgramDetail() {
                     <motion.div
                         variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.12 }}
                         className="rounded-2xl p-5"
-                        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                        style={{ 
+                            background: isLight ? '#ffffff' : 'rgba(255,255,255,0.02)', 
+                            border: isLight ? '1px solid rgba(94, 106, 210, 0.16)' : '1px solid rgba(255,255,255,0.06)' 
+                        }}
                     >
                         <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-4">Program Info</h3>
                         {[
@@ -886,7 +995,7 @@ export default function ProgramDetail() {
                             ...(program.setting?.sla_initial_response_days ? [{ label: 'Response SLA', value: `${program.setting.sla_initial_response_days}d` }] : []),
                             ...(program.setting?.sla_resolution_days ? [{ label: 'Resolution SLA', value: `${program.setting.sla_resolution_days}d` }] : []),
                         ].map(({ label, value }) => value && (
-                            <div key={label} className="flex justify-between items-center py-2.5 border-b border-white/5 last:border-0">
+                            <div key={label} className={`flex justify-between items-center py-2.5 border-b last:border-0 ${isLight ? 'border-zinc-200' : 'border-white/5'}`}>
                                 <span className="text-xs font-medium text-gray-500">{label}</span>
                                 <span className="text-xs text-gray-300">{value}</span>
                             </div>
@@ -898,7 +1007,10 @@ export default function ProgramDetail() {
                         <motion.div
                             variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.2 }}
                             className="rounded-2xl p-5 space-y-3"
-                            style={{ background: 'rgba(99,102,241,0.03)', border: '1px solid rgba(99,102,241,0.12)' }}
+                            style={{ 
+                                background: isLight ? 'rgba(99,102,241,0.05)' : 'rgba(99,102,241,0.03)', 
+                                border: isLight ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.12)' 
+                            }}
                         >
                             <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider">How It Works</h3>
                             {[
@@ -908,7 +1020,9 @@ export default function ProgramDetail() {
                                 { num: '4', label: 'Report & Earn', desc: 'Submit bugs and get paid' },
                             ].map(({ num, label, desc }) => (
                                 <div key={num} className="flex items-start gap-3">
-                                    <div className="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold shrink-0 mt-0.5" style={{ fontSize: '10px' }}>{num}</div>
+                                    <div className={`w-5 h-5 rounded-full flex items-center justify-center font-bold shrink-0 mt-0.5 ${
+                                        isLight ? 'bg-indigo-600/10 border border-indigo-600/20 text-indigo-700' : 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-400'
+                                    }`} style={{ fontSize: '10px' }}>{num}</div>
                                     <div>
                                         <p className="text-xs font-semibold text-white">{label}</p>
                                         <p className="text-xs text-gray-500">{desc}</p>
@@ -923,14 +1037,16 @@ export default function ProgramDetail() {
             {/* Hall of Fame */}
             {hallOfFame.length > 0 && (
                 <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ delay: 0.2 }}
-                    className="bg-[#0b0d14] border border-white/10 rounded-[24px] p-6">
+                    className={`border rounded-[24px] p-6 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0b0d14] border-white/10'}`}>
                     <h2 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
                         <Trophy size={15} className="text-yellow-400" /> Hall of Fame
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                         {hallOfFame.map((r, idx) => (
                             <div key={r.researcher_id || idx}
-                                className="flex flex-col items-center gap-2 p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center hover:border-yellow-500/20 transition-colors">
+                                className={`flex flex-col items-center gap-2 p-4 rounded-2xl text-center hover:border-yellow-500/20 transition-colors border ${
+                                    isLight ? 'bg-black/2 border-black/5' : 'bg-white/[0.02] border-white/5'
+                                }`}>
                                 <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/20 flex items-center justify-center text-indigo-300 font-semibold text-sm">
                                     {r.username?.[0]?.toUpperCase() || '?'}
                                 </div>
