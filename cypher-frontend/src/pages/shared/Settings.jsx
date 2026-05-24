@@ -1353,8 +1353,8 @@ function KYCSection({ user }) {
     if (status === 'APPROVED') {
         return (
             <PremiumCard title="Identity Validation" icon={ShieldCheck}>
-                <div className="p-10 bg-emerald-500/5 border border-emerald-500/10 rounded-[48px] flex items-center gap-10">
-                    <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20 shadow-xl shadow-emerald-500/10">
+                <div className="p-6 sm:p-10 bg-emerald-500/5 border border-emerald-500/10 rounded-[32px] sm:rounded-[48px] flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-6 sm:gap-10">
+                    <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20 shadow-xl shadow-emerald-500/10 shrink-0">
                         <ShieldCheck size={40} />
                     </div>
                     <div>
@@ -1393,15 +1393,15 @@ function KYCSection({ user }) {
         <PremiumCard title="Identity Validation" icon={ScanFace}>
             <div className="space-y-10">
                 {kycStatus && cfg && (
-                    <div className={`p-10 rounded-[48px] border flex flex-col md:flex-row items-center gap-10 ${cfg.class}`}>
-                        <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
+                    <div className={`p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${cfg.class}`}>
+                        <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 shrink-0">
                             <cfg.icon size={32} className={status === 'PROCESSING' ? 'animate-spin' : ''} />
                         </div>
                         <div className="flex-1 text-center md:text-left">
                             <h4 className="text-lg font-semibold tracking-tighter uppercase mb-2">Status: {cfg.label}</h4>
                             <p className="text-sm font-medium opacity-70 leading-relaxed">{cfg.text}</p>
                             {kycStatus.admin_feedback && (
-                                <div className="mt-6 p-4 bg-black/20 rounded-2xl border border-white/5 text-xs font-mono tracking-tighter">
+                                <div className="mt-6 p-4 bg-black/20 rounded-2xl border border-white/5 text-xs font-mono tracking-tighter text-left">
                                     <span className="text-red-400 font-bold uppercase mr-2">Admin Feedback:</span>
                                     {kycStatus.admin_feedback}
                                 </div>
@@ -1412,7 +1412,7 @@ function KYCSection({ user }) {
 
                 {(!kycStatus || status === 'REJECTED') && !showWizard && (
                     <div className="space-y-8">
-                        <div className="p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[48px] relative overflow-hidden">
+                        <div className="p-6 sm:p-10 bg-indigo-500/5 border border-indigo-500/10 rounded-[32px] sm:rounded-[48px] relative overflow-hidden">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[120px] pointer-events-none" />
                             <div className="relative z-10">
                                 <h3 className="text-lg font-semibold text-white tracking-widest uppercase mb-6">Verify Your Identity</h3>
@@ -1421,13 +1421,13 @@ function KYCSection({ user }) {
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                                     {['Upload ID Document', 'Personal Details', 'Face Verification'].map((step, i) => (
                                         <div key={i} className="flex items-center gap-4 bg-black/20 border border-white/5 p-5 rounded-3xl">
-                                            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-semibold">{i + 1}</div>
+                                            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-semibold shrink-0">{i + 1}</div>
                                             <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{step}</span>
                                         </div>
                                     ))}
                                 </div>
 
-                                <button onClick={() => setShowWizard(true)} className="px-12 py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
+                                <button onClick={() => setShowWizard(true)} className="px-8 sm:px-12 py-4 sm:py-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-3xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-4">
                                     <ScanFace size={18} /> Start Verification
                                 </button>
                             </div>
@@ -1436,7 +1436,7 @@ function KYCSection({ user }) {
                 )}
 
                 {showWizard && (
-                    <div className="p-8 bg-black/40 border border-white/5 rounded-[48px]">
+                    <div className="p-4 sm:p-8 bg-black/40 border border-white/5 rounded-[24px] sm:rounded-[48px]">
                         <KYCWizard onComplete={handleWizardComplete} onCancel={() => setShowWizard(false)} />
                     </div>
                 )}
@@ -1737,10 +1737,10 @@ function CertificationsTab({ certifications, onOpenModal, onEditCertification, o
 function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, selectedFile, onFileChange, isUploading }) {
     const fileInputRef = useRef(null);
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl bg-[#0a0a0c] border border-white/10 rounded-[56px] p-12 relative overflow-hidden shadow-2xl shadow-black/50 overflow-y-auto max-h-[90vh] no-scrollbar">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-xl">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl bg-[#0a0a0c] border border-white/10 rounded-[32px] sm:rounded-[56px] p-6 sm:p-12 relative overflow-hidden shadow-2xl shadow-black/50 overflow-y-auto max-h-[90vh] no-scrollbar">
                 <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
-                <div className="flex items-start justify-between mb-12">
+                <div className="flex items-start justify-between mb-8 sm:mb-12">
                     <div>
                         <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase mb-2">Sync Structural Credential</h3>
                         <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">Metadata integration for capability verification.</p>
@@ -1750,8 +1750,8 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                     </button>
                 </div>
 
-                <form onSubmit={onSubmit} className="space-y-10">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <form onSubmit={onSubmit} className="space-y-8 sm:space-y-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                         <div className="space-y-3">
                             <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Credential Designation</label>
                             <input value={form.name} onChange={(e) => onFieldChange('name', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" placeholder="OSCP, CEH, etc..." />
@@ -1762,7 +1762,7 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                         <div className="space-y-3">
                             <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Issue Timestamp</label>
                             <input type="month" value={form.issueDate} onChange={(e) => onFieldChange('issueDate', e.target.value)} required className="w-full bg-black/40 border border-white/5 rounded-3xl p-5 text-sm text-white font-semibold outline-none focus:border-indigo-500/50" />
@@ -1775,7 +1775,7 @@ function CertificationModal({ form, onFieldChange, onClose, onSubmit, editMode, 
 
                     <div className="space-y-3">
                         <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Verification Metadata</label>
-                        <div className="p-8 bg-black/40 border border-white/5 rounded-[40px] flex flex-col items-center gap-6">
+                        <div className="p-5 sm:p-8 bg-black/40 border border-white/5 rounded-2xl sm:rounded-[40px] flex flex-col items-center gap-6">
                             {(selectedFile || form.fileUrl) ? (
                                 <div className="flex items-center gap-6 w-full">
                                     <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20">
@@ -2124,12 +2124,12 @@ function SkillsInterestsSection({ user }) {
         <div className="space-y-10">
             <PremiumCard title="Researcher Capability Matrix" icon={Zap}>
                 <div className="space-y-10">
-                    <div className="flex gap-2 p-1.5 bg-white/5 border border-white/5 rounded-2xl w-fit">
+                    <div className="flex gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-white/5 border border-white/5 rounded-xl sm:rounded-2xl w-full sm:w-fit overflow-x-auto no-scrollbar shrink-0">
                         {SKILLS_INTERESTS_SUB_TABS.map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => setSubTab(tab)}
-                                className={`px-6 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all ${
+                                className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${
                                     subTab === tab ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-400 hover:text-white'
                                 }`}
                             >
@@ -2227,7 +2227,7 @@ function AppearanceSection() {
 
     return (
         <PremiumCard title="Theme" icon={Monitor}>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {THEME_OPTIONS.map(({ value, label, icon: Icon, desc }) => {
                     const active = theme === value;
                     return (
