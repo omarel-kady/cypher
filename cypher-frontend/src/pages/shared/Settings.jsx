@@ -2380,11 +2380,17 @@ export default function Settings() {
 
     const TABS = (() => {
         if (user?.user_type === 'RESEARCHER') return ALL_TABS;
-        return ALL_TABS.filter(t => t !== 'Skills & Interests');
+        if (user?.user_type === 'ORG_MEMBER') {
+            return ['Profile', 'Security', 'Organization', 'Appearance'];
+        }
+        return ['Profile', 'Security', 'Appearance'];
     })();
 
     useEffect(() => {
-        if (user?.user_type !== 'RESEARCHER' && tab === 'Skills & Interests') {
+        if (user?.user_type !== 'RESEARCHER' && (tab === 'Skills & Interests' || tab === 'Verification')) {
+            setTab('Profile');
+        }
+        if (user?.user_type !== 'ORG_MEMBER' && tab === 'Organization') {
             setTab('Profile');
         }
     }, [tab, user?.user_type]);
@@ -2394,6 +2400,7 @@ export default function Settings() {
         'Security': ShieldCheck,
         'Verification': FileText,
         'Skills & Interests': Zap,
+        'Organization': Building2,
         'Appearance': Moon,
     };
 
@@ -2402,6 +2409,7 @@ export default function Settings() {
         'Security':           'Manage your password and two-factor authentication.',
         'Verification':       'Complete identity verification to unlock all platform features.',
         'Skills & Interests': 'Showcase your technical skills, certifications, and experience.',
+        'Organization':       'Manage your organization profile and public metadata.',
         'Appearance':         'Choose your preferred color theme for the interface.',
     };
 
@@ -2446,6 +2454,7 @@ export default function Settings() {
                 {tab === 'Security'          && <SecuritySection user={user} />}
                 {tab === 'Verification'      && <KYCSection user={user} />}
                 {tab === 'Skills & Interests' && <SkillsInterestsSection user={user} />}
+                {tab === 'Organization'      && <OrgSettingsSection />}
                 {tab === 'Appearance'        && <AppearanceSection />}
             </motion.div>
         </div>

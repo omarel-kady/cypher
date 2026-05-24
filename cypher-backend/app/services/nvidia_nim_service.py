@@ -414,11 +414,50 @@ def analyze_organization_document(
         safe_type = _sanitize(document_type, 100)
         safe_desc = _sanitize(user_description, 300)
 
+        # Map enum type to clear, descriptive text
+        doc_type_labels = {
+            "BUSINESS_REG": "Business Registration / Commercial Register Document",
+            "PASSPORT": "Certificate of Incorporation Document",
+            "NATIONAL_ID": "Tax Registration Certificate / Tax Card Document",
+            "OTHER": "Official Business / Organization Document"
+        }
+        display_type = doc_type_labels.get(document_type, "Official Business Document")
+
+        # Specific verification guidelines based on document type
+        if document_type == "BUSINESS_REG":
+            specific_guidelines = (
+                "Ensure the document is a valid Commercial Register or Business Registration document. "
+                "Check if it contains a registered company name, active registration/commercial number, "
+                "incorporation details, and official government or regulatory agency stamps/signatures."
+            )
+        elif document_type == "PASSPORT":
+            specific_guidelines = (
+                "Ensure the document is a valid Certificate of Incorporation. "
+                "Verify it clearly states the legal company name, incorporation date, "
+                "jurisdiction/governing authority, and official corporate registration seals or signatures."
+            )
+        elif document_type == "NATIONAL_ID":
+            specific_guidelines = (
+                "Ensure the document is a valid Tax Registration Certificate, Tax Card, or official Tax Document. "
+                "Check for a Tax Identification Number (TIN), company or taxpayer name, "
+                "the issuing tax authority, and validity dates or active status markers."
+            )
+        else:
+            specific_guidelines = (
+                "Ensure the document is a valid official business or organization document. "
+                "Check if it contains clear organization identifying information, active status indicators, "
+                "and official stamps, seals, or authoritative signatures."
+            )
+
         prompt_text = (
             f"You are a strict KYC/KYB Business Document Analyst. "
-            f"The user claims this is a '{safe_type}'. Description: '{safe_desc}'. "
-            "Analyze the document. Respond ONLY with valid JSON:\n"
-            '{"score":"GOOD"|"MODERATE"|"BAD","feedback":"2-3 sentence assessment."}'
+            f"Your task is to analyze the uploaded organization document and verify its authenticity.\n\n"
+            f"Expected Document Type: {display_type}\n"
+            f"User Description / Reference: '{safe_desc}'\n\n"
+            f"Verification Guidelines:\n{specific_guidelines}\n\n"
+            "Assess the visual quality, presence of required corporate details, seals, signatures, and relevance. "
+            "Respond ONLY with valid JSON (no markdown formatting, no extra text):\n"
+            '{"score":"GOOD"|"MODERATE"|"BAD","feedback":"2-3 sentence detailed assessment of the document validity."}'
         )
 
         raw = _call_with_retry(
