@@ -96,7 +96,7 @@ function CircularProgress({ value, max = 100, label, color, subtext, icon: Icon 
 function BenchmarkCircle({ benchmark }) {
     const grade = benchmark?.grade ?? 'B';
     const score = Number(benchmark?.overall_score ?? 82);
-    
+
     // Choose beautiful gradient & color tokens
     const gradeTheme = {
         A: { color: '#10b981', bgGlow: 'rgba(16,185,129,0.06)', gradFrom: '#34d399', gradTo: '#059669', bgBorder: 'border-emerald-500/20', textGlow: 'drop-shadow-[0_0_12px_rgba(16,185,129,0.4)]' },
@@ -110,12 +110,12 @@ function BenchmarkCircle({ benchmark }) {
 
     return (
         <PremiumCard title="Security Grade" icon={Globe} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
-                <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
+                <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
                     <div className="absolute inset-4 rounded-full blur-[20px] transition-all duration-1000" style={{ background: gradeTheme.bgGlow }} />
-                    <svg className="w-36 h-36 sm:w-40 sm:h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
+                    <svg className="w-40 h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
                         <defs>
                             <linearGradient id={`grad-sec-${grade}`} x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stopColor={gradeTheme.gradFrom} />
@@ -191,12 +191,12 @@ function ReputationCircle({ score }) {
 
     return (
         <PremiumCard title="Org Reputation" icon={Star} className="flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-6 w-full mt-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 w-full mt-4">
                 {/* Visual Gauge */}
-                <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
+                <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
                     {/* Glowing backlight ring */}
                     <div className="absolute inset-4 rounded-full blur-[20px] transition-all duration-1000" style={{ background: bgGlow }} />
-                    <svg className="w-36 h-36 sm:w-40 sm:h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
+                    <svg className="w-40 h-40 -rotate-90 relative z-10" viewBox="0 0 100 100">
                         <defs>
                             <linearGradient id="grad-rep" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stopColor={gradFrom} />
@@ -584,7 +584,7 @@ export default function OrgDashboard() {
             </ScrollReveal>
 
             {/* ── KPI Grid Section ── */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 <StaggerChildren.Item>
                     <PremiumStatBox
                         title="Active Programs"
@@ -674,12 +674,11 @@ export default function OrgDashboard() {
 
             {/* ── Tabs Selector ── */}
             <ScrollReveal>
-                <div className="relative z-10 flex border-b border-white/5 p-1 bg-white/[0.01] rounded-2xl w-full sm:max-w-md">
+                <div className="relative z-10 flex border-b border-white/5 p-1 bg-white/[0.01] rounded-2xl max-w-md">
                     <button
                         onClick={() => setActiveTab('analytics')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${
-                            activeTab === 'analytics' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
-                        }`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${activeTab === 'analytics' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
+                            }`}
                     >
                         <BarChart3 size={14} className={activeTab === 'analytics' ? 'text-indigo-400' : ''} />
                         Analytics
@@ -689,9 +688,8 @@ export default function OrgDashboard() {
                     </button>
                     <button
                         onClick={() => setActiveTab('actions_team')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${
-                            activeTab === 'actions_team' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
-                        }`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${activeTab === 'actions_team' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
+                            }`}
                     >
                         <Activity size={14} className={activeTab === 'actions_team' ? 'text-indigo-400' : ''} />
                         Actions & Team
@@ -715,23 +713,23 @@ export default function OrgDashboard() {
 
                         <PremiumCard title="AI Copilot Performance" icon={Zap}>
                             <div className="grid grid-cols-2 gap-3 mb-4 h-full">
-                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">Avg Triage Speed</span>
                                     <span className="text-2xl font-black text-emerald-400 tracking-tight flex items-baseline gap-1">
                                         2.1s <span className="text-[9px] text-gray-600 font-normal lowercase tracking-normal">AI auto-check</span>
                                     </span>
                                 </div>
-                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">Deduplicated</span>
                                     <span className="text-2xl font-black text-indigo-400 tracking-tight flex items-baseline gap-1">
                                         28 <span className="text-[9px] text-gray-600 font-normal lowercase tracking-normal">reports</span>
                                     </span>
                                 </div>
-                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">AI Accuracy Rate</span>
                                     <span className="text-2xl font-black text-white tracking-tight">98.4%</span>
                                 </div>
-                                <div className="p-3 xl:p-4 bg-white/[0.01] border border-white/5 rounded-xl xl:rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
+                                <div className="p-4 bg-white/[0.01] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-center">
                                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1 block">SLA Response Rate</span>
                                     <span className="text-2xl font-black text-emerald-400 tracking-tight">100%</span>
                                 </div>
@@ -802,8 +800,8 @@ export default function OrgDashboard() {
                                                 data={appStatusData}
                                                 cx="50%"
                                                 cy="50%"
-                                                innerRadius="60%"
-                                                outerRadius="80%"
+                                                innerRadius={82}
+                                                outerRadius={108}
                                                 paddingAngle={4}
                                                 dataKey="value"
                                                 startAngle={90}
@@ -816,7 +814,7 @@ export default function OrgDashboard() {
                                             <Tooltip content={<ChartTooltip />} />
                                         </PieChart>
                                     </ResponsiveContainer>
-                                    
+
                                     {/* Glassmorphic digital core metric inside the donut */}
                                     <div className="absolute flex flex-col items-center justify-center pointer-events-none">
                                         <span className="text-3xl font-black text-white font-mono drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]">
@@ -906,9 +904,8 @@ export default function OrgDashboard() {
                                                         <span className="text-xs font-bold text-white uppercase font-mono tracking-tight">
                                                             {app.researcher?.hacker_alias || 'Elite Researcher'}
                                                         </span>
-                                                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${
-                                                            status === 'PENDING_ESCROW' ? 'text-red-400 bg-red-500/10 border-red-500/20' : 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20'
-                                                        }`}>
+                                                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${status === 'PENDING_ESCROW' ? 'text-red-400 bg-red-500/10 border-red-500/20' : 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20'
+                                                            }`}>
                                                             <span className={`w-1 h-1 rounded-full shrink-0 ${status === 'PENDING_ESCROW' ? 'bg-red-400 animate-pulse' : 'bg-indigo-400'}`} />
                                                             {status === 'PENDING_ESCROW' ? 'PAYMENT REQUIRED' : 'AWAITING APPROVAL'}
                                                         </span>
@@ -981,7 +978,7 @@ export default function OrgDashboard() {
                                     {recentReports.filter(r => ['SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO'].includes(r.status?.value || r.status)).slice(0, 5).map(report => {
                                         const status = typeof report.status === 'object' ? report.status?.value : report.status;
                                         return (
-                                            <div key={report.report_id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
+                                            <div key={report.report_id} className="flex items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
                                                 <div className="min-w-0 flex-1">
                                                     <h4 className="text-xs font-bold text-white uppercase tracking-tight truncate mb-1">{report.title}</h4>
                                                     <div className="flex items-center gap-2">
@@ -995,7 +992,7 @@ export default function OrgDashboard() {
 
                                                 <Link
                                                     to={`/org/reports/${report.report_id}`}
-                                                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center gap-1.5"
+                                                    className="px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center gap-1.5"
                                                 >
                                                     <Eye size={12} /> Review Finding
                                                 </Link>
@@ -1028,7 +1025,7 @@ export default function OrgDashboard() {
                                     </div>
                                 </div>
 
-                                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                                <div className="flex gap-2">
                                     <div className="flex-1">
                                         <label className="block text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Role Assigned</label>
                                         <PremiumDropdown
@@ -1045,7 +1042,7 @@ export default function OrgDashboard() {
                                     <button
                                         type="submit"
                                         disabled={isInviting || !inviteEmail}
-                                        className="w-full sm:w-auto justify-center flex items-center px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-end shrink-0"
+                                        className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-end shrink-0"
                                     >
                                         Invite
                                     </button>

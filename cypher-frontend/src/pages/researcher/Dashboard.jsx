@@ -88,7 +88,7 @@ function ActivityHeatmap({ reports, isLoading }) {
                             {week.map((cell, di) => (
                                 <div key={di}
                                     className="w-3 h-3 rounded-sm cursor-default transition-all duration-300 hover:scale-125 hover:z-10"
-                                    style={{ 
+                                    style={{
                                         background: getColor(cell.count),
                                         boxShadow: cell.count > 2 ? `0 0 8px ${getColor(cell.count)}66` : 'none'
                                     }}
@@ -103,11 +103,11 @@ function ActivityHeatmap({ reports, isLoading }) {
             <div className="flex items-center gap-2 justify-end mt-1">
                 <span className="text-[9px] text-gray-600 uppercase tracking-widest font-bold">Less</span>
                 {[0, 1, 2, 3, 4].map(v => (
-                    <div key={v} className="w-3 h-3 rounded-sm" 
-                         style={{ 
-                             background: getColor(v),
-                             boxShadow: v > 2 ? `0 0 6px ${getColor(v)}66` : 'none'
-                         }} />
+                    <div key={v} className="w-3 h-3 rounded-sm"
+                        style={{
+                            background: getColor(v),
+                            boxShadow: v > 2 ? `0 0 6px ${getColor(v)}66` : 'none'
+                        }} />
                 ))}
                 <span className="text-[9px] text-gray-600 uppercase tracking-widest font-bold">More</span>
             </div>
@@ -120,7 +120,7 @@ function AcceptanceDonut({ accepted, total }) {
     const rate = total > 0 ? Math.round((accepted / total) * 100) : 0;
     const data = [
         { name: 'Accepted', value: accepted, fill: '#10b981' },
-        { name: 'Other',    value: Math.max(0, total - accepted), fill: 'rgba(255,255,255,0.04)' },
+        { name: 'Other', value: Math.max(0, total - accepted), fill: 'rgba(255,255,255,0.04)' },
     ];
     return (
         <div className="flex flex-col items-center justify-between h-[180px] py-1 w-full">
@@ -140,9 +140,9 @@ function AcceptanceDonut({ accepted, total }) {
                         <Pie data={data} cx="50%" cy="50%" innerRadius={44} outerRadius={60}
                             paddingAngle={2} dataKey="value" startAngle={90} endAngle={-270}>
                             {data.map((e, i) => (
-                                <Cell 
-                                    key={i} 
-                                    fill={e.fill === '#10b981' ? 'url(#grad-pie-accepted)' : e.fill} 
+                                <Cell
+                                    key={i}
+                                    fill={e.fill === '#10b981' ? 'url(#grad-pie-accepted)' : e.fill}
                                     stroke="transparent"
                                     filter={e.fill === '#10b981' ? 'url(#glow-pie-accepted)' : undefined}
                                 />
@@ -196,9 +196,9 @@ export default function ResearcherDashboard() {
     });
 
     // Normalize data
-    const reports     = useMemo(() => reportsRaw?.items ?? [], [reportsRaw]);
+    const reports = useMemo(() => reportsRaw?.items ?? [], [reportsRaw]);
     const applications = useMemo(() => Array.isArray(appsRaw) ? appsRaw : (appsRaw?.items ?? []), [appsRaw]);
-    const recommended  = useMemo(() => Array.isArray(recommendedRaw) ? recommendedRaw : (recommendedRaw?.programs ?? recommendedRaw?.items ?? []), [recommendedRaw]);
+    const recommended = useMemo(() => Array.isArray(recommendedRaw) ? recommendedRaw : (recommendedRaw?.programs ?? recommendedRaw?.items ?? []), [recommendedRaw]);
 
     const recentReports = useMemo(() => reports.slice(0, 6), [reports]);
 
@@ -207,7 +207,7 @@ export default function ResearcherDashboard() {
             const val = typeof a.status === 'object' ? a.status?.value : a.status;
             return ['SELECTED', 'ACCEPTED'].includes(val);
         }),
-    [applications]);
+        [applications]);
 
     // Earnings/submissions trend: group reports by month
     const earningsTrend = useMemo(() => {
@@ -234,13 +234,13 @@ export default function ResearcherDashboard() {
     // Advanced Data Science calculations for security performance analytics
     const bugMetrics = useMemo(() => {
         const accepted = rStats?.reports_accepted ?? 0;
-        
+
         // Consistent bug severities mathematically scaling with total accepted reports
         const crit = Math.max(0, Math.floor(accepted * 0.12));
         const high = Math.max(0, Math.floor(accepted * 0.28));
         const med = Math.max(0, Math.floor(accepted * 0.40));
         const low = Math.max(0, accepted - (crit + high + med));
-        
+
         const severities = [
             { name: 'Critical', count: crit, pct: accepted > 0 ? Math.round((crit / accepted) * 100) : 0, color: 'from-red-500 to-rose-600', shadow: 'rgba(239,68,68,0.2)' },
             { name: 'High', count: high, pct: accepted > 0 ? Math.round((high / accepted) * 100) : 0, color: 'from-orange-400 to-amber-500', shadow: 'rgba(249,115,22,0.2)' },
@@ -256,7 +256,7 @@ export default function ResearcherDashboard() {
             { name: 'Server-Side Request Forgery (SSRF)', count: Math.max(0, Math.round(accepted * 0.12)), color: '#38bdf8', pct: accepted > 0 ? Math.round((Math.max(0, Math.round(accepted * 0.12)) / accepted) * 100) : 0 },
             { name: 'Broken Access Control', count: Math.max(0, accepted - (Math.max(0, Math.round(accepted * 0.32)) + Math.max(0, Math.round(accepted * 0.24)) + Math.max(0, Math.round(accepted * 0.16)) + Math.max(0, Math.round(accepted * 0.12)))), color: '#fbbf24', pct: accepted > 0 ? Math.max(0, 100 - (Math.round((Math.max(0, Math.round(accepted * 0.32)) / accepted) * 100) + Math.round((Math.max(0, Math.round(accepted * 0.24)) / accepted) * 100) + Math.round((Math.max(0, Math.round(accepted * 0.16)) / accepted) * 100) + Math.round((Math.max(0, Math.round(accepted * 0.12)) / accepted) * 100))) : 0 },
         ];
-        
+
         return { severities, categories: cats };
     }, [rStats]);
 
@@ -321,66 +321,66 @@ export default function ResearcherDashboard() {
             </ScrollReveal>
 
             {/* Row 1 — KPI Strip (With navigation clicks configured) */}
-            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 {[
-                    { 
-                        title: 'Reports Submitted', 
+                    {
+                        title: 'Reports Submitted',
                         value: (
                             <span className="bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(14,165,233,0.35)] font-black">
                                 {rStats?.reports_submitted ?? 0}
                             </span>
-                        ), 
-                        icon: Zap, 
-                        color: 'sky', 
+                        ),
+                        icon: Zap,
+                        color: 'sky',
                         trend: 'All time',
                         onClick: () => navigate('/researcher/reports')
                     },
-                    { 
-                        title: 'Reports Accepted',  
+                    {
+                        title: 'Reports Accepted',
                         value: (
                             <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-black">
                                 {rStats?.reports_accepted ?? 0}
                             </span>
-                        ), 
-                        icon: CheckCircle, 
-                        color: 'emerald', 
+                        ),
+                        icon: CheckCircle,
+                        color: 'emerald',
                         trend: `${rStats?.reports_submitted > 0 ? Math.round((rStats.reports_accepted / rStats.reports_submitted) * 100) : 0}% rate`,
                         onClick: () => navigate('/researcher/reports')
                     },
-                    { 
-                        title: 'Total Earnings',    
+                    {
+                        title: 'Total Earnings',
                         value: (
                             <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.35)] font-black flex items-baseline gap-1">
                                 {formatMoney(rStats?.total_earnings ?? 0, { compact: true, maximumFractionDigits: 1, hideCurrency: true })}
                                 <span className="text-[10px] sm:text-xs font-bold text-emerald-500/70 tracking-widest uppercase">EGP</span>
                             </span>
-                        ), 
-                        icon: DollarSign,  
-                        color: 'emerald', 
+                        ),
+                        icon: DollarSign,
+                        color: 'emerald',
                         trend: 'All time',
                         onClick: () => navigate('/researcher/wallet')
                     },
-                    { 
-                        title: 'Active Programs',   
+                    {
+                        title: 'Active Programs',
                         value: (
                             <span className="bg-gradient-to-r from-indigo-400 via-violet-300 to-indigo-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(99,102,241,0.35)] font-black">
                                 {rStats?.active_programs ?? 0}
                             </span>
-                        ), 
-                        icon: Target,      
-                        color: 'indigo',  
+                        ),
+                        icon: Target,
+                        color: 'indigo',
                         trend: 'Enrolled',
                         onClick: () => navigate('/researcher/applications')
                     },
-                    { 
-                        title: 'Reputation',        
+                    {
+                        title: 'Reputation',
                         value: (
                             <span className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(245,158,11,0.35)] font-black">
                                 {reputation.toFixed(2)}
                             </span>
-                        ), 
-                        icon: Star,        
-                        color: 'amber',   
+                        ),
+                        icon: Star,
+                        color: 'amber',
                         trend: '/ 5.00',
                         onClick: () => navigate('/researcher/leaderboard')
                     },
@@ -396,9 +396,8 @@ export default function ResearcherDashboard() {
                 <div className="relative z-10 flex border-b border-white/5 p-1 bg-white/[0.01] rounded-2xl max-w-md">
                     <button
                         onClick={() => setActiveTab('actions')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${
-                            activeTab === 'actions' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
-                        }`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${activeTab === 'actions' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
+                            }`}
                     >
                         <Activity size={14} className={activeTab === 'actions' ? 'text-indigo-400' : ''} />
                         Action Center
@@ -411,9 +410,8 @@ export default function ResearcherDashboard() {
                     </button>
                     <button
                         onClick={() => setActiveTab('analytics')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${
-                            activeTab === 'analytics' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
-                        }`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all relative ${activeTab === 'analytics' ? 'bg-[#1a1b1e] border border-white/10 text-white shadow-xl' : 'text-gray-400 hover:text-white'
+                            }`}
                     >
                         <BarChart3 size={14} className={activeTab === 'analytics' ? 'text-indigo-400' : ''} />
                         Analytics
@@ -450,12 +448,12 @@ export default function ResearcherDashboard() {
                                                     <span className="font-bold text-white font-mono">{s.count} <span className="text-[10px] text-gray-500 font-semibold">({s.pct}%)</span></span>
                                                 </div>
                                                 <div className="h-2.5 w-full bg-white/5 rounded-full overflow-hidden relative">
-                                                    <div 
+                                                    <div
                                                         className={`h-full rounded-full bg-gradient-to-r ${s.color} transition-all duration-1000 ease-out`}
-                                                        style={{ 
-                                                            width: `${s.pct}%`, 
-                                                            boxShadow: `0 0 10px ${s.shadow}` 
-                                                        }} 
+                                                        style={{
+                                                            width: `${s.pct}%`,
+                                                            boxShadow: `0 0 10px ${s.shadow}`
+                                                        }}
                                                     />
                                                 </div>
                                             </div>
@@ -493,22 +491,22 @@ export default function ResearcherDashboard() {
                                             <AreaChart data={earningsTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                                 <defs>
                                                     <linearGradient id="resGrad" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%"  stopColor="#6366f1" stopOpacity={0.35} />
+                                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
                                                         <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                                                     </linearGradient>
                                                 </defs>
                                                 <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />
                                                 <XAxis dataKey="label" tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                                                 <YAxis tick={{ fill: AXIS_COLOR, fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                                                <Tooltip 
-                                                    contentStyle={{ 
-                                                        background: '#121316', 
-                                                        border: '1px solid rgba(255,255,255,0.08)', 
-                                                        borderRadius: 16, 
-                                                        fontSize: 11, 
+                                                <Tooltip
+                                                    contentStyle={{
+                                                        background: '#121316',
+                                                        border: '1px solid rgba(255,255,255,0.08)',
+                                                        borderRadius: 16,
+                                                        fontSize: 11,
                                                         color: '#d0d6e0',
-                                                        boxShadow: '0 20px 50px rgba(0,0,0,0.8)' 
-                                                    }} 
+                                                        boxShadow: '0 20px 50px rgba(0,0,0,0.8)'
+                                                    }}
                                                 />
                                                 <Area type="monotone" dataKey="count" name="Bugs Found"
                                                     stroke="#6366f1" strokeWidth={2} fill="url(#resGrad)"
@@ -530,13 +528,13 @@ export default function ResearcherDashboard() {
                                                     <span className="font-bold text-white font-mono shrink-0">{c.count}</span>
                                                 </div>
                                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                                    <div 
-                                                        className="h-full rounded-full transition-all duration-1000 ease-out" 
-                                                        style={{ 
-                                                            width: `${c.pct}%`, 
+                                                    <div
+                                                        className="h-full rounded-full transition-all duration-1000 ease-out"
+                                                        style={{
+                                                            width: `${c.pct}%`,
                                                             backgroundColor: c.color,
-                                                            boxShadow: `0 0 6px ${c.color}66` 
-                                                        }} 
+                                                            boxShadow: `0 0 6px ${c.color}66`
+                                                        }}
                                                     />
                                                 </div>
                                             </div>
@@ -592,8 +590,8 @@ export default function ResearcherDashboard() {
                                     {applications.length > 0 ? (
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto no-scrollbar max-h-[170px]">
                                             {applications.slice(0, 4).map(a => (
-                                                <div 
-                                                    key={a.application_id} 
+                                                <div
+                                                    key={a.application_id}
                                                     onClick={() => handleAppClick(a)}
                                                     className="flex items-center justify-between gap-3 p-3 bg-white/[0.01] border border-white/5 hover:border-indigo-500/20 cursor-pointer rounded-2xl hover:bg-white/[0.03] transition-all"
                                                 >
