@@ -62,28 +62,46 @@ sudo sh -c 'printf "127.0.0.1 localhost\n127.0.1.1 cypher-vpn\n" > /etc/hosts'
 ### Backend-facing values
 | Key | Value |
 |-----|-------|
-| `VPN_SERVER_ENDPOINT` | `35.202.69.61:51820` |
-| `VPN_SERVER_PUBLIC_KEY` | `mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=` |
+| `VPN_SERVER_ENDPOINT` | `35.202.69.61:53` |
+| `VPN_SERVER_PUBLIC_KEY` | `LyTo4JpH+oGuCAMJYF8jjc2EZxyaxddZjHIXed4w2EU=` |
 | `WG_EASY_URL` | `http://35.202.69.61:51821` |
 | `WG_EASY_PASSWORD` | Stored in `cypher-backend/.env` |
 
 ### Open ports
 | Purpose | Protocol | Port |
 |---------|----------|------|
-| WireGuard tunnel | UDP | `51820` |
+| WireGuard tunnel (migrated) | UDP | `53` |
 | wg-easy UI / API | TCP | `51821` |
 
 ### GCP firewall requirements
 | Rule | Protocol | Port |
 |------|----------|------|
-| WireGuard ingress | UDP | `51820` |
+| WireGuard ingress (DNS port) | UDP | `53` |
 | wg-easy UI ingress | TCP | `51821` |
 
-Example command used:
+Example command used to allow port 53 UDP ingress:
 
 ```bash
-gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wireguard && (gcloud compute firewall-rules create allow-wireguard --network=default --allow=udp:51820 --direction=INGRESS --source-ranges=0.0.0.0/0 --target-tags=wireguard || gcloud compute firewall-rules update allow-wireguard --allow=udp:51820 --source-ranges=0.0.0.0/0 --target-tags=wireguard)
+gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wireguard && (gcloud compute firewall-rules create allow-wireguard-dns --network=default --allow=udp:53 --direction=INGRESS --source-ranges=0.0.0.0/0 --target-tags=wireguard || gcloud compute firewall-rules update allow-wireguard-dns --allow=udp:53 --source-ranges=0.0.0.0/0 --target-tags=wireguard)
 ```
+
+## resolving Port 53 Host Conflicts (systemd-resolved)
+
+On standard Ubuntu/Debian instances on GCP, `systemd-resolved` binds to UDP port 53, preventing Docker from mapping port 53 to the container. To free up port 53 on the host:
+
+1. Disable the DNS Stub Listener:
+   ```bash
+   sudo mkdir -p /etc/systemd/resolved.conf.d
+   printf "[Resolve]\nDNSStubListener=no\n" | sudo tee /etc/systemd/resolved.conf.d/no-stub.conf
+   ```
+2. Restart systemd-resolved:
+   ```bash
+   sudo systemctl restart systemd-resolved
+   ```
+3. Update symlink for resolv.conf to retain internet access on the host:
+   ```bash
+   sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+   ```
 
 ## wg-easy Container Notes
 
@@ -95,19 +113,19 @@ gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wiregua
 
 ### Working container shape
 
-The container must expose these host mappings:
+The container must expose these host mappings (mapping UDP host port 53 to container port 51820):
 
 ```text
-51820/udp -> 51820/udp
+53/udp -> 51820/udp
 51821/tcp -> 51821/tcp
 ```
 
 ### Example recovery command
 
-This pattern was used to recover the container with a bcrypt password hash:
+This pattern was used to recover the container with a bcrypt password hash and port 53 mapping:
 
 ```bash
-sudo bash -lc 'docker rm -f wg-easy >/dev/null 2>&1 || true; HASH="$(docker run --rm --entrypoint node ghcr.io/wg-easy/wg-easy -e '\''console.log(require("bcryptjs").hashSync("YOUR_ADMIN_PASSWORD", 10))'\'')"; mkdir -p /home/cypherplatform/.wg-easy; docker run -d --name wg-easy --restart unless-stopped --cap-add NET_ADMIN --cap-add SYS_MODULE --sysctl net.ipv4.ip_forward=1 --sysctl net.ipv4.conf.all.src_valid_mark=1 -e LANG=en -e WG_HOST=35.202.69.61 -e PASSWORD_HASH="$HASH" -v /home/cypherplatform/.wg-easy:/etc/wireguard -p 51820:51820/udp -p 51821:51821/tcp ghcr.io/wg-easy/wg-easy'
+sudo bash -lc 'docker rm -f wg-easy >/dev/null 2>&1 || true; HASH="$(docker run --rm --entrypoint node ghcr.io/wg-easy/wg-easy -e '\''console.log(require("bcryptjs").hashSync("YOUR_ADMIN_PASSWORD", 10))'\'')"; mkdir -p /home/cypherplatform/.wg-easy; docker run -d --name wg-easy --restart unless-stopped --cap-add NET_ADMIN --cap-add SYS_MODULE --sysctl net.ipv4.ip_forward=1 --sysctl net.ipv4.conf.all.src_valid_mark=1 -e LANG=en -e WG_HOST=35.202.69.61 -e WG_PORT=53 -e PASSWORD_HASH="$HASH" -v /home/cypherplatform/.wg-easy:/etc/wireguard -p 53:51820/udp -p 51821:51821/tcp ghcr.io/wg-easy/wg-easy'
 ```
 
 ## Backend Integration Expectations
@@ -157,6 +175,6 @@ When correctly configured:
 
 1. The VM reports `canIpForward=True`.
 2. The guest reports `net.ipv4.ip_forward = 1`.
-3. `wg-easy` is healthy and listening on `51820/udp` and `51821/tcp`.
+3. `wg-easy` is healthy and listening on `53/udp` (mapped from container `51820/udp`) and `51821/tcp`.
 4. The backend can authenticate to wg-easy and fetch peer configs.
-5. Generated Cypher-managed VPN access payloads return host `35.202.69.61` and port `51820`.
+5. Generated Cypher-managed VPN access payloads return host `35.202.69.61` and port `53`.
