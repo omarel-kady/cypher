@@ -4,7 +4,7 @@
 - **Type:** Module Reference
 - **Tags:** `payouts`, `escrow`, `finance`, `ledger`, `payments`
 - **Related Links:** [PAYMENT_STATES.md](../08_flows_and_states/PAYMENT_STATES.md), [ORGANIZATION.md](ORGANIZATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

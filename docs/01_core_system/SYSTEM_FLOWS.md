@@ -4,7 +4,7 @@
 - **Type:** Technical Flow Reference
 - **Tags:** `flows`, `lifecycles`, `sequencing`, `diagrams`
 - **Related Links:** [UML.md](UML.md), [DATABASE.md](DATABASE.md), [ARCHITECTURE.md](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

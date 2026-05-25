@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `failover`, `recovery`, `disaster`, `redis`, `database`, `celery`
 - **Related Links:** [BACKUPS.md](BACKUPS.md), [MONITORING.md](MONITORING.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

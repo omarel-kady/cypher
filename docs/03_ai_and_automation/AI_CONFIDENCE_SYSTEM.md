@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `ai`, `confidence`, `thresholds`, `trust`, `calibration`
 - **Related Links:** [CVSS_ENGINE.md](CVSS_ENGINE.md), [AI_PIPELINES.md](AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

@@ -4,7 +4,7 @@
 - **Type:** Security Reference
 - **Tags:** `zero-trust`, `posture`, `compliance`, `isolation`, `vpn`
 - **Related Links:** [VPN.md](VPN.md), [VPN_STATES.md](../08_flows_and_states/VPN_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

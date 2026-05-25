@@ -4,7 +4,7 @@
 - **Type:** Engineering Reference
 - **Tags:** `versioning`, `api`, `migrations`, `changelog`
 - **Related Links:** [API.md](../01_core_system/API.md), [DEPLOYMENT.md](DEPLOYMENT.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

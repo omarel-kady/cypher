@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `nlp`, `sentence-transformer`, `mlp`, `embedding`, `cpu`
 - **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

@@ -4,7 +4,7 @@
 - **Type:** Module Reference
 - **Tags:** `programs`, `bounty`, `scope`, `rewards`, `lifecycle`
 - **Related Links:** [PROGRAM_STATES.md](../08_flows_and_states/PROGRAM_STATES.md), [ORGANIZATION.md](ORGANIZATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

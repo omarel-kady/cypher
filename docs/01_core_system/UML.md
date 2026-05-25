@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `uml`, `cypher`
 - **Relationships:** Depends on platform context and complements architecture references.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

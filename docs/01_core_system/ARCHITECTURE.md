@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `architecture`, `cypher`, `system-design`
 - **Relationships:** Defines structural and execution layers of the full-stack Cypher platform.
 - **Related Links:** [README](../README.md), [UML](UML.md), [AI_ML](AI_ML.md), [VPN](VPN.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 
@@ -37,8 +37,8 @@ graph TB
     end
 
     subgraph API["FastAPI Web Server — Port 8000 (cypher-backend)"]
-        Routers["15 Routers<br/>(HTTP Controller Layer)"]
-        Services["16 Services<br/>(Business Logic Layer)"]
+        Routers["22 Routers<br/>(HTTP Controller Layer)"]
+        Services["19 Services<br/>(Business Logic Layer)"]
         Models["SQLAlchemy 2.0<br/>(ORM Domain Models)"]
         Deps["dependencies.py<br/>(JWT auth & dependency injection)"]
     end

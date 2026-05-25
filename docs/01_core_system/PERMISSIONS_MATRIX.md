@@ -4,7 +4,7 @@
 - **Type:** Security Policy & Permissions Reference
 - **Tags:** `security`, `rbac`, `roles`, `permissions`, `matrix`
 - **Related Links:** [SECURITY.md](../04_security_and_vpn/SECURITY.md), [API.md](API.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

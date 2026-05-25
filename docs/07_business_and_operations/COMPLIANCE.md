@@ -4,7 +4,7 @@
 - **Type:** Business & Legal Reference
 - **Tags:** `compliance`, `gdpr`, `kyc`, `kyb`, `iso`, `data-protection`
 - **Related Links:** [SECURITY.md](../04_security_and_vpn/SECURITY.md), [LEGAL.md](LEGAL.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

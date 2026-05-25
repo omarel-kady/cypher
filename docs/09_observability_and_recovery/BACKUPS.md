@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `backups`, `database`, `pg_dump`, `restore`, `automation`
 - **Related Links:** [FAILOVER_AND_RECOVERY.md](FAILOVER_AND_RECOVERY.md), [COMPLIANCE.md](../07_business_and_operations/COMPLIANCE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

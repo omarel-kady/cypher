@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `health`, `checks`, `endpoints`, `monitoring`
 - **Related Links:** [MONITORING.md](MONITORING.md), [FAILOVER_AND_RECOVERY.md](FAILOVER_AND_RECOVERY.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

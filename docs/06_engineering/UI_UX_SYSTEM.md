@@ -4,7 +4,7 @@
 - **Type:** Engineering Reference
 - **Tags:** `ui`, `ux`, `design-system`, `theme`, `zustand`, `tailwind`
 - **Related Links:** [COMPONENT_RULES.md](COMPONENT_RULES.md), [ARCHITECTURE.md](../01_core_system/ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

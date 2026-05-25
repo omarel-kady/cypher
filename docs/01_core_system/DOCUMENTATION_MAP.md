@@ -5,7 +5,7 @@
 - **Tags:** `docs-map`, `onboarding`, `directory`, `reference`
 - **Relationships:** Indexes all files inside the `docs/` folder and root `README.md`.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

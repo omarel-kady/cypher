@@ -4,7 +4,7 @@
 - **Type:** Engineering Reference
 - **Tags:** `coding`, `standards`, `fastapi`, `react`, `conventions`
 - **Related Links:** [CONVENTIONS.md](CONVENTIONS.md), [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

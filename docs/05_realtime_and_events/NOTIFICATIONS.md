@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `notifications`, `email`, `sms`, `firebase`, `resend`, `in-app`
 - **Related Links:** [WEBSOCKETS.md](WEBSOCKETS.md), [COMMUNICATIONS.md](../02_platform_modules/COMMUNICATIONS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

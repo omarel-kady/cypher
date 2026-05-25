@@ -4,7 +4,7 @@
 - **Type:** Business Reference
 - **Tags:** `kpis`, `metrics`, `performance`, `targets`, `analytics`
 - **Related Links:** [REPUTATION.md](../02_platform_modules/REPUTATION.md), [ADMIN.md](../02_platform_modules/ADMIN.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

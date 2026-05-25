@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `claude`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-23
 
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.

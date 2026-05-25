@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `presence`, `online`, `offline`, `redis`, `status`
 - **Related Links:** [WEBSOCKETS.md](WEBSOCKETS.md), [SESSION_MANAGEMENT.md](../04_security_and_vpn/SESSION_MANAGEMENT.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

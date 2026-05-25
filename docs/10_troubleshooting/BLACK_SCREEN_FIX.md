@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `black-screen-fix`, `cypher`, `frontend`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [Frontend README](../cypher-frontend/README.md), [Root README](../README.md), [API](../API.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-23
 
 
 ## Root Cause

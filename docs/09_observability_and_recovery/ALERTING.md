@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `alerting`, `thresholds`, `notifications`, `severity`
 - **Related Links:** [MONITORING.md](MONITORING.md), [INCIDENT_RESPONSE.md](../04_security_and_vpn/INCIDENT_RESPONSE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

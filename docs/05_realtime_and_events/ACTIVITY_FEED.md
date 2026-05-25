@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `activity`, `feed`, `audit`, `events`, `log`
 - **Related Links:** [AUDIT_LOGGING.md](../04_security_and_vpn/AUDIT_LOGGING.md), [WEBSOCKETS.md](WEBSOCKETS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

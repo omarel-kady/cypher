@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `ai-troubleshooting`, `cypher`, `frontend`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [Frontend README](../cypher-frontend/README.md), [Root README](../README.md), [API](../API.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-23
 
 
 This document is for AI coding assistants (and developers) working on the Cypher platform. It outlines standardized patterns to avoid "White Screen of Death" (WSoD) errors and how to recover when they occur.

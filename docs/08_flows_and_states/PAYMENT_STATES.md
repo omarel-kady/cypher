@@ -4,7 +4,7 @@
 - **Type:** State Machine Reference
 - **Tags:** `states`, `payment`, `escrow`, `ledger`, `payout`
 - **Related Links:** [PAYOUTS.md](../02_platform_modules/PAYOUTS.md), [REPORT_STATES.md](REPORT_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

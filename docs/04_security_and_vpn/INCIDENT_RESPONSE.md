@@ -4,7 +4,7 @@
 - **Type:** Security Playbook
 - **Tags:** `incident`, `response`, `breach`, `playbook`, `security`
 - **Related Links:** [THREAT_MODEL.md](THREAT_MODEL.md), [AUDIT_LOGGING.md](AUDIT_LOGGING.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

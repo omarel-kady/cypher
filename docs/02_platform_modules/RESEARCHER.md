@@ -5,7 +5,7 @@
 - **Tags:** `researcher`, `kyc`, `vpn-access`, `reports`, `wallet`
 - **Relationships:** Defines client page routes and backend capabilities for the Researcher user role.
 - **Related Links:** [UML](UML.md), [VPN](VPN.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

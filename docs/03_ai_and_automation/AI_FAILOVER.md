@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `ai`, `failover`, `fallback`, `degraded`, `manual-review`
 - **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [AI_CONFIDENCE_SYSTEM.md](AI_CONFIDENCE_SYSTEM.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

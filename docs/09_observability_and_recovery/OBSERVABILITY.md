@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `observability`, `logging`, `tracing`, `redis`, `structured`
 - **Related Links:** [MONITORING.md](MONITORING.md), [AUDIT_LOGGING.md](../04_security_and_vpn/AUDIT_LOGGING.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

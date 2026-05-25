@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `queue`, `triage`, `sync`, `redis`, `realtime`
 - **Related Links:** [TRIAGE.md](../02_platform_modules/TRIAGE.md), [WEBSOCKETS.md](WEBSOCKETS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

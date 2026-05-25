@@ -4,7 +4,7 @@
 - **Type:** State Machine Reference
 - **Tags:** `states`, `ai`, `nlp`, `triage`, `automation`
 - **Related Links:** [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [REPORT_STATES.md](REPORT_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

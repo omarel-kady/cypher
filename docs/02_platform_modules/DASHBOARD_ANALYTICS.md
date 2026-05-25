@@ -5,7 +5,7 @@
 - **Tags:** `dashboard`, `analytics`, `data-science`, `researcher`, `organization`, `triage`, `admin`, `command-center`
 - **Relationships:** Defines the shared dashboard layer used across all role-based portals, plus the all-in-one Admin Command Center.
 - **Related Links:** [RESEARCHER.md](RESEARCHER.md), [ORGANIZATION.md](ORGANIZATION.md), [TRIAGE.md](TRIAGE.md), [ADMIN.md](ADMIN.md), [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [KPIS.md](../07_business_and_operations/KPIS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

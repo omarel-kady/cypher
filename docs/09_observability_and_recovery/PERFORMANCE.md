@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `performance`, `scaling`, `cpu`, `memory`, `optimization`
 - **Related Links:** [MONITORING.md](MONITORING.md), [ARCHITECTURE.md](../01_core_system/ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

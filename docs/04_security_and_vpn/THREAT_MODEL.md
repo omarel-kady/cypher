@@ -4,7 +4,7 @@
 - **Type:** Security Reference
 - **Tags:** `threat-model`, `security`, `stride`, `risk`
 - **Related Links:** [SECURITY.md](SECURITY.md), [VPN.md](VPN.md), [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

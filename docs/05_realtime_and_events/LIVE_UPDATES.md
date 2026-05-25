@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `live-updates`, `ui`, `zustand`, `tanstack-query`, `realtime`
 - **Related Links:** [WEBSOCKETS.md](WEBSOCKETS.md), [ARCHITECTURE.md](../01_core_system/ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

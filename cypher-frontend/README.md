@@ -204,4 +204,4 @@ Set `VITE_API_URL` in Vercel project environment variables to point at the backe
 
 ---
 
-*Last updated: 2026-05-18*
+*Last updated: 2026-05-23*

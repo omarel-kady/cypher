@@ -4,7 +4,7 @@
 - **Type:** Module Reference
 - **Tags:** `reports`, `vulnerability`, `submission`, `cvss`, `evidence`
 - **Related Links:** [REPORT_STATES.md](../08_flows_and_states/REPORT_STATES.md), [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

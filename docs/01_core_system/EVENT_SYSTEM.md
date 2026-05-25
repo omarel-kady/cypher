@@ -4,7 +4,7 @@
 - **Type:** Technical Event & Realtime Reference
 - **Tags:** `websockets`, `events`, `pub-sub`, `redis`, `realtime`
 - **Related Links:** [ARCHITECTURE.md](ARCHITECTURE.md), [WEBSOCKETS.md](../05_realtime_and_events/WEBSOCKETS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

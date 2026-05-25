@@ -4,7 +4,7 @@
 - **Type:** Security Reference
 - **Tags:** `rbac`, `access-control`, `roles`, `guards`, `authorization`
 - **Related Links:** [PERMISSIONS_MATRIX.md](../01_core_system/PERMISSIONS_MATRIX.md), [SECURITY.md](SECURITY.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

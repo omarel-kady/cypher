@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `cvss`, `scoring`, `consensus`, `nim`, `severity`
 - **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

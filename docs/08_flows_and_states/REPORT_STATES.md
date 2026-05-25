@@ -4,7 +4,7 @@
 - **Type:** State Machine Reference
 - **Tags:** `states`, `report`, `lifecycle`, `flow`
 - **Related Links:** [SYSTEM_FLOWS.md](../01_core_system/SYSTEM_FLOWS.md), [TRIAGE.md](../02_platform_modules/TRIAGE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

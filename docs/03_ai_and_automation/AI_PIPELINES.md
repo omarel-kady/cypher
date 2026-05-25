@@ -4,7 +4,7 @@
 - **Type:** Technical Pipeline Reference
 - **Tags:** `ai`, `pipeline`, `nlp`, `nim`, `celery`, `automation`
 - **Related Links:** [AI_ML.md](AI_ML.md), [AI_REVIEW_STATES.md](../08_flows_and_states/AI_REVIEW_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

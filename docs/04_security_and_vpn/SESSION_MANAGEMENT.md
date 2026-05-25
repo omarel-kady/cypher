@@ -4,7 +4,7 @@
 - **Type:** Security Reference
 - **Tags:** `session`, `jwt`, `tokens`, `anomaly`, `tracking`
 - **Related Links:** [SECURITY.md](SECURITY.md), [ACCESS_CONTROL.md](ACCESS_CONTROL.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

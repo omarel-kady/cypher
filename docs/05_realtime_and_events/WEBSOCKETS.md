@@ -4,7 +4,7 @@
 - **Type:** Technical Reference
 - **Tags:** `websockets`, `realtime`, `fastapi`, `redis`
 - **Related Links:** [EVENT_SYSTEM.md](../01_core_system/EVENT_SYSTEM.md), [ARCHITECTURE.md](../01_core_system/ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

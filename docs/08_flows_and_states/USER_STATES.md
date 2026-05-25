@@ -4,7 +4,7 @@
 - **Type:** State Machine Reference
 - **Tags:** `states`, `user`, `researcher`, `organization`, `account`
 - **Related Links:** [RESEARCHER.md](../02_platform_modules/RESEARCHER.md), [ORGANIZATION.md](../02_platform_modules/ORGANIZATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

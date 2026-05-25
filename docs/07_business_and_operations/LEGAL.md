@@ -4,7 +4,7 @@
 - **Type:** Business & Legal Reference
 - **Tags:** `legal`, `nda`, `terms`, `policies`, `contracts`
 - **Related Links:** [COMPLIANCE.md](COMPLIANCE.md), [PROGRAMS.md](../02_platform_modules/PROGRAMS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `troubleshooting`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-23
 
 
 > Common issues and their fixes. Each section corresponds to a problem that has actually been encountered during development.
@@ -316,4 +316,4 @@ if backend_root not in sys.path:
 
 ---
 
-*Last updated: 2026-05-23 — updated by AI assistant.*
+*Last updated: 2026-05-23*

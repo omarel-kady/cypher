@@ -4,7 +4,7 @@
 - **Type:** Module Reference
 - **Tags:** `communications`, `chat`, `messaging`, `comments`, `notifications`
 - **Related Links:** [NOTIFICATIONS.md](../05_realtime_and_events/NOTIFICATIONS.md), [WEBSOCKETS.md](../05_realtime_and_events/WEBSOCKETS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

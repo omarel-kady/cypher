@@ -5,7 +5,7 @@
 - **Tags:** `reputation`, `scoring`, `leaderboard`, `gamification`
 - **Relationships:** Governed by `scoring_service.py` and `reputation_service.py`.
 - **Related Links:** [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 

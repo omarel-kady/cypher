@@ -4,7 +4,7 @@
 - **Type:** Operations Reference
 - **Tags:** `monitoring`, `metrics`, `health`, `endpoints`, `workers`
 - **Related Links:** [OBSERVABILITY.md](OBSERVABILITY.md), [HEALTH_CHECKS.md](HEALTH_CHECKS.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-05-23
 
 ---
 
