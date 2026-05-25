@@ -227,6 +227,7 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             ai_severity = rule_result["severity"]
             ai_cvss = rule_result["cvss"]
             consensus_note = f"Layer 1 Rule triggered on '{rule_result['rule']}'. Enforcing {ai_severity}."
+            logger.info(f"[MONITOR] Rule-Triggered Override: rule='{rule_result['rule']}', enforced_severity={ai_severity}")
         elif ml_prediction:
             # ML is secondary authority
             ai_severity = ml_prediction
@@ -234,6 +235,7 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             cvss_map = {"CRITICAL": 9.5, "HIGH": 7.5, "MEDIUM": 5.5, "LOW": 3.0, "NONE": 0.0}
             ai_cvss = cvss_map.get(ai_severity, 4.0)
             consensus_note = f"Layer 2 ML output used. Reason: {ml_reasoning}"
+            logger.info(f"[MONITOR] ML Prediction Used: severity={ai_severity}, confidence={ml_confidence*100:.1f}%, reasoning='{ml_reasoning}'")
         else:
             # Fallback
             ai_severity = nim_severity or "LOW"
@@ -242,6 +244,9 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             except ValueError:
                 ai_cvss = 4.0
             consensus_note = "Fallback to NIM or Default."
+            logger.info(f"[MONITOR] NIM Fallback Used: severity={ai_severity}")
+
+        logger.info(f"[MONITOR] Final Triage Output: report_id={report_id}, bug_id={bug.bug_id}, final_severity={ai_severity}")
 
         ai_summary_text = (
             f"• Consensus: {consensus_note}\n"
