@@ -650,11 +650,17 @@ def admin_analytics(
 
     # ── Financial summary ─────────────────────────────────────────────
     total_paid = inv_base.with_entities(func.sum(Invoice.total_bounty_amount)).scalar() or 0
-    platform_fees = (
-        db.query(func.sum(Ledger_Entry.amount))
-        .filter(Ledger_Entry.reference_type == "PLATFORM_FEE")
-        .scalar() or 0
-    )
+    from app.models.finance import Bounty_Payout
+    platform_fees_q = db.query(func.sum(Bounty_Payout.platform_fee))
+    if organization_id:
+        platform_fees_q = platform_fees_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        platform_fees_q = platform_fees_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).filter(
+            Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id)
+        )
+    platform_fees = platform_fees_q.scalar() or 0
     pending_w = (
         db.query(func.count())
         .select_from(Withdrawal)
@@ -1119,9 +1125,20 @@ def admin_finance_overview(
 
     # Summary
     total_revenue = inv_base.with_entities(func.sum(Invoice.total_bounty_amount)).scalar() or 0
-    platform_fees = db.query(func.sum(Ledger_Entry.amount)).filter(
-        Ledger_Entry.reference_type == "PLATFORM_FEE"
-    ).scalar() or 0
+    from app.models.finance import Bounty_Payout
+    from app.models.report import Bug, Vulnerability_Report
+    from app.models.program import Program
+
+    platform_fees_q = db.query(func.sum(Bounty_Payout.platform_fee))
+    if organization_id:
+        platform_fees_q = platform_fees_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).join(Program, Vulnerability_Report.program_id == Program.program_id).filter(
+            Program.organization_id == uuid_to_bin(organization_id)
+        )
+    if researcher_id:
+        platform_fees_q = platform_fees_q.join(Bug, Bounty_Payout.bug_id == Bug.bug_id).join(Vulnerability_Report, Bug.report_id == Vulnerability_Report.report_id).filter(
+            Vulnerability_Report.researcher_id == uuid_to_bin(researcher_id)
+        )
+    platform_fees = platform_fees_q.scalar() or 0
     pending_w_amount = db.query(func.sum(Withdrawal.amount)).filter(
         Withdrawal.status == WithdrawalStatus.PENDING
     ).scalar() or 0
