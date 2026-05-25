@@ -1,0 +1,5 @@
+{
+  "recall_high_critical": 0.556,
+  "precision_high_critical": 1.0,
+  "f1_high_critical": 0.714
+}

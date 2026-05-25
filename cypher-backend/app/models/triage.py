@@ -58,6 +58,18 @@ class Triage(Base):
     ai_cvss = Column(String(10), nullable=True)
     ai_severity = Column(Enum(AISeverity), nullable=True)
     ai_summary = Column(Text, nullable=True)
+    
+    # Isolated Engine States
+    ml_severity = Column(String(50), nullable=True)
+    ml_confidence = Column(Float, nullable=True)
+    ml_reasoning = Column(Text, nullable=True)
+    
+    nim_severity = Column(String(50), nullable=True)
+    nim_cvss = Column(String(10), nullable=True)
+    nim_reasoning = Column(Text, nullable=True)
+    
+    consensus_source = Column(String(50), nullable=True)
+    
     triage_comment = Column(Text, nullable=True)
     triage_decision = Column(Enum(TriageDecision), nullable=True)
     similar_bug_ids = Column(JSON, nullable=True)

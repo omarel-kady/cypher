@@ -17,6 +17,7 @@ from app.models.certification import ResearcherCertification
 from app.models.collaborator import ReportCollaborator
 from app.models.benchmark import OrgBenchmark
 from app.models.file_storage import FileStorage
+from app.models.ml_feedback import ML_Feedback
 
 __all__ = [
     "User", "Researcher", "Staff", "Admin",
@@ -38,4 +39,5 @@ __all__ = [
     "ReportCollaborator",
     "OrgBenchmark",
     "FileStorage",
+    "ML_Feedback",
 ]

@@ -1,0 +1,80 @@
+[
+  {
+    "bug_type": "SQL Injection",
+    "cwe_type": "CWE-89",
+    "description": "Found a time-based blind SQL injection in the 'id' parameter of the user profile endpoint. By injecting ' WAITFOR DELAY '0:0:10'--, the server response is delayed by exactly 10 seconds. This allows an attacker to extract the entire database content.",
+    "final_severity": "CRITICAL"
+  },
+  {
+    "bug_type": "Remote Code Execution",
+    "cwe_type": "CWE-94",
+    "description": "The image upload functionality uses ImageMagick without proper sanitization. Uploading a specially crafted image file with malicious delegates allows arbitrary shell command execution on the underlying server.",
+    "final_severity": "CRITICAL"
+  },
+  {
+    "bug_type": "Authentication Bypass",
+    "cwe_type": "CWE-287",
+    "description": "The JWT token validation does not enforce the signature check when the 'alg' header is set to 'None'. An attacker can forge an administrative token and completely bypass authentication.",
+    "final_severity": "CRITICAL"
+  },
+  {
+    "bug_type": "Insecure Direct Object Reference",
+    "cwe_type": "CWE-639",
+    "description": "The /api/v1/billing/invoice endpoint takes a numeric 'invoice_id' parameter. Changing this parameter allows a user to view invoices belonging to other customers without authorization.",
+    "final_severity": "HIGH"
+  },
+  {
+    "bug_type": "Server-Side Request Forgery",
+    "cwe_type": "CWE-918",
+    "description": "The URL fetcher for link previews does not restrict internal network access. Supplying 'http://169.254.169.254/latest/meta-data/' returns AWS IAM credentials.",
+    "final_severity": "HIGH"
+  },
+  {
+    "bug_type": "Path Traversal",
+    "cwe_type": "CWE-22",
+    "description": "The file download endpoint /download?file=... is vulnerable to directory traversal. Using payload '../../../../etc/passwd' returns the contents of the system password file.",
+    "final_severity": "HIGH"
+  },
+  {
+    "bug_type": "Stored Cross-Site Scripting",
+    "cwe_type": "CWE-79",
+    "description": "The user biography field does not encode HTML tags. A payload like <script>alert(1)</script> is executed in the browser of any user viewing the profile.",
+    "final_severity": "MEDIUM"
+  },
+  {
+    "bug_type": "Cross-Site Request Forgery",
+    "cwe_type": "CWE-352",
+    "description": "The account deletion endpoint does not implement CSRF tokens. An attacker can host a malicious HTML page that forces a logged-in user to delete their account.",
+    "final_severity": "MEDIUM"
+  },
+  {
+    "bug_type": "Reflected Cross-Site Scripting",
+    "cwe_type": "CWE-79",
+    "description": "The 'search' parameter on the results page reflects user input without sanitization. Sending a link with <svg/onload=alert()> executes JavaScript when clicked by a victim.",
+    "final_severity": "LOW"
+  },
+  {
+    "bug_type": "Information Disclosure",
+    "cwe_type": "CWE-200",
+    "description": "The /api/v1/health endpoint exposes internal stack traces and environment variables, including database hostnames, when a forced error is triggered.",
+    "final_severity": "LOW"
+  },
+  {
+    "bug_type": "Account Takeover",
+    "cwe_type": "CWE-288",
+    "description": "The password reset function sends a numeric 4-digit code. The endpoint does not implement rate limiting. An attacker can brute force the reset code within 2 minutes to take over any account.",
+    "final_severity": "CRITICAL"
+  },
+  {
+    "bug_type": "Privilege Escalation",
+    "cwe_type": "CWE-269",
+    "description": "A standard user can intercept the profile update request and inject the boolean parameter \"is_admin\": true. The backend blindly trusts this input and updates the role.",
+    "final_severity": "HIGH"
+  },
+  {
+    "bug_type": "Business Logic Error",
+    "cwe_type": "CWE-840",
+    "description": "When purchasing items in the shopping cart, providing a negative quantity results in a negative total. The payment gateway processes this and credits the user's account with the amount.",
+    "final_severity": "HIGH"
+  }
+]

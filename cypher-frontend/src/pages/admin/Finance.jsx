@@ -174,27 +174,37 @@ export default function Finance() {
 
             {/* Leaderboard sidebar */}
             <div className="space-y-6">
-              <PremiumCard title="Top Organizations" icon={TrendingUp}>
+              <PremiumCard 
+                title="Top Organizations" 
+                icon={TrendingUp}
+                className="!p-4 sm:!p-6"
+                titleClassName="!text-sm lg:!text-xs xl:!text-base"
+              >
                 <div className="space-y-6">
                   {topOrgs.length === 0 ? (
                     <div className="opacity-10 py-10 text-center"><DollarSign size={40} className="mx-auto" /></div>
                   ) : topOrgs.map((o, i) => (
-                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all">
-                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{o.org_name}</span>
-                      <span className="text-xs font-semibold text-emerald-400 tracking-tighter">{formatMoney(o.total_paid)}</span>
+                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-emerald-500/20 transition-all gap-2 min-w-0">
+                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate min-w-0 flex-1">{o.org_name}</span>
+                      <span className="text-xs font-semibold text-emerald-400 tracking-tighter shrink-0">{formatMoney(o.total_paid)}</span>
                     </div>
                   ))}
                 </div>
               </PremiumCard>
 
-              <PremiumCard title="High-Earning Agents" icon={Users}>
+              <PremiumCard 
+                title="High-Earning Agents" 
+                icon={Users}
+                className="!p-4 sm:!p-6"
+                titleClassName="!text-sm lg:!text-xs xl:!text-base"
+              >
                 <div className="space-y-6">
                   {topResearchers.length === 0 ? (
                     <div className="opacity-10 py-10 text-center"><Users size={40} className="mx-auto" /></div>
                   ) : topResearchers.map((r, i) => (
-                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all">
-                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate max-w-[120px]">{r.username || r.alias}</span>
-                      <span className="text-xs font-semibold text-indigo-400 tracking-tighter">{formatMoney(r.total_earned)}</span>
+                    <div key={i} className="flex justify-between items-center bg-white/[0.02] border border-white/5 rounded-2xl p-4 hover:border-indigo-500/20 transition-all gap-2 min-w-0">
+                      <span className="text-xs font-semibold text-zinc-300 uppercase tracking-tighter truncate min-w-0 flex-1">{r.username || r.alias}</span>
+                      <span className="text-xs font-semibold text-indigo-400 tracking-tighter shrink-0">{formatMoney(r.total_earned)}</span>
                     </div>
                   ))}
                 </div>

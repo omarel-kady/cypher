@@ -796,8 +796,23 @@ def get_similar_bugs(
             result.append({
                 "bug_id": bin_to_uuid(bug.bug_id),
                 "bug_title": bug.bug_title,
+                "ml_engine": {
+                    "severity": t.ml_severity,
+                    "confidence": t.ml_confidence,
+                    "reasoning": t.ml_reasoning,
+                },
+                "nim_engine": {
+                    "severity": t.nim_severity,
+                    "cvss": t.nim_cvss,
+                    "reasoning": t.nim_reasoning,
+                },
+                "consensus_engine": {
+                    "source": t.consensus_source,
+                    "severity": t.ai_severity,
+                    "cvss": t.ai_cvss,
+                    "summary": t.ai_summary,
+                },
                 "ai_similarity": t.ai_similarity,
-                "ai_summary": t.ai_summary,
                 "similar_bugs": [
                     {"similar_bug_id": bin_to_uuid(s.similar_bug_id), "score": s.similarity_score}
                     for s in similar

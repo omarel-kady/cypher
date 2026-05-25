@@ -277,11 +277,6 @@ def retrain_ml_model(database_url: str):
     from datetime import datetime
 
     try:
-        import sys
-        import os
-        backend_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        if backend_root not in sys.path:
-            sys.path.insert(0, backend_root)
         from ML_Cypher.train_advanced_model import train_advanced_model
         metrics = train_advanced_model()
         logger.info(f"[MLOPS] Retrain complete: {metrics}")

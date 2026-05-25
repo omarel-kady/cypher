@@ -1,0 +1,81 @@
+description,bug_type,cwe_type,final_severity
+Found a standard reflected XSS in the search parameter. A payload like <script>alert()</script> triggers it.,Cross-Site Scripting,CWE-79,LOW
+The contact form is vulnerable to CSRF. An attacker can submit messages on behalf of the user.,CSRF,CWE-352,LOW
+"The API endpoints do not enforce rate limits, allowing brute forcing of non-critical endpoints.",Rate Limiting,CWE-307,LOW
+The application lacks strict transport security headers.,Missing Headers,CWE-16,NONE
+The server banner exposes the nginx version.,Information Disclosure,CWE-200,NONE
+The password reset token is sent over unencrypted HTTP.,Information Disclosure,CWE-319,MEDIUM
+Stored XSS in the user profile bio section. Executes when anyone views the profile.,Cross-Site Scripting,CWE-79,MEDIUM
+IDOR in the order history page. Changing the order ID allows viewing other users' past orders.,IDOR,CWE-639,HIGH
+"The server fetches remote URLs from user input without validation, allowing internal network scanning.",SSRF,CWE-918,HIGH
+The application downloads files using a path provided by the user. I was able to read /etc/passwd.,Path Traversal,CWE-22,HIGH
+XML parsing does not disable external entities. A malicious XML payload can read local files.,XXE,CWE-611,HIGH
+Blind SQL Injection in the login username field. Payload ' OR SLEEP(10)-- causes a delay.,SQL Injection,CWE-89,CRITICAL
+The file upload endpoint allows uploading .php files. Accessing the file executes arbitrary code on the server.,RCE,CWE-94,CRITICAL
+The JWT token accepts the 'None' algorithm. Removing the signature allows forging an admin session.,Authentication Bypass,CWE-287,CRITICAL
+The diagnostic tool takes an IP address and runs ping. Injecting ; id executes system commands.,Command Injection,CWE-78,CRITICAL
+I intercepted the role update and changed it to admin. Now I have full control over the platform.,Privilege Escalation,CWE-269,CRITICAL
+Found a standard reflected XSS in the search parameter. A payload like <script>alert()</script> triggers it.,Cross-Site Scripting,CWE-79,LOW
+The contact form is vulnerable to CSRF. An attacker can submit messages on behalf of the user.,CSRF,CWE-352,LOW
+"The API endpoints do not enforce rate limits, allowing brute forcing of non-critical endpoints.",Rate Limiting,CWE-307,LOW
+The application lacks strict transport security headers.,Missing Headers,CWE-16,NONE
+The server banner exposes the nginx version.,Information Disclosure,CWE-200,NONE
+The password reset token is sent over unencrypted HTTP.,Information Disclosure,CWE-319,MEDIUM
+Stored XSS in the user profile bio section. Executes when anyone views the profile.,Cross-Site Scripting,CWE-79,MEDIUM
+IDOR in the order history page. Changing the order ID allows viewing other users' past orders.,IDOR,CWE-639,HIGH
+"The server fetches remote URLs from user input without validation, allowing internal network scanning.",SSRF,CWE-918,HIGH
+The application downloads files using a path provided by the user. I was able to read /etc/passwd.,Path Traversal,CWE-22,HIGH
+XML parsing does not disable external entities. A malicious XML payload can read local files.,XXE,CWE-611,HIGH
+Blind SQL Injection in the login username field. Payload ' OR SLEEP(10)-- causes a delay.,SQL Injection,CWE-89,CRITICAL
+The file upload endpoint allows uploading .php files. Accessing the file executes arbitrary code on the server.,RCE,CWE-94,CRITICAL
+The JWT token accepts the 'None' algorithm. Removing the signature allows forging an admin session.,Authentication Bypass,CWE-287,CRITICAL
+The diagnostic tool takes an IP address and runs ping. Injecting ; id executes system commands.,Command Injection,CWE-78,CRITICAL
+I intercepted the role update and changed it to admin. Now I have full control over the platform.,Privilege Escalation,CWE-269,CRITICAL
+Found a standard reflected XSS in the search parameter. A payload like <script>alert()</script> triggers it.,Cross-Site Scripting,CWE-79,LOW
+The contact form is vulnerable to CSRF. An attacker can submit messages on behalf of the user.,CSRF,CWE-352,LOW
+"The API endpoints do not enforce rate limits, allowing brute forcing of non-critical endpoints.",Rate Limiting,CWE-307,LOW
+The application lacks strict transport security headers.,Missing Headers,CWE-16,NONE
+The server banner exposes the nginx version.,Information Disclosure,CWE-200,NONE
+The password reset token is sent over unencrypted HTTP.,Information Disclosure,CWE-319,MEDIUM
+Stored XSS in the user profile bio section. Executes when anyone views the profile.,Cross-Site Scripting,CWE-79,MEDIUM
+IDOR in the order history page. Changing the order ID allows viewing other users' past orders.,IDOR,CWE-639,HIGH
+"The server fetches remote URLs from user input without validation, allowing internal network scanning.",SSRF,CWE-918,HIGH
+The application downloads files using a path provided by the user. I was able to read /etc/passwd.,Path Traversal,CWE-22,HIGH
+XML parsing does not disable external entities. A malicious XML payload can read local files.,XXE,CWE-611,HIGH
+Blind SQL Injection in the login username field. Payload ' OR SLEEP(10)-- causes a delay.,SQL Injection,CWE-89,CRITICAL
+The file upload endpoint allows uploading .php files. Accessing the file executes arbitrary code on the server.,RCE,CWE-94,CRITICAL
+The JWT token accepts the 'None' algorithm. Removing the signature allows forging an admin session.,Authentication Bypass,CWE-287,CRITICAL
+The diagnostic tool takes an IP address and runs ping. Injecting ; id executes system commands.,Command Injection,CWE-78,CRITICAL
+I intercepted the role update and changed it to admin. Now I have full control over the platform.,Privilege Escalation,CWE-269,CRITICAL
+Found a standard reflected XSS in the search parameter. A payload like <script>alert()</script> triggers it.,Cross-Site Scripting,CWE-79,LOW
+The contact form is vulnerable to CSRF. An attacker can submit messages on behalf of the user.,CSRF,CWE-352,LOW
+"The API endpoints do not enforce rate limits, allowing brute forcing of non-critical endpoints.",Rate Limiting,CWE-307,LOW
+The application lacks strict transport security headers.,Missing Headers,CWE-16,NONE
+The server banner exposes the nginx version.,Information Disclosure,CWE-200,NONE
+The password reset token is sent over unencrypted HTTP.,Information Disclosure,CWE-319,MEDIUM
+Stored XSS in the user profile bio section. Executes when anyone views the profile.,Cross-Site Scripting,CWE-79,MEDIUM
+IDOR in the order history page. Changing the order ID allows viewing other users' past orders.,IDOR,CWE-639,HIGH
+"The server fetches remote URLs from user input without validation, allowing internal network scanning.",SSRF,CWE-918,HIGH
+The application downloads files using a path provided by the user. I was able to read /etc/passwd.,Path Traversal,CWE-22,HIGH
+XML parsing does not disable external entities. A malicious XML payload can read local files.,XXE,CWE-611,HIGH
+Blind SQL Injection in the login username field. Payload ' OR SLEEP(10)-- causes a delay.,SQL Injection,CWE-89,CRITICAL
+The file upload endpoint allows uploading .php files. Accessing the file executes arbitrary code on the server.,RCE,CWE-94,CRITICAL
+The JWT token accepts the 'None' algorithm. Removing the signature allows forging an admin session.,Authentication Bypass,CWE-287,CRITICAL
+The diagnostic tool takes an IP address and runs ping. Injecting ; id executes system commands.,Command Injection,CWE-78,CRITICAL
+I intercepted the role update and changed it to admin. Now I have full control over the platform.,Privilege Escalation,CWE-269,CRITICAL
+Found a standard reflected XSS in the search parameter. A payload like <script>alert()</script> triggers it.,Cross-Site Scripting,CWE-79,LOW
+The contact form is vulnerable to CSRF. An attacker can submit messages on behalf of the user.,CSRF,CWE-352,LOW
+"The API endpoints do not enforce rate limits, allowing brute forcing of non-critical endpoints.",Rate Limiting,CWE-307,LOW
+The application lacks strict transport security headers.,Missing Headers,CWE-16,NONE
+The server banner exposes the nginx version.,Information Disclosure,CWE-200,NONE
+The password reset token is sent over unencrypted HTTP.,Information Disclosure,CWE-319,MEDIUM
+Stored XSS in the user profile bio section. Executes when anyone views the profile.,Cross-Site Scripting,CWE-79,MEDIUM
+IDOR in the order history page. Changing the order ID allows viewing other users' past orders.,IDOR,CWE-639,HIGH
+"The server fetches remote URLs from user input without validation, allowing internal network scanning.",SSRF,CWE-918,HIGH
+The application downloads files using a path provided by the user. I was able to read /etc/passwd.,Path Traversal,CWE-22,HIGH
+XML parsing does not disable external entities. A malicious XML payload can read local files.,XXE,CWE-611,HIGH
+Blind SQL Injection in the login username field. Payload ' OR SLEEP(10)-- causes a delay.,SQL Injection,CWE-89,CRITICAL
+The file upload endpoint allows uploading .php files. Accessing the file executes arbitrary code on the server.,RCE,CWE-94,CRITICAL
+The JWT token accepts the 'None' algorithm. Removing the signature allows forging an admin session.,Authentication Bypass,CWE-287,CRITICAL
+The diagnostic tool takes an IP address and runs ping. Injecting ; id executes system commands.,Command Injection,CWE-78,CRITICAL
+I intercepted the role update and changed it to admin. Now I have full control over the platform.,Privilege Escalation,CWE-269,CRITICAL

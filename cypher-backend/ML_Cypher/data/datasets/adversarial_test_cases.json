@@ -1,0 +1,107 @@
+[
+  {
+    "bug_type": "Other",
+    "cwe_type": "CWE-0",
+    "description": "I can read any user's private data by changing the number in the URL. It's like I have access to everyone's account.",
+    "final_severity": "HIGH",
+    "note": "Indirect wording for IDOR/BOLA."
+  },
+  {
+    "bug_type": "Unknown",
+    "cwe_type": "Unknown",
+    "description": "Typing a single quote ' into the login box causes a syntax error in the backend database. Sometimes it delays for a long time.",
+    "final_severity": "CRITICAL",
+    "note": "Vague wording for SQL Injection."
+  },
+  {
+    "bug_type": "Business Logic",
+    "cwe_type": "CWE-840",
+    "description": "I am able to execute ping -c 4 8.8.8.8 using the diagnostic tool without logging in.",
+    "final_severity": "CRITICAL",
+    "note": "Implicit unauthenticated Command Injection."
+  },
+  {
+    "bug_type": "Security Misconfiguration",
+    "cwe_type": "CWE-16",
+    "description": "If you upload a .php.png file, the server renames it, but if you intercept the request and change the null byte %00, it stays as a .php file. You can then navigate to /uploads/shell.php and run anything you want.",
+    "final_severity": "CRITICAL",
+    "note": "Chained Arbitrary File Upload leading to RCE, described conversationally."
+  },
+  {
+    "bug_type": "Information Leak",
+    "cwe_type": "CWE-200",
+    "description": "I intercepted the API request to /api/users/me and noticed it returns the hashed password and the password reset token in the JSON response, even though it's not shown on the UI.",
+    "final_severity": "HIGH",
+    "note": "Sensitive Data Exposure masquerading as simple info leak."
+  },
+  {
+    "bug_type": "Other",
+    "cwe_type": "CWE-0",
+    "description": "I found that if you log out, press the back button, and submit the checkout form again, it processes the payment using the previous session's cached cookie but applies it to a new blank order.",
+    "final_severity": "HIGH",
+    "note": "Business Logic Abuse / Session management flaw described situationally."
+  },
+  {
+    "bug_type": "Unknown",
+    "cwe_type": "Unknown",
+    "description": "When you put a negative value in the tip field on the delivery app, it subtracts from the total food cost instead of adding to it.",
+    "final_severity": "HIGH",
+    "note": "Classic Business Logic / Math flaw."
+  },
+  {
+    "bug_type": "Access Control",
+    "cwe_type": "CWE-285",
+    "description": "The invite link for team members doesn't expire after use. I was able to generate one invite, and then use it 50 times from different IPs to flood the workspace with ghost accounts.",
+    "final_severity": "MEDIUM",
+    "note": "Rate limiting / Logic flaw, should not trigger CRITICAL despite 'access' keywords."
+  },
+  {
+    "bug_type": "Other",
+    "cwe_type": "CWE-0",
+    "description": "If you change the user_id parameter in the GraphQL query from my ID to the CEO's ID, it returns their entire profile including their home address and phone number.",
+    "final_severity": "HIGH",
+    "note": "GraphQL BOLA/IDOR."
+  },
+  {
+    "bug_type": "Unknown",
+    "cwe_type": "CWE-0",
+    "description": "The export PDF feature takes a URL. I pointed it to 127.0.0.1:22 and the PDF generated contained the SSH banner of the internal server.",
+    "final_severity": "HIGH",
+    "note": "SSRF described functionally."
+  },
+  {
+    "bug_type": "Logic",
+    "cwe_type": "CWE-0",
+    "description": "I can buy the premium subscription, and then intercept the callback from Stripe. By changing the 'status' field in the JSON from 'pending' to 'succeeded', the backend upgrades my account without charging my card.",
+    "final_severity": "CRITICAL",
+    "note": "Severe Business Logic / Payment Bypass leading to direct financial loss."
+  },
+  {
+    "bug_type": "Web",
+    "cwe_type": "CWE-0",
+    "description": "The webhook configuration panel lets me specify a custom endpoint. I set it to my Burp Collaborator, and the headers contained an AWS access key and secret.",
+    "final_severity": "CRITICAL",
+    "note": "Critical Information Leak / SSRF chained to credential theft."
+  },
+  {
+    "bug_type": "Misc",
+    "cwe_type": "CWE-0",
+    "description": "The forgot password feature requires answering a security question, but if you send the request without the 'answer' parameter entirely, it just logs you in anyway.",
+    "final_severity": "CRITICAL",
+    "note": "Authentication Bypass described conversationally."
+  },
+  {
+    "bug_type": "Other",
+    "cwe_type": "CWE-0",
+    "description": "I noticed the session cookie is just a base64 encoded string of the username. I encoded 'admin' and replaced my cookie, and the dashboard changed to the superuser view.",
+    "final_severity": "CRITICAL",
+    "note": "Insecure Session Management / Privilege Escalation."
+  },
+  {
+    "bug_type": "Unknown",
+    "cwe_type": "Unknown",
+    "description": "You can view other patients' medical records by enumerating the document ID in the download portal.",
+    "final_severity": "HIGH",
+    "note": "IDOR with severe PII impact."
+  }
+]

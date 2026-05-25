@@ -22,7 +22,7 @@ export function BountyDrawer({
     hasWrite
 }) {
     const [selectedSeverity, setSelectedSeverity] = useState(bug?.final_severity || bug?.reported_severity || 'NONE');
-    const [cvssScore, setCvssScore] = useState(bug?.final_cvss_score || triageInfo?.ai_cvss || '0.0');
+    const [cvssScore, setCvssScore] = useState(bug?.final_cvss_score || triageInfo?.consensus_engine?.cvss || '0.0');
     const [bountyAmount, setBountyAmount] = useState(bug?.final_bounty_amount || '0');
     const [comment, setComment] = useState('');
 
@@ -30,7 +30,7 @@ export function BountyDrawer({
     useEffect(() => {
         if (isOpen && bug) {
             setSelectedSeverity(bug.final_severity || bug.reported_severity || 'NONE');
-            setCvssScore(bug.final_cvss_score || triageInfo?.ai_cvss || '0.0');
+            setCvssScore(bug.final_cvss_score || triageInfo?.consensus_engine?.cvss || '0.0');
             setComment('');
         }
     }, [isOpen, bug, triageInfo]);
@@ -145,7 +145,7 @@ export function BountyDrawer({
                             <div className="bg-violet-500/5 border border-violet-500/10 rounded-xl p-3">
                                 <span className="text-[10px] uppercase text-violet-500/60 font-bold tracking-widest block mb-1">AI Recommendation</span>
                                 <span className={`text-sm font-semibold text-violet-400`}>
-                                    {triageInfo?.ai_severity || 'PENDING'} ({triageInfo?.ai_cvss || '0.0'})
+                                    {triageInfo?.consensus_engine?.severity || 'PENDING'} ({triageInfo?.consensus_engine?.cvss || '0.0'})
                                 </span>
                             </div>
                         </div>
