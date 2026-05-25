@@ -453,28 +453,26 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
         };
     }, [dupJobStatus, report.report_id, queryClient]);
 
-    const confidence = triageInfo?.ai_similarity != null ? (triageInfo.ai_similarity * 100).toFixed(1) : null;
+    const mlEngine = triageInfo?.ml_engine || {};
+    const nimEngine = triageInfo?.nim_engine || {};
+    const consensusEngine = triageInfo?.consensus_engine || {};
+
+    const confidence = mlEngine.confidence != null ? (mlEngine.confidence * 100).toFixed(1) : null;
     const similarForBug = similarBugs?.find(sb => sb.bug_id === currentBug?.bug_id)?.similar_bugs || [];
-    const { mlSection, nimSection } = parseAiSummary(triageInfo?.ai_summary);
 
-    const mlSeverity = triageInfo?.ai_severity;
+    const bertSeverity = mlEngine.severity ? mlEngine.severity.toUpperCase() : null;
+    const nimSeverity = nimEngine.severity ? nimEngine.severity.toUpperCase() : null;
+    const finalSeverity = consensusEngine.severity ? consensusEngine.severity.toUpperCase() : null;
     
-    // Extract BERT severity from the mlSection string, fallback to stored mlSeverity
-    const bertSeverityMatch = mlSection.match(/BERT-Base NLP:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-    const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : (mlSeverity ? mlSeverity.toUpperCase() : null);
-
-    // Extract NIM severity from the nimSection string, fallback to stored mlSeverity
-    const nimSeverityMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-    const nimSeverity = nimSeverityMatch ? nimSeverityMatch[1].toUpperCase() : (mlSeverity ? mlSeverity.toUpperCase() : null);
+    const nimCvss = nimEngine.cvss;
     
-    const nimCvssMatch = nimSection.match(/CVSS:\s*([\d.]+)/i);
-    const nimCvss = nimCvssMatch ? nimCvssMatch[1] : null;
-    const nimVectorMatch = nimSection.match(/Vector:\s*([^.]+)\./i);
+    const nimReasoning = nimEngine.reasoning || '';
+    const nimVectorMatch = nimReasoning.match(/Vector:\s*([^.]+)\./i);
     const nimVector = nimVectorMatch ? nimVectorMatch[1].trim() : null;
-    const nimImpactMatch = nimSection.match(/Impact:\s*([^.R]+)/i);
+    const nimImpactMatch = nimReasoning.match(/Impact:\s*([^.R]+)/i);
     const nimImpact = nimImpactMatch ? nimImpactMatch[1].trim() : null;
-    const nimReasoningMatch = nimSection.match(/Reasoning:\s*(.*)/is);
-    const nimReasoning = nimReasoningMatch ? nimReasoningMatch[1].trim() : nimSection;
+
+    const mlSection = mlEngine.reasoning || '';
 
     const bothHaveSeverity = bertSeverity && nimSeverity;
     const sevAgree = bothHaveSeverity && bertSeverity === nimSeverity;
@@ -561,7 +559,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                 <div className="relative z-10 flex flex-wrap items-center gap-3">
                     <div className="flex flex-col gap-1">
                         <span className="text-xs font-semibold text-indigo-400/50 uppercase tracking-widest">Final Authority</span>
-                        {mlSeverity && <SeverityBadge severity={mlSeverity} />}
+                        {finalSeverity && <SeverityBadge severity={finalSeverity} />}
                     </div>
                     
                     <div className="h-8 w-px bg-white/10 mx-2" />
@@ -775,7 +773,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                         )}
                     </div>
 
-                    {nimReasoning && nimSection && (
+                    {nimReasoning && (
                         <div className="space-y-1 pt-2 border-t border-white/5">
                             <div className="text-xs font-semibold text-zinc-600 uppercase tracking-widest mb-1">Reasoning</div>
                             <div className="text-xs text-zinc-400 leading-relaxed italic">
@@ -1305,7 +1303,7 @@ export default function TriageReportDetail() {
                                             </div>
                                             <div>
                                                 <span className="text-zinc-500 uppercase font-semibold block mb-1">AI Suggests</span>
-                                                <span className="font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded">{report.triage?.[b.bug_id]?.ai_severity || 'N/A'}</span>
+                                                <span className="font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded">{report.triage?.[b.bug_id]?.consensus_engine?.severity || 'N/A'}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1500,7 +1498,7 @@ export default function TriageReportDetail() {
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-xs text-zinc-500 uppercase font-semibold">AI Suggested:</span>
-                                                        <span className="text-xs font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded uppercase">{triageInfo?.ai_severity || 'N/A'}</span>
+                                                        <span className="text-xs font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded uppercase">{triageInfo?.consensus_engine?.severity || 'N/A'}</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-xs text-zinc-500 uppercase font-semibold">Status:</span>

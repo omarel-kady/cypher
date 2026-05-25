@@ -129,7 +129,7 @@ function AIPill({ triage }) {
         <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-black uppercase tracking-[0.1em] whitespace-nowrap ${verified ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-amber-500/10 border-amber-500/20 text-amber-400'}`}>
             <Brain size={9} />
             AI {triage.triage_decision || 'PENDING'}
-            {triage.ai_cvss && <span className="opacity-60 ml-0.5">· {triage.ai_cvss}</span>}
+            {triage.consensus_engine?.cvss && <span className="opacity-60 ml-0.5">· {triage.consensus_engine.cvss}</span>}
         </div>
     );
 }
@@ -242,17 +242,17 @@ function BugCard({ bug, index, paymentUnlocked }) {
                     {paymentUnlocked && (
                         <>
                     {/* AI summary box */}
-                    {t?.ai_summary && (
+                    {t?.consensus_engine?.summary && (
                         <div className="flex items-start gap-3 p-4 bg-emerald-500/5 border border-emerald-500/15 rounded-xl">
                             <Brain size={14} className="text-emerald-400 shrink-0 mt-0.5" />
                             <div>
                                 <div className="text-xs text-gray-500 text-emerald-400/70 mb-1">AI Analysis</div>
-                                <p className="text-xs font-medium text-emerald-300/80 leading-relaxed">{t.ai_summary}</p>
-                                {t.ai_similarity != null && (
+                                <p className="text-xs font-medium text-emerald-300/80 leading-relaxed">{t.consensus_engine.summary}</p>
+                                {t.ml_engine?.confidence != null && (
                                     <div className="mt-2 flex items-center gap-2">
                                         <TrendingUp size={10} className="text-emerald-400/50" />
                                         <span className="text-xs text-emerald-400/50">
-                                            Similarity Score: {(t.ai_similarity * 100).toFixed(0)}%
+                                            Similarity Score: {(t.ml_engine.confidence * 100).toFixed(0)}%
                                         </span>
                                     </div>
                                 )}

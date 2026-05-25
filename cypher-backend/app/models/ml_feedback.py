@@ -1,6 +1,7 @@
-from sqlalchemy import Column, String, DateTime, Float, ForeignKey, LargeBinary
+from sqlalchemy import Column, String, DateTime, Float, ForeignKey
 from sqlalchemy.sql import func
 from app.database import Base
+from app.utils.uuid_helpers import UUIDType, generate_uuid_bin
 
 class ML_Feedback(Base):
     """
@@ -9,8 +10,8 @@ class ML_Feedback(Base):
     """
     __tablename__ = "ml_feedback"
 
-    id = Column(LargeBinary(16), primary_key=True)
-    report_id = Column(LargeBinary(16), ForeignKey("vulnerability_reports.report_id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(UUIDType, primary_key=True, default=generate_uuid_bin)
+    report_id = Column(UUIDType, ForeignKey("vulnerability_report.report_id", ondelete="CASCADE"), nullable=False, index=True)
     original_prediction = Column(String(20), nullable=False)
     admin_override = Column(String(20), nullable=False)
     confidence = Column(Float, nullable=True)

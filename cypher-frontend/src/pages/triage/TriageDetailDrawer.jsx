@@ -12,13 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
 
-function parseAiSummaryDrawer(summary) {
-    if (!summary) return { mlSection: '', nimSection: '' };
-    const nimTag = '[NIM deepseek-r1]';
-    const nimIdx = summary.indexOf(nimTag);
-    if (nimIdx === -1) return { mlSection: summary, nimSection: '' };
-    return { mlSection: summary.slice(0, nimIdx).trim(), nimSection: summary.slice(nimIdx).trim() };
-}
+
 
 export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
     const { user } = useAuthStore();
@@ -189,11 +183,11 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                     <BrainCircuit size={14} className="animate-pulse" />
                                                     DUAL ENGINE AI INTELLIGENCE
                                                 </div>
-                                                {triageInfo?.ai_severity && <SeverityBadge severity={triageInfo.ai_severity} />}
+                                                {triageInfo?.consensus_engine?.severity && <SeverityBadge severity={triageInfo.consensus_engine.severity} />}
                                                 {currentBug.cwe_type && <span className="px-2 py-0.5 bg-white/5 border border-white/5 rounded-md text-xs font-semibold text-zinc-400">{currentBug.cwe_type}</span>}
-                                                {triageInfo?.ai_similarity != null && (
+                                                {triageInfo?.ml_engine?.confidence != null && (
                                                     <span className="ml-auto text-xs font-semibold text-indigo-300">
-                                                        Sim: {(triageInfo.ai_similarity * 100).toFixed(1)}%
+                                                        Sim: {(triageInfo.ml_engine.confidence * 100).toFixed(1)}%
                                                     </span>
                                                 )}
                                             </div>
@@ -248,12 +242,12 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
 
                                         {/* Dual-Engine Analysis columns */}
                                         {(() => {
-                                            const { mlSection, nimSection } = parseAiSummaryDrawer(triageInfo?.ai_summary);
-                                            const nimSevMatch = nimSection.match(/Severity:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-                                            const nimSev = nimSevMatch ? nimSevMatch[1].toUpperCase() : null;
-                                            const bertSeverityMatch = mlSection.match(/BERT-Base NLP:\s*(CRITICAL|HIGH|MEDIUM|LOW|NONE)/i);
-                                            const bertSeverity = bertSeverityMatch ? bertSeverityMatch[1].toUpperCase() : null;
-                                            const mlSev = triageInfo?.ai_severity;
+                                            const mlEngine = triageInfo?.ml_engine || {};
+                                            const nimEngine = triageInfo?.nim_engine || {};
+                                            const bertSeverity = mlEngine.severity ? mlEngine.severity.toUpperCase() : null;
+                                            const nimSev = nimEngine.severity ? nimEngine.severity.toUpperCase() : null;
+                                            const mlSection = mlEngine.reasoning || '';
+                                            const nimSection = nimEngine.reasoning || '';
                                             const conflict = bertSeverity && nimSev && bertSeverity !== nimSev;
                                             const agree = bertSeverity && nimSev && bertSeverity === nimSev;
                                             const borderCls = agree ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : conflict ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5 bg-white/[0.02]';
@@ -275,13 +269,13 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                             ) : (
                                                                 <span className="text-xs text-zinc-500 italic uppercase">Not Evaluated</span>
                                                             )}
-                                                            {triageInfo?.ai_similarity != null && (
+                                                            {mlEngine.confidence != null && (
                                                                 <div className="space-y-1">
                                                                     <div className="flex justify-between text-xs font-semibold text-zinc-600 uppercase tracking-widest">
-                                                                        <span>Dup Sim</span><span>{(triageInfo.ai_similarity * 100).toFixed(1)}%</span>
+                                                                        <span>Dup Sim</span><span>{(mlEngine.confidence * 100).toFixed(1)}%</span>
                                                                     </div>
                                                                     <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                                                                        <div className={`h-full rounded-full ${triageInfo.ai_similarity >= 0.8 ? 'bg-red-500' : 'bg-indigo-500'}`} style={{ width: `${Math.min(triageInfo.ai_similarity * 100, 100)}%` }} />
+                                                                        <div className={`h-full rounded-full ${mlEngine.confidence >= 0.8 ? 'bg-red-500' : 'bg-indigo-500'}`} style={{ width: `${Math.min(mlEngine.confidence * 100, 100)}%` }} />
                                                                     </div>
                                                                 </div>
                                                             )}
@@ -297,7 +291,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
                                                                 <span className="text-xs text-zinc-500 italic uppercase">Not Generated</span>
                                                             )}
                                                             <div className="text-xs font-semibold text-zinc-600 uppercase">deepseek-r1</div>
-                                                            {nimSection && <p className="text-xs text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection.replace('[NIM deepseek-r1]', '').trim()}</p>}
+                                                            {nimSection && <p className="text-xs text-zinc-400 leading-relaxed normal-case border-t border-white/5 pt-2">{nimSection}</p>}
                                                         </div>
                                                     </div>
                                                 </div>

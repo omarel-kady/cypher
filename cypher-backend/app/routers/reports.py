@@ -403,10 +403,23 @@ def list_reports(
             if triage:
                 if include_technical or current_user.user_type in [UserType.STAFF, UserType.ADMIN, UserType.RESEARCHER]:
                     b["triage"] = {
-                        "ai_severity": triage.ai_severity,
-                        "ai_cvss": triage.ai_cvss,
+                        "ml_engine": {
+                            "severity": triage.ml_severity,
+                            "confidence": triage.ml_confidence,
+                            "reasoning": triage.ml_reasoning,
+                        },
+                        "nim_engine": {
+                            "severity": triage.nim_severity,
+                            "cvss": triage.nim_cvss,
+                            "reasoning": triage.nim_reasoning,
+                        },
+                        "consensus_engine": {
+                            "source": triage.consensus_source,
+                            "severity": triage.ai_severity,
+                            "cvss": triage.ai_cvss,
+                            "summary": triage.ai_summary,
+                        },
                         "ai_similarity": triage.ai_similarity,
-                        "ai_summary": triage.ai_summary,
                         "triage_decision": triage.triage_decision,
                         "triage_comment": triage.triage_comment,
                         "review_status": triage.review_status,
@@ -496,10 +509,23 @@ def lookup_report_by_title(
         triage = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
         if triage and (include_technical or current_user.user_type in [UserType.STAFF, UserType.ADMIN, UserType.RESEARCHER]):
             b["triage"] = {
-                "ai_severity": triage.ai_severity,
-                "ai_cvss": triage.ai_cvss,
+                "ml_engine": {
+                    "severity": triage.ml_severity,
+                    "confidence": triage.ml_confidence,
+                    "reasoning": triage.ml_reasoning,
+                },
+                "nim_engine": {
+                    "severity": triage.nim_severity,
+                    "cvss": triage.nim_cvss,
+                    "reasoning": triage.nim_reasoning,
+                },
+                "consensus_engine": {
+                    "source": triage.consensus_source,
+                    "severity": triage.ai_severity,
+                    "cvss": triage.ai_cvss,
+                    "summary": triage.ai_summary,
+                },
                 "ai_similarity": triage.ai_similarity,
-                "ai_summary": triage.ai_summary,
                 "triage_decision": triage.triage_decision,
                 "triage_comment": triage.triage_comment,
                 "review_status": triage.review_status,
@@ -630,10 +656,23 @@ def get_report(
             t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
             if t:
                 triages[bin_to_uuid(bug.bug_id)] = {
+                    "ml_engine": {
+                        "severity": t.ml_severity,
+                        "confidence": t.ml_confidence,
+                        "reasoning": t.ml_reasoning,
+                    },
+                    "nim_engine": {
+                        "severity": t.nim_severity,
+                        "cvss": t.nim_cvss,
+                        "reasoning": t.nim_reasoning,
+                    },
+                    "consensus_engine": {
+                        "source": t.consensus_source,
+                        "severity": t.ai_severity,
+                        "cvss": t.ai_cvss,
+                        "summary": t.ai_summary,
+                    },
                     "ai_similarity": t.ai_similarity,
-                    "ai_cvss": t.ai_cvss,
-                    "ai_severity": t.ai_severity,
-                    "ai_summary": t.ai_summary,
                     "triage_decision": t.triage_decision,
                     "triage_comment": t.triage_comment,
                     "review_status": t.review_status,

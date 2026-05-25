@@ -158,10 +158,22 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
         nim_note = ""
         nim_severity = None
         nim_cvss = None
+        nim_reasoning = None
+        consensus_source = "DEFAULT"
 
         if existing_triage:
             ai_similarity = existing_triage.ai_similarity or 0.0
             similar_bug_ids = existing_triage.similar_bug_ids or []
+            
+            ml_prediction = existing_triage.ml_severity
+            ml_confidence = existing_triage.ml_confidence or 0.0
+            ml_reasoning = existing_triage.ml_reasoning or ""
+            
+            nim_severity = existing_triage.nim_severity
+            nim_cvss = existing_triage.nim_cvss
+            nim_reasoning = existing_triage.nim_reasoning or ""
+            if nim_severity or nim_cvss or nim_reasoning:
+                nim_note = f"[Llama-3.3-70B] Severity: {nim_severity}, CVSS: {nim_cvss}\nReasoning: {nim_reasoning}"
 
         # 1. RUN TF-IDF Duplicate Finder
         if run_tfidf:
@@ -217,7 +229,8 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
                 )
                 nim_severity = nim_result.get("severity", "")
                 nim_cvss = nim_result.get("cvss_estimate", "")
-                nim_note = f"[Llama-3.3-70B] Severity: {nim_severity}, CVSS: {nim_cvss}\nReasoning: {nim_result.get('reasoning', '')}"
+                nim_reasoning = nim_result.get("reasoning", "")
+                nim_note = f"[Llama-3.3-70B] Severity: {nim_severity}, CVSS: {nim_cvss}\nReasoning: {nim_reasoning}"
             except Exception as e:
                 logger.warning(f"[AI] NIM skipped: {e}")
 
@@ -226,6 +239,7 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             # Rule engine is absolute authority if triggered
             ai_severity = rule_result["severity"]
             ai_cvss = rule_result["cvss"]
+            consensus_source = "RULE"
             consensus_note = f"Layer 1 Rule triggered on '{rule_result['rule']}'. Enforcing {ai_severity}."
             logger.info(f"[MONITOR] Rule-Triggered Override: rule='{rule_result['rule']}', enforced_severity={ai_severity}")
         elif ml_prediction:
@@ -234,6 +248,7 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             # Default CVSS based on ML severity if not provided by NIM
             cvss_map = {"CRITICAL": 9.5, "HIGH": 7.5, "MEDIUM": 5.5, "LOW": 3.0, "NONE": 0.0}
             ai_cvss = cvss_map.get(ai_severity, 4.0)
+            consensus_source = "ML"
             consensus_note = f"Layer 2 ML output used. Reason: {ml_reasoning}"
             logger.info(f"[MONITOR] ML Prediction Used: severity={ai_severity}, confidence={ml_confidence*100:.1f}%, reasoning='{ml_reasoning}'")
         else:
@@ -243,13 +258,14 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
                 ai_cvss = float(nim_cvss) if nim_cvss else 4.0
             except ValueError:
                 ai_cvss = 4.0
+            consensus_source = "NIM"
             consensus_note = "Fallback to NIM or Default."
             logger.info(f"[MONITOR] NIM Fallback Used: severity={ai_severity}")
 
         logger.info(f"[MONITOR] Final Triage Output: report_id={report_id}, bug_id={bug.bug_id}, final_severity={ai_severity}")
 
         ai_summary_text = (
-            f"• Consensus: {consensus_note}\n"
+            f"• Consensus ({consensus_source}): {consensus_note}\n"
             f"• ML Prediction: {ml_prediction} ({ml_confidence*100:.1f}%) | {ml_reasoning}\n"
         )
         if similar_bug_ids:
@@ -265,6 +281,13 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
                 ai_cvss=str(ai_cvss),
                 ai_severity=ai_severity,
                 ai_summary=ai_summary_text,
+                ml_severity=ml_prediction,
+                ml_confidence=ml_confidence,
+                ml_reasoning=ml_reasoning,
+                nim_severity=nim_severity,
+                nim_cvss=str(nim_cvss) if nim_cvss else None,
+                nim_reasoning=nim_reasoning,
+                consensus_source=consensus_source,
                 similar_bug_ids=similar_bug_ids if similar_bug_ids else None,
                 review_status=TriageReviewStatus.PENDING,
             )
@@ -283,6 +306,13 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             existing_triage.ai_cvss = str(ai_cvss)
             existing_triage.ai_severity = ai_severity
             existing_triage.ai_summary = ai_summary_text
+            existing_triage.ml_severity = ml_prediction
+            existing_triage.ml_confidence = ml_confidence
+            existing_triage.ml_reasoning = ml_reasoning
+            existing_triage.nim_severity = nim_severity
+            existing_triage.nim_cvss = str(nim_cvss) if nim_cvss else None
+            existing_triage.nim_reasoning = nim_reasoning
+            existing_triage.consensus_source = consensus_source
             existing_triage.similar_bug_ids = similar_bug_ids if similar_bug_ids else None
 
             if run_tfidf:
