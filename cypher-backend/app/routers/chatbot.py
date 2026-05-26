@@ -120,12 +120,18 @@ def create_chatbot_session_context(
     chat_session_id = secrets.token_urlsafe(24)
     payload = _build_trusted_context(body, current_user, db, chat_session_id)
 
-    redis_client = get_redis_client()
-    redis_client.setex(
-        _session_key(chat_session_id),
-        settings.CHATBOT_CONTEXT_TTL_SECONDS,
-        json.dumps(payload),
-    )
+    try:
+        redis_client = get_redis_client()
+        redis_client.setex(
+            _session_key(chat_session_id),
+            settings.CHATBOT_CONTEXT_TTL_SECONDS,
+            json.dumps(payload),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Chatbot session storage is currently unavailable: {exc}",
+        )
 
     return {
         "success": True,
@@ -134,19 +140,29 @@ def create_chatbot_session_context(
     }
 
 
+
+
 @router.get("/session/{chat_session_id}")
 def get_chatbot_session_context(
     chat_session_id: str,
     _: None = Depends(_ensure_service_token),
 ):
-    redis_client = get_redis_client()
-    raw_payload = redis_client.get(_session_key(chat_session_id))
+    try:
+        redis_client = get_redis_client()
+        raw_payload = redis_client.get(_session_key(chat_session_id))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Chatbot session storage is currently unavailable: {exc}",
+        )
+
     if not raw_payload:
         return {
             "has_data": False,
             "message": "Chatbot session context not found or expired",
             "data": None,
         }
+
 
     try:
         payload = json.loads(raw_payload)
