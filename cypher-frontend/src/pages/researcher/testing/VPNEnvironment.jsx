@@ -1225,7 +1225,7 @@ export default function ResearcherVPN() {
                                                         {disconnectMutation.isPending ? 'Logging…' : 'Log Disconnect'}
                                                     </button>
                                                     <button 
-                                                        onClick={() => navigate('/reports/new', { state: { sessionId: activeSessionId, programId: selectedProgram } })}
+                                                        onClick={() => navigate('/researcher/reports/new', { state: { sessionId: activeSessionId, programId: selectedProgram } })}
                                                         className="btn-primary flex-1 flex justify-center items-center gap-2"
                                                     >
                                                         <Bug className="h-4 w-4" />

@@ -270,7 +270,7 @@ function ApplyCard({ programId, myApp, onApplySuccess }) {
                         <p className="text-xs text-gray-400 mt-1">You have active access to test this program.</p>
                     </div>
                     <button
-                        onClick={() => navigate('/researcher/submit-report', { state: { programId } })}
+                        onClick={() => navigate('/researcher/reports/new', { state: { programId } })}
                         className="btn btn-primary w-full flex items-center justify-center gap-2 mt-2"
                     >
                         <Bug size={14} /> Submit Bug Report
