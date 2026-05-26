@@ -117,27 +117,42 @@ def create_chatbot_session_context(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    chat_session_id = secrets.token_urlsafe(24)
-    payload = _build_trusted_context(body, current_user, db, chat_session_id)
-
     try:
+        chat_session_id = secrets.token_urlsafe(24)
+        payload = _build_trusted_context(body, current_user, db, chat_session_id)
+
+<<<<<<< HEAD
+    try:
+=======
+>>>>>>> 64b437286e11fea6c6a934e232f09959168a6953
         redis_client = get_redis_client()
         redis_client.setex(
             _session_key(chat_session_id),
             settings.CHATBOT_CONTEXT_TTL_SECONDS,
             json.dumps(payload),
         )
+<<<<<<< HEAD
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Chatbot session storage is currently unavailable: {exc}",
         )
+=======
 
-    return {
-        "success": True,
-        "message": "Chatbot session context created",
-        "data": payload,
-    }
+        return {
+            "success": True,
+            "message": "Chatbot session context created",
+            "data": payload,
+        }
+    except Exception as e:
+        import traceback
+        return {
+            "success": False,
+            "error": str(e),
+            "traceback": traceback.format_exc(),
+        }
+>>>>>>> 64b437286e11fea6c6a934e232f09959168a6953
+
 
 
 
