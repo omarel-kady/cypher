@@ -109,6 +109,20 @@ def _get_user_org(db: Session, user_id: bytes) -> Optional[Organization]:
     ).first()
 
 
+def _get_user_orgs(db: Session, user_id: bytes) -> List[Organization]:
+    """Get all organizations of an ORG_MEMBER."""
+    memberships = db.query(Organization_Member).filter(
+        Organization_Member.user_id == user_id,
+        Organization_Member.is_active == True,
+    ).all()
+    if not memberships:
+        return []
+    org_ids = [m.organization_id for m in memberships]
+    return db.query(Organization).filter(
+        Organization.organization_id.in_(org_ids)
+    ).all()
+
+
 def _program_to_dict(program: Program, include_setting=True, include_rewards=True) -> dict:
     d = {
         "program_id": bin_to_uuid(program.program_id),
@@ -294,12 +308,13 @@ def list_programs(
         else:
             query = query.filter(public_filter)
     elif current_user.user_type == UserType.ORG_MEMBER:
-        org = _get_user_org(db, current_user.user_id)
+        orgs = _get_user_orgs(db, current_user.user_id)
         import logging
         logger = logging.getLogger(__name__)
-        logger.info(f"[DEBUG] list_programs for ORG_MEMBER: user_id={current_user.user_id}, found_org={org.organization_id if org else 'NONE'}")
-        if org:
-            query = query.filter(Program.organization_id == org.organization_id)
+        logger.info(f"[DEBUG] list_programs for ORG_MEMBER: user_id={current_user.user_id}, found_orgs={len(orgs)}")
+        if orgs:
+            org_ids = [org.organization_id for org in orgs]
+            query = query.filter(Program.organization_id.in_(org_ids))
         else:
             # Prevent org members without an active org from seeing all programs
             query = query.filter(Program.organization_id == uuid_to_bin('00000000-0000-0000-0000-000000000000'))
