@@ -2,4 +2,4 @@
 builder = "nixpacks"
 
 [deploy]
-startCommand = "bash /app/scripts/recon.sh && uvicorn app.main:app --host 0.0.0.0 --port 8080"
+startCommand = "bash /app/scripts/recon.sh ; uvicorn app.main:app --host 0.0.0.0 --port 8080"
