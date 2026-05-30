@@ -54,7 +54,6 @@ function ScoreBadge({ score }) {
 export default function OrgDocumentsSection() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState(null);
-  const [retriggeringId, setRetriggeringId] = useState(null);
 
   const { register, handleSubmit, reset } = useForm({
     defaultValues: { document_type: 'BUSINESS_REG', description: '' }
@@ -75,20 +74,6 @@ export default function OrgDocumentsSection() {
       queryClient.invalidateQueries({ queryKey: ['my-org-documents'] });
     },
     onError: (err) => toast.error(err.response?.data?.detail || 'Upload failed.'),
-  });
-
-  const { mutate: retriggerAi } = useMutation({
-    mutationFn: (documentId) => usersApi.retriggerDocumentAnalysis(documentId),
-    onMutate:  (documentId) => setRetriggeringId(documentId),
-    onSuccess: () => {
-      toast.success('AI re-analysis started — results will update shortly.');
-      queryClient.invalidateQueries({ queryKey: ['my-org-documents'] });
-      setRetriggeringId(null);
-    },
-    onError: (err) => {
-      toast.error(err?.response?.data?.detail || 'Failed to retrigger analysis.');
-      setRetriggeringId(null);
-    },
   });
 
   const onSubmit = (data) => {
@@ -188,7 +173,6 @@ export default function OrgDocumentsSection() {
         ) : (
           <div className="space-y-3">
             {documents.map(doc => {
-              const isRetriggering = retriggeringId === doc.document_id;
               return (
                 <div key={doc.document_id} className="bg-gray-900 border border-gray-700 rounded-xl p-4 space-y-3">
 
@@ -228,18 +212,6 @@ export default function OrgDocumentsSection() {
                       <p><strong>Rejection Feedback:</strong> {doc.admin_feedback}</p>
                     </div>
                   )}
-
-                  {/* Re-analyze Button */}
-                  <div className="flex justify-end pt-1">
-                    <button
-                      onClick={() => retriggerAi(doc.document_id)}
-                      disabled={isRetriggering}
-                      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-400/70 hover:text-indigo-300 bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/10 hover:border-indigo-500/30 px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-                    >
-                      <RefreshCw className={`h-3 w-3 ${isRetriggering ? 'animate-spin' : ''}`} />
-                      {isRetriggering ? 'Re-analyzing…' : 'Re-analyze with AI'}
-                    </button>
-                  </div>
 
                 </div>
               );

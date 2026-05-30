@@ -122,3 +122,45 @@ def test_verify_documents_endpoint_permissions(client, db):
         files={"file": ("commercial_register.png", b"fake file contents", "image/png")}
     )
     assert response.status_code == 201
+
+def test_retrigger_document_permissions(client, db):
+    from app.models.verification import VerificationStatus, Verification_Document
+    bundle = setup_org_users(db)
+
+    # Create a dummy verification document
+    doc = Verification_Document(
+        document_id=generate_uuid_bin(),
+        user_id=bundle["owner"].user_id,
+        document_type=DocumentType.BUSINESS_REG,
+        file_path="dummy.png",
+        verification_status=VerificationStatus.PENDING,
+    )
+    db.add(doc)
+    db.commit()
+
+    doc_id_str = bin_to_uuid(doc.document_id)
+
+    # 1. Organization owner tries to retrigger -> should get 403 Forbidden
+    client.current_user["value"] = bundle["owner"]
+    response = client.post(f"/users/me/documents/{doc_id_str}/retrigger")
+    assert response.status_code == 403
+
+    # 2. Setup an admin user
+    admin_user = User(
+        user_id=generate_uuid_bin(),
+        email="admin@example.com",
+        password_hash="x",
+        full_name="Admin User",
+        username="adminuser",
+        user_type=UserType.ADMIN,
+        is_active=True,
+        is_verified=True,
+    )
+    db.add(admin_user)
+    db.commit()
+
+    # 3. Admin tries to retrigger -> should succeed (200 OK)
+    client.current_user["value"] = admin_user
+    response = client.post(f"/users/me/documents/{doc_id_str}/retrigger")
+    assert response.status_code == 200
+    assert response.json()["message"] == "AI analysis retriggered"

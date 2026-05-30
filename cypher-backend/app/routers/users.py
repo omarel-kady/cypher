@@ -792,31 +792,13 @@ def get_my_documents(current_user: User = Depends(get_current_user), db: Session
 def retrigger_document_analysis(
     document_id: str,
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_role(UserType.ADMIN),
     db: Session = Depends(get_db),
 ):
-    """Re-trigger AI analysis for a specific document owned by the current user or their organization."""
-    from app.models.org import Organization_Member
-    org_member = db.query(Organization_Member).filter(
-        Organization_Member.user_id == current_user.user_id,
-        Organization_Member.is_active == True
+    """Re-trigger AI analysis for a specific document. Admin only."""
+    doc = db.query(Verification_Document).filter(
+        Verification_Document.document_id == uuid_to_bin(document_id)
     ).first()
-    
-    if org_member:
-        member_ids = db.query(Organization_Member.user_id).filter(
-            Organization_Member.organization_id == org_member.organization_id,
-            Organization_Member.is_active == True
-        ).all()
-        member_ids = [m[0] for m in member_ids]
-        doc = db.query(Verification_Document).filter(
-            Verification_Document.document_id == uuid_to_bin(document_id),
-            Verification_Document.user_id.in_(member_ids),
-        ).first()
-    else:
-        doc = db.query(Verification_Document).filter(
-            Verification_Document.document_id == uuid_to_bin(document_id),
-            Verification_Document.user_id == current_user.user_id,
-        ).first()
 
     if not doc:
         raise HTTPException(404, "Document not found")
