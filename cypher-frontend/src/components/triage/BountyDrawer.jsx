@@ -236,7 +236,7 @@ export function BountyDrawer({
                     </div>
                     <div className="p-4 border-t border-white/5 bg-[#111620] grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <button
-                            onClick={() => handleSubmit('WONT_FIX')}
+                            onClick={() => handleSubmit('REJECTED')}
                             disabled={isSubmitting || !hasWrite}
                             className="flex items-center justify-center gap-2 py-2.5 bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-400 border border-zinc-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
