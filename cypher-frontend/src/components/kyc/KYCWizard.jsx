@@ -485,6 +485,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
       gender:           personalInfo?.gender,
       full_name_on_id:  personalInfo?.full_name_on_id,
       address:          personalInfo?.address,
+      city:             personalInfo?.city,
       full_name_arabic: personalInfo?.full_name_arabic,
       liveness_score:   peakScore,
     }),
