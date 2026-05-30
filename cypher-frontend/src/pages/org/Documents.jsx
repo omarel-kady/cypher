@@ -130,11 +130,22 @@ function DocCard({ doc }) {
         </div>
       )}
 
-      {/* AI Feedback */}
-      {doc.ai_analysis_feedback && (
-        <div className="relative z-10 mb-4 flex items-start gap-2 text-[10px] text-gray-400 bg-white/[0.03] border border-white/5 rounded-xl p-3">
-          <Bot size={12} className="text-indigo-400 shrink-0 mt-0.5" />
-          <p className="line-clamp-3"><span className="text-indigo-400 font-bold">AI: </span>{doc.ai_analysis_feedback}</p>
+      {/* AI Assessment */}
+      {doc.ai_analysis_score && (
+        <div className="relative z-10 mb-4 flex items-center justify-between bg-white/[0.02] border border-white/5 rounded-xl p-3">
+          <div className="flex items-center gap-2">
+            <Bot size={14} className="text-indigo-400" />
+            <span className="text-[10px] font-black uppercase tracking-[0.1em] text-gray-400">AI Assessment</span>
+          </div>
+          {(() => {
+            const cfg = AI_CONFIG[doc.ai_analysis_score];
+            if (!cfg) return null;
+            return (
+              <span className={`px-2.5 py-1 rounded-full border text-[9px] font-black uppercase tracking-widest ${cfg.cls}`}>
+                {cfg.label}
+              </span>
+            );
+          })()}
         </div>
       )}
 

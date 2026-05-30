@@ -197,13 +197,7 @@ export default function OrgDocumentsSection() {
                     </div>
                   </div>
 
-                  {/* AI Feedback */}
-                  {doc.ai_analysis_feedback && (
-                    <div className="flex items-start gap-2 text-xs text-gray-400 bg-white/[0.03] border border-white/5 rounded-xl p-3">
-                      <Bot className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-                      <p><span className="text-indigo-400 font-semibold">AI Feedback: </span>{doc.ai_analysis_feedback}</p>
-                    </div>
-                  )}
+
 
                   {/* Admin Rejection Feedback */}
                   {doc.verification_status === 'REJECTED' && doc.admin_feedback && (
