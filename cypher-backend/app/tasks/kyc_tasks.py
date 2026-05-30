@@ -113,11 +113,24 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
             elif status == "FAIL":
                 fail_count += 1
 
-        is_accepted = (fail_count == 0) and (pass_count > 0)
-        
-        # Store results for DB compatibility and UI display
-        report.risk_level = "LOW" if is_accepted else "HIGH"
-        report.ai_summary = "ACCEPTED" if is_accepted else "REJECTED"
+        # 3. Final Assessment: 4-tier risk classification
+        if pass_count >= 8:
+            is_accepted = True
+            report.risk_level = "LOW"
+            report.ai_summary = "ACCEPTED"
+        elif pass_count in (6, 7):
+            is_accepted = False
+            report.risk_level = "MEDIUM"
+            report.ai_summary = "SUSPICIOUS"
+        elif pass_count == 5:
+            is_accepted = False
+            report.risk_level = "HIGH"
+            report.ai_summary = "SUSPICIOUS"
+        else:
+            is_accepted = False
+            report.risk_level = "HIGH"
+            report.ai_summary = "REJECTED"
+            
         report.validation_results = validation_results
         
         # Build the final summary for the AI Notes section
@@ -130,7 +143,7 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
             f"Document Quality: {quality}",
             f"Authenticity: {fake_check}",
             "",
-            f"Summary: {ai_validation.get('overall_assessment', 'Validation complete.')}"
+            f"Summary: {ai_validation.get('overall_assessment') or ai_validation.get('notes', 'Validation complete.')}"
         ]
         report.ai_notes = "\n".join(summary_lines)
         report.detailed_reasoning = report.ai_notes  # Sync for safety

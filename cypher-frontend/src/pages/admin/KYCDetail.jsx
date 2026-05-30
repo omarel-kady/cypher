@@ -244,8 +244,12 @@ export default function KYCDetail() {
                         </div>
                         <div className="bg-[#0d0e12] border border-white/5 rounded-xl p-4 flex items-center justify-between">
                             <span className="text-[10px] font-black uppercase text-gray-500">Overall Assessment</span>
-                            <span className={`font-black text-xs tracking-widest ${report.ai_summary === 'ACCEPTED' ? 'text-emerald-400' : 'text-red-400'}`}>
-                                {report.ai_summary === 'ACCEPTED' ? '✓ SYSTEM ACCEPTED' : '✕ SYSTEM REJECTED'}
+                            <span className={`font-black text-xs tracking-widest ${
+                                report.ai_summary === 'ACCEPTED' ? 'text-emerald-400' :
+                                report.ai_summary === 'SUSPICIOUS' ? 'text-amber-400' : 'text-red-400'
+                            }`}>
+                                {report.ai_summary === 'ACCEPTED' ? '✓ SYSTEM ACCEPTED' :
+                                 report.ai_summary === 'SUSPICIOUS' ? '⚠ SYSTEM SUSPICIOUS' : '✕ SYSTEM REJECTED'}
                             </span>
                         </div>
                     </div>

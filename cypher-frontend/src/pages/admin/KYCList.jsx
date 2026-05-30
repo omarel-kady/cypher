@@ -376,7 +376,9 @@ export default function KYCList({ isTab }) {
                                                         {r.ai_summary ? (
                                                             <div className="flex items-center gap-2">
                                                                 <span className={`font-black text-[10px] uppercase tracking-widest px-2 py-0.5 rounded border ${
-                                                                    r.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' : 'bg-red-500/5 text-red-400 border-red-500/20'
+                                                                    r.ai_summary === 'ACCEPTED' ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' :
+                                                                    r.ai_summary === 'SUSPICIOUS' ? 'bg-amber-500/5 text-amber-400 border-amber-500/20' :
+                                                                    'bg-red-500/5 text-red-400 border-red-500/20'
                                                                 }`}>
                                                                     {r.ai_summary}
                                                                 </span>

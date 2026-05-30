@@ -181,70 +181,59 @@ def normalize_egyptian_city(city_name: Optional[str]) -> str:
 
 def _build_local_only_result(local_data: Dict[str, Any], expected_data: Dict[str, Any]) -> Dict[str, Any]:
     """Helper to build a mock PASS/FAIL validation result when NVIDIA NIM is offline/unconfigured."""
+    from app.services.kyc_service import (
+        check_name_match,
+        check_id_number_match,
+        check_dob_match,
+        check_gender_match,
+        check_nationality_match,
+        check_city_match,
+        check_address_match,
+    )
+    
     field_checks = []
     
     # Ensure ocr_engine_used is set
     local_data["ocr_engine_used"] = "ocr"
     
-    claimed_name = expected_data.get("Full Name") or expected_data.get("Name on ID")
-    extracted_name = local_data.get("full_name") or ""
-    
     fields_mapping = {
-        "Full Name": (claimed_name, extracted_name),
-        "Name on ID": (expected_data.get("Name on ID"), local_data.get("full_name")),
-        "Arabic Name": (expected_data.get("Arabic Name"), local_data.get("full_name_arabic")),
-        "Date of Birth": (expected_data.get("Date of Birth"), local_data.get("date_of_birth")),
-        "Gender": (expected_data.get("Gender"), local_data.get("gender")),
-        "ID Number": (expected_data.get("ID Number"), local_data.get("id_number")),
-        "Nationality": (expected_data.get("Nationality"), local_data.get("nationality")),
-        "Address": (expected_data.get("Address"), local_data.get("address")),
-        "City": (expected_data.get("City"), local_data.get("city")),
+        "Full Name": (expected_data.get("Full Name"), local_data.get("full_name") or local_data.get("full_name_arabic"), check_name_match),
+        "Name on ID": (expected_data.get("Name on ID"), local_data.get("full_name"), check_name_match),
+        "Arabic Name": (expected_data.get("Arabic Name"), local_data.get("full_name_arabic"), check_name_match),
+        "Date of Birth": (expected_data.get("Date of Birth"), local_data.get("date_of_birth"), check_dob_match),
+        "Gender": (expected_data.get("Gender"), local_data.get("gender"), check_gender_match),
+        "ID Number": (expected_data.get("ID Number"), local_data.get("id_number"), check_id_number_match),
+        "Nationality": (expected_data.get("Nationality"), local_data.get("nationality"), check_nationality_match),
+        "Address": (expected_data.get("Address"), local_data.get("address"), check_address_match),
+        "City": (expected_data.get("City"), local_data.get("city"), check_city_match),
     }
     
-    for field_name, (u_val, o_val) in fields_mapping.items():
-        status = "PASS"
-        note = None
-        
-        if not u_val:
-            status = "SKIPPED"
-            note = "Not claimed by user"
-        elif not o_val:
-            status = "FAIL"
-            note = "Could not extract field from card"
-        else:
-            u_norm = str(u_val).strip().lower()
-            o_norm = str(o_val).strip().lower()
-            if u_norm != o_norm:
-                if field_name == "City":
-                    if normalize_egyptian_city(u_norm) == normalize_egyptian_city(o_norm):
-                        status = "PASS"
-                        note = "City match confirmed via normalization"
-                    else:
-                        status = "FAIL"
-                        note = f"City mismatch: claimed '{u_val}' but card shows '{o_val}'"
-                elif field_name in ("Date of Birth", "Gender", "ID Number", "Nationality"):
-                    status = "FAIL"
-                    note = f"Mismatch: claimed '{u_val}' but card shows '{o_val}'"
-                else:
-                    status = "PASS"
-                    note = "Transliterated match assumed"
+    for field_name, (u_val, o_val, validator) in fields_mapping.items():
+        status, note = validator(u_val, o_val)
+        if status == "FAIL" and not note:
+            note = f"Mismatch: claimed '{u_val}' but card shows '{o_val}'"
         
         field_checks.append({
             "field": field_name,
-            "user_value": u_val,
-            "ocr_value": o_val,
+            "user_value": str(u_val) if u_val is not None else None,
+            "ocr_value": str(o_val) if o_val is not None else None,
             "status": status,
             "note": note
         })
         
     pass_count = sum(1 for c in field_checks if c["status"] == "PASS")
-    fail_count = sum(1 for c in field_checks if c["status"] == "FAIL")
-    is_accepted = (fail_count == 0) and (pass_count > 0)
+    
+    if pass_count >= 8:
+        summary = "ACCEPTED"
+    elif pass_count in (5, 6, 7):
+        summary = "SUSPICIOUS"
+    else:
+        summary = "REJECTED"
     
     return {
         "extracted": local_data,
         "ai_validation": {
-            "summary": "GOOD" if is_accepted else "BAD",
+            "summary": summary,
             "face_match_summary": "MATCH",
             "face_match_confidence": 90.0,
             "confidence_score": 90.0,
