@@ -1699,37 +1699,37 @@ def _compute_and_save_quality_score(db: Session, report: Vulnerability_Report) -
         has_poc = any((b.poc_details or "").strip() for b in bugs)
         has_target = any((b.endpoint_url or "").strip() or (b.asset_identifier or "").strip() for b in bugs)
         if has_steps:
-            reproducibility += 40
+            reproducibility += 50
         if has_poc:
-            reproducibility += 40
+            reproducibility += 30
         if has_target:
             reproducibility += 20
 
     # Evidence (0-100): attachments + technical depth signals
     evidence = 0
     if attachments:
-        evidence += min(len(attachments) * 25, 75)
+        evidence += min(len(attachments) * 50, 80)
     if bugs:
         avg_desc_len = sum(len(b.bug_description or "") for b in bugs) / len(bugs)
-        if avg_desc_len > 300:
-            evidence += 25
-        elif avg_desc_len > 120:
-            evidence += 15
-        elif avg_desc_len > 60:
+        if avg_desc_len > 80:
+            evidence += 30
+        elif avg_desc_len > 40:
+            evidence += 20
+        elif avg_desc_len > 15:
             evidence += 10
     evidence = min(evidence, 100)
 
     # Clarity (0-100): title / overview / bug titles completeness
     clarity = 0
-    if report.title and len(report.title.strip()) >= 10:
+    if report.title and len(report.title.strip()) >= 3:
         clarity += 35
     if report.overview:
         ov_len = len(report.overview.strip())
-        if ov_len > 180:
+        if ov_len > 50:
             clarity += 45
-        elif ov_len > 80:
+        elif ov_len > 25:
             clarity += 35
-        elif ov_len > 20:
+        elif ov_len > 10:
             clarity += 20
     if bugs and all((b.bug_title or "").strip() for b in bugs):
         clarity += 20

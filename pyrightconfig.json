@@ -5,6 +5,6 @@
   "extraPaths": [
     "cypher-backend"
   ],
-  "venvPath": ".",
-  "venv": "cypher-backend/venv"
+  "venvPath": "cypher-backend",
+  "venv": "venv"
 }

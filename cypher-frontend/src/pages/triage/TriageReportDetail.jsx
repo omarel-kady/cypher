@@ -465,6 +465,7 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
     const finalSeverity = consensusEngine.severity ? consensusEngine.severity.toUpperCase() : null;
     
     const nimCvss = nimEngine.cvss;
+    const consensusCvss = consensusEngine.cvss;
     
     const nimReasoning = nimEngine.reasoning || '';
     const nimVectorMatch = nimReasoning.match(/Vector:\s*([^.]+)\./i);
@@ -567,9 +568,9 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold text-white uppercase tracking-tight">{currentBug.bug_type || 'Unknown Type'}</span>
-                            {nimCvss && (
+                            {consensusCvss && (
                                 <span className="px-2 py-0.5 bg-indigo-500/20 border border-indigo-500/40 rounded text-xs font-semibold text-indigo-200">
-                                    CVSS {nimCvss}
+                                    CVSS {consensusCvss}
                                 </span>
                             )}
                         </div>
