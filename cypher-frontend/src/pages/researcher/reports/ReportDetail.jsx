@@ -206,7 +206,7 @@ function RequestEditModal({ reportId, onClose }) {
 
 function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endRef }) {
     return (
-        <div className="card p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+        <div className="card p-4 sm:p-6 rounded-2xl border border-white/5 relative overflow-hidden">
             <h3 className="text-sm font-semibold text-white flex items-center gap-4 border-b border-white/5 pb-4 mb-6">
                 <MessageSquare className="h-5 w-5 text-indigo-400" />
                 Discussion
@@ -223,7 +223,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
                                 <span>{m.is_from_triage ? `Triage · ${m.sender_name}` : `You · ${m.sender_name}`}</span>
                                 <span className="opacity-40">{new Date(m.created_at).toLocaleTimeString()}</span>
                             </div>
-                            <div className={`max-w-[85%] p-6 rounded-[24px] text-sm leading-relaxed ${!m.is_from_triage ? 'bg-indigo-600/20 border border-indigo-500/20 text-indigo-100 rounded-tr-none' : 'bg-white/[0.03] border border-white/10 text-gray-300 rounded-tl-none'}`}>
+                            <div className={`max-w-[85%] p-4 sm:p-6 rounded-[24px] text-sm leading-relaxed ${!m.is_from_triage ? 'bg-indigo-600/20 border border-indigo-500/20 text-indigo-100 rounded-tr-none' : 'bg-white/[0.03] border border-white/10 text-gray-300 rounded-tl-none'}`}>
                                 <p className="font-mono whitespace-pre-wrap">{m.content}</p>
                             </div>
                         </div>
@@ -395,12 +395,12 @@ export default function ResearcherReportDetail() {
     const status = typeof report.status === 'object' ? report.status.value : report.status;
 
     return (
-        <div className="max-w-4xl mx-auto space-y-8 pb-20">
+        <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 pb-20">
             {isPendingInvite && (
                 <MotionDiv 
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="card p-6 bg-indigo-600/10 border-indigo-500/30 flex flex-col sm:flex-row items-center justify-between gap-4"
+                    className="card p-4 sm:p-6 bg-indigo-600/10 border-indigo-500/30 flex flex-col sm:flex-row items-center justify-between gap-4"
                 >
                     <div className="flex items-center gap-4">
                         <div className="h-12 w-12 bg-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400">
@@ -411,7 +411,7 @@ export default function ResearcherReportDetail() {
                             <p className="text-xs text-indigo-400/60">You've been invited to collaborate on this report</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                         <button
                             onClick={() => respondMutation.mutate('REJECT')}
                             className="btn btn-secondary text-xs"
@@ -443,7 +443,7 @@ export default function ResearcherReportDetail() {
                         <ArrowLeft className="h-5 w-5" />
                     </button>
                     <div className="min-w-0">
-                        <h1 className="text-xl sm:text-2xl font-semibold text-white truncate leading-tight">{report.title}</h1>
+                        <h1 className="text-xl sm:text-2xl font-semibold text-white break-words leading-tight">{report.title}</h1>
                         <div className="flex items-center gap-3 text-xs font-semibold text-zinc-400 uppercase tracking-widest mt-1.5">
                             <span className="text-indigo-400/70 italic">REPORT_ID_{report.report_id.substring(0, 10).toUpperCase()}</span>
                             <span>•</span>
@@ -485,14 +485,14 @@ export default function ResearcherReportDetail() {
             </div>
 
             {/* Overview */}
-            <div className="card p-5 rounded-2xl border border-white/5 relative overflow-hidden">
+            <div className="card p-4 sm:p-6 rounded-2xl border border-white/5 relative overflow-hidden">
                 <h3 className="text-xs text-zinc-450 mb-4 ml-1">Report Summary</h3>
                 <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">{report.overview}</p>
             </div>
 
             {/* AI Quality Score */}
             {report.quality_score_overall !== null && report.quality_score_overall !== undefined && (
-                <div className="card p-5 rounded-2xl border border-indigo-500/20 relative overflow-hidden bg-indigo-500/[0.02]">
+                <div className="card p-4 sm:p-6 rounded-2xl border border-indigo-500/20 relative overflow-hidden bg-indigo-500/[0.02]">
                     <div className="flex items-center gap-4 mb-6">
                         <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400">
                             <Zap className="h-5 w-5" />
@@ -532,7 +532,7 @@ export default function ResearcherReportDetail() {
             )}
 
             {report.bounty_payout && (
-                <div className="card p-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.03]">
+                <div className="card p-4 sm:p-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.03]">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                         <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                             <CheckCircle2 className="h-5 w-5" />
@@ -578,21 +578,21 @@ export default function ResearcherReportDetail() {
                             return (
                                 <MotionDiv
                                     key={bug.bug_id}
-                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-5 py-4 bg-[#111214] border border-white/5 rounded-2xl gap-4 relative overflow-hidden group"
+                                    className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-4 sm:px-5 py-4 bg-[#111214] border border-white/5 rounded-2xl gap-4 relative overflow-hidden group"
                                 >
                                     <div className="lg:col-span-4 flex items-center gap-4">
                                         <div className="h-10 w-10 bg-white/[0.03] rounded-2xl flex items-center justify-center text-zinc-400 group-hover:text-indigo-400 transition-all shrink-0">
                                             <ShieldAlert size={18} />
                                         </div>
                                         <div className="min-w-0">
-                                            <div className="text-sm sm:text-base font-semibold text-white uppercase tracking-tight truncate">{bug.bug_title}</div>
+                                            <div className="text-sm sm:text-base font-semibold text-white uppercase tracking-tight break-words">{bug.bug_title}</div>
                                             <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mt-1 italic">{bug.bug_type}</div>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap items-center justify-between gap-4 lg:contents pt-4 lg:pt-0 border-t lg:border-none border-white/5">
-                                        <div className="lg:col-span-2 flex justify-start lg:justify-center">
-                                            <div className="flex flex-col lg:items-center gap-1">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full lg:contents pt-4 lg:pt-0 border-t lg:border-none border-white/5">
+                                        <div className="lg:col-span-2 flex justify-start sm:justify-center">
+                                            <div className="flex flex-col sm:items-center gap-1">
                                                 <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">Initial</span>
                                                 <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[repSev] || 'text-zinc-400'}`}>
                                                     {repSev || '—'}
@@ -600,8 +600,8 @@ export default function ResearcherReportDetail() {
                                             </div>
                                         </div>
 
-                                        <div className="lg:col-span-2 flex justify-center">
-                                            <div className="flex flex-col lg:items-center gap-1">
+                                        <div className="lg:col-span-2 flex justify-end sm:justify-center">
+                                            <div className="flex flex-col items-end sm:items-center gap-1">
                                                 <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">Assessed</span>
                                                 <span className={`text-xs sm:text-xs font-semibold uppercase tracking-widest ${SEVERITY_STYLES[finalSev] || 'text-zinc-500'}`}>
                                                     {finalSev || 'TRIAGE PENDING'}
@@ -609,14 +609,20 @@ export default function ResearcherReportDetail() {
                                             </div>
                                         </div>
 
-                                        <div className="lg:col-span-2 flex justify-center">
-                                            <div className="px-3 py-1.5 bg-black/40 border border-white/5 rounded-xl text-xs font-semibold text-zinc-300 font-mono">
-                                                {bug.final_cvss_score || '0.00'}
+                                        <div className="lg:col-span-2 flex justify-start sm:justify-center">
+                                            <div className="flex flex-col sm:items-center gap-1">
+                                                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">CVSS</span>
+                                                <div className="px-3 py-1.5 bg-black/40 border border-white/5 rounded-xl text-xs font-semibold text-zinc-300 font-mono">
+                                                    {bug.final_cvss_score || '0.00'}
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div className="lg:col-span-2 flex justify-end">
-                                            <span className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest italic">{bugStatus}</span>
+                                        <div className="lg:col-span-2 flex justify-end sm:justify-center lg:justify-end">
+                                            <div className="flex flex-col items-end sm:items-center lg:items-end gap-1">
+                                                <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest lg:hidden">State</span>
+                                                <span className="text-xs font-semibold text-indigo-400/70 uppercase tracking-widest italic">{bugStatus}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </MotionDiv>
@@ -640,7 +646,7 @@ export default function ResearcherReportDetail() {
             <CollaboratorPanel reportId={id} isOwner={isOwner} />
 
             {timelineItems.length > 0 && (
-                <div className="card p-5 rounded-2xl border border-white/5 relative overflow-hidden">
+                <div className="card p-4 sm:p-6 rounded-2xl border border-white/5 relative overflow-hidden">
                     <h3 className="text-sm font-semibold text-white mb-4">Activity Timeline</h3>
                     <div className="space-y-4">
                         {timelineItems.map((item) => (

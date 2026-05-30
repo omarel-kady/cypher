@@ -94,12 +94,18 @@ def process_org_document(self: Task, document_id: bytes | str) -> dict:
 
     except Exception as exc:
         logger.exception("[DOC %s] AI Processing failed: %s", document_id, exc)
-        try:
-            self.retry(exc=exc)
-        except MaxRetriesExceededError:
+        if self is not None:
+            try:
+                self.retry(exc=exc)
+            except MaxRetriesExceededError:
+                if doc is not None:
+                    doc.ai_analysis_score = None  # type: ignore
+                    doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"  # type: ignore
+                    db.commit()
+        else:
             if doc is not None:
                 doc.ai_analysis_score = None  # type: ignore
-                doc.ai_analysis_feedback = f"AI processing failed after retries: {str(exc)}"  # type: ignore
+                doc.ai_analysis_feedback = f"AI processing failed (FastAPI fallback): {str(exc)}"  # type: ignore
                 db.commit()
         return {"error": str(exc)}
     finally:

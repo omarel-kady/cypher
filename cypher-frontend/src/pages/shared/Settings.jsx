@@ -1463,9 +1463,9 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
 
                 <div className="space-y-4">
                     <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Threat Level / Experience</label>
-                    <div className="flex flex-wrap gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                         {EXPERIENCE_LEVEL_OPTIONS.map((option) => (
-                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`flex-1 min-w-[85px] px-2 py-4 rounded-2xl border text-xs font-semibold uppercase tracking-widest text-center transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
+                            <button key={option} onClick={() => onExperienceLevelChange(option)} className={`w-full px-2 py-4 rounded-2xl border text-xs font-semibold uppercase tracking-widest text-center transition-all ${data.experienceLevel === option ? 'bg-indigo-600 border-indigo-500 shadow-lg shadow-indigo-600/20 text-white' : 'bg-white/5 border-white/5 text-gray-500 hover:text-white hover:border-white/10'}`}>
                                 {option}
                             </button>
                         ))}
@@ -1478,7 +1478,7 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                     <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest">Opportunity Nodes</label>
                     <span className="text-xs font-bold text-gray-600 uppercase tracking-widest">{data.opportunityTypes.length}/3 SELECTED</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {OPPORTUNITY_TYPE_OPTIONS.map((option) => {
                         const checked = data.opportunityTypes.includes(option);
                         const disabled = !checked && data.opportunityTypes.length >= 3;
@@ -1526,7 +1526,7 @@ function SkillsInterestsGeneralTab({ data, bioDraft, onActivityChange, onExperie
                     <label className="text-xs font-semibold text-indigo-400 uppercase tracking-widest ml-4">Researcher DOSSIER / BIO</label>
                     <div className="relative">
                         <textarea value={bioDraft} onChange={(e) => onBioChange(e.target.value)} onBlur={onBioBlur} rows={6} className="w-full bg-black/40 border border-white/5 rounded-[40px] p-8 text-sm text-white font-medium outline-none focus:border-indigo-500/50 transition-all placeholder-gray-800 resize-none leading-relaxed" placeholder="Initialize intro sequence..." />
-                        <div className="absolute bottom-6 right-8 text-xs font-semibold text-gray-700 uppercase tracking-widest">Structural metadata stream active</div>
+                        <div className="hidden sm:block absolute bottom-6 right-8 text-xs font-semibold text-gray-700 uppercase tracking-widest">Structural metadata stream active</div>
                     </div>
                 </div>
             </div>
@@ -1547,7 +1547,7 @@ function SelectableListSection({
     onRemove,
 }) {
     return (
-        <div className="card p-6 space-y-4">
+        <div className="card p-4 sm:p-6 space-y-4">
             <div>
                 <h3 className="text-lg font-semibold text-white">{title}</h3>
                 <p className="text-sm text-gray-300 mt-1">{description}</p>

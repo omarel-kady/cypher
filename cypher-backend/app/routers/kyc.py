@@ -10,7 +10,7 @@ import base64
 import mimetypes
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -103,6 +103,7 @@ def _image_media_type(path: Optional[str]) -> str:
 @router.post("/verify", status_code=201, response_model=KYCVerificationResponse)
 async def submit_kyc_verification(
     body: KYCVerificationCreate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -216,7 +217,12 @@ async def submit_kyc_verification(
 
     # Enqueue async processing task
     from app.tasks.kyc_tasks import process_kyc_verification
-    process_kyc_verification.delay(report_id)
+    from app.utils.tasks import enqueue_task_safely
+    enqueue_task_safely(
+        process_kyc_verification,
+        report_id,
+        background_tasks=background_tasks
+    )
 
     return KYCVerificationResponse(
         report_id=report_id,
@@ -690,6 +696,7 @@ def _review_kyc_report_core(
 @router.post("/reports/{report_id}/retrigger")
 async def retrigger_kyc_analysis(
     report_id: str,
+    background_tasks: BackgroundTasks,
     engine: str = Query("auto", description="OCR engine: auto, local, or nvidia"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -712,7 +719,13 @@ async def retrigger_kyc_analysis(
 
     # Trigger the Celery task
     from app.tasks.kyc_tasks import process_kyc_verification
-    process_kyc_verification.delay(report_id, ocr_engine=engine)
+    from app.utils.tasks import enqueue_task_safely
+    enqueue_task_safely(
+        process_kyc_verification,
+        report_id,
+        ocr_engine=engine,
+        background_tasks=background_tasks
+    )
 
     logger.info("[KYC Admin] Retriggered AI analysis for report %s using engine %s", report_id, engine)
     return {"message": "AI analysis retriggered successfully", "report_id": report_id}

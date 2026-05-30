@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 
@@ -588,6 +588,7 @@ def update_my_skills_interests(
 @router.post("/me/documents", status_code=201)
 async def upload_document(
     document_type: DocumentType,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     description: Optional[str] = Form(None),
     current_user: User = Depends(get_current_user),
@@ -654,7 +655,12 @@ async def upload_document(
     
     # Trigger NIM Document AI Task — pass string UUID (bytes can't be JSON-serialized by Celery)
     from app.tasks.doc_tasks import process_org_document
-    process_org_document.delay(bin_to_uuid(doc.document_id))
+    from app.utils.tasks import enqueue_task_safely
+    enqueue_task_safely(
+        process_org_document,
+        bin_to_uuid(doc.document_id),
+        background_tasks=background_tasks
+    )
 
     return {"message": "Document submitted for verification", "document_id": bin_to_uuid(doc.document_id)}
 
@@ -785,6 +791,7 @@ def get_my_documents(current_user: User = Depends(get_current_user), db: Session
 @router.post("/me/documents/{document_id}/retrigger")
 def retrigger_document_analysis(
     document_id: str,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -821,7 +828,12 @@ def retrigger_document_analysis(
 
     # Re-dispatch the Celery AI task
     from app.tasks.doc_tasks import process_org_document
-    process_org_document.delay(bin_to_uuid(doc.document_id))
+    from app.utils.tasks import enqueue_task_safely
+    enqueue_task_safely(
+        process_org_document,
+        bin_to_uuid(doc.document_id),
+        background_tasks=background_tasks
+    )
 
     return {"message": "AI analysis retriggered", "document_id": document_id}
 

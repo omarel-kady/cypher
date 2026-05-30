@@ -47,7 +47,7 @@ function PremiumProgramCard({ prog, onDelete }) {
     return (
         <div
             onClick={() => navigate(`/org/programs/${prog.program_id}/activity`)}
-            className="reveal-up group relative bg-[#111214] border border-white/5 p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-[400px] cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
+            className="reveal-up group relative bg-[#111214] border border-white/5 p-5 sm:p-6 rounded-[24px] overflow-hidden transition-all hover:border-indigo-500/30 hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] flex flex-col h-[400px] cursor-pointer hover:y-[-3px] hover:scale-[1.01]"
         >
             
             <div className="flex justify-between items-start mb-6 relative z-10">
@@ -234,7 +234,7 @@ export default function OrgProgramList() {
             </div>
 
             {orgData && orgData.verified_status !== 'VERIFIED' && (
-                <div className="reveal-up p-5 bg-amber-500/10 border border-amber-500/20 rounded-[24px] flex items-start sm:items-center gap-4 text-amber-500/90 shadow-lg shadow-amber-500/5">
+                <div className="reveal-up p-4 sm:p-5 bg-amber-500/10 border border-amber-500/20 rounded-[24px] flex items-start sm:items-center gap-4 text-amber-500/90 shadow-lg shadow-amber-500/5">
                     <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
                         <AlertTriangle className="w-5 h-5 text-amber-500 animate-pulse" />
                     </div>
@@ -283,21 +283,21 @@ export default function OrgProgramList() {
                 </div>
             </div>
 
-            <div className="reveal-up flex flex-col lg:flex-row justify-between items-center gap-6">
-                <div className="flex items-center gap-4">
+            <div className="reveal-up flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6">
+                <div className="flex items-center gap-4 w-full sm:w-auto">
                     <div className="text-xs text-gray-500 ml-1">
                         {categoryFilter === 'all' ? 'All Programs' : `${categoryFilter} Programs`}
                     </div>
                     {categoryFilter !== 'all' && (
                         <button 
                             onClick={() => setCategoryFilter('all')}
-                            className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-semibold text-gray-400 hover:text-white transition-all uppercase tracking-widest flex items-center gap-2"
+                            className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-semibold text-gray-400 hover:text-white transition-all uppercase tracking-widest flex items-center gap-2 shrink-0"
                         >
                             <X size={10} /> Clear Filter
                         </button>
                     )}
                 </div>
-                <div className="relative group w-full lg:w-96">
+                <div className="relative group w-full sm:w-80 md:w-96">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-indigo-400 transition-colors" size={16} />
                     <input
                         type="text"

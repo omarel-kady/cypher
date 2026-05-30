@@ -181,6 +181,7 @@ function DocCard({ doc, onRetrigger, isRetriggering }) {
 export default function OrgDocuments() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
+  const submittingRef = useRef(false);
 
   const [docType, setDocType] = useState('BUSINESS_REG');
   const [description, setDesc] = useState('');
@@ -231,6 +232,7 @@ export default function OrgDocuments() {
   const { mutate: uploadDoc, isPending } = useMutation({
     mutationFn: () => usersApi.uploadDocument(docType, file, description),
     onSuccess: () => {
+      submittingRef.current = false;
       toast.success('Document submitted — AI analysis started.');
       setFile(null); setDesc(''); setDocType('BUSINESS_REG');
       setShowUpload(false);
@@ -238,13 +240,18 @@ export default function OrgDocuments() {
       queryClient.invalidateQueries({ queryKey: ['my-org-documents'] });
       queryClient.invalidateQueries({ queryKey: ['my-org'] });
     },
-    onError: (err) => toast.error(err?.response?.data?.detail || 'Upload failed.'),
+    onError: (err) => {
+      submittingRef.current = false;
+      toast.error(err?.response?.data?.detail || 'Upload failed.');
+    },
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!file) { toast.error('Select a file first.'); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('File must be under 5MB.'); return; }
+    submittingRef.current = true;
     uploadDoc();
   };
 

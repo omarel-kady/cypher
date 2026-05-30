@@ -152,13 +152,25 @@ def process_kyc_verification(self, report_id: str, ocr_engine: str = "auto") -> 
 
     except Exception as exc:
         logger.exception("[KYC %s] Processing failed: %s", report_id, exc)
-        try:
-            self.retry(exc=exc)
-        except self.MaxRetriesExceededError:
+        if self is not None:
+            try:
+                self.retry(exc=exc)
+            except self.MaxRetriesExceededError:
+                if report:
+                    try:
+                        report.overall_status = KYCStatus.PENDING_ADMIN_REVIEW
+                        report.admin_feedback = "Automated processing failed after 3 retries — manual review required."
+                        db.commit()
+                    except Exception as commit_err:
+                        logger.exception(
+                            "[KYC %s] Failed to commit fallback status update: %s",
+                            report_id, commit_err
+                        )
+        else:
             if report:
                 try:
                     report.overall_status = KYCStatus.PENDING_ADMIN_REVIEW
-                    report.admin_feedback = "Automated processing failed after 3 retries — manual review required."
+                    report.admin_feedback = f"Automated processing failed (FastAPI fallback): {exc} — manual review required."
                     db.commit()
                 except Exception as commit_err:
                     logger.exception(

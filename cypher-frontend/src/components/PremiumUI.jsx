@@ -79,7 +79,7 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
 
 export function PremiumCard({ children, className = "", title, icon: Icon, actions, titleClassName = "" }) {
     return (
-        <div className={`bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 p-4 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             {(title || actions) && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-20">

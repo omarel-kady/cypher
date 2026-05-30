@@ -90,7 +90,7 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
     }
 
     return (
-        <div className="bg-[#111214] border border-white/5 p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] relative group">
+        <div className="bg-[#111214] border border-white/5 p-4 sm:p-10 rounded-3xl sm:rounded-[48px] relative group">
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/[0.03] blur-[100px] pointer-events-none" />
 
             <div className="relative z-10">
@@ -110,7 +110,7 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
             <div className="space-y-4 mb-10">
                 {collaborators && collaborators.length > 0 ? (
                     collaborators.map((collab) => (
-                        <div key={collab.researcher_id} className="flex items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl group/item hover:bg-white/[0.04] transition-all">
+                        <div key={collab.researcher_id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white/[0.02] border border-white/5 rounded-3xl group/item hover:bg-white/[0.04] transition-all gap-4">
                             <div className="flex items-center gap-4">
                                 <div className="h-12 w-12 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center text-indigo-400 font-semibold text-lg">
                                     {collab.username?.[0]?.toUpperCase()}
@@ -122,7 +122,7 @@ const CollaboratorPanel = ({ reportId, isOwner }) => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 sm:justify-end">
                                 {isOwner && collab.status === 'ACCEPTED' ? (
                                     <div className="flex items-center gap-2">
                                         <input

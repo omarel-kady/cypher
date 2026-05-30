@@ -471,6 +471,8 @@ export default function KYCWizard({ onComplete, onCancel }) {
     step === 3 ? 2 :
     step === 4 ? 3 : 4;
 
+  const submittingRef = useRef(false);
+
   const { mutate: submitKYC, isPending, isSuccess } = useMutation({
     mutationFn: () => kycApi.submit({
       selfie_b64:       selfie,
@@ -487,14 +489,22 @@ export default function KYCWizard({ onComplete, onCancel }) {
       liveness_score:   peakScore,
     }),
     onSuccess: () => {
+      submittingRef.current = false;
       toast.success('Verification submitted! You will be notified after admin review.');
       onComplete?.();
     },
     onError: (err) => {
+      submittingRef.current = false;
       const msg = err?.response?.data?.detail || 'Submission failed. Please try again.';
       toast.error(msg);
     },
   });
+
+  const handleKycSubmit = () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    submitKYC();
+  };
 
   const handlePersonalInfoNext = (info) => {
     setPersonalInfo(info);
@@ -594,7 +604,7 @@ export default function KYCWizard({ onComplete, onCancel }) {
               selfie={selfie}
               peakScore={peakScore}
               onRetake={handleRetakeSelfie}
-              onSubmit={() => submitKYC()}
+              onSubmit={handleKycSubmit}
               isPending={isPending}
             />
           </>

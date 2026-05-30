@@ -899,7 +899,7 @@ export default function OrgDashboard() {
                                         const status = typeof app.status === 'object' ? app.status?.value : app.status;
                                         return (
                                             <div key={app.application_id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
-                                                <div className="flex-1 min-w-0">
+                                                <div className="flex-1 min-w-0 w-full">
                                                     <div className="flex items-center gap-2 mb-1.5">
                                                         <span className="text-xs font-bold text-white uppercase font-mono tracking-tight">
                                                             {app.researcher?.hacker_alias || 'Elite Researcher'}
@@ -920,18 +920,18 @@ export default function OrgDashboard() {
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center gap-2 shrink-0">
+                                                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                                                     {status === 'PENDING' && (
                                                         <>
                                                             <button
                                                                 onClick={() => handleApplicationAction(app.application_id, 'select')}
-                                                                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all shadow-md shadow-indigo-600/10"
+                                                                className="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all shadow-md shadow-indigo-600/10 text-center"
                                                             >
                                                                 Approve
                                                             </button>
                                                             <button
                                                                 onClick={() => handleApplicationAction(app.application_id, 'reject')}
-                                                                className="px-4 py-2.5 bg-white/5 hover:bg-red-500/10 text-gray-400 hover:text-red-400 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border border-white/5"
+                                                                className="flex-1 sm:flex-none px-4 py-2.5 bg-white/5 hover:bg-red-500/10 text-gray-400 hover:text-red-400 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border border-white/5 text-center"
                                                             >
                                                                 Reject
                                                             </button>
@@ -941,13 +941,13 @@ export default function OrgDashboard() {
                                                         <>
                                                             <Link
                                                                 to={app.invoice_id ? `/org/payments/invoices/${app.invoice_id}` : '/org/payments'}
-                                                                className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all shadow-md shadow-red-600/10 animate-pulse flex items-center gap-1.5"
+                                                                className="flex-1 sm:flex-none px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all shadow-md shadow-red-600/10 animate-pulse flex items-center justify-center gap-1.5 text-center"
                                                             >
                                                                 <CreditCard size={12} /> Pay Bounty
                                                             </Link>
                                                             <button
                                                                 onClick={() => handleApplicationAction(app.application_id, 'cancelEscrow')}
-                                                                className="p-2.5 bg-white/5 hover:bg-white/10 text-gray-400 rounded-xl transition-all border border-white/5"
+                                                                className="p-2.5 bg-white/5 hover:bg-white/10 text-gray-400 rounded-xl transition-all border border-white/5 shrink-0"
                                                             >
                                                                 <X size={14} />
                                                             </button>
@@ -978,9 +978,9 @@ export default function OrgDashboard() {
                                     {recentReports.filter(r => ['SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO'].includes(r.status?.value || r.status)).slice(0, 5).map(report => {
                                         const status = typeof report.status === 'object' ? report.status?.value : report.status;
                                         return (
-                                            <div key={report.report_id} className="flex items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
-                                                <div className="min-w-0 flex-1">
-                                                    <h4 className="text-xs font-bold text-white uppercase tracking-tight truncate mb-1">{report.title}</h4>
+                                            <div key={report.report_id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#17181c]/50 border border-white/5 rounded-[24px] hover:border-indigo-500/20 hover:bg-white/[0.02] transition-all">
+                                                <div className="min-w-0 flex-1 w-full">
+                                                    <h4 className="text-xs font-bold text-white uppercase tracking-tight break-words mb-1">{report.title}</h4>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-[9px] text-gray-600 font-mono">
                                                             {report.submitted_at ? new Date(report.submitted_at).toLocaleDateString() : '—'}
@@ -992,7 +992,7 @@ export default function OrgDashboard() {
 
                                                 <Link
                                                     to={`/org/reports/${report.report_id}`}
-                                                    className="px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center gap-1.5"
+                                                    className="px-4 py-2.5 bg-white/5 hover:bg-indigo-600 hover:text-white border border-white/5 rounded-xl text-gray-400 text-xs font-bold uppercase tracking-widest transition-all shrink-0 flex items-center justify-center gap-1.5 w-full sm:w-auto text-center"
                                                 >
                                                     <Eye size={12} /> Review Finding
                                                 </Link>
@@ -1025,7 +1025,7 @@ export default function OrgDashboard() {
                                     </div>
                                 </div>
 
-                                <div className="flex gap-2">
+                                <div className="flex flex-col xs:flex-row gap-2">
                                     <div className="flex-1">
                                         <label className="block text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1.5 ml-1">Role Assigned</label>
                                         <PremiumDropdown
@@ -1042,7 +1042,7 @@ export default function OrgDashboard() {
                                     <button
                                         type="submit"
                                         disabled={isInviting || !inviteEmail}
-                                        className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-end shrink-0"
+                                        className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-indigo-600/10 transition-all disabled:opacity-30 self-stretch xs:self-end justify-center text-center shrink-0"
                                     >
                                         Invite
                                     </button>
