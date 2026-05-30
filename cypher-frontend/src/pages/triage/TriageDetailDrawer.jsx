@@ -9,7 +9,7 @@ import {
     Cpu, BrainCircuit, GitCompare, AlertTriangle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'react-hot-toast';
+import { toast } from 'react-toastify';
 import { useAuthStore } from '../../store/authStore';
 
 
@@ -47,7 +47,7 @@ export default function TriageDetailDrawer({ reportId, onClose, isOpen }) {
     const { data: aiStatus } = useQuery({
         queryKey: ['bugAiStatus', activeBugId],
         queryFn: async () => {
-            const res = await triageApi.getBugAiStatus(activeBugId);
+            const res = await triageApi.getAiVerificationForBug(activeBugId);
             return res.data;
         },
         enabled: !!activeBugId && isOpen,
