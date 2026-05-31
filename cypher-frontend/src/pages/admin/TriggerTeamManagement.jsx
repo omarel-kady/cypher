@@ -193,7 +193,7 @@ function StaffDetailView({ staff, onBack, onToggleLeader, onRemove, onUpdatePerm
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-12"
+            className="space-y-12"
         >
             <div className="flex items-center justify-between">
                 <button 
@@ -322,7 +322,7 @@ function AssignmentFlowView({ allStaff = [], teams = [], onBack, onAssign, preSe
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-6"
+            className="space-y-6"
         >
             <div className="flex items-center justify-between">
                 <div>
@@ -1037,7 +1037,7 @@ export default function TriggerTeamManagement() {
     }
 
     return (
-        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto min-h-screen lg:h-[calc(100vh-64px)] lg:overflow-hidden lg:flex lg:flex-col">
+        <div className="pb-20 pt-10 px-4 max-w-7xl mx-auto min-h-screen">
             <AnimatePresence mode="wait">
                 {view === 'LIST' && (
                     <motion.div 
@@ -1045,7 +1045,7 @@ export default function TriggerTeamManagement() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
-                        className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5 space-y-12"
+                        className="space-y-12"
                     >
                         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                             <PageHeader 
