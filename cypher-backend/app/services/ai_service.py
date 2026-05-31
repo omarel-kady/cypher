@@ -235,32 +235,61 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
                 logger.warning(f"[AI] NIM skipped: {e}")
 
         # 5. CONSENSUS ENGINE
-        if rule_result["triggered"]:
-            # Rule engine is absolute authority if triggered
-            ai_severity = rule_result["severity"]
-            ai_cvss = rule_result["cvss"]
-            consensus_source = "RULE"
-            consensus_note = f"Layer 1 Rule triggered on '{rule_result['rule']}'. Enforcing {ai_severity}."
-            logger.info(f"[MONITOR] Rule-Triggered Override: rule='{rule_result['rule']}', enforced_severity={ai_severity}")
-        elif ml_prediction:
-            # ML is secondary authority
-            ai_severity = ml_prediction
-            # Default CVSS based on ML severity if not provided by NIM
-            cvss_map = {"CRITICAL": 9.5, "HIGH": 7.5, "MEDIUM": 5.5, "LOW": 3.0, "NONE": 0.0}
-            ai_cvss = cvss_map.get(ai_severity, 4.0)
-            consensus_source = "ML"
-            consensus_note = f"Layer 2 ML output used. Reason: {ml_reasoning}"
-            logger.info(f"[MONITOR] ML Prediction Used: severity={ai_severity}, confidence={ml_confidence*100:.1f}%, reasoning='{ml_reasoning}'")
-        else:
-            # Fallback
-            ai_severity = nim_severity or "LOW"
+        SEVERITY_ORDER = {"NONE": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
+
+        # Determine base AI prediction
+        base_severity = "LOW"
+        base_cvss = 4.0
+        predicted_source = "DEFAULT"
+        predicted_note = "Fallback to Default."
+
+        if ml_prediction:
+            base_severity = ml_prediction
+            predicted_source = "ML"
+            predicted_note = f"Layer 2 ML output used. Reason: {ml_reasoning}"
+            # Use NIM's CVSS if available, otherwise map it
+            if nim_cvss:
+                try:
+                    base_cvss = float(nim_cvss)
+                except ValueError:
+                    cvss_map = {"CRITICAL": 9.5, "HIGH": 7.5, "MEDIUM": 5.5, "LOW": 3.0, "NONE": 0.0}
+                    base_cvss = cvss_map.get(base_severity, 4.0)
+            else:
+                cvss_map = {"CRITICAL": 9.5, "HIGH": 7.5, "MEDIUM": 5.5, "LOW": 3.0, "NONE": 0.0}
+                base_cvss = cvss_map.get(base_severity, 4.0)
+        elif nim_severity:
+            base_severity = nim_severity
             try:
-                ai_cvss = float(nim_cvss) if nim_cvss else 4.0
+                base_cvss = float(nim_cvss) if nim_cvss else 4.0
             except ValueError:
-                ai_cvss = 4.0
-            consensus_source = "NIM"
-            consensus_note = "Fallback to NIM or Default."
-            logger.info(f"[MONITOR] NIM Fallback Used: severity={ai_severity}")
+                base_cvss = 4.0
+            predicted_source = "NIM"
+            predicted_note = "Fallback to NIM."
+
+        # Apply Rule Engine as a MINIMUM FLOOR
+        if rule_result["triggered"]:
+            rule_sev = rule_result["severity"]
+            rule_cvss = rule_result["cvss"]
+            
+            # If the rule severity is strictly higher than base AI prediction, enforce rule (floor)
+            if SEVERITY_ORDER.get(rule_sev, 0) > SEVERITY_ORDER.get(base_severity, 0):
+                ai_severity = rule_sev
+                ai_cvss = rule_cvss
+                consensus_source = "RULE"
+                consensus_note = f"Layer 1 Rule triggered on '{rule_result['rule']}'. Enforcing floor of {ai_severity}."
+                logger.info(f"[MONITOR] Rule-Triggered Override (Floor Enforced): rule='{rule_result['rule']}', enforced_severity={ai_severity}")
+            else:
+                # Otherwise, keep the higher AI prediction
+                ai_severity = base_severity
+                ai_cvss = base_cvss
+                consensus_source = predicted_source
+                consensus_note = f"{predicted_note} (Rule '{rule_result['rule']}' matched but overridden by higher AI prediction)."
+                logger.info(f"[MONITOR] Rule '{rule_result['rule']}' matched but AI prediction was higher ({base_severity})")
+        else:
+            ai_severity = base_severity
+            ai_cvss = base_cvss
+            consensus_source = predicted_source
+            consensus_note = predicted_note
 
         logger.info(f"[MONITOR] Final Triage Output: report_id={report_id}, bug_id={bug.bug_id}, final_severity={ai_severity}")
 

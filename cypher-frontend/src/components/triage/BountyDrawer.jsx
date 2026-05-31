@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldAlert, AlertTriangle, XCircle, CheckCircle, DollarSign, X, Copy } from 'lucide-react';
 
@@ -34,6 +35,21 @@ export function BountyDrawer({
             setComment('');
         }
     }, [isOpen, bug, triageInfo]);
+
+    // Prevent background page from scrolling when modal is open
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+            document.documentElement.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+            document.documentElement.style.overflow = '';
+        };
+    }, [isOpen]);
 
     // Handle Bounty Range Logic
     const [bountyRange, setBountyRange] = useState({ min: 0, max: 0 });
@@ -92,7 +108,7 @@ export function BountyDrawer({
 
     if (!isOpen || !bug) return null;
 
-    return (
+    return createPortal(
         <AnimatePresence>
             <motion.div 
                 initial={{ opacity: 0 }}
@@ -109,164 +125,175 @@ export function BountyDrawer({
                     className="w-full max-w-2xl bg-[#0d1017] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#111620]">
+                    <div className="flex items-center justify-between px-5 py-3 border-b border-white/5 bg-[#111620]">
                         <div className="flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
-                                <ShieldAlert className="h-4 w-4 text-amber-400" />
+                            <div className="h-7 w-7 rounded-lg bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
+                                <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
                             </div>
                             <div>
-                                <h3 className="text-white font-semibold text-sm uppercase tracking-wider">Decision & Bounty</h3>
-                                <p className="text-xs text-zinc-500 font-mono mt-0.5">BUG #{bugIndex + 1} — {bug.bug_type}</p>
+                                <h3 className="text-white font-semibold text-xs uppercase tracking-wider">Decision & Bounty</h3>
+                                <p className="text-[10px] text-zinc-500 font-mono mt-0.5">BUG #{bugIndex + 1} — {bug.bug_type}</p>
                             </div>
                         </div>
                         <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
-                            <X className="h-5 w-5" />
+                            <X className="h-4 w-4" />
                         </button>
                     </div>
 
                     {/* Content */}
-                    <div className="p-6 overflow-y-auto space-y-8">
+                    <div className="p-4 overflow-y-auto space-y-4">
                         
                         {/* Write Permission Warning */}
                         {!hasWrite && (
-                            <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 font-semibold leading-relaxed">
+                            <div className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-2.5 font-semibold leading-relaxed">
                                 You do not have write permissions to review this bug. All actions are in read-only mode.
                             </div>
                         )}
                         
-                        {/* Reference Info */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-white/5 border border-white/5 rounded-xl p-3">
-                                <span className="text-[10px] uppercase text-zinc-500 font-bold tracking-widest block mb-1">Claimed Severity</span>
-                                <span className={`text-sm font-semibold ${SEVERITY_LEVELS.find(s => s.value === bug.reported_severity)?.color.split(' ')[0] || 'text-zinc-400'}`}>
-                                    {bug.reported_severity}
-                                </span>
-                            </div>
-                            <div className="bg-violet-500/5 border border-violet-500/10 rounded-xl p-3">
-                                <span className="text-[10px] uppercase text-violet-500/60 font-bold tracking-widest block mb-1">AI Recommendation</span>
-                                <span className={`text-sm font-semibold text-violet-400`}>
-                                    {triageInfo?.consensus_engine?.severity || 'PENDING'} ({triageInfo?.consensus_engine?.cvss || '0.0'})
-                                </span>
-                            </div>
-                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            {/* LEFT COLUMN */}
+                            <div className="space-y-4">
+                                {/* Reference Info */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="bg-white/5 border border-white/5 rounded-xl p-2.5">
+                                        <span className="text-[9px] uppercase text-zinc-500 font-bold tracking-widest block mb-0.5">Claimed</span>
+                                        <span className={`text-xs font-semibold ${SEVERITY_LEVELS.find(s => s.value === bug.reported_severity)?.color.split(' ')[0] || 'text-zinc-400'}`}>
+                                            {bug.reported_severity}
+                                        </span>
+                                    </div>
+                                    <div className="bg-violet-500/5 border border-violet-500/10 rounded-xl p-2.5">
+                                        <span className="text-[9px] uppercase text-violet-500/60 font-bold tracking-widest block mb-0.5">AI Suggest</span>
+                                        <span className={`text-xs font-semibold text-violet-400`}>
+                                            {triageInfo?.consensus_engine?.severity || 'PENDING'} ({triageInfo?.consensus_engine?.cvss || '0.0'})
+                                        </span>
+                                    </div>
+                                </div>
 
-                        {/* Severity Selection */}
-                        <div className="space-y-3">
-                            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">Final Severity</label>
-                            <div className="flex flex-wrap gap-2">
-                                {SEVERITY_LEVELS.map(level => (
-                                    <button
-                                        key={level.value}
-                                        onClick={() => setSelectedSeverity(level.value)}
+                                {/* Severity Selection */}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Final Severity</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {SEVERITY_LEVELS.map(level => (
+                                            <button
+                                                key={level.value}
+                                                onClick={() => setSelectedSeverity(level.value)}
+                                                disabled={!hasWrite}
+                                                className={`px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider rounded-lg border transition-all ${
+                                                    selectedSeverity === level.value 
+                                                        ? level.color + ' ring-1 ring-current' 
+                                                        : 'bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10'
+                                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                            >
+                                                {level.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* CVSS Input */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Final CVSS Score</label>
+                                        <span className="text-xs font-mono text-white bg-white/5 px-2 py-0.5 rounded border border-white/10">{cvssScore}</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="0.0"
+                                        max="10.0"
+                                        step="0.1"
+                                        value={cvssScore}
                                         disabled={!hasWrite}
-                                        className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg border transition-all ${
-                                            selectedSeverity === level.value 
-                                                ? level.color + ' ring-1 ring-current' 
-                                                : 'bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10'
-                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                    >
-                                        {level.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* CVSS Input */}
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">Final CVSS Score</label>
-                                <span className="text-sm font-mono text-white bg-white/5 px-2 py-0.5 rounded border border-white/10">{cvssScore}</span>
-                            </div>
-                            <input
-                                type="range"
-                                min="0.0"
-                                max="10.0"
-                                step="0.1"
-                                value={cvssScore}
-                                disabled={!hasWrite}
-                                onChange={(e) => setCvssScore(e.target.value)}
-                                className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            />
-                        </div>
-
-                        {/* Bounty Selection */}
-                        <div className="space-y-4 p-5 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <h4 className="text-emerald-400 font-semibold flex items-center gap-2 text-sm uppercase tracking-wider">
-                                        <DollarSign className="h-4 w-4" /> Bounty Amount
-                                    </h4>
-                                    <p className="text-xs text-emerald-500/70 font-medium mt-1">
-                                        {selectedSeverity === 'NONE' 
-                                            ? 'No bounty allowed for NONE severity.' 
-                                            : `Program Range for ${selectedSeverity}: $${bountyRange.min} — $${bountyRange.max}`}
-                                    </p>
+                                        onChange={(e) => setCvssScore(e.target.value)}
+                                        className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    />
                                 </div>
                             </div>
 
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                    <span className="text-emerald-500 font-mono text-xl">$</span>
-                                </div>
-                                <input
-                                    type="number"
-                                    value={bountyAmount}
-                                    onChange={(e) => setBountyAmount(e.target.value)}
-                                    disabled={selectedSeverity === 'NONE' || !hasWrite}
-                                    min={bountyRange.min}
-                                    max={bountyRange.max}
-                                    className="block w-full pl-10 pr-4 py-4 bg-black/40 border border-emerald-500/20 rounded-xl text-white font-mono text-2xl font-semibold focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 placeholder-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                                    placeholder="0"
-                                />
-                            </div>
-                        </div>
+                            {/* RIGHT COLUMN */}
+                            <div className="space-y-4">
+                                {/* Bounty Selection */}
+                                <div className="space-y-2.5 p-3.5 bg-emerald-500/5 border border-emerald-500/10 rounded-xl">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <h4 className="text-emerald-400 font-bold flex items-center gap-1.5 text-[10px] uppercase tracking-wider">
+                                                <DollarSign className="h-3.5 w-3.5" /> Bounty Payout
+                                            </h4>
+                                            <p className="text-[10px] text-emerald-500/70 font-medium mt-0.5">
+                                                {selectedSeverity === 'NONE' 
+                                                    ? 'No bounty allowed for NONE severity.' 
+                                                    : `Range: $${bountyRange.min} — $${bountyRange.max}`}
+                                            </p>
+                                        </div>
+                                    </div>
 
-                        {/* Validation Notes */}
-                        <div className="space-y-3">
-                            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">Internal Validation Notes</label>
-                            <textarea
-                                value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                                disabled={!hasWrite}
-                                placeholder="Explain your severity and bounty decision..."
-                                className="w-full h-24 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-zinc-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-medium placeholder-zinc-700 disabled:opacity-50"
-                            />
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <span className="text-emerald-500 font-mono text-sm">$</span>
+                                        </div>
+                                        <input
+                                            type="number"
+                                            value={bountyAmount}
+                                            onChange={(e) => setBountyAmount(e.target.value)}
+                                            disabled={selectedSeverity === 'NONE' || !hasWrite}
+                                            min={bountyRange.min}
+                                            max={bountyRange.max}
+                                            className="block w-full pl-7 pr-3 py-2 bg-black/40 border border-emerald-500/20 rounded-xl text-white font-mono text-lg font-semibold focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 placeholder-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Validation Notes */}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Internal Validation Notes</label>
+                                    <textarea
+                                        value={comment}
+                                        onChange={(e) => setComment(e.target.value)}
+                                        disabled={!hasWrite}
+                                        placeholder="Explain severity/bounty decision..."
+                                        className="w-full h-[88px] bg-black/40 border border-white/10 rounded-xl p-2.5 text-xs text-zinc-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-medium placeholder-zinc-700 disabled:opacity-50"
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                     </div>
-                    <div className="p-4 border-t border-white/5 bg-[#111620] grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    
+                    {/* Footer Actions */}
+                    <div className="p-3 border-t border-white/5 bg-[#111620] grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <button
                             onClick={() => handleSubmit('REJECTED')}
                             disabled={isSubmitting || !hasWrite}
-                            className="flex items-center justify-center gap-2 py-2.5 bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-400 border border-zinc-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 py-2.5 bg-zinc-500/10 hover:bg-zinc-500/20 text-zinc-400 border border-zinc-500/20 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
-                            <XCircle className="h-4 w-4" /> Invalid
+                            <XCircle className="h-3.5 w-3.5" /> Invalid
                         </button>
                         <button
                             onClick={() => handleSubmit('NEEDS_INFO')}
                             disabled={isSubmitting || !hasWrite}
-                            className="flex items-center justify-center gap-2 py-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 py-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/20 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
-                            <AlertTriangle className="h-4 w-4" /> Need Info
+                            <AlertTriangle className="h-3.5 w-3.5" /> Need Info
                         </button>
                         <button
                             onClick={() => handleSubmit('DUPLICATE')}
                             disabled={isSubmitting || !hasWrite}
-                            className="flex items-center justify-center gap-2 py-2.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/20 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 py-2.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/20 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-50"
                         >
-                            <Copy className="h-4 w-4" /> Duplicate
+                            <Copy className="h-3.5 w-3.5" /> Duplicate
                         </button>
                         <button
                             onClick={() => handleSubmit('ACCEPTED')}
                             disabled={isSubmitting || !hasWrite}
-                            className="flex items-center justify-center gap-2 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
+                            className="flex items-center justify-center gap-1.5 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all disabled:opacity-50 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
                         >
-                            <CheckCircle className="h-4 w-4" /> Confirm
+                            <CheckCircle className="h-3.5 w-3.5" /> Confirm
                         </button>
                     </div>
 
                 </motion.div>
             </motion.div>
-        </AnimatePresence>
+        </AnimatePresence>,
+        document.body
     );
 }
