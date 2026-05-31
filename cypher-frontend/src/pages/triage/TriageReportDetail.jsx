@@ -888,118 +888,7 @@ function MessageThreadPanel({ messages, input, setInput, onSend, isSending, endR
 
 // ─── Main Page ─────────────────────────────────────────────────────────────
 
-function BugValidationPanel({
-    bug,
-    bugIndex,
-    selectedSeverity,
-    setSelectedSeverity,
-    cvssScore,
-    setCvssScore,
-    bountyAmount,
-    setBountyAmount,
-    bountyRange,
-    bugComment,
-    setBugComment,
-    onReviewBug,
-    isSubmitting,
-    triageInfo,
-    hasWrite,
-}) {
-    if (!bug) return null;
-    const isDone = COMPLETED_BUG_STATUSES.includes(bug.status);
-
-    return (
-        <div className="bg-[#111214] border border-white/5 rounded-[24px] p-6 space-y-5 shadow-xl">
-            <div className="flex items-start justify-between gap-4">
-                <div>
-                    <h3 className="text-xs text-zinc-500 uppercase font-bold tracking-wider">Bug Validation</h3>
-                    <div className="text-sm font-semibold text-white mt-2">Bug #{bugIndex + 1}</div>
-                </div>
-                <StatusBadge status={bug.status} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
-                    <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Claimed</div>
-                    <div className="mt-2"><SeverityBadge severity={bug.reported_severity || 'NONE'} /></div>
-                </div>
-                <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/5">
-                    <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">AI Score</div>
-                    <div className="mt-2 text-xs font-semibold text-indigo-300">
-                        {triageInfo?.consensus_engine?.severity || 'PENDING'} ({triageInfo?.consensus_engine?.cvss || '0.0'})
-                    </div>
-                </div>
-            </div>
-
-            {!hasWrite && (
-                <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 font-semibold leading-relaxed">
-                    You do not have write permissions to validate bugs.
-                </div>
-            )}
-
-            <div className="space-y-4">
-                <div>
-                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block mb-1.5">Final Severity</label>
-                    <select value={selectedSeverity} disabled={!hasWrite} onChange={(e) => setSelectedSeverity(e.target.value)} className="w-full bg-black/45 border border-white/10 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none cursor-pointer disabled:opacity-50">
-                        <option value="NONE">NONE</option>
-                        <option value="LOW">LOW</option>
-                        <option value="MEDIUM">MEDIUM</option>
-                        <option value="HIGH">HIGH</option>
-                        <option value="CRITICAL">CRITICAL</option>
-                    </select>
-                </div>
-
-                <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold uppercase tracking-widest">
-                        <span className="text-zinc-600">Final CVSS</span>
-                        <span className="text-white font-mono">{parseFloat(cvssScore || 0).toFixed(1)}</span>
-                    </div>
-                    <input type="range" min="0" max="10" step="0.1" value={cvssScore} disabled={!hasWrite} onChange={(e) => setCvssScore(e.target.value)} className="w-full accent-indigo-500 h-1.5 bg-white/5 rounded-full appearance-none cursor-pointer disabled:opacity-50" />
-                </div>
-
-                {/* Bounty Selection */}
-                <div className="space-y-3 p-4 bg-emerald-500/[0.02] border border-emerald-500/10 rounded-xl">
-                    <div className="flex justify-between items-end">
-                        <label className="text-[10px] font-bold text-emerald-400/80 uppercase tracking-widest block">Bounty Payout</label>
-                        <span className="text-[10px] text-zinc-500 font-semibold uppercase">
-                            {selectedSeverity === 'NONE' 
-                                ? 'No bounty' 
-                                : `Range: $${bountyRange.min} - $${bountyRange.max}`}
-                        </span>
-                    </div>
-                    <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                            <span className="text-emerald-500 font-mono text-sm font-semibold">$</span>
-                        </div>
-                        <input
-                            type="number"
-                            value={bountyAmount}
-                            onChange={(e) => setBountyAmount(e.target.value)}
-                            disabled={selectedSeverity === 'NONE' || !hasWrite}
-                            min={bountyRange.min}
-                            max={bountyRange.max}
-                            className="block w-full pl-8 pr-4 py-2.5 bg-black/40 border border-emerald-500/20 rounded-xl text-white font-mono text-base font-semibold focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 placeholder-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                            placeholder="0"
-                        />
-                    </div>
-                </div>
-
-                <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Internal Validation Notes</label>
-                    <textarea value={bugComment} onChange={(e) => setBugComment(e.target.value)} disabled={!hasWrite} placeholder="Explain your severity and bounty decision..." rows={4} className="w-full bg-black/40 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-300 placeholder:text-zinc-800 resize-none outline-none focus:border-indigo-500/50 transition-colors disabled:opacity-50" />
-                </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
-                <button onClick={() => onReviewBug('ACCEPTED')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 text-xs font-semibold uppercase disabled:opacity-40"><CheckCircle className="h-3.5 w-3.5" /> Valid</button>
-                <button onClick={() => onReviewBug('REJECTED')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold uppercase disabled:opacity-40"><XCircle className="h-3.5 w-3.5" /> Invalid</button>
-                <button onClick={() => onReviewBug('DUPLICATE')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-orange-500/10 text-orange-400 border border-orange-500/30 hover:bg-orange-500/20 text-xs font-semibold uppercase disabled:opacity-40"><GitCompare className="h-3.5 w-3.5" /> Duplicate</button>
-                <button onClick={() => onReviewBug('NEEDS_INFO')} disabled={isSubmitting || !hasWrite} className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 hover:bg-yellow-500/20 text-xs font-semibold uppercase disabled:opacity-40"><AlertTriangle className="h-3.5 w-3.5" /> Need Info</button>
-            </div>
-            {isDone && <div className="text-xs font-semibold text-emerald-400 uppercase tracking-widest text-center">This bug is validated. You can still revise it before final report submission.</div>}
-        </div>
-    );
-}
+// BugValidationPanel was removed in favor of BountyDrawer modal.
 
 function ReportFinalizePanel({ report, progress, reviewComment, setReviewComment, onDecision, isSubmitting, hasFinalize }) {
     const finalized = TERMINAL_STATUSES.includes(report.status);
@@ -1495,55 +1384,36 @@ export default function TriageReportDetail() {
 
                     {/* Bug Drill-down Tab Rail */}
                     <div className={`sticky ${report.bugs?.length > 1 ? 'top-[88px]' : 'top-4'} z-40`}>
-                        <TabRail activeTab={activeTab} setActiveTab={setActiveTab} />
+                        <TabRail 
+                            activeTab={activeTab} 
+                            setActiveTab={setActiveTab} 
+                            onValidate={() => { setSelectedBugForBounty(activeBug); setIsBountyDrawerOpen(true); }}
+                            validateLabel={hasWrite ? "Validate Bug" : "View Validation"}
+                        />
                     </div>
 
-                    {/* Main Split Layout Grid */}
-                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                        {/* LEFT COLUMN: ACTIVE TAB CONTENT */}
-                        <div className="xl:col-span-8 space-y-6 min-h-[500px]">
-                            {/* 📋 INTEL TAB */}
-                            {activeTab === 'intel' && (
-                                <div className="animate-in fade-in duration-300">
-                                    <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
-                                </div>
-                            )}
+                    {/* Main Full-Width Content Area */}
+                    <div className="w-full space-y-6 min-h-[500px]">
+                        {/* 📋 INTEL TAB */}
+                        {activeTab === 'intel' && (
+                            <div className="animate-in fade-in duration-300">
+                                <BugDetailsPanel bugs={report.bugs} activeBug={activeBug} setActiveBug={setActiveBug} report={report} />
+                            </div>
+                        )}
 
-                            {/* 🤖 AI ENGINE TAB */}
-                            {activeTab === 'ai' && (
-                                <div className="animate-in fade-in duration-300">
-                                    <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
-                                </div>
-                            )}
+                        {/* 🤖 AI ENGINE TAB */}
+                        {activeTab === 'ai' && (
+                            <div className="animate-in fade-in duration-300">
+                                <AiAnalysisPanel currentBug={currentBug} triageInfo={triageInfo} similarBugs={similarBugs} isSimilarLoading={isSimilarLoading} aiVerification={aiVerification} report={report} />
+                            </div>
+                        )}
 
-                            {/* 🔒 SECURITY TAB */}
-                            {activeTab === 'security' && (
-                                <div className="animate-in fade-in duration-300">
-                                    <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
-                                </div>
-                            )}
-                        </div>
-
-                        {/* RIGHT COLUMN: PERMANENT BUG VALIDATION SIDEBAR */}
-                        <div className="xl:col-span-4 space-y-6">
-                            <BugValidationPanel
-                                bug={currentBug}
-                                bugIndex={activeBug}
-                                selectedSeverity={selectedSeverity}
-                                setSelectedSeverity={setSelectedSeverity}
-                                cvssScore={cvssScore}
-                                setCvssScore={setCvssScore}
-                                bountyAmount={bountyAmount}
-                                setBountyAmount={setBountyAmount}
-                                bountyRange={bountyRange}
-                                bugComment={bugComment}
-                                setBugComment={setBugComment}
-                                onReviewBug={handleBugReview}
-                                isSubmitting={isSubmitting}
-                                triageInfo={triageInfo}
-                                hasWrite={hasWrite}
-                            />
-                        </div>
+                        {/* 🔒 SECURITY TAB */}
+                        {activeTab === 'security' && (
+                            <div className="animate-in fade-in duration-300">
+                                <VpnActivityPanel vpnActivity={vpnActivity} isVpnLoading={isVpnLoading} />
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
