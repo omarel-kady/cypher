@@ -183,7 +183,7 @@ export default function TriageQueue() {
                                                         const reviewed = report.reviewed_bugs ?? 0;
                                                         const total = report.total_bugs ?? 0;
                                                         const pct = total ? Math.round((reviewed / total) * 100) : 0;
-                                                        const riskLabel = maxSim >= 0.95 ? 'Likely Dup' : maxSim >= 0.8 ? 'Dupe Risk' : 'Clean';
+                                                        const riskLabel = maxSim >= 0.95 ? 'Duplicate' : maxSim >= 0.8 ? 'Dup Risk' : 'Clean';
                                                         const riskCls = maxSim >= 0.95
                                                             ? 'text-red-400 bg-red-500/10 border-red-500/30'
                                                             : maxSim >= 0.8

@@ -793,6 +793,15 @@ def get_similar_bugs(
         t = db.query(Triage).filter(Triage.bug_id == bug.bug_id).first()
         if t:
             similar = db.query(Similar_Bug).filter(Similar_Bug.triage_id == t.triage_id).all()
+            similar_list = []
+            for s in similar:
+                sim_bug = db.query(Bug).filter(Bug.bug_id == s.similar_bug_id).first()
+                similar_list.append({
+                    "similar_bug_id": bin_to_uuid(s.similar_bug_id),
+                    "score": s.similarity_score,
+                    "bug_title": sim_bug.bug_title if sim_bug else "Unknown Bug",
+                    "report_id": bin_to_uuid(sim_bug.report_id) if sim_bug and sim_bug.report_id else None
+                })
             result.append({
                 "bug_id": bin_to_uuid(bug.bug_id),
                 "bug_title": bug.bug_title,
@@ -813,10 +822,7 @@ def get_similar_bugs(
                     "summary": t.ai_summary,
                 },
                 "ai_similarity": t.ai_similarity,
-                "similar_bugs": [
-                    {"similar_bug_id": bin_to_uuid(s.similar_bug_id), "score": s.similarity_score}
-                    for s in similar
-                ],
+                "similar_bugs": similar_list,
             })
     return result
 

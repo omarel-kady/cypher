@@ -181,8 +181,9 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
             similar_bug_ids = []
             new_text = _get_bug_text(bug)
 
-            if confirmed_bugs:
-                all_texts = [_get_bug_text(b) for b in confirmed_bugs]
+            comparison_bugs = [b for b in confirmed_bugs if b.bug_id != bug.bug_id]
+            if comparison_bugs:
+                all_texts = [_get_bug_text(b) for b in comparison_bugs]
                 all_texts.append(new_text)
 
                 try:
@@ -194,7 +195,7 @@ def run_ai_analysis(db: Session, report_id: str, engine: Optional[str] = None):
 
                     for idx, score in enumerate(similarities):
                         if score > SIMILARITY_THRESHOLD:
-                            similar_bug_ids.append(bin_to_uuid(confirmed_bugs[idx].bug_id))
+                            similar_bug_ids.append(bin_to_uuid(comparison_bugs[idx].bug_id))
                             ai_similarity = max(ai_similarity, float(score))
 
                 except Exception as e:

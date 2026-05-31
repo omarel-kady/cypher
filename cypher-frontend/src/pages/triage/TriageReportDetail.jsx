@@ -312,6 +312,7 @@ function RemediationPanel({ bugId }) {
 }
 
 function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading, aiVerification, report }) {
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [mlJobStatus, setMlJobStatus] = useState(null);
     const [nimJobStatus, setNimJobStatus] = useState(null);
@@ -628,15 +629,34 @@ function AiAnalysisPanel({ currentBug, triageInfo, similarBugs, isSimilarLoading
                             const barColor = score >= 90 ? 'bg-red-500' : 'bg-amber-500';
                             return (
                                 <div key={idx} className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                                    <div className="flex-1 min-w-0">
-                                        <div className="text-xs font-semibold text-zinc-400 font-mono mb-1">BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}</div>
+                                    <div className="flex-1 min-w-0 font-sans">
+                                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                                            <div className="text-xs font-semibold text-zinc-400 font-mono">
+                                                BUG_{sim.similar_bug_id.substring(0, 8).toUpperCase()}
+                                            </div>
+                                            {sim.bug_title && (
+                                                <div className="text-[10px] text-zinc-500 truncate max-w-[250px]" title={sim.bug_title}>
+                                                    {sim.bug_title}
+                                                </div>
+                                            )}
+                                        </div>
                                         <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                                             <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(score, 100)}%` }} />
                                         </div>
                                     </div>
-                                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg border shrink-0 ${scoreColor}`}>
-                                        {score.toFixed(0)}% Match
-                                    </span>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border ${scoreColor}`}>
+                                            {score.toFixed(0)}% Match
+                                        </span>
+                                        {sim.report_id && (
+                                            <button
+                                                onClick={() => navigate(`/triage/reports/${sim.report_id}#intel`)}
+                                                className="flex items-center gap-1 px-3 py-1 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 rounded-lg text-[10px] font-semibold text-indigo-400 uppercase tracking-wider transition-all"
+                                            >
+                                                View Report
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             );
                         })}
