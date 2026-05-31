@@ -8,6 +8,7 @@ import PublicLayout from '../../layouts/PublicLayout';
 import ElectricBorder from '../../components/ElectricBorder';
 import ColorBends from '../../components/ColorBends';
 import { ScrollReveal } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 function DashboardMockup() {
   const stats = [
@@ -188,6 +189,12 @@ const programSteps = [
 ];
 
 export default function OrganizationInfo() {
+  useSEO({
+    title: 'Cybersecurity Platform for Businesses | Cypher',
+    description: 'Launch a bug bounty program or vulnerability disclosure platform (VDP) on Cypher. Leverage AI security operations, automated security risk assessment, and vetted researchers.',
+    keywords: 'cybersecurity platform for businesses, bug bounty management platform, vulnerability management platform, security risk prioritization, Cypher, AI security operations'
+  });
+
   return (
     <PublicLayout>
       {/* ── Hero ── */}

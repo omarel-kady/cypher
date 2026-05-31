@@ -4,6 +4,7 @@ import { apiBaseUrl } from '../../api'
 import { PremiumShimmer } from '../../components/PremiumUI'
 import { TrendingUp, Shield, Users, Bug, AlertCircle } from 'lucide-react'
 import { fadeUp, staggerContainer, staggerItem, viewportOnce } from '../../utils/motionVariants'
+import useSEO from '../../utils/useSEO'
 
 const MotionDiv = motion.div
 
@@ -37,6 +38,12 @@ function MiniBar({ label, count, maxCount, color = '#5e6ad2' }) {
 }
 
 export default function ThreatIntelligence() {
+  useSEO({
+    title: 'Real Time Threat Intelligence Platform & Feed | Cypher',
+    description: 'Access real-time threat intelligence and vulnerability analysis using AI. Stay updated with security risk prioritization and vulnerability intelligence dashboard.',
+    keywords: 'real time threat intelligence platform, vulnerability analysis using AI, AI threat intelligence platform, security vulnerability scanner, security exposure management platform, Cypher'
+  })
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['threatIntelligence'],
     queryFn: () =>

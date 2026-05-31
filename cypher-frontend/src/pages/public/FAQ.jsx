@@ -4,6 +4,7 @@ import { ChevronDown, Search, Shield, ArrowRight, MessageCircle } from 'lucide-r
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal } from '../../components/animation';
 import { fuzzyFilter } from '../../utils/fuzzySearch';
+import useSEO from '../../utils/useSEO';
 
 function GridBackground() {
   return (
@@ -186,6 +187,12 @@ function AccordionItem({ q, a }) {
 }
 
 export default function FAQ() {
+  useSEO({
+    title: 'FAQ & Support | Cypher Bug Bounty Platform',
+    description: 'Find answers to security testing, biometric KYC, isolated VPNs, and AI powered security intelligence rewards on the Cypher platform.',
+    keywords: 'Cypher, AI vulnerability management tool, vulnerability disclosure platform, ethical hacker platform, bug bounty management platform'
+  });
+
   const [activeCategory, setActiveCategory] = useState('general');
   const [search, setSearch] = useState('');
 

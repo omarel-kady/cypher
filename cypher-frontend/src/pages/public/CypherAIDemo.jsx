@@ -5,10 +5,17 @@ import { demoApi } from '../../api';
 import GridScan from '../../components/animation/GridScan';
 import DecryptedText from '../../components/DecryptedText';
 import PublicLayout from '../../layouts/PublicLayout';
+import useSEO from '../../utils/useSEO';
 
 const MotionDiv = motion.div;
 
 const CypherAIDemo = () => {
+    useSEO({
+        title: 'AI Security Scanner & Triage Demo | Cypher',
+        description: "Demo Cypher's AI powered security intelligence scanner and triage system. Automate vulnerability detection, severity analysis, and triage workflows.",
+        keywords: 'AI security scanner, AI vulnerability detection, automated security risk assessment, AI powered security intelligence, Cypher, security vulnerability scanner'
+    });
+
     const [logs, setLogs] = useState([]);
     const [inputValue, setInputValue] = useState('');
     const [isAnalyzing, setIsAnalyzing] = useState(false);

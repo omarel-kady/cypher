@@ -1,7 +1,14 @@
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 export default function Terms() {
+    useSEO({
+        title: 'Terms & Conditions | Cypher Bug Bounty Platform',
+        description: 'Terms of service for researchers and organizations on Cypher, the legal vulnerability disclosure platform.',
+        keywords: 'Cypher, responsible disclosure platform, bug bounty program terms, vulnerability disclosure platform'
+    });
+
     return (
         <PublicLayout>
             <div className="max-w-3xl mx-auto px-4 py-16 text-gray-300">

@@ -8,6 +8,7 @@ import PublicLayout from '../../layouts/PublicLayout';
 import ElectricBorder from '../../components/ElectricBorder';
 import ColorBends from '../../components/ColorBends';
 import { ScrollReveal } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 function TerminalWindow({ lines }) {
   return (
@@ -147,6 +148,12 @@ const severityLevels = [
 ];
 
 export default function ResearcherInfo() {
+  useSEO({
+    title: 'For Ethical Hackers & Security Researchers | Cypher',
+    description: "Join Cypher's ethical hacker platform. Access AI powered bug bounty programs, test in isolated VPN environments, and receive instant payouts.",
+    keywords: 'ethical hacker platform, security research platform, crowdsourced security testing, AI powered bug bounty platform, Cypher, responsible disclosure platform'
+  });
+
   return (
     <PublicLayout>
       {/* ── Hero ── */}

@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /faq
+Allow: /privacy
+Allow: /terms
+Allow: /explore
+Allow: /explore/researcher
+Allow: /explore/organization
+Allow: /intelligence
+Allow: /demo
+Disallow: /researcher/
+Disallow: /org/
+Disallow: /triage/
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /mfa
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+
+Sitemap: https://www.cypherplatfrom.me/sitemap.xml

@@ -12,7 +12,7 @@ import { useEffect } from 'react';
 export function useSEO({ title, description, keywords }) {
   useEffect(() => {
     if (title) {
-      document.title = `${title} | Cypher`;
+      document.title = title.includes('Cypher') ? title : `${title} | Cypher`;
     }
 
     if (description) {

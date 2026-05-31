@@ -272,9 +272,9 @@ function LandingFooter() {
 // ── Page ────────────────────────────────────────────────────────────────────
 export default function Home() {
   useSEO({
-    title: 'Cypher — Advanced Bug Bounty & Crowdsourced Security Platform',
-    description: 'Secure, isolate, and scale your vulnerability disclosure program. Connect with elite security researchers using custom WireGuard VPN target testing, face liveness verification, and AI-assisted triage.',
-    keywords: 'bug bounty, cybersecurity, vulnerability disclosure, ethical hacking, secure VPN, biometrics KYC, safe escrow payouts, threat intelligence'
+    title: 'Cypher | AI Powered Bug Bounty Platform & Crowdsourced Security',
+    description: 'Cypher is the ultimate AI powered bug bounty platform and crowdsourced cybersecurity intelligence platform. Connect with elite ethical hackers for real-time threat detection, automated security risk assessment, and legal vulnerability disclosure.',
+    keywords: 'Cypher Bug Bounty Platform, AI Powered Bug Bounty Platform, AI Cybersecurity Platform, bug bounty program, vulnerability disclosure platform, ethical hacker platform, crowdsourced security testing, security research platform, responsible disclosure platform, AI security scanner, AI threat detection, AI vulnerability detection, machine learning cybersecurity, real time threat intelligence platform, security vulnerability scanner, vulnerability management platform, security risk prioritization'
   });
 
   useLayoutEffect(() => {

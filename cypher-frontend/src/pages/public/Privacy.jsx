@@ -1,7 +1,14 @@
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 export default function Privacy() {
+    useSEO({
+        title: 'Privacy Policy | Cypher Bug Bounty Platform',
+        description: 'Privacy policy and data protection guidelines for the Cypher bug bounty and crowdsourced security testing platform.',
+        keywords: 'Cypher privacy, vulnerability management platform, crowdsourced security testing, bug bounty program'
+    });
+
     return (
         <PublicLayout>
             <div className="max-w-3xl mx-auto px-4 py-16 text-gray-300">

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { ScrollReveal, FadeIn } from '../../components/animation';
+import useSEO from '../../utils/useSEO';
 
 const PATHS = [
   {
@@ -312,6 +313,12 @@ function PathCard({ path, index }) {
 }
 
 export default function ExploreHome() {
+  useSEO({
+    title: 'Explore AI Bug Bounty Programs & VDP | Cypher',
+    description: 'Browse active bug bounty programs and crowdsourced security testing initiatives on Cypher, the premier AI vulnerability intelligence platform.',
+    keywords: 'AI Bug Bounty Platform, Bug Bounty Management Platform, bug bounty program, crowdsourced security testing, security research platform, Cypher'
+  });
+
   return (
     <PublicLayout>
       <div className="relative min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
