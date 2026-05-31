@@ -87,18 +87,18 @@ function ResearcherProfilePanel({ profile }) {
                     </div>
                 </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-                <div className={`p-3 rounded-2xl border text-center ${repBg}`}>
-                    <div className={`text-xl font-semibold tabular-nums ${repColor}`}>{profile.reputation_score}</div>
-                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Reputation</div>
+            <div className="grid grid-cols-3 gap-2">
+                <div className={`py-2.5 px-1 rounded-xl border text-center ${repBg}`}>
+                    <div className={`text-lg font-bold tabular-nums ${repColor}`}>{profile.reputation_score}</div>
+                    <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider mt-1">Reputation</div>
                 </div>
-                <div className="p-3 rounded-2xl border border-white/5 bg-white/[0.02] text-center">
-                    <div className="text-xl font-semibold text-white tabular-nums">{profile.past_submissions || 0}</div>
-                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Submissions</div>
+                <div className="py-2.5 px-1 rounded-xl border border-white/5 bg-white/[0.02] text-center">
+                    <div className="text-lg font-bold text-white tabular-nums">{profile.past_submissions || 0}</div>
+                    <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider mt-1">Submissions</div>
                 </div>
-                <div className="p-3 rounded-2xl border border-white/5 bg-white/[0.02] text-center">
-                    <div className="text-xl font-semibold text-white tabular-nums">{profile.acceptance_rate || 0}%</div>
-                    <div className="text-xs font-semibold text-zinc-500 uppercase tracking-widest mt-1">Accept Rate</div>
+                <div className="py-2.5 px-1 rounded-xl border border-white/5 bg-white/[0.02] text-center">
+                    <div className="text-lg font-bold text-white tabular-nums">{profile.acceptance_rate || 0}%</div>
+                    <div className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider mt-1">Accept Rate</div>
                 </div>
             </div>
         </div>

@@ -57,7 +57,7 @@ export default function TriageQueue() {
                 title="Report Queue"
                 icon={FileText}
                 actions={
-                    <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+                    <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 flex-wrap w-full lg:w-auto">
                         {/* Search Input */}
                         <div className="relative group min-w-[200px] lg:min-w-[280px]">
                             {isSearching ? (
@@ -74,46 +74,46 @@ export default function TriageQueue() {
                             />
                         </div>
 
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        {/* My Queue toggle */}
-                        <button
-                            onClick={() => setMyQueue(v => !v)}
-                            className={`btn flex items-center gap-2 text-xs border transition-all ${
-                                myQueue
-                                    ? 'btn-primary border-indigo-500'
-                                    : 'btn-secondary text-gray-500 hover:text-white'
-                            }`}
-                        >
-                            <User size={12} />
-                            {myQueue ? 'My Queue' : 'All Reports'}
-                        </button>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
+                            {/* My Queue toggle */}
+                            <button
+                                onClick={() => setMyQueue(v => !v)}
+                                className={`btn flex items-center gap-2 text-xs border transition-all ${
+                                    myQueue
+                                        ? 'btn-primary border-indigo-500'
+                                        : 'btn-secondary text-gray-500 hover:text-white'
+                                }`}
+                            >
+                                <User size={12} />
+                                {myQueue ? 'My Queue' : 'All Reports'}
+                            </button>
 
-                        <button
-                            onClick={() => setTeamQueue(v => !v)}
-                            className={`btn flex items-center gap-2 text-xs border transition-all ${
-                                teamQueue
-                                    ? 'bg-amber-500/10 border-amber-500 text-amber-500'
-                                    : 'btn-secondary text-gray-500 hover:text-white'
-                            }`}
-                        >
-                            <Shield size={12} />
-                            {teamQueue ? 'Team Queue' : 'Sector View'}
-                        </button>
+                            <button
+                                onClick={() => setTeamQueue(v => !v)}
+                                className={`btn flex items-center gap-2 text-xs border transition-all ${
+                                    teamQueue
+                                        ? 'bg-amber-500/10 border-amber-500 text-amber-500'
+                                        : 'btn-secondary text-gray-500 hover:text-white'
+                                }`}
+                            >
+                                <Shield size={12} />
+                                {teamQueue ? 'Team Queue' : 'Sector View'}
+                            </button>
 
-                        {/* Status filter */}
-                        <PremiumDropdown
-                            placeholder="ALL REPORTS"
-                            icon={Filter}
-                            className="min-w-[180px]"
-                            options={[
-                                { label: 'ALL REPORTS', value: '' },
-                                { label: 'NEW REPORTS', value: 'SUBMITTED' },
-                                { label: 'IN REVIEW', value: 'IN_REVIEW' },
-                                { label: 'NEEDS INFO', value: 'NEEDS_INFO' }
-                            ]}
-                            value={statusFilter}
-                            onChange={v => setStatusFilter(v)}
-                        />
+                            {/* Status filter */}
+                            <PremiumDropdown
+                                placeholder="ALL REPORTS"
+                                icon={Filter}
+                                className="min-w-[150px] sm:min-w-[180px]"
+                                options={[
+                                    { label: 'ALL REPORTS', value: '' },
+                                    { label: 'NEW REPORTS', value: 'SUBMITTED' },
+                                    { label: 'IN REVIEW', value: 'IN_REVIEW' },
+                                    { label: 'NEEDS INFO', value: 'NEEDS_INFO' }
+                                ]}
+                                value={statusFilter}
+                                onChange={v => setStatusFilter(v)}
+                            />
                         </div>
                     </div>
                 }
@@ -133,10 +133,10 @@ export default function TriageQueue() {
                         />
                     ) : (
                         <div className="space-y-4">
-                            <div className="hidden lg:grid grid-cols-12 px-4 py-3 text-xs text-gray-500 border-b border-white/5 mb-4 leading-none">
+                            <div className="hidden lg:grid grid-cols-12 px-4 py-2.5 text-xs text-gray-500 border-b border-white/5 mb-4 leading-none gap-4 lg:gap-2 xl:gap-4">
                                 <div className="col-span-3">Report Details</div>
+                                <div className="col-span-2 text-left pl-1">Validation</div>
                                 <div className="col-span-2 text-center">Assigned To</div>
-                                <div className="col-span-2 text-center">Validation</div>
                                 <div className="col-span-2 text-center">Severity</div>
                                 <div className="col-span-2 text-center">Status</div>
                                 <div className="col-span-1 text-right">Link</div>
@@ -157,11 +157,11 @@ export default function TriageQueue() {
                                                 whileHover={{ scale: 1.005 }}
                                                 viewport={{ once: true }}
                                                 transition={{ duration: 0.2 }}
-                                                className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-4 py-4 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all group gap-4 sm:gap-6 cursor-pointer"
+                                                className="flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center px-4 py-3 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 rounded-[24px] transition-all group gap-4 lg:gap-2 xl:gap-4 cursor-pointer"
                                             >
                                                 {/* Title */}
-                                                <div className="lg:col-span-3 flex items-center gap-4">
-                                                    <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-colors shrink-0">
+                                                <div className="lg:col-span-3 flex items-center gap-3 min-w-0">
+                                                    <div className="h-10 w-10 rounded-xl bg-[#0a0b0d] border border-white/10 flex items-center justify-center text-gray-700 group-hover:text-indigo-400 transition-colors shrink-0">
                                                         <FileText size={20} />
                                                     </div>
                                                     <div className="min-w-0">
@@ -190,7 +190,7 @@ export default function TriageQueue() {
                                                                 ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
                                                                 : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
                                                         return (
-                                                            <div className="lg:col-span-2 min-w-[150px]">
+                                                            <div className="lg:col-span-2 min-w-[120px] lg:min-w-0 xl:min-w-[140px]">
                                                                 <div className="flex items-center justify-between text-xs mb-1.5">
                                                                     <span className="text-gray-500">{reviewed}/{total} Bugs</span>
                                                                     <span className={`px-2 py-0.5 rounded-md border ${riskCls}`}>{riskLabel}</span>

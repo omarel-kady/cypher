@@ -79,15 +79,15 @@ export function PremiumStatBox({ title, value, icon: Icon, color = 'indigo', tre
 
 export function PremiumCard({ children, className = "", title, icon: Icon, actions, titleClassName = "" }) {
     return (
-        <div className={`bg-[#111214] border border-white/5 p-4 sm:p-10 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
+        <div className={`bg-[#111214] border border-white/5 p-4 sm:p-6 lg:p-8 rounded-[32px] sm:rounded-[48px] overflow-hidden relative group ${className}`}>
             <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[100px] pointer-events-none group-hover:bg-indigo-500/10 transition-all duration-1000" />
             {(title || actions) && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 sm:mb-10 relative z-20">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 sm:mb-10 relative z-20 flex-wrap">
                     <h3 className={`text-white font-semibold text-lg sm:text-2xl flex items-center gap-3 sm:gap-4 tracking-tighter uppercase ${titleClassName}`}>
                         {Icon && <Icon className="text-indigo-400 w-6 h-6 sm:w-8 sm:h-8 shrink-0" />}
                         <span>{title}</span>
                     </h3>
-                    {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+                    {actions && <div className="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full">{actions}</div>}
                 </div>
             )}
             <div className="relative z-10">
