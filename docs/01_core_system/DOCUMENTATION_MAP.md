@@ -5,7 +5,7 @@
 - **Tags:** `docs-map`, `onboarding`, `directory`, `reference`
 - **Relationships:** Indexes all files inside the `docs/` folder and root `README.md`.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -21,8 +21,10 @@ If you are new to the codebase or need to check active developments, focus on th
 1.  **[docs/ROADMAP.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/ROADMAP.md) (Highly Variable):** Tracks the implementation status of platform phases, current features, and future goals. This is updated with every release milestone.
 2.  **[docs/ARCHITECTURE.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/ARCHITECTURE.md) (Core Reference):** The master blueprint of the monorepo. It details code layers, state directories, dynamic loading flows, and library dependencies.
 3.  **[docs/REPUTATION.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/REPUTATION.md) (Core Algorithms - *NEW*):** Contains the mathematical reputation equations, point systems, and streaks. Any change to reward rules requires updating this file.
-4.  **[docs/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/AI_ML.md) (Core AI Logic - *NEW*):** Explains the NVIDIA NIM integrations and local ML classifier training processes.
-5.  **[docs/API.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/API.md) (Highly Variable):** The complete listing of REST routes, JWT authorization guards, and error responses. Updated when endpoints are added or modified.
+3.  **[docs/03_ai_and_automation/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/AI_ML.md) (Core AI Logic):** The hybrid consensus severity engine: 3-layer architecture (Rule Engine → Calibrated SGDClassifier → NVIDIA NIM), NIM model orchestration, confidence system, and continuous learning loop.
+4.  **[docs/01_core_system/API.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/01_core_system/API.md) (Highly Variable):** The complete listing of REST routes, JWT authorization guards, and error responses. Updated when endpoints are added or modified.
+5.  **[docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md) (*NEW* — Highly Variable):** Documents the stable-ml-baseline architectural overhaul: SGDClassifier, SMOTE, versioned registry, deployment safety gate, and UI state decoupling.
+6.  **[docs/03_ai_and_automation/METRICS_REPORT.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/METRICS_REPORT.md) (*NEW*):** v1 and v2 model evaluation results. v1 is active in production with perfect HIGH/CRITICAL Recall (1.0000).
 
 ---
 
@@ -40,9 +42,15 @@ These documents explain the operational and algorithmic mechanics of Cypher:
 *   **[docs/VPN.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/VPN.md):** 
     *   *Purpose:* VPN configuration details, WireGuard subnets, 5-phase connection security gates, and machine compliance checklist rules.
     *   *Read this if:* You are working on targeting networks or auditing secure connection logs.
-*   **[docs/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/AI_ML.md) (*NEW*):** 
-    *   *Purpose:* Guides on prompt sanitization, NIM models, local BERT/MLP training caches, ONNX face matches, and TF-IDF duplicate checkers.
-    *   *Read this if:* You are adjusting classification models, adding LLMs, or debugging biometric logins.
+*   **[docs/03_ai_and_automation/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/AI_ML.md):** 
+    *   *Purpose:* The hybrid 3-layer consensus engine (Rule Engine → Calibrated SGDClassifier → NVIDIA NIM), CVSS scoring, confidence system, face recognition, and duplicate TF-IDF detection.
+    *   *Read this if:* You are modifying the AI pipeline, adding new vulnerability patterns to the Rule Engine, adjusting classification thresholds, or debugging biometric logins.
+*   **[docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md) (*NEW*):** 
+    *   *Purpose:* Summary of the stable-ml-baseline upgrade: SGDClassifier + CalibratedClassifierCV, SMOTE, versioned model registry, UI state decoupling, and continuous learning loop.
+    *   *Read this if:* You need to understand what changed between the old MLP architecture and the current calibrated classifier system.
+*   **[docs/03_ai_and_automation/METRICS_REPORT.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/METRICS_REPORT.md) (*NEW*):** 
+    *   *Purpose:* Evaluation metrics for v1 and v2 models against the official benchmark and adversarial test suite.
+    *   *Read this if:* You need to validate model performance, understand deployment gate results, or prepare for a model version upgrade.
 *   **[docs/REPUTATION.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/REPUTATION.md) (*NEW*):** 
     *   *Purpose:* Gamification rules, researcher point formulas, multiplier modifiers, and company maturity star indexes.
     *   *Read this if:* You are modifying leaderboard scores, streak rules, or penalty points.

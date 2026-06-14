@@ -2,22 +2,24 @@
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `cvss`, `scoring`, `consensus`, `nim`, `severity`
-- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `cvss`, `scoring`, `consensus`, `nim`, `severity`, `rule-engine`, `stable-ml-baseline`
+- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md), [AI_ML.md](AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
-## 1. Consensus Architecture
+## 1. Consensus Architecture (3-Layer)
 
 ```mermaid
 graph TD
-    NLP[Local MLP Severity] --> Consensus[Consensus Engine]
-    NIM[NIM CVSS Score] --> Consensus
-    Keywords[Keyword Regex Match] --> Consensus
-    Consensus --> Final[Final Severity + CVSS Score]
-    Final --> Queue[Triage Queue with Priority]
+    Rules[Layer 1: Security Rules Engine] --> Consensus[Consensus Resolution]
+    ML[Layer 2: Calibrated SGDClassifier] --> Consensus
+    NIM[Layer 3: NVIDIA NIM CVSS Score] --> Consensus
+    Consensus --> Final[Final ai_severity + ai_cvss]
+    Final --> Triage[Triage Queue with Priority]
 ```
+
+The 3-layer architecture replaced the older weighted-average formula in the `stable-ml-baseline` refactoring. Rules now act as a **minimum severity floor** rather than as a weight in a formula.
 
 ---
 
@@ -29,82 +31,129 @@ graph TD
 | 7.0 – 8.9 | HIGH | P2 — Urgent |
 | 4.0 – 6.9 | MEDIUM | P3 — Normal |
 | 0.1 – 3.9 | LOW | P4 — Low |
-| 0.0 | INFORMATIONAL | P5 — FYI |
+| 0.0 | NONE | P5 — FYI |
 
 ---
 
-## 3. Consensus Scoring Algorithm
-
-The final severity is computed using a weighted consensus of multiple signals:
+## 3. Consensus Resolution Algorithm
 
 ```
-Final_Score = (W_nim × NIM_Score) + (W_nlp × NLP_Score) + (W_kw × Keyword_Score)
+base_severity = ML prediction (if available) else NIM severity else "LOW"
+base_cvss     = NIM numeric CVSS (if available) else severity-to-CVSS map
+
+if Rule Engine triggered AND rule_severity > base_severity:
+    final_severity = rule_severity
+    final_cvss     = rule_cvss
+    consensus_source = "RULE"
+else:
+    final_severity = base_severity
+    final_cvss     = base_cvss
+    consensus_source = "ML" or "NIM" or "DEFAULT"
 ```
 
-### Default Weights (configurable via Redis)
-
-| Signal | Weight | Redis Key |
-|---|---|---|
-| NIM CVSS Score | 0.50 | `ai:consensus_nim_weight` |
-| Local MLP Score | 0.35 | `ai:consensus_nlp_weight` |
-| Keyword Match Score | 0.15 | `ai:consensus_kw_weight` |
-
-### Score Normalization
-- NIM outputs a CVSS score (0.0–10.0) — used directly.
-- MLP outputs a severity category — mapped to CVSS midpoint: CRITICAL=9.5, HIGH=8.0, MEDIUM=5.5, LOW=2.0, INFO=0.0.
-- Keyword match produces a score based on count and severity of matched patterns (0.0–10.0 scale).
+### Severity-to-CVSS Mapping (when NIM is unavailable)
+| Severity | Mapped CVSS |
+|---|---|
+| CRITICAL | 9.5 |
+| HIGH | 7.5 |
+| MEDIUM | 5.5 |
+| LOW | 3.0 |
+| NONE | 0.0 |
 
 ---
 
-## 4. Keyword Regex Severity Map
+## 4. Security Rules — Full Pattern Map
 
-| Pattern | Base Score | Category |
-|---|---|---|
-| `remote code execution\|rce` | 9.5 | CRITICAL |
-| `sql.?injection\|sqli` | 8.5 | HIGH |
-| `cross.?site.?scripting\|xss` | 7.0 | HIGH |
-| `privilege.?escalation` | 8.0 | HIGH |
-| `idor\|insecure.?direct` | 6.5 | MEDIUM |
-| `csrf\|cross.?site.?request` | 6.0 | MEDIUM |
-| `information.?disclosure` | 4.0 | MEDIUM |
-| `open.?redirect` | 3.5 | LOW |
-| `missing.?header` | 2.0 | LOW |
+All patterns in `SECURITY_RULES` dict (`ai_service.py`):
+
+| Pattern | Floor Severity | Floor CVSS |
+|---------|---------------|------------|
+| `remote code execution` | CRITICAL | 9.5 |
+| `rce` | CRITICAL | 9.5 |
+| `command injection` | CRITICAL | 9.5 |
+| `sql injection` | CRITICAL | 9.0 |
+| `sqli` | CRITICAL | 9.0 |
+| `authentication bypass` | CRITICAL | 9.0 |
+| `auth bypass` | CRITICAL | 9.0 |
+| `account takeover` | CRITICAL | 9.0 |
+| `ato` | CRITICAL | 9.0 |
+| `arbitrary file upload` | CRITICAL | 9.0 |
+| `insecure deserialization` | CRITICAL | 9.0 |
+| `jwt forgery` | CRITICAL | 9.0 |
+| `admin access` | CRITICAL | 9.0 |
+| `admin takeover` | CRITICAL | 9.0 |
+| `ssrf internal` | HIGH | 8.0 |
+| `server-side request forgery` | HIGH | 7.5 |
+| `ssrf` | HIGH | 7.5 |
+| `arbitrary file read` | HIGH | 7.5 |
+| `path traversal` | HIGH | 7.5 |
+| `local file inclusion` | HIGH | 7.5 |
+| `lfi` | HIGH | 7.5 |
+| `xxe` | HIGH | 7.5 |
+| `xml external entity` | HIGH | 7.5 |
+| `privilege escalation` | HIGH | 8.0 |
+| `privesc` | HIGH | 8.0 |
+| `sensitive data exposure` | HIGH | 7.5 |
+| `idor` | HIGH | 7.0 |
+| `bola` | HIGH | 7.0 |
+| `insecure direct object` | HIGH | 7.0 |
+| `diagnostic tool executes commands` | CRITICAL | 9.5 |
+| `admin panel accessible without login` | CRITICAL | 9.5 |
+| `reset token predictable` | CRITICAL | 9.0 |
+| `impersonate another user` | CRITICAL | 9.0 |
+| `changing the number in the url` | HIGH | 7.5 |
+| `other users' data became visible` | HIGH | 7.5 |
+
+Additionally, `feature_extraction.py` extracts **conversational features** from natural language descriptions and infers vulnerability types:
+- `RCE`, `RCE_UPLOAD`, `BUSINESS_LOGIC_SEVERE` → CRITICAL 9.5
+- `SQLI`, `AUTH_BYPASS` → CRITICAL 9.0
+- `PATH_TRAVERSAL`, `IDOR_SEVERE`, `SSRF` → HIGH 7.5
 
 ---
 
 ## 5. Authority Hierarchy (Conflict Resolution)
 
-When MLP and NIM disagree by more than 2 severity levels:
-
 ```mermaid
 graph TD
-    Disagree{NLP vs NIM differ by > 2 levels?}
-    Disagree -->|No| UseConsensus[Use weighted average]
-    Disagree -->|Yes| FlagReview[Flag for Manual Review]
-    FlagReview --> Staff{Staff Decision}
-    Staff --> Override[Staff sets final severity]
+    Staff[Staff Manual Assignment] --> |Always Final| Done[Triage Decision]
+    RuleEngine[Rule Engine Floor] --> Consensus
+    ML[ML Calibrated Prediction] --> Consensus
+    NIM[NIM CVSS Score] --> Consensus
+    Consensus --> |Rule wins if higher| Final[ai_severity]
 ```
 
 **Override priority (highest to lowest):**
-1. Staff manual assignment (always final)
-2. NIM CVSS score (cloud AI with reasoning chain)
-3. Local MLP prediction
-4. Keyword regex match
+1. Staff manual severity assignment (always final — stored as `triage_decision` + `final_severity`)
+2. Security Rules Engine (floor — enforced if strictly higher than ML)
+3. ML Calibrated Classifier prediction (base severity)
+4. NIM numeric CVSS (source of the CVSS number, secondary severity reference)
+5. Default fallback (LOW, CVSS 4.0)
 
 ---
 
 ## 6. NIM CVSS Prompt Template
 
 ```
-Analyze the following vulnerability report and estimate a CVSS v3.1 base score.
+You are a security expert. Analyze the following vulnerability and estimate a CVSS v3.1 base score.
 
-Title: {title}
+Bug Type: {bug_type}
+CWE: {cwe}
 Description: {description}
-Vulnerability Type: {category}
-Proof of Concept: {poc_summary}
 
 Respond with:
 1. CVSS Base Score (0.0-10.0)
-2. Severity Rating (CRITICAL/HIGH/MEDIUM/LOW/INFORMATIONAL)
+2. Severity Rating (CRITICAL/HIGH/MEDIUM/LOW/NONE)
 3. Brief reasoning (2-3 sentences)
+4. Confidence (0.0-1.0)
 ```
+
+---
+
+## 7. Consensus Source Values
+
+| `consensus_source` Value | Meaning |
+|---|---|
+| `RULE` | Rule Engine triggered and enforced a higher severity floor |
+| `ML` | ML prediction used as final (rule didn't trigger or ML was higher) |
+| `NIM` | No ML output; NIM severity used as base |
+| `DEFAULT` | No ML, no NIM, no rule triggered; fallback LOW/4.0 used |

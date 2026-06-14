@@ -1,123 +1,100 @@
-# Cypher - Combined Documentation
+# Cypher — Full Platform Documentation
 
-This is a combined file containing all project documentation files. Combined on 2026-05-23.
+> **Combined on:** 2026-06-14 15:30 UTC  
+> **Files included:** 79  
+> **Source:** `docs/` directory + root README  
+> **Purpose:** Single-file upload for AI-assisted analysis and onboarding
+
+---
 
 ## Table of Contents
 
-- [README.md](#file-1-readme-md)
-- [cypher-frontend/README.md](#file-2-cypher-frontend-readme-md)
-- [docs/README.md](#file-3-docs-readme-md)
-- [scripts/env/Lib/site-packages/imageio_ffmpeg/binaries/README.md](#file-4-scripts-env-lib-site-packages-imageio-ffmpeg-binaries-readme-md)
-- [scripts/env/Lib/site-packages/playwright/driver/README.md](#file-5-scripts-env-lib-site-packages-playwright-driver-readme-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/README.md](#file-6-scripts-env-lib-site-packages-playwright-driver-package-readme-md)
-- [docs/01_core_system/API.md](#file-7-docs-01-core-system-api-md)
-- [docs/01_core_system/ARCHITECTURE.md](#file-8-docs-01-core-system-architecture-md)
-- [docs/01_core_system/DATABASE.md](#file-9-docs-01-core-system-database-md)
-- [docs/01_core_system/DOCUMENTATION_MAP.md](#file-10-docs-01-core-system-documentation-map-md)
-- [docs/01_core_system/EVENT_SYSTEM.md](#file-11-docs-01-core-system-event-system-md)
-- [docs/01_core_system/GLOSSARY.md](#file-12-docs-01-core-system-glossary-md)
-- [docs/01_core_system/PERMISSIONS_MATRIX.md](#file-13-docs-01-core-system-permissions-matrix-md)
-- [docs/01_core_system/SYSTEM_FLOWS.md](#file-14-docs-01-core-system-system-flows-md)
-- [docs/01_core_system/UML.md](#file-15-docs-01-core-system-uml-md)
-- [docs/02_platform_modules/ADMIN.md](#file-16-docs-02-platform-modules-admin-md)
-- [docs/02_platform_modules/COMMUNICATIONS.md](#file-17-docs-02-platform-modules-communications-md)
-- [docs/02_platform_modules/DASHBOARD_ANALYTICS.md](#file-18-docs-02-platform-modules-dashboard-analytics-md)
-- [docs/02_platform_modules/ORGANIZATION.md](#file-19-docs-02-platform-modules-organization-md)
-- [docs/02_platform_modules/PAYOUTS.md](#file-20-docs-02-platform-modules-payouts-md)
-- [docs/02_platform_modules/PROGRAMS.md](#file-21-docs-02-platform-modules-programs-md)
-- [docs/02_platform_modules/REPORTS.md](#file-22-docs-02-platform-modules-reports-md)
-- [docs/02_platform_modules/REPUTATION.md](#file-23-docs-02-platform-modules-reputation-md)
-- [docs/02_platform_modules/RESEARCHER.md](#file-24-docs-02-platform-modules-researcher-md)
-- [docs/02_platform_modules/TRIAGE.md](#file-25-docs-02-platform-modules-triage-md)
-- [docs/03_ai_and_automation/AI_CONFIDENCE_SYSTEM.md](#file-26-docs-03-ai-and-automation-ai-confidence-system-md)
-- [docs/03_ai_and_automation/AI_FAILOVER.md](#file-27-docs-03-ai-and-automation-ai-failover-md)
-- [docs/03_ai_and_automation/AI_ML.md](#file-28-docs-03-ai-and-automation-ai-ml-md)
-- [docs/03_ai_and_automation/AI_PIPELINES.md](#file-29-docs-03-ai-and-automation-ai-pipelines-md)
-- [docs/03_ai_and_automation/CVSS_ENGINE.md](#file-30-docs-03-ai-and-automation-cvss-engine-md)
-- [docs/03_ai_and_automation/DUPLICATE_DETECTION.md](#file-31-docs-03-ai-and-automation-duplicate-detection-md)
-- [docs/03_ai_and_automation/NLP_ENGINE.md](#file-32-docs-03-ai-and-automation-nlp-engine-md)
-- [docs/03_ai_and_automation/SEVERITY_PREDICTION.md](#file-33-docs-03-ai-and-automation-severity-prediction-md)
-- [docs/04_security_and_vpn/ACCESS_CONTROL.md](#file-34-docs-04-security-and-vpn-access-control-md)
-- [docs/04_security_and_vpn/AUDIT_LOGGING.md](#file-35-docs-04-security-and-vpn-audit-logging-md)
-- [docs/04_security_and_vpn/INCIDENT_RESPONSE.md](#file-36-docs-04-security-and-vpn-incident-response-md)
-- [docs/04_security_and_vpn/SECURITY.md](#file-37-docs-04-security-and-vpn-security-md)
-- [docs/04_security_and_vpn/SESSION_MANAGEMENT.md](#file-38-docs-04-security-and-vpn-session-management-md)
-- [docs/04_security_and_vpn/THREAT_MODEL.md](#file-39-docs-04-security-and-vpn-threat-model-md)
-- [docs/04_security_and_vpn/VPN.md](#file-40-docs-04-security-and-vpn-vpn-md)
-- [docs/04_security_and_vpn/ZERO_TRUST.md](#file-41-docs-04-security-and-vpn-zero-trust-md)
-- [docs/05_realtime_and_events/ACTIVITY_FEED.md](#file-42-docs-05-realtime-and-events-activity-feed-md)
-- [docs/05_realtime_and_events/LIVE_UPDATES.md](#file-43-docs-05-realtime-and-events-live-updates-md)
-- [docs/05_realtime_and_events/NOTIFICATIONS.md](#file-44-docs-05-realtime-and-events-notifications-md)
-- [docs/05_realtime_and_events/ONLINE_STATUS.md](#file-45-docs-05-realtime-and-events-online-status-md)
-- [docs/05_realtime_and_events/QUEUE_SYNC.md](#file-46-docs-05-realtime-and-events-queue-sync-md)
-- [docs/05_realtime_and_events/WEBSOCKETS.md](#file-47-docs-05-realtime-and-events-websockets-md)
-- [docs/06_engineering/CLAUDE.md](#file-48-docs-06-engineering-claude-md)
-- [docs/06_engineering/CODING_STANDARDS.md](#file-49-docs-06-engineering-coding-standards-md)
-- [docs/06_engineering/COMPONENT_RULES.md](#file-50-docs-06-engineering-component-rules-md)
-- [docs/06_engineering/CONTRIBUTING.md](#file-51-docs-06-engineering-contributing-md)
-- [docs/06_engineering/CONVENTIONS.md](#file-52-docs-06-engineering-conventions-md)
-- [docs/06_engineering/DEPLOYMENT.md](#file-53-docs-06-engineering-deployment-md)
-- [docs/06_engineering/TESTING.md](#file-54-docs-06-engineering-testing-md)
-- [docs/06_engineering/UI_UX_SYSTEM.md](#file-55-docs-06-engineering-ui-ux-system-md)
-- [docs/06_engineering/VERSIONING.md](#file-56-docs-06-engineering-versioning-md)
-- [docs/06_engineering/navigation.md](#file-57-docs-06-engineering-navigation-md)
-- [docs/07_business_and_operations/BUSINESS_MODEL_CANVAS.md](#file-58-docs-07-business-and-operations-business-model-canvas-md)
-- [docs/07_business_and_operations/COMPLIANCE.md](#file-59-docs-07-business-and-operations-compliance-md)
-- [docs/07_business_and_operations/DECISIONS.md](#file-60-docs-07-business-and-operations-decisions-md)
-- [docs/07_business_and_operations/KPIS.md](#file-61-docs-07-business-and-operations-kpis-md)
-- [docs/07_business_and_operations/LEGAL.md](#file-62-docs-07-business-and-operations-legal-md)
-- [docs/07_business_and_operations/ROADMAP.md](#file-63-docs-07-business-and-operations-roadmap-md)
-- [docs/08_flows_and_states/AI_REVIEW_STATES.md](#file-64-docs-08-flows-and-states-ai-review-states-md)
-- [docs/08_flows_and_states/PAYMENT_STATES.md](#file-65-docs-08-flows-and-states-payment-states-md)
-- [docs/08_flows_and_states/PROGRAM_STATES.md](#file-66-docs-08-flows-and-states-program-states-md)
-- [docs/08_flows_and_states/REPORT_STATES.md](#file-67-docs-08-flows-and-states-report-states-md)
-- [docs/08_flows_and_states/USER_STATES.md](#file-68-docs-08-flows-and-states-user-states-md)
-- [docs/08_flows_and_states/VPN_STATES.md](#file-69-docs-08-flows-and-states-vpn-states-md)
-- [docs/09_observability_and_recovery/ALERTING.md](#file-70-docs-09-observability-and-recovery-alerting-md)
-- [docs/09_observability_and_recovery/BACKUPS.md](#file-71-docs-09-observability-and-recovery-backups-md)
-- [docs/09_observability_and_recovery/FAILOVER_AND_RECOVERY.md](#file-72-docs-09-observability-and-recovery-failover-and-recovery-md)
-- [docs/09_observability_and_recovery/HEALTH_CHECKS.md](#file-73-docs-09-observability-and-recovery-health-checks-md)
-- [docs/09_observability_and_recovery/MONITORING.md](#file-74-docs-09-observability-and-recovery-monitoring-md)
-- [docs/09_observability_and_recovery/OBSERVABILITY.md](#file-75-docs-09-observability-and-recovery-observability-md)
-- [docs/09_observability_and_recovery/PERFORMANCE.md](#file-76-docs-09-observability-and-recovery-performance-md)
-- [docs/10_troubleshooting/AI_TROUBLESHOOTING.md](#file-77-docs-10-troubleshooting-ai-troubleshooting-md)
-- [docs/10_troubleshooting/BLACK_SCREEN_FIX.md](#file-78-docs-10-troubleshooting-black-screen-fix-md)
-- [docs/10_troubleshooting/CONTEXT.md](#file-79-docs-10-troubleshooting-context-md)
-- [docs/10_troubleshooting/TROUBLESHOOTING.md](#file-80-docs-10-troubleshooting-troubleshooting-md)
-- [docs/10_troubleshooting/VPN_TROUBLESHOOTING.md](#file-81-docs-10-troubleshooting-vpn-troubleshooting-md)
-- [scripts/env/Lib/site-packages/idna-3.15.dist-info/licenses/LICENSE.md](#file-82-scripts-env-lib-site-packages-idna-3-15-dist-info-licenses-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md](#file-83-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-core-src-npysort-x86-simd-sort-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md](#file-84-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-fft-pocketfft-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/LICENSE.md](#file-85-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/distributions/LICENSE.md](#file-86-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-distributions-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md](#file-87-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-mt19937-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md](#file-88-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-pcg64-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/philox/LICENSE.md](#file-89-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-philox-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md](#file-90-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-sfc64-license-md)
-- [scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md](#file-91-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-splitmix64-license-md)
-- [scripts/env/Lib/site-packages/numpy/random/LICENSE.md](#file-92-scripts-env-lib-site-packages-numpy-random-license-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/SKILL.md](#file-93-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-skill-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/element-attributes.md](#file-94-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-element-attributes-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/playwright-tests.md](#file-95-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-playwright-tests-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/request-mocking.md](#file-96-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-request-mocking-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/running-code.md](#file-97-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-running-code-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/session-management.md](#file-98-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-session-management-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/spec-driven-testing.md](#file-99-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-spec-driven-testing-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/storage-state.md](#file-100-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-storage-state-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/test-generation.md](#file-101-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-test-generation-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/tracing.md](#file-102-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-tracing-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/video-recording.md](#file-103-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-video-recording-md)
-- [scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/trace/SKILL.md](#file-104-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-trace-skill-md)
-- [scripts/env/Lib/site-packages/scipy/fft/_pocketfft/LICENSE.md](#file-105-scripts-env-lib-site-packages-scipy-fft-pocketfft-license-md)
-
+- [README.md](#readmemd)
+- [docs/README.md](#docsreadmemd)
+- [docs/01_core_system/API.md](#docs01-core-systemapimd)
+- [docs/01_core_system/ARCHITECTURE.md](#docs01-core-systemarchitecturemd)
+- [docs/01_core_system/DATABASE.md](#docs01-core-systemdatabasemd)
+- [docs/01_core_system/DOCUMENTATION_MAP.md](#docs01-core-systemdocumentation-mapmd)
+- [docs/01_core_system/EVENT_SYSTEM.md](#docs01-core-systemevent-systemmd)
+- [docs/01_core_system/GLOSSARY.md](#docs01-core-systemglossarymd)
+- [docs/01_core_system/PERMISSIONS_MATRIX.md](#docs01-core-systempermissions-matrixmd)
+- [docs/01_core_system/SYSTEM_FLOWS.md](#docs01-core-systemsystem-flowsmd)
+- [docs/01_core_system/UML.md](#docs01-core-systemumlmd)
+- [docs/02_platform_modules/ADMIN.md](#docs02-platform-modulesadminmd)
+- [docs/02_platform_modules/COMMUNICATIONS.md](#docs02-platform-modulescommunicationsmd)
+- [docs/02_platform_modules/DASHBOARD_ANALYTICS.md](#docs02-platform-modulesdashboard-analyticsmd)
+- [docs/02_platform_modules/ORGANIZATION.md](#docs02-platform-modulesorganizationmd)
+- [docs/02_platform_modules/PAYOUTS.md](#docs02-platform-modulespayoutsmd)
+- [docs/02_platform_modules/PROGRAMS.md](#docs02-platform-modulesprogramsmd)
+- [docs/02_platform_modules/REPORTS.md](#docs02-platform-modulesreportsmd)
+- [docs/02_platform_modules/REPUTATION.md](#docs02-platform-modulesreputationmd)
+- [docs/02_platform_modules/RESEARCHER.md](#docs02-platform-modulesresearchermd)
+- [docs/02_platform_modules/TRIAGE.md](#docs02-platform-modulestriagemd)
+- [docs/03_ai_and_automation/AI_CONFIDENCE_SYSTEM.md](#docs03-ai-and-automationai-confidence-systemmd)
+- [docs/03_ai_and_automation/AI_FAILOVER.md](#docs03-ai-and-automationai-failovermd)
+- [docs/03_ai_and_automation/AI_ML.md](#docs03-ai-and-automationai-mlmd)
+- [docs/03_ai_and_automation/AI_PIPELINES.md](#docs03-ai-and-automationai-pipelinesmd)
+- [docs/03_ai_and_automation/CVSS_ENGINE.md](#docs03-ai-and-automationcvss-enginemd)
+- [docs/03_ai_and_automation/DUPLICATE_DETECTION.md](#docs03-ai-and-automationduplicate-detectionmd)
+- [docs/03_ai_and_automation/METRICS_REPORT.md](#docs03-ai-and-automationmetrics-reportmd)
+- [docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md](#docs03-ai-and-automationml-upgrade-summarymd)
+- [docs/03_ai_and_automation/NLP_ENGINE.md](#docs03-ai-and-automationnlp-enginemd)
+- [docs/03_ai_and_automation/SEVERITY_PREDICTION.md](#docs03-ai-and-automationseverity-predictionmd)
+- [docs/04_security_and_vpn/ACCESS_CONTROL.md](#docs04-security-and-vpnaccess-controlmd)
+- [docs/04_security_and_vpn/AUDIT_LOGGING.md](#docs04-security-and-vpnaudit-loggingmd)
+- [docs/04_security_and_vpn/INCIDENT_RESPONSE.md](#docs04-security-and-vpnincident-responsemd)
+- [docs/04_security_and_vpn/SECURITY.md](#docs04-security-and-vpnsecuritymd)
+- [docs/04_security_and_vpn/SESSION_MANAGEMENT.md](#docs04-security-and-vpnsession-managementmd)
+- [docs/04_security_and_vpn/THREAT_MODEL.md](#docs04-security-and-vpnthreat-modelmd)
+- [docs/04_security_and_vpn/VPN.md](#docs04-security-and-vpnvpnmd)
+- [docs/04_security_and_vpn/ZERO_TRUST.md](#docs04-security-and-vpnzero-trustmd)
+- [docs/05_realtime_and_events/ACTIVITY_FEED.md](#docs05-realtime-and-eventsactivity-feedmd)
+- [docs/05_realtime_and_events/LIVE_UPDATES.md](#docs05-realtime-and-eventslive-updatesmd)
+- [docs/05_realtime_and_events/NOTIFICATIONS.md](#docs05-realtime-and-eventsnotificationsmd)
+- [docs/05_realtime_and_events/ONLINE_STATUS.md](#docs05-realtime-and-eventsonline-statusmd)
+- [docs/05_realtime_and_events/QUEUE_SYNC.md](#docs05-realtime-and-eventsqueue-syncmd)
+- [docs/05_realtime_and_events/WEBSOCKETS.md](#docs05-realtime-and-eventswebsocketsmd)
+- [docs/06_engineering/CLAUDE.md](#docs06-engineeringclaudemd)
+- [docs/06_engineering/CODING_STANDARDS.md](#docs06-engineeringcoding-standardsmd)
+- [docs/06_engineering/COMPONENT_RULES.md](#docs06-engineeringcomponent-rulesmd)
+- [docs/06_engineering/CONTRIBUTING.md](#docs06-engineeringcontributingmd)
+- [docs/06_engineering/CONVENTIONS.md](#docs06-engineeringconventionsmd)
+- [docs/06_engineering/DEPLOYMENT.md](#docs06-engineeringdeploymentmd)
+- [docs/06_engineering/TESTING.md](#docs06-engineeringtestingmd)
+- [docs/06_engineering/UI_UX_SYSTEM.md](#docs06-engineeringui-ux-systemmd)
+- [docs/06_engineering/VERSIONING.md](#docs06-engineeringversioningmd)
+- [docs/06_engineering/navigation.md](#docs06-engineeringnavigationmd)
+- [docs/07_business_and_operations/BUSINESS_MODEL_CANVAS.md](#docs07-business-and-operationsbusiness-model-canvasmd)
+- [docs/07_business_and_operations/COMPLIANCE.md](#docs07-business-and-operationscompliancemd)
+- [docs/07_business_and_operations/DECISIONS.md](#docs07-business-and-operationsdecisionsmd)
+- [docs/07_business_and_operations/KPIS.md](#docs07-business-and-operationskpismd)
+- [docs/07_business_and_operations/LEGAL.md](#docs07-business-and-operationslegalmd)
+- [docs/07_business_and_operations/ROADMAP.md](#docs07-business-and-operationsroadmapmd)
+- [docs/08_flows_and_states/AI_REVIEW_STATES.md](#docs08-flows-and-statesai-review-statesmd)
+- [docs/08_flows_and_states/PAYMENT_STATES.md](#docs08-flows-and-statespayment-statesmd)
+- [docs/08_flows_and_states/PROGRAM_STATES.md](#docs08-flows-and-statesprogram-statesmd)
+- [docs/08_flows_and_states/REPORT_STATES.md](#docs08-flows-and-statesreport-statesmd)
+- [docs/08_flows_and_states/USER_STATES.md](#docs08-flows-and-statesuser-statesmd)
+- [docs/08_flows_and_states/VPN_STATES.md](#docs08-flows-and-statesvpn-statesmd)
+- [docs/09_observability_and_recovery/ALERTING.md](#docs09-observability-and-recoveryalertingmd)
+- [docs/09_observability_and_recovery/BACKUPS.md](#docs09-observability-and-recoverybackupsmd)
+- [docs/09_observability_and_recovery/FAILOVER_AND_RECOVERY.md](#docs09-observability-and-recoveryfailover-and-recoverymd)
+- [docs/09_observability_and_recovery/HEALTH_CHECKS.md](#docs09-observability-and-recoveryhealth-checksmd)
+- [docs/09_observability_and_recovery/MONITORING.md](#docs09-observability-and-recoverymonitoringmd)
+- [docs/09_observability_and_recovery/OBSERVABILITY.md](#docs09-observability-and-recoveryobservabilitymd)
+- [docs/09_observability_and_recovery/PERFORMANCE.md](#docs09-observability-and-recoveryperformancemd)
+- [docs/10_troubleshooting/AI_TROUBLESHOOTING.md](#docs10-troubleshootingai-troubleshootingmd)
+- [docs/10_troubleshooting/BLACK_SCREEN_FIX.md](#docs10-troubleshootingblack-screen-fixmd)
+- [docs/10_troubleshooting/CONTEXT.md](#docs10-troubleshootingcontextmd)
+- [docs/10_troubleshooting/TROUBLESHOOTING.md](#docs10-troubleshootingtroubleshootingmd)
+- [docs/10_troubleshooting/VPN_TROUBLESHOOTING.md](#docs10-troubleshootingvpn-troubleshootingmd)
 
 ---
 
-<a name="file-1-readme-md"></a>
 
-## File: README.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: README.md -->
+<!-- ============================================================== -->
 
 # Cypher — Bug Bounty & Vulnerability Disclosure Platform
 
@@ -126,7 +103,7 @@ This is a combined file containing all project documentation files. Combined on 
 - **Tags:** `documentation`, `overview`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [API](API.md), [ARCHITECTURE](ARCHITECTURE.md), [CONTEXT](CONTEXT.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-24
 
 
 A full-stack web application connecting organizations running bug bounty programs with security researchers who discover vulnerabilities. Cypher manages the entire workflow: program creation, researcher applications, vulnerability reporting, triage, payments, and dispute resolution.
@@ -563,234 +540,16 @@ docs/
 *Last updated: 2026-05-20*
 
 
-
-
----
-
-<a name="file-2-cypher-frontend-readme-md"></a>
-
-## File: cypher-frontend/README.md
-
----
-
-# cypher-frontend
-
-## Document Metadata
-- **Type:** Documentation
-- **Tags:** `documentation`, `readme`, `cypher`, `frontend`
-- **Relationships:** Depends on platform context and complements implementation references.
-- **Related Links:** [Root README](../README.md), [API](../API.md), [ARCHITECTURE](../ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
-
-
-React 19 + Vite single-page application for the Cypher Bug Bounty Platform.
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Framework** | React 19.2, Vite |
-| **Routing** | React Router 6 |
-| **Styling** | Tailwind CSS, Headless UI |
-| **Icons** | Lucide React |
-| **State (auth/UI)** | Zustand |
-| **State (server)** | TanStack Query v5 |
-| **Forms** | React Hook Form + Zod |
-| **HTTP** | Axios (with JWT interceptor) |
-| **Charts** | Recharts |
-| **Notifications** | react-toastify |
-| **3D / Animation** | Three.js, @react-three/fiber, @react-three/drei, Framer Motion, GSAP |
-| **Face detection** | @vladmandic/face-api |
-| **Phone auth** | Firebase |
-| **Date utilities** | date-fns |
-
-## Project Structure
-
-```
-src/
-├── App.jsx                  # Client-side router, all route definitions
-├── api/
-│   ├── axios.js             # Axios instance with JWT attach + 401 refresh
-│   └── index.js             # Per-domain API functions (auth, programs, reports…)
-├── components/
-│   ├── kyc/                 # KYC wizard components (CameraCapture, FaceDetectionOverlay, KYCWizard, steps)
-│   ├── three/               # 3D globe (CyberGlobeCanvas, CyberEarth, DataParticles, SceneCamera)
-│   ├── landing/             # Landing page sections (Hero, Stats, HowItWorks, Features, Testimonials)
-│   ├── PremiumUI/           # Shared premium components (PremiumCard, PremiumStatBox, PremiumShimmer, PremiumDropdown)
-│   └── ...                  # Shared UI components (NavBar, ProtectedRoute, StatusBadge, SeverityBadge, etc.)
-├── layouts/                 # Role-specific dashboard shell layouts
-├── pages/
-│   ├── auth/                # Login, Register, MFA, ForgotPassword, ResetPassword, VerifyEmail
-│   ├── public/              # Home, About, FAQ, Privacy, Terms, Explore
-│   ├── researcher/          # Dashboard, Programs, Applications, Reports, Wallet, VPN, Reviews, Leaderboard
-│   ├── org/                 # Dashboard, Programs, Applications, Reports, Payments, Team, Profile
-│   ├── triage/              # Dashboard, Queue, Report review, Team Load, Performance, AI Logs
-│   ├── admin/               # Dashboard, Command Center, Users, Documents, Disputes, VPN, Management
-│   └── shared/              # Settings, Leaderboard, Reviews & Disputes, Notifications
-├── store/
-│   ├── authStore.js         # Zustand: current user, tokens, login/logout
-│   ├── uiStore.js           # Zustand: sidebar state, modals
-│   └── themeStore.js        # Zustand: dark/light/system theme (persisted to localStorage)
-└── utils/
-    ├── imageCompression.js  # Client-side image resize before KYC upload
-    └── motionVariants.js    # Shared Framer Motion animation presets
-```
-
-## State Management
-
-### authStore (`store/authStore.js`)
-```js
-// state
-{ user: null | { user_type, ...fields }, token: null | string }
-// actions
-setAuth(user, token)   // login
-clearAuth()            // logout
-isAuthenticated()      // → boolean
-userType()             // → user?.user_type | null
-```
-
-### uiStore (`store/uiStore.js`)
-```js
-// state
-{ sidebarOpen: true, mobileSidebarOpen: false, activeModal: null, globalLoading: false }
-// actions
-toggleSidebar(), toggleMobileSidebar(), closeMobileSidebar()
-openModal(name), closeModal()
-setGlobalLoading(bool)
-```
-
-### themeStore (`store/themeStore.js`)
-Persists to `localStorage` under the key `cypher-theme`.
-```js
-// state
-{ theme: 'dark' | 'light' | 'system' }   // default: 'dark'
-// actions
-setTheme(theme)        // update stored theme
-resolvedTheme()        // → 'dark' | 'light'  (resolves 'system' via matchMedia)
-```
-`App.jsx` applies the resolved theme as a `.light` class on `<html>` and listens for system preference changes when `theme === 'system'`.
-
-## Route Summary
-
-| Prefix | Roles | Key Pages |
-|---|---|---|
-| `/` `/about` `/faq` | Public | Landing, info |
-| `/explore` `/explore/researcher` `/explore/organization` | Public | Program discovery, role info |
-| `/privacy` `/terms` | Public | Privacy Policy, Terms of Service |
-| `/login` `/register` `/mfa` `/verify-email` | Auth | Authentication flows |
-| `/forgot-password` `/reset-password` | Auth | Password recovery |
-| `/researcher/dashboard` | RESEARCHER | Dashboard |
-| `/researcher/applications` | RESEARCHER | My applications |
-| `/researcher/applications/:id/nda` | RESEARCHER | Dedicated NDA review and signing page |
-| `/researcher/reports` `/researcher/reports/new` `/researcher/reports/:id` | RESEARCHER | Report list, submit, detail |
-| `/researcher/wallet` | RESEARCHER | Wallet & withdrawals |
-| `/researcher/vpn` | RESEARCHER | VPN testing environment (5-phase flow) |
-| `/researcher/reviews` | RESEARCHER | Reviews & disputes |
-| `/researcher/leaderboard` | RESEARCHER | Researcher leaderboard & scoring |
-| `/researcher/notifications` | RESEARCHER | In-app notifications |
-| `/researcher/settings` | RESEARCHER | Profile & KYC |
-| `/org/dashboard` | ORG_MEMBER | Dashboard |
-| `/org/programs` `/org/programs/create` `/org/programs/:id/edit` | ORG_MEMBER | Program management |
-| `/org/applications` `/org/reports` | ORG_MEMBER | Researcher review |
-| `/org/wallet` `/org/payments` `/org/payments/escrow/:invoiceId` | ORG_MEMBER | Financial |
-| `/org/team` `/org/profile` `/org/documents` | ORG_MEMBER | Org management |
-| `/org/reviews` `/org/notifications` `/org/settings` | ORG_MEMBER | Shared pages |
-| `/programs` `/programs/:id` | RESEARCHER, ORG_MEMBER, ADMIN | Role-aware program discovery |
-| `/triage/dashboard` | STAFF, ADMIN | Triage overview |
-| `/triage/queue` `/triage/reports/:id` | STAFF, ADMIN | Triage queue & decisions |
-| `/triage/team` | STAFF, ADMIN | Team load |
-| `/triage/performance` | STAFF, ADMIN | My performance metrics |
-| `/triage/ai-logs` | STAFF, ADMIN | AI triage decision logs |
-| `/triage/notifications` `/triage/settings` | STAFF, ADMIN | Shared pages |
-| `/admin/dashboard` | ADMIN | Admin overview |
-| `/admin/command-center` | ADMIN | Platform command center |
-| `/admin/users` `/admin/organizations` | ADMIN | User & org management |
-| `/admin/documents` `/admin/disputes` | ADMIN | KYC review, dispute resolution |
-| `/admin/reports` `/admin/finance` | ADMIN | Reports & financials |
-| `/admin/audit-logs` `/admin/support` | ADMIN | Audit & support |
-| `/admin/management` | ADMIN | Admin user management |
-| `/admin/vpn` | ADMIN | VPN session monitoring |
-| `/admin/notifications` `/admin/my-notifications` `/admin/settings` | ADMIN | Shared pages |
-| `/shared/leaderboard` | Authenticated | Cross-role leaderboard |
-
-## Auth Flow
-
-1. Login → `POST /auth/login` → receives `access_token` + `refresh_token` (or a session token if MFA is enabled).
-2. If MFA method is `SMS`: `POST /auth/send-mfa-code` returns `{"message": "firebase", "phone_number": "..."}` — client completes phone verification via Firebase SDK and obtains a Firebase ID token.
-3. `POST /auth/login/2fa` — submits `{otp_code}` for TOTP/Email, `{firebase_token}` for phone-based MFA, or a face descriptor payload for Face ID MFA.
-4. Tokens stored in Zustand (`authStore`) and `localStorage`.
-5. `axios.js` attaches `Authorization: Bearer <token>` on every request.
-6. On 401, the interceptor calls `POST /auth/refresh` and retries the original request.
-7. On refresh failure, user is logged out and redirected to `/login`.
-
-### Supported MFA Methods
-1. **TOTP** — authenticator app (Google Authenticator, Authy, etc.)
-2. **Email OTP** — one-time code sent to registered email
-3. **SMS** — Firebase phone auth challenge
-4. **Face ID** — in-browser biometric match via `@vladmandic/face-api` (no server-side model)
-
-## Phone Verification
-
-Phone number verification is required before enabling SMS MFA. The flow uses Firebase:
-1. `POST /auth/phone-verify/send` — returns `{"method": "firebase", "phone_number": "..."}`.
-2. Client completes the Firebase phone auth challenge and receives a Firebase ID token.
-3. `POST /auth/phone-verify/check` with `{firebase_token}` — marks `phone_verified = true` on the server.
-
-## KYC Wizard
-
-Researchers submit identity verification via a multi-step wizard at `/settings` (or `/researcher/settings`):
-1. **ID Front** — upload or capture via `CameraCapture` component
-2. **ID Back** — upload or capture via `CameraCapture` component
-3. **Live Selfie** — in-browser camera capture with `FaceDetectionOverlay` for liveness guidance
-4. Images are compressed client-side (`imageCompression.js`) and sent as base64 to `POST /kyc/verify`.
-5. Processing is async (Celery); status is polled via `GET /kyc/me/status`.
-
-## VPN Testing Environment
-
-The researcher VPN page (`/researcher/vpn`) implements a 5-phase interactive flow:
-1. **Setup** — display generated credentials (IP, TOTP seed, config file download)
-2. **MFA** — confirm TOTP code before activating the session
-3. **Compliance** — device compliance checklist (OS, firewall, client version)
-4. **Session** — active session dashboard with real-time metrics
-5. **Monitoring** — session history, anomaly flags, connection log
-
-Backend supports hybrid VPN access: org-managed credential upload (`/vpn/credentials`) and cypher-managed provisioning (`/vpn/provision`) with optional wg-easy peer config integration.
-
-## Development
-
-```bash
-npm install
-npm run dev       # Vite dev server at http://localhost:5173
-npm run build     # Production build
-npm run lint      # ESLint
-```
-
-The backend API is expected at `http://localhost:8000`. Update `VITE_API_URL` in `.env.local` to override.
-
-## Deployment
-
-A `vercel.json` is included that rewrites all routes to `index.html` for client-side routing support on Vercel:
-
-```json
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-```
-
-Set `VITE_API_URL` in Vercel project environment variables to point at the backend.
-
----
-
-*Last updated: 2026-05-18*
+<!-- ============================================================== -->
+<!-- END PART: README.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-3-docs-readme-md"></a>
-
-## File: docs/README.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/README.md -->
+<!-- ============================================================== -->
 
 # Cypher Documentation Hub
 
@@ -1018,55 +777,16 @@ Temporary operational docs.
 *Last updated: 2026-05-20*
 
 
-
-
----
-
-<a name="file-4-scripts-env-lib-site-packages-imageio-ffmpeg-binaries-readme-md"></a>
-
-## File: scripts/env/Lib/site-packages/imageio_ffmpeg/binaries/README.md
-
----
-
-Exes are dropped here by the release script.
+<!-- ============================================================== -->
+<!-- END PART: docs/README.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-5-scripts-env-lib-site-packages-playwright-driver-readme-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/README.md
-
----
-
-win_amd64.whl driver package
-
-
-
----
-
-<a name="file-6-scripts-env-lib-site-packages-playwright-driver-package-readme-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/README.md
-
----
-
-# playwright-core
-
-This package contains the no-browser flavor of [Playwright](http://github.com/microsoft/playwright).
-
-
-
-
----
-
-<a name="file-7-docs-01-core-system-api-md"></a>
-
-## File: docs/01_core_system/API.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/API.md -->
+<!-- ============================================================== -->
 
 # API.md — Cypher Bug Bounty Platform
 
@@ -1491,15 +1211,16 @@ All errors follow FastAPI's standard format:
 *Last updated: 2026-04-26*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/API.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-8-docs-01-core-system-architecture-md"></a>
 
-## File: docs/01_core_system/ARCHITECTURE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/ARCHITECTURE.md -->
+<!-- ============================================================== -->
 
 # System Architecture Document
 
@@ -1508,7 +1229,7 @@ All errors follow FastAPI's standard format:
 - **Tags:** `documentation`, `architecture`, `cypher`, `system-design`
 - **Relationships:** Defines structural and execution layers of the full-stack Cypher platform.
 - **Related Links:** [README](../README.md), [UML](UML.md), [AI_ML](AI_ML.md), [VPN](VPN.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -1598,7 +1319,7 @@ cypher/
 │   ├── ARCHITECTURE.md            # [This File] Main system structure reference
 │   ├── UML.md                     # Use Cases, Activity, Sequence, and ERD diagrams
 │   ├── VPN.md                     # VPN setups, subnets, and gates
-│   ├── AI_ML.md                   # NIM LLMs, local BERT/MLP, duplicate TF-IDF
+│   ├── AI_ML.md                   # NIM LLMs, local Calibrated SGDClassifier, TF-IDF duplicate, 3-layer consensus engine
 │   ├── REPUTATION.md              # Points calculation formulas and metrics
 │   ├── RESEARCHER.md              # Researcher workflow and page manual
 │   ├── ORGANIZATION.md            # Org workflow and page manual
@@ -1645,10 +1366,15 @@ cypher/
     │   │   └── celery_app.py      # Celery connection parameters & configurations
     │   └── utils/                 # Cryptography helpers, custom uuid decorators
     └── ML_Cypher/                 # Local Severity NLP Machine Learning
-        ├── advanced_severity_classifier.py  # Local inference cached logic
-        ├── train_advanced_model.py          # Training pipeline & class balancing
+        ├── advanced_severity_classifier.py  # Local inference cached logic (SGDClassifier + CalibratedClassifierCV)
+        ├── train_advanced_model.py          # Training pipeline, SMOTE, stratified split
+        ├── test_model.py                    # Deployment safety gate — HIGH/CRITICAL recall check
         ├── data/                  # CSV datasets and embeddings cache
-        └── models/                # Saved classifier model binaries (.joblib)
+        ├── graduation_materials/  # Metrics reports and evaluation datasets
+        └── models/                # Versioned model registry
+            ├── active_model.json  # Active version pointer (e.g. {"active_model": "v1"})
+            ├── v1/                # sentence_transformer_clf.joblib (CalibratedClassifierCV)
+            └── v2/                # Candidate model (held back — lower HIGH Recall than v1)
 ```
 
 ---
@@ -1787,26 +1513,27 @@ Cypher employs a production-grade relational database design in PostgreSQL.
 | **Task Queue** | **Celery** | Latest | Distributed async task execution |
 | **Message Broker** | **Redis** | Latest | Task queue caching & runtime settings |
 | **PDF Extraction** | **PyMuPDF** | Latest | Converts PDF documents to images for Vision AI |
-| **Local ML Base** | **scikit-learn** | Latest | SGD and Multi-Layer Perceptron pipelines |
-| **Text Embedder** | **SentenceTransformers** | Latest | Dense text vectors via all-MiniLM-L6-v2 |
+| **Local ML Base** | **scikit-learn** | Latest | SGDClassifier + CalibratedClassifierCV severity classification pipeline |
+| **Text Embedder** | **SentenceTransformers** | Latest | Dense text vectors via all-MiniLM-L6-v2 (512-token max) |
+| **Class Balancing** | **imbalanced-learn (SMOTE)** | Latest | Training-split-only oversampling to prevent data leakage |
 | **Local OCR** | **EasyOCR** | Latest | Text extraction from identification cards |
 | **Local Biometrics** | **OpenCV ONNX (YuNet/SFace)** | — | Face recognition & MFA comparison |
-| **MFA Firebase** | **Firebase Admin SDK** | Latest | Verification of mobile OTP tokens |
 | **Phone MFA / Verification** | **Firebase Admin SDK** | Latest | Verification of Firebase phone tokens for SMS login and phone verification |
 | **Transactional Email**| **Resend API / SMTP** | — | Password resets and platform alerts |
 | **AI Inference** | **NVIDIA NIM API** | Latest | Llama cloud models (OpenAI SDK compatible) |
 | **AI Vision Backup** | **Google Gemini API** | Latest | Backup vision analyzer for KYB verification |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/ARCHITECTURE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-9-docs-01-core-system-database-md"></a>
 
-## File: docs/01_core_system/DATABASE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/DATABASE.md -->
+<!-- ============================================================== -->
 
 # DATABASE.md — Cypher Bug Bounty Platform
 
@@ -1815,7 +1542,7 @@ Cypher employs a production-grade relational database design in PostgreSQL.
 - **Tags:** `documentation`, `database`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-06-14
 
 
 ## 1. Overview
@@ -1907,7 +1634,184 @@ Cypher employs a production-grade relational database design in PostgreSQL.
 
 | Table | Purpose | Key Columns |
 |-------|---------|------------|
-| `triage` | AI analysis + staff decision per bug | `triage_id` (PK), `bug_id` (FK→bug, unique), `triage_team_id` (FK→triage_team, nullable), `ai_similarity` (float), `ai_cvss`, `ai_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `ai_summary`, `triage_comment`, `triage_decision` (ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO), `similar_bug_ids` (JSON), `review_status` (PENDING/COMPLETED), `reviewed_at`, `created_at` |
+| `triage` | AI analysis + staff decision per bug | `triage_id` (PK), `bug_id` (FK→bug, unique), `triage_team_id` (FK→triage_team, nullable), `ai_similarity` (float), `ai_cvss`, `ai_severity` (NONE/LOW/MEDIUM/HIGH/CRITICAL), `ai_summary`, `ml_severity`, `ml_confidence` (float), `ml_reasoning` (text), `nim_severity`, `nim_cvss`, `nim_reasoning` (text), `consensus_source` (RULE/ML/NIM/DEFAULT), `triage_comment`, `triage_decision` (ACCEPTED/REJECTED/DUPLICATE/NEEDS_INFO), `similar_bug_ids` (JSON), `review_status` (PENDING/COMPLETED), `reviewed_at`, `created_at` |
+| `ml_feedback` | Staff severity override log for continuous learning | `feedback_id` (PK), `bug_id` (FK→bug), `ai_severity` (str), `ai_confidence` (float), `consensus_source` (str), `staff_severity` (str), `override_reason` (text, nullable), `staff_id` (FK→user), `created_at` |
+| `triage_team` | Team groupings | `triage_team_id` (PK), `team_name` |
+| `similar_bug` | Duplicate/similar bug links | `id` (uuid PK), `triage_id` (FK→triage), `similar_bug_id` (FK→bug), `similarity_score` (float), `created_at` |
+| `triage_message` | Real-time messaging between triage staff and researchers on a report | `message_id` (uuid PK), `report_id` (FK→vulnerability_report, indexed), `sender_id` (FK→user), `content` (text), `is_from_triage` (bool), `is_read` (bool), `created_at` |
+| `edit_permission_request` | Researcher requests to edit a locked report | `request_id` (PK), `report_id` (FK→vulnerability_report), `researcher_id` (FK→researcher), `status` (PENDING/APPROVED/REJECTED), `reason`, `admin_note`, `reviewed_by` (FK→user), `created_at`, `reviewed_at` |
+| `cypher_ai_verification` | Admin-gated AI re-verification run on a bug | `verification_id` (PK), `bug_id` (FK→bug), `requested_by_staff_id` (FK→user), `approved_by_admin_id` (FK→user, nullable), `status` (PENDING_ADMIN_APPROVAL/APPROVED/RUNNING/COMPLETED/FAILED/REJECTED), `result` (VERIFIED/FAILED/ERROR, nullable), `result_response_snippet`, `error_message`, `created_at`, `approved_at`, `completed_at` |
+| `internal_team` | Internal staff departments | `internal_team_id` (PK), `team_name`, `department` |
+
+---
+
+### Finance
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `wallet` | Balance ledger per entity | `wallet_id` (PK), `user_id` (FK→user, nullable), `organization_id` (FK→organization, nullable), `current_balance` (DECIMAL 15,2), `currency_code` (FK→currency), `last_updated_at`, `is_active` |
+| `ledger_entry` | Double-entry transaction log | `ledger_id` (PK), `wallet_id` (FK→wallet), `entry_type` (CREDIT/DEBIT), `amount`, `reference_type` (BOUNTY_PAYOUT/WITHDRAWAL/PLATFORM_FEE/DEPOSIT), `reference_id`, `balance_after`, `created_at` |
+| `invoice` | Aggregated billing per report/program | `invoice_id` (PK), `organization_id`, `program_id`, `researcher_id` (FK→researcher, nullable), `report_id` (FK→vulnerability_report, nullable), `total_bug_count`, `accepted_bug_count`, `total_bounty_amount`, `researcher_bounty_amount`, `currency`, `status` (DRAFT/SENT/PAID/OVERDUE/CANCELLED). For accepted reports, triage prepares a DRAFT final-bounty invoice; org funding moves it to the unlock/held state; payout release later marks it PAID. |
+| `payment` | Payment records | `payment_id` (PK), `invoice_id` (FK→invoice), `amount`, `currency`, `payment_method` (CREDIT_CARD/BANK_TRANSFER/IBAN), `card_type` (VISA/MASTERCARD/AMEX), `status` (PENDING/HELD/COMPLETED/FAILED/REFUNDED), `transaction_reference`, `created_at`, `due_date`. `HELD` means the org funded the invoice and unlocked the full report, but the researcher wallet is still untouched. |
+| `bounty_payout` | Per-bug bounty allocation | `payout_id` (PK), `bug_id` (FK→bug), `invoice_id`, `researcher_id`, `researcher_amount`, `platform_fee`, `currency`, `created_at` |
+| `withdrawal` | Researcher withdrawal requests | `withdrawal_id` (PK), `wallet_id` (FK→wallet), `amount`, `currency`, `method` (BANK_TRANSFER/MOBILE_WALLET), `account_details` (encrypted JSON text), `status` (PENDING/PROCESSING/COMPLETED/FAILED/CANCELLED), `created_at`, `processed_at` |
+| `currency` | Currency reference | `currency_code` (PK, e.g. USD), `name`, `symbol` |
+
+---
+
+### Notifications
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `notification` | In-app user notifications | `notification_id` (PK), `user_id` (FK→user, CASCADE DELETE), `title`, `message`, `notification_type` (SYSTEM/ALERT/ACTION_REQUIRED/MESSAGE), `is_read`, `created_at` |
+
+---
+
+### Reviews & Disputes
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `review` | Ratings/reviews | `review_id` (PK), `report_id` (FK→vulnerability_report), `reviewer_user_id` (FK→user), `rating` (1-5), `comment`, `review_type` (RESEARCHER_REVIEWED/ORGANIZATION_REVIEWED), `created_at`, `is_disputed`, `dispute_resolved` |
+| `dispute` | Escalation records | `dispute_id` (PK), `created_by_user_id` (FK→user), `report_id` (FK→vulnerability_report, nullable), `review_id` (FK→review, nullable), `reason`, `status` (PENDING/UNDER_REVIEW/RESOLVED/CLOSED), `admin_verdict` (RESOLVED_RESEARCHER/RESOLVED_ORGANIZATION/CLOSED), `resolution_note`, `resolved_by_admin_id` (FK→admin), `resolved_at` |
+
+---
+
+### Security & Audit
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `audit_log` | Event audit trail | `log_id` (uuid PK), `user_id` (FK→user, nullable), `action`, `target_entity`, `target_entity_id`, `ip_address`, `user_agent`, `old_payload` (JSON), `new_payload` (JSON), `timestamp` |
+| `rate_limit` | Per-action rate tracking | `user_id` (FK→user, PK), `action_type` (PK), `attempt_count`, `last_attempt` |
+| `abuse_score` | User abuse tracking | `user_id` (FK→user, PK), `score`, `reason`, `updated_at` |
+| `vpn_session_log` | Full VPN session audit trail per tunnel connection | `session_id` (PK), `user_id` (FK→user), `program_researcher_id` (FK→program_researcher, nullable), `vpn_username`, `source_ip`, `assigned_vpn_ip`, `connected_at`, `disconnected_at`, `duration_seconds`, `bytes_transferred`, `anomaly_flags` (JSON), `mfa_verified`, `compliance_status` |
+| `vpn_device_compliance` | Most-recent device posture check per researcher×program | `compliance_id` (PK), `user_id` (FK→user), `program_researcher_id` (FK→program_researcher, nullable), `compliant`, `failed_checks` (JSON), `remediation`, `raw_posture` (JSON), `evaluated_at`, `os_name`, `client_version` |
+| `verification_document` | KYC docs for orgs | `document_id` (PK), `user_id` (FK→user), `file_path`, `document_type` (PASSPORT/NATIONAL_ID/BUSINESS_REG/OTHER), `verification_status` (PENDING/APPROVED/REJECTED), `verified_by_user_id` (FK→user), `verified_at` (renamed from `submitted_at`), `admin_feedback`, `user_description`, `ai_analysis_score` (GOOD/MODERATE/BAD), `ai_analysis_feedback`, `capture_method` (FILE_UPLOAD/GUIDED_CAMERA), `kyc_report_id` (FK→kyc_verification_report) |
+
+### Researcher KYC Identity Verification
+
+| Table | Purpose | Key Columns |
+|-------|---------|------------|
+| `kyc_verification_report` | Researcher identity KYC | `report_id` (PK), `user_id` (FK→user, indexed), `id_front_path`, `id_back_path`, `selfie_path`, `id_front_b64` (text — base64 for remote Celery worker), `id_back_b64` (text — base64 for remote Celery worker), `ocr_extracted_data` (JSON), `face_match_confidence` (float 0–100), `validation_results` (JSON), `overall_status` (PROCESSING/PENDING_ADMIN_REVIEW/APPROVED/REJECTED), `submitted_at`, `reviewed_at`, `reviewed_by_user_id` (FK→user), `admin_feedback`, `admin_override_reason` |
+
+---
+
+## 4. State Machines
+
+### `program.status`
+```
+DRAFT → PUBLISHED → CLOSED → ARCHIVED
+         ↑_____|  (can reopen)
+```
+
+### `application.status`
+```
+PENDING → SELECTED → ACCEPTED
+       → REJECTED
+PENDING → WITHDRAWN  (researcher withdraws before selection)
+SELECTED → WITHDRAWN (researcher declines selection)
+```
+
+### `program_researcher.status`
+```
+PENDING → PENDING_ESCROW (NDA signed) → ACTIVE (escrow funded) → COMPLETED
+                                                                → SUSPENDED
+```
+
+### `program_researcher.nda_status`
+```
+NOT_SENT → SENT → SIGNED
+                → DECLINED
+```
+
+### `vulnerability_report.status`
+```
+DRAFT → SUBMITTED → IN_REVIEW → ACCEPTED → RESOLVED
+                              → REJECTED
+                              → DISPUTED
+                              → NEEDS_INFO
+```
+
+### `triage.review_status` / `triage.triage_decision`
+```
+review_status: PENDING → COMPLETED
+triage_decision (nullable): → ACCEPTED | REJECTED | DUPLICATE | NEEDS_INFO
+```
+
+### `cypher_ai_verification.status`
+```
+PENDING_ADMIN_APPROVAL → APPROVED → RUNNING → COMPLETED
+                                             → FAILED
+                       → REJECTED
+```
+
+### `invoice.status`
+```
+DRAFT → SENT → PAID
+              → OVERDUE
+              → CANCELLED
+```
+
+Accepted-report meaning:
+- `DRAFT`: triage prepared or refreshed the latest final-bounty invoice
+- `SENT` + payment `HELD`: org funded the invoice and can see full report details
+- `PAID` + payment `COMPLETED`: researcher payout released
+
+### `withdrawal.status`
+```
+PENDING → PROCESSING → COMPLETED
+                     → FAILED
+        → CANCELLED
+```
+
+### `dispute.status`
+```
+PENDING → UNDER_REVIEW → RESOLVED
+                       → CLOSED
+```
+
+### `kyc_verification_report.overall_status`
+```
+PROCESSING → PENDING_ADMIN_REVIEW → APPROVED
+                                  → REJECTED
+```
+
+---
+
+## 5. Special Patterns
+
+### Double-Entry Ledger
+Every financial movement creates two `ledger_entry` rows: one DEBIT (source) and one CREDIT (destination). Wallet balance = SUM of all CREDIT entries - SUM of all DEBIT entries for that wallet. No `balance` column is updated directly — always derived.
+
+### RBAC via user_type + role columns
+Access control uses two layers:
+1. `user.user_type` — broad role (RESEARCHER, ORG_MEMBER, STAFF, ADMIN)
+2. Role-specific columns: `staff.staff_type`, `admin.admin_level`, `organization_member.is_owner`
+
+Route-level guards check `user_type`; fine-grained logic checks the sub-role.
+
+### Audit Trail
+Every sensitive write operation calls `audit.py` helpers which insert an `audit_log` row capturing the before/after state as JSON. This enables full forensic reconstruction of any record's history.
+
+### KYC Base64 Storage
+`kyc_verification_report` stores `id_front_b64` and `id_back_b64` in addition to file paths. This allows the Celery worker (potentially running on a separate Railway service without shared filesystem access) to retrieve image data directly from the database for OCR and face-match processing.
+
+---
+
+## 6. Migration History
+
+| Revision | Down-revision | Date | Description |
+|----------|--------------|------|-------------|
+| `a351b1c66924` | *(root)* | 2026-03-17 | Full initial PostgreSQL schema |
+| `b2f4a8c91e37` | `a351b1c66924` | 2026-03-24 | KYC pipeline: `kyc_verification_report` table, `capture_method` + `kyc_report_id` on `verification_document`, KYC fields on `researcher` and `organization` |
+| `b8b205da78a7` | `b2f4a8c91e37` | 2026-04-04 | Escrow changes |
+| `d0e4bdc8a55d` | `b8b205da78a7` | 2026-04-04 | Add AI analysis fields to `verification_document` (`ai_analysis_score`, `ai_analysis_feedback`, `user_description`) |
+| `e1f2a3b4c5d6` | `d0e4bdc8a55d` | 2026-04-10 | VPN Session Log (`vpn_session_log`) and Device Compliance (`vpn_device_compliance`) tables |
+| `e4f1a2b3c4d5` | `d0e4bdc8a55d` | 2026-04-10 | Add researcher skills/interests fields (`technology_skills`, `certifications`, `skills_bio`, etc.) |
+| `68012f07e2dc` | `e4f1a2b3c4d5` | 2026-04-11 | Add onboarding fields (`onboarding_completed`, `open_to_collaboration`) to `researcher` |
+| `db8a5fc7aefa` | `68012f07e2dc`, `e1f2a3b4c5d6` | 2026-04-11 | Merge heads |
+| `b1124db5db25` | `db8a5fc7aefa` | 2026-04-11 | Org onboarding and team management setup |
+| `f3a1b2c4d5e6` | `db8a5fc7aefa` | 2026-04-14 | Add `id_front_b64` and `id_back_b64` columns to `kyc_verification_report` |
+| `6cef4127d104` | `b1124db5db25`, `f3a1b2c4d5e6` | 2026-04-15 | Merge heads before locked-vault |
 | `triage_team` | Team groupings | `triage_team_id` (PK), `team_name` |
 | `similar_bug` | Duplicate/similar bug links | `id` (uuid PK), `triage_id` (FK→triage), `similar_bug_id` (FK→bug), `similarity_score` (float), `created_at` |
 | `triage_message` | Real-time messaging between triage staff and researchers on a report | `message_id` (uuid PK), `report_id` (FK→vulnerability_report, indexed), `sender_id` (FK→user), `content` (text), `is_from_triage` (bool), `is_read` (bool), `created_at` |
@@ -2091,21 +1995,27 @@ Every sensitive write operation calls `audit.py` helpers which insert an `audit_
 | `a7f3c2e1d4b9` | `8eb6326a5362` | 2026-04-19 | Add `triage_message` table |
 | `c9a0b1d2e3f4` | `a7f3c2e1d4b9` | 2026-04-25 | Add `asset_identifier` column to `bug` |
 | `d1e2f3a4b5c6` | `c9a0b1d2e3f4` | 2026-04-25 | Add `program_type` and `tags` columns to `program` |
+| `9d7a4c3b2e1f` | `d1e2f3a4b5c6` | 2026-05-01 | Hybrid VPN schema: `vpn_credential`, `vpn_provisioning_request`, VPN enum types, VPN columns on `program` |
+| `3a9f1b2c4d5e` | `9d7a4c3b2e1f` | 2026-05-05 | Add VPN session metrics columns: `bytes_uploaded`, `bytes_downloaded`, `last_activity_at`, `anomaly_score` |
+| `177809827825` | `3a9f1b2c4d5e` | 2026-05-06 | VPN session enhanced columns (no-op placeholder migration) |
+| `stable-ml-001` | `177809827825` | 2026-05-20 | Add `ml_severity`, `ml_confidence`, `ml_reasoning`, `nim_severity`, `nim_cvss`, `nim_reasoning`, `consensus_source` to `triage` |
+| `stable-ml-002` | `stable-ml-001` | 2026-05-22 | Add `ml_feedback` table for continuous learning loop |
 
 ---
 
-*Last updated: 2026-05-09*
+*Last updated: 2026-05-22*
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/DATABASE.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-10-docs-01-core-system-documentation-map-md"></a>
-
-## File: docs/01_core_system/DOCUMENTATION_MAP.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/DOCUMENTATION_MAP.md -->
+<!-- ============================================================== -->
 
 # Documentation Map & Directory Guide
 
@@ -2114,7 +2024,7 @@ Every sensitive write operation calls `audit.py` helpers which insert an `audit_
 - **Tags:** `docs-map`, `onboarding`, `directory`, `reference`
 - **Relationships:** Indexes all files inside the `docs/` folder and root `README.md`.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -2130,8 +2040,10 @@ If you are new to the codebase or need to check active developments, focus on th
 1.  **[docs/ROADMAP.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/ROADMAP.md) (Highly Variable):** Tracks the implementation status of platform phases, current features, and future goals. This is updated with every release milestone.
 2.  **[docs/ARCHITECTURE.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/ARCHITECTURE.md) (Core Reference):** The master blueprint of the monorepo. It details code layers, state directories, dynamic loading flows, and library dependencies.
 3.  **[docs/REPUTATION.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/REPUTATION.md) (Core Algorithms - *NEW*):** Contains the mathematical reputation equations, point systems, and streaks. Any change to reward rules requires updating this file.
-4.  **[docs/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/AI_ML.md) (Core AI Logic - *NEW*):** Explains the NVIDIA NIM integrations and local ML classifier training processes.
-5.  **[docs/API.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/API.md) (Highly Variable):** The complete listing of REST routes, JWT authorization guards, and error responses. Updated when endpoints are added or modified.
+3.  **[docs/03_ai_and_automation/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/AI_ML.md) (Core AI Logic):** The hybrid consensus severity engine: 3-layer architecture (Rule Engine → Calibrated SGDClassifier → NVIDIA NIM), NIM model orchestration, confidence system, and continuous learning loop.
+4.  **[docs/01_core_system/API.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/01_core_system/API.md) (Highly Variable):** The complete listing of REST routes, JWT authorization guards, and error responses. Updated when endpoints are added or modified.
+5.  **[docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md) (*NEW* — Highly Variable):** Documents the stable-ml-baseline architectural overhaul: SGDClassifier, SMOTE, versioned registry, deployment safety gate, and UI state decoupling.
+6.  **[docs/03_ai_and_automation/METRICS_REPORT.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/METRICS_REPORT.md) (*NEW*):** v1 and v2 model evaluation results. v1 is active in production with perfect HIGH/CRITICAL Recall (1.0000).
 
 ---
 
@@ -2149,9 +2061,15 @@ These documents explain the operational and algorithmic mechanics of Cypher:
 *   **[docs/VPN.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/VPN.md):** 
     *   *Purpose:* VPN configuration details, WireGuard subnets, 5-phase connection security gates, and machine compliance checklist rules.
     *   *Read this if:* You are working on targeting networks or auditing secure connection logs.
-*   **[docs/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/AI_ML.md) (*NEW*):** 
-    *   *Purpose:* Guides on prompt sanitization, NIM models, local BERT/MLP training caches, ONNX face matches, and TF-IDF duplicate checkers.
-    *   *Read this if:* You are adjusting classification models, adding LLMs, or debugging biometric logins.
+*   **[docs/03_ai_and_automation/AI_ML.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/AI_ML.md):** 
+    *   *Purpose:* The hybrid 3-layer consensus engine (Rule Engine → Calibrated SGDClassifier → NVIDIA NIM), CVSS scoring, confidence system, face recognition, and duplicate TF-IDF detection.
+    *   *Read this if:* You are modifying the AI pipeline, adding new vulnerability patterns to the Rule Engine, adjusting classification thresholds, or debugging biometric logins.
+*   **[docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md) (*NEW*):** 
+    *   *Purpose:* Summary of the stable-ml-baseline upgrade: SGDClassifier + CalibratedClassifierCV, SMOTE, versioned model registry, UI state decoupling, and continuous learning loop.
+    *   *Read this if:* You need to understand what changed between the old MLP architecture and the current calibrated classifier system.
+*   **[docs/03_ai_and_automation/METRICS_REPORT.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/03_ai_and_automation/METRICS_REPORT.md) (*NEW*):** 
+    *   *Purpose:* Evaluation metrics for v1 and v2 models against the official benchmark and adversarial test suite.
+    *   *Read this if:* You need to validate model performance, understand deployment gate results, or prepare for a model version upgrade.
 *   **[docs/REPUTATION.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/REPUTATION.md) (*NEW*):** 
     *   *Purpose:* Gamification rules, researcher point formulas, multiplier modifiers, and company maturity star indexes.
     *   *Read this if:* You are modifying leaderboard scores, streak rules, or penalty points.
@@ -2193,15 +2111,16 @@ Operational and contribution guidelines for team developers:
 *   **[docs/ROADMAP.md](file:///d:/Study/UNI/semester%208/grad%202/cypher/docs/ROADMAP.md):** Milestone checklists and feature planning stages.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/DOCUMENTATION_MAP.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-11-docs-01-core-system-event-system-md"></a>
 
-## File: docs/01_core_system/EVENT_SYSTEM.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/EVENT_SYSTEM.md -->
+<!-- ============================================================== -->
 
 # WebSockets & Event System Architecture
 
@@ -2296,15 +2215,16 @@ The event engine fires updates automatically on the following database model mut
 4.  **Escrow Payout Release:** Updates the researcher's wallet layout and the organization's debit ledger in real-time.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/EVENT_SYSTEM.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-12-docs-01-core-system-glossary-md"></a>
 
-## File: docs/01_core_system/GLOSSARY.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/GLOSSARY.md -->
+<!-- ============================================================== -->
 
 # GLOSSARY.md — Cypher Bug Bounty Platform
 
@@ -2508,15 +2428,16 @@ A numeric counter on the `user` table tracking policy violations. Used for moder
 *Last updated: 2026-05-09 — auto-generated by md-sync.*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/GLOSSARY.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-13-docs-01-core-system-permissions-matrix-md"></a>
 
-## File: docs/01_core_system/PERMISSIONS_MATRIX.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/PERMISSIONS_MATRIX.md -->
+<!-- ============================================================== -->
 
 # Role-Based Access Control (RBAC) & Permissions Matrix
 
@@ -2598,15 +2519,16 @@ When an administrator bans or locks an account:
 3.  Any open VPN sessions are immediately revoked at the WireGuard routing table level.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/PERMISSIONS_MATRIX.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-14-docs-01-core-system-system-flows-md"></a>
 
-## File: docs/01_core_system/SYSTEM_FLOWS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/SYSTEM_FLOWS.md -->
+<!-- ============================================================== -->
 
 # System Flows & Lifecycles Reference
 
@@ -2752,15 +2674,16 @@ graph TD
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/SYSTEM_FLOWS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-15-docs-01-core-system-uml-md"></a>
 
-## File: docs/01_core_system/UML.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/01_core_system/UML.md -->
+<!-- ============================================================== -->
 
 # UML Diagrams
 
@@ -2769,7 +2692,7 @@ graph TD
 - **Tags:** `documentation`, `uml`, `cypher`
 - **Relationships:** Depends on platform context and complements architecture references.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -2900,6 +2823,13 @@ erDiagram
         string ai_cvss
         enum ai_severity
         text ai_summary
+        string ml_severity
+        float ml_confidence
+        text ml_reasoning
+        string nim_severity
+        string nim_cvss
+        text nim_reasoning
+        string consensus_source
         enum triage_decision
         enum review_status
     }
@@ -3583,15 +3513,16 @@ stateDiagram-v2
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/01_core_system/UML.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-16-docs-02-platform-modules-admin-md"></a>
 
-## File: docs/02_platform_modules/ADMIN.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/ADMIN.md -->
+<!-- ============================================================== -->
 
 # Administrator Portal Manual
 
@@ -3678,15 +3609,16 @@ graph TD
 *   **Triage Disputes:** Review cases where researchers dispute rejected findings, issuing final verdicts.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/ADMIN.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-17-docs-02-platform-modules-communications-md"></a>
 
-## File: docs/02_platform_modules/COMMUNICATIONS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/COMMUNICATIONS.md -->
+<!-- ============================================================== -->
 
 # Communications — Messaging, Comments & Notification System
 
@@ -3797,15 +3729,16 @@ Report threads allow structured conversation between researcher, org, and triage
 | `mfa_code` | MFA verification | `{code, expiry_minutes}` |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/COMMUNICATIONS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-18-docs-02-platform-modules-dashboard-analytics-md"></a>
 
-## File: docs/02_platform_modules/DASHBOARD_ANALYTICS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/DASHBOARD_ANALYTICS.md -->
+<!-- ============================================================== -->
 
 # Unified Dashboard, Analytics & Data Science Manual
 
@@ -4278,15 +4211,16 @@ The ideal final experience is:
 If implemented correctly, this single dashboard strategy becomes the platform's intelligence layer across product, operations, finance, trust, and AI.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/DASHBOARD_ANALYTICS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-19-docs-02-platform-modules-organization-md"></a>
 
-## File: docs/02_platform_modules/ORGANIZATION.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/ORGANIZATION.md -->
+<!-- ============================================================== -->
 
 # Organization Portal Manual
 
@@ -4371,15 +4305,16 @@ Once researchers submit vulnerabilities and they pass the triage queue, the orga
 *   **Disputing Reviews:** If an organization receives an unfair or retaliatory rating, they can click **Dispute Review** to create a `DISPUTE` record. This action flags the review and temporarily excludes it from the organization's star calculation while it is reviewed by a platform admin.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/ORGANIZATION.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-20-docs-02-platform-modules-payouts-md"></a>
 
-## File: docs/02_platform_modules/PAYOUTS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/PAYOUTS.md -->
+<!-- ============================================================== -->
 
 # Payouts — Escrow, Bounty Payments & Finance Logging
 
@@ -4501,15 +4436,16 @@ graph TD
 - If unresolved after 14 days → auto-escalation to super admin
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/PAYOUTS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-21-docs-02-platform-modules-programs-md"></a>
 
-## File: docs/02_platform_modules/PROGRAMS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/PROGRAMS.md -->
+<!-- ============================================================== -->
 
 # Programs — Bug Bounty Program Management
 
@@ -4615,15 +4551,16 @@ sequenceDiagram
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/PROGRAMS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-22-docs-02-platform-modules-reports-md"></a>
 
-## File: docs/02_platform_modules/REPORTS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/REPORTS.md -->
+<!-- ============================================================== -->
 
 # Reports — Vulnerability Report Management
 
@@ -4734,15 +4671,16 @@ Threaded communication between researcher, org, and triage staff:
 See [REPORT_STATES.md](../08_flows_and_states/REPORT_STATES.md) for the complete state machine diagram.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/REPORTS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-23-docs-02-platform-modules-reputation-md"></a>
 
-## File: docs/02_platform_modules/REPUTATION.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/REPUTATION.md -->
+<!-- ============================================================== -->
 
 # Reputation & Ranking Mechanics
 
@@ -4856,15 +4794,16 @@ $$Org\ Reputation = \frac{\sum (Researcher\ Ratings)}{Total\ Reviews}$$
 | **Exclusion Rules** | None | Out-of-scope/unfunded reviews, active disputes |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/REPUTATION.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-24-docs-02-platform-modules-researcher-md"></a>
 
-## File: docs/02_platform_modules/RESEARCHER.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/RESEARCHER.md -->
+<!-- ============================================================== -->
 
 # Researcher Portal Manual
 
@@ -4978,15 +4917,16 @@ Target infrastructure for private programs is accessed strictly through a split-
 *   **Disputes:** If the organization believes the review is retaliatory or unfair, they can trigger a dispute. The rating is excluded from the organization's public average star rating until an admin completes a manual review.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/RESEARCHER.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-25-docs-02-platform-modules-triage-md"></a>
 
-## File: docs/02_platform_modules/TRIAGE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/02_platform_modules/TRIAGE.md -->
+<!-- ============================================================== -->
 
 # Triage Staff Manual
 
@@ -4995,7 +4935,7 @@ Target infrastructure for private programs is accessed strictly through a split-
 - **Tags:** `triage`, `vulnerability-review`, `duplicate-finder`, `severity-consensus`, `remediation`
 - **Relationships:** Defines client page routes and backend capabilities for the Triage Staff user role.
 - **Related Links:** [UML](UML.md), [AI_ML](AI_ML.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5019,9 +4959,11 @@ To prevent bottlenecks, incoming vulnerability reports are distributed across st
     *   Highlights reports containing duplicate alerts or high similarity flags.
 *   **Report Detail View (`/triage/reports/{id}`):**
     *   Displays researcher description, reproduction steps, in-scope assets, and POC attachments.
-    *   Shows the **AI Triage Card**:
-        *   **BERT NLP Model Suggestion:** Outputs local prediction confidence.
-        *   **NVIDIA NIM Llama-3.3 Analysis:** Displays estimated CVSS score, reasoning, attack vector, and confidence metrics.
+    *   Shows the **AI Triage Panel** (3 engine cards):
+        *   **Rule Engine Result:** Indicates if a keyword/pattern rule triggered a severity floor (e.g., `CRITICAL floor — sql injection matched`).
+        *   **ML Engine (Calibrated SGDClassifier):** Outputs local severity prediction + confidence probability. Shown with color badge (🟢 ≥0.90, 🟡 0.70–0.89, 🔴 <0.70).
+        *   **NVIDIA NIM (Llama-3.3-70b) Analysis:** Displays estimated CVSS score, reasoning chain, attack vector, and confidence metrics.
+        *   **Consensus Engine Result:** Final resolved severity and source (`RULE`, `ML`, `NIM`, or `DEFAULT`).
         *   **Duplicate Intel Panel:** Lists similar bugs with cosine similarity scores.
 
 ---
@@ -5066,6 +5008,8 @@ Triage staff can leverage several built-in AI tools:
 *   **Executive Summary:** Click **Request CISO Summary** to call `meta/llama-3.2-3b-instruct`. This action generates a 3-5 sentence plain-English summary of the vulnerability.
 *   **Remediation Guide:** Click **Suggest Remediation** to call `meta/llama-3.1-405b-instruct`. The model evaluates the CWE type and vulnerable parameters, returning a step-by-step fix guide and code block.
 *   **AI Code Verification:** Staff can request automated verification of a bug. This action creates a verification job (`cypher_ai_verification`) that runs a DeepSeek model on the code target after admin approval.
+*   **Re-trigger ML Engine:** Staff can selectively re-run only the Calibrated SGDClassifier (`engine=ml`) to get an updated local prediction after editing bug details, without overwriting the existing NIM analysis.
+*   **Severity Override & Continuous Learning:** When staff override an AI-suggested severity, the system logs the override to `ml_feedback` (including the AI prediction, confidence score, and staff-assigned severity). These overrides feed back into the next model retraining cycle to improve future predictions.
 
 ---
 
@@ -5076,23 +5020,24 @@ Triage staff can leverage several built-in AI tools:
 *   **Triage Decision Disputes:** If a researcher disputes a rejected status, staff re-evaluate the target scope and triage timeline to issue a final verdict.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/02_platform_modules/TRIAGE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-26-docs-03-ai-and-automation-ai-confidence-system-md"></a>
 
-## File: docs/03_ai_and_automation/AI_CONFIDENCE_SYSTEM.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/AI_CONFIDENCE_SYSTEM.md -->
+<!-- ============================================================== -->
 
 # AI Confidence System — Score Thresholds & Trust Calibration
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `ai`, `confidence`, `thresholds`, `trust`, `calibration`
-- **Related Links:** [CVSS_ENGINE.md](CVSS_ENGINE.md), [AI_PIPELINES.md](AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `ai`, `confidence`, `thresholds`, `trust`, `calibration`, `sgd-classifier`
+- **Related Links:** [CVSS_ENGINE.md](CVSS_ENGINE.md), [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5100,59 +5045,72 @@ Triage staff can leverage several built-in AI tools:
 
 | Source | Range | Description |
 |---|---|---|
-| **MLP Softmax** | 0.0 – 1.0 | Max probability from severity classifier output |
-| **NIM Reasoning** | 0.0 – 1.0 | Extracted confidence from NIM response metadata |
-| **Duplicate Cosine** | 0.0 – 1.0 | Cosine similarity score from TF-IDF check |
-| **Keyword Match** | 0.0 – 1.0 | Normalized count of matched security patterns |
+| **Calibrated Classifier Probability** | 0.0 – 1.0 | Max probability from `CalibratedClassifierCV` output — realistic calibrated probabilities (unlike raw MLP softmax) |
+| **NIM Reasoning Confidence** | 0.0 – 1.0 | Extracted confidence from NIM response metadata |
+| **Duplicate Cosine Similarity** | 0.0 – 1.0 | Cosine similarity score from TF-IDF duplicate check |
+| **Keyword/Rule Match** | Boolean + CVSS | Security rule triggered or keyword matched (not a probability — acts as floor) |
 
 ---
 
 ## 2. Decision Thresholds
 
-### Severity Confidence
+### Severity Prediction Confidence
 | Range | Label | UI Display | Staff Action Required |
 |---|---|---|---|
-| >= 0.90 | **High** | Green badge "AI Confident" | Review suggested — accept/override |
-| 0.70 – 0.89 | **Medium** | Yellow badge "Review Recommended" | Staff must confirm severity |
-| < 0.70 | **Low** | Red badge "Manual Required" | Staff must set severity manually |
+| >= 0.90 | **High** | 🟢 Green badge "AI Confident" | Review suggested — accept/override |
+| 0.70 – 0.89 | **Medium** | 🟡 Yellow badge "Review Recommended" | Staff must confirm severity |
+| < 0.70 | **Low** | 🔴 Red badge "Manual Required" | Staff must set severity manually |
+
+### Threshold Tuning — Security Override
+The classifier also applies aggressively-lowered **prediction** thresholds to maximize recall on dangerous vulnerabilities:
+
+| Prediction Threshold | Applied When | Effect |
+|---|---|---|
+| CRITICAL predicted if P(CRITICAL) ≥ **0.25** | Always | Catches edge-case critical threats even at 25% probability |
+| HIGH predicted if P(HIGH) ≥ **0.30** | If not already CRITICAL | Same principle — prefer false positives over false negatives |
+| Standard argmax | Neither threshold met | Normal max-probability selection |
+
+> These thresholds are separate from the **confidence display** thresholds above. A CRITICAL prediction at 0.27 confidence is still shown to staff with the 🔴 "Manual Required" badge, but the prediction itself is still CRITICAL.
 
 ### Duplicate Confidence
 | Range | Label | Action |
 |---|---|---|
-| >= 0.95 | **Near-Certain** | Auto-close if Redis toggle enabled |
-| 0.80 – 0.94 | **Likely Duplicate** | Flag — staff confirms |
+| >= 0.95 | **Near-Certain** | Auto-close if Redis toggle `ai:auto_duplicate_close = true` |
+| 0.80 – 0.94 | **Likely Duplicate** | Flag for staff confirmation |
 | 0.60 – 0.79 | **Possible Similarity** | Show info panel — no flag |
 | < 0.60 | **No Match** | No duplicate indication |
 
 ---
 
-## 3. Combined Confidence Score
+## 3. Deployment Safety Gate
 
-The overall AI confidence for a report is computed as:
+Before a new model is promoted to active production, `test_model.py` runs an automated gate:
 
-```
-Combined = (0.50 × severity_confidence) + (0.30 × consensus_agreement) + (0.20 × keyword_clarity)
-```
+| Metric | Gate Threshold | Consequence if Failed |
+|---|---|---|
+| HIGH/CRITICAL Combined Recall | **> 0.90** | Deployment blocked — model cannot be set as active |
+| Adversarial test case pass rate | 100% | Deployment blocked |
 
-Where:
-- `severity_confidence` = MLP softmax max probability
-- `consensus_agreement` = 1.0 - abs(NIM_severity - NLP_severity) / 4
-- `keyword_clarity` = min(matched_keywords / 3, 1.0)
+This ensures the model in production always maintains security-first recall guarantees.
 
 ---
 
 ## 4. Triage Dashboard Indicators
 
 ```
-┌──────────────────────────────────────────────┐
-│  Report: SQL Injection in User Search API    │
-│                                              │
-│  AI Severity: HIGH        [████████░░] 0.84  │
-│  Duplicate:   No Match    [██░░░░░░░░] 0.23  │
-│  Overall AI:  Medium      [███████░░░] 0.78  │
-│                                              │
-│  ⚠️ Review Recommended                       │
-└──────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────┐
+│  Report: SQL Injection in User Search API            │
+│                                                      │
+│  Rule Engine:   CRITICAL floor (sqli matched)        │
+│  ML Engine:     HIGH [████████░░] 0.82               │
+│  NIM Engine:    HIGH CVSS 8.5                        │
+│  Consensus:     CRITICAL (RULE floor enforced)       │
+│                                                      │
+│  Duplicate:   No Match    [██░░░░░░░░] 0.23          │
+│  AI Confidence: HIGH      [███████░░░] 0.82          │
+│                                                      │
+│  ⚠️ Review Recommended — Rule floor overrode ML      │
+└──────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -5161,41 +5119,43 @@ Where:
 
 | Metric | Threshold | Alert |
 |---|---|---|
-| MLP accuracy (rolling 30 days) | < 70% | Retrain model alert to admin |
+| ML HIGH/CRITICAL Recall (rolling 30 days) | < 90% | Retrain model alert to admin |
 | NIM agreement rate with staff | < 60% | Review NIM prompt template |
 | Average confidence score | < 0.65 | Corpus quality degradation alert |
 | False duplicate rate | > 15% | Adjust duplicate threshold |
 
 ---
 
-## 6. Staff Override Tracking
+## 6. Staff Override Tracking & Continuous Learning
 
-When staff overrides an AI suggestion, the system logs:
+When staff overrides an AI suggestion, the system logs it in `ml_feedback`:
 
 ```json
 {
-  "report_id": "uuid",
+  "bug_id": "uuid",
   "ai_severity": "MEDIUM",
   "ai_confidence": 0.76,
+  "consensus_source": "ML",
   "staff_severity": "HIGH",
-  "override_reason": "Exploitable in production environment",
+  "override_reason": "Exploitable in production environment with auth bypass",
   "staff_id": "uuid",
-  "timestamp": "2026-05-20T18:40:00Z"
+  "timestamp": "2026-06-14T18:00:00Z"
 }
 ```
 
-These overrides feed back into the retraining dataset to improve future predictions.
+These overrides feed back into the retraining dataset via the **Continuous Learning Loop** (`ML_Feedback` SQLAlchemy model) to improve future predictions.
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/AI_CONFIDENCE_SYSTEM.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-27-docs-03-ai-and-automation-ai-failover-md"></a>
-
-## File: docs/03_ai_and_automation/AI_FAILOVER.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/AI_FAILOVER.md -->
+<!-- ============================================================== -->
 
 # AI Failover — Degraded Operation & Manual Fallback
 
@@ -5298,24 +5258,25 @@ When a failed service recovers:
 5. Queued reports that received partial analysis are **not** re-processed (staff decision stands)
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/AI_FAILOVER.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-28-docs-03-ai-and-automation-ai-ml-md"></a>
 
-## File: docs/03_ai_and_automation/AI_ML.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/AI_ML.md -->
+<!-- ============================================================== -->
 
 # AI & Machine Learning Infrastructure
 
 ## Document Metadata
 - **Type:** Architectural Reference & Documentation
-- **Tags:** `ai`, `machine-learning`, `nvidia-nim`, `bert`, `tf-idf`, `triage`
+- **Tags:** `ai`, `machine-learning`, `nvidia-nim`, `sentence-transformers`, `sgd-classifier`, `calibrated-classifier`, `triage`
 - **Relationships:** Complements `nvidia_nim_service.py`, `ai_service.py`, and `advanced_severity_classifier.py`.
-- **Related Links:** [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md), [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md), [METRICS_REPORT.md](METRICS_REPORT.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5357,31 +5318,51 @@ To prevent prompt injections, adversarial manipulation, and leaks, all input tex
 
 Aside from cloud-based NIM models, Cypher hosts a local, low-latency machine learning pipeline for vulnerability classification and biometric authentication.
 
-### 🏷️ Local Severity Classifier
+### 🏷️ Local Severity Classifier (Stable ML Baseline)
+
 Implemented in [advanced_severity_classifier.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/advanced_severity_classifier.py).
 
-*   **Model Pipeline:** Uses a SentenceTransformer (`all-MiniLM-L6-v2`) to map bug text inputs to a 384-dimensional dense vector space. This vector is passed to a trained `MLPClassifier` (Multi-Layer Perceptron) with hidden layers of `(512, 256)` and a ReLU activation function.
-*   **Device Management:** During prediction, inference is locked to the **CPU** (device="cpu") to avoid VRAM lockouts or conflicts with the background Celery worker processes.
-*   **Global Memory Caching:** The transformer embedder, MLP classifier, and label encoder are stored in a global `_CACHE` dict. On subsequent requests, predictions are resolved under 1 millisecond.
+*   **Model Pipeline:** Uses a SentenceTransformer (`all-MiniLM-L6-v2`) to map bug text inputs to a 384-dimensional dense vector space. This vector is passed to a trained `SGDClassifier` wrapped in `CalibratedClassifierCV` — providing realistic, calibrated confidence intervals suitable for threshold-tuning.
+*   **Versioned Model Registry:** Models are stored under `ML_Cypher/models/{version}/sentence_transformer_clf.joblib`. The active production version is declared in `ML_Cypher/models/active_model.json`, decoupling candidate models from production deployment.
+*   **Threshold Tuning (Security Priority):** The classifier applies custom probability thresholds:
+    *   CRITICAL: triggered if P(CRITICAL) ≥ **0.25** (aggressively low to minimize false negatives)
+    *   HIGH: triggered if P(HIGH) ≥ **0.30** (aggressively low)
+    *   Otherwise: standard argmax selection
+*   **Device Management:** During prediction, inference is locked to the **CPU** (`device="cpu"`) to avoid VRAM lockouts or conflicts with background Celery worker processes.
+*   **Global Memory Caching:** The transformer embedder, SGD classifier, and label encoder are stored in a global `_CACHE` dict. The cache is invalidated automatically if `active_model.json` points to a new version. On cache hit, predictions resolve in under 1 millisecond.
 
-### 🏋️ Model Training Flow
+### 🏋️ Model Training Flow (Stable ML Baseline)
+
 Trained via [train_advanced_model.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/train_advanced_model.py).
 
 ```mermaid
 graph TD
-    A[pending_training.csv] --> B{Embeddings Cache Stale?}
-    B -->|Yes| C[Re-encode texts via SentenceTransformer]
-    B -->|No| D[Load cached embeddings.npy]
-    C --> E[Save embeddings.npy]
-    D --> F[LabelEncoder fit_transform]
-    E --> F
-    F --> G[RandomOverSampler class balancing]
-    G --> H[Train MLPClassifier 512, 256]
-    H --> I[Save model + encoder to sentence_transformer_clf.joblib]
+    A[pending_training.csv] --> B[Stratified Train-Test Split 80/20]
+    B --> C[SMOTE oversampling on TRAINING SPLIT ONLY]
+    C --> D[SentenceTransformer: all-MiniLM-L6-v2 Embeddings]
+    D --> E[SGDClassifier training]
+    E --> F[CalibratedClassifierCV wrapping]
+    F --> G[Adversarial Benchmark Safety Gate]
+    G --> H{HIGH/CRITICAL Recall > 0.90?}
+    H --> |Yes| I[Save to models/v{n}/sentence_transformer_clf.joblib]
+    H --> |No| J[Block Deployment — Retrain Required]
+    I --> K[Update active_model.json]
 ```
 
-*   **Embeddings Cache:** SentenceTransformer encodings are cached to `embeddings.npy`. If the training CSV is modified, the script compares timestamps and automatically invalidates the cache.
-*   **Imbalanced Datasets:** If the `imbalanced-learn` package is installed, the training script applies a `RandomOverSampler` to balance class frequencies before training.
+*   **Leak-Free Design:** SMOTE class balancing is applied **only** to the training split — never to the test set. This prevents data leakage that would inflate evaluation metrics.
+*   **Deployment Gate:** `test_model.py` runs the model against `adversarial_test_cases.json` and `evaluation_dataset.json`. A model failing to achieve >90% HIGH/CRITICAL Recall is blocked from being promoted to `active_model.json`.
+
+---
+
+### 🏷️ Continuous Learning Loop
+
+Added `app/models/ml_feedback.py` (`ML_Feedback` SQLAlchemy model) to safely capture administrative severity overrides:
+
+*   When triage staff or admins override an AI-suggested severity, the action is recorded in `ml_feedback`.
+*   These overrides feed back into the next training dataset generation cycle as corrective labels.
+*   This enables the model to learn from its production mistakes without manual dataset curation.
+
+---
 
 ### 👤 Server-Side Face Recognition (Biometrics)
 Located in `app/services/face_service.py`.
@@ -5406,49 +5387,102 @@ To prevent payment fraud and administrative fatigue, Cypher implements an automa
 
 ---
 
-## 4. Consensus Severity Engine
+## 4. Hybrid Consensus Severity Engine (3-Layer Architecture)
 
-The system resolves conflicts between keyword matching, local NLP classifiers, and NVIDIA NIM analysis using a hierarchy of authority:
+The `stable-ml-baseline` refactoring replaced the simple weighted-average consensus with a security-first 3-layer architecture implemented in `ai_service.py`:
 
 ```mermaid
 graph TD
-    A[Triage TriageRecord] --> B{NIM CVSS Available?}
-    B -->|Yes| C[Use NIM CVSS score]
-    B -->|No| D{Fallback Keyword Map Match?}
-    D -->|Yes| E[Use Keyword Map CVSS score]
-    D -->|No| F[Default CVSS score 4.0]
-    C --> G[Reconcile CVSS into Severity Tier]
-    E --> G
+    A[Bug Submitted] --> B[Layer 1: Security Rules Engine]
+    B --> C{Rule Triggered?}
+    C --> |Yes - CRITICAL/HIGH pattern| D[Rule sets minimum severity floor]
+    C --> |No| E[Layer 2: Calibrated SGDClassifier]
+    E --> F[ML Severity Prediction]
+    D --> G[Layer 3: NVIDIA NIM Fallback]
     F --> G
-    G --> H{Final Severity Tier}
+    G --> H[Consensus: Rules override ML if higher severity]
+    H --> I[Final: ai_severity, ai_cvss written to Triage]
 ```
 
-### Severity Tier Mappings
-*   **CVSS >= 9.0:** `CRITICAL`
-*   **CVSS >= 7.0:** `HIGH`
-*   **CVSS >= 4.0:** `MEDIUM`
-*   **CVSS >= 0.1:** `LOW`
-*   **Otherwise:** Fall back to NIM severity -> local BERT prediction -> keyword map fallback.
-*   **Keyword Map Fallbacks (Regex):** Pre-mapped vulnerabilities (e.g. "RCE" maps to Critical 9.0; "SQLi" to High 8.0; "XSS" to Medium 6.0; "Open Redirect" to Low 4.0).
+### Layer 1: Security Rules Engine
+Hard-coded keyword patterns with guaranteed CVSS floors. These are enforced **before** ML and **override** ML output if ML underestimates:
+
+| Pattern | Severity | CVSS |
+|---------|----------|------|
+| `rce`, `remote code execution`, `command injection` | CRITICAL | 9.5 |
+| `sql injection`, `sqli`, `authentication bypass` | CRITICAL | 9.0 |
+| `account takeover`, `jwt forgery`, `arbitrary file upload` | CRITICAL | 9.0 |
+| `ssrf`, `server-side request forgery` | HIGH | 7.5 |
+| `path traversal`, `lfi`, `xxe`, `privilege escalation` | HIGH | 7.5–8.0 |
+| `idor`, `bola`, `insecure direct object` | HIGH | 7.0 |
+
+### Layer 2: Calibrated ML Classifier
+`SGDClassifier + CalibratedClassifierCV` with threshold tuning (CRITICAL ≥ 0.25, HIGH ≥ 0.30).
+
+### Layer 3: NVIDIA NIM
+`meta/llama-3.3-70b-instruct` CVSS scoring. Used as the CVSS numeric source when available.
+
+### Consensus Resolution
+- Rule Engine acts as a **minimum floor** — if the rule severity is strictly higher than the ML prediction, the rule wins.
+- ML prediction wins if it is already at or above the rule floor.
+- NIM provides the CVSS numeric value when available; otherwise a severity-to-CVSS map is used.
+
+### Decoupled Database Schema
+The `Triage` table now stores each engine's output independently:
+
+| Column | Source |
+|--------|--------|
+| `ml_severity` | Layer 2 (SGDClassifier) |
+| `ml_confidence` | Layer 2 probability score |
+| `ml_reasoning` | Layer 2 threshold explanation |
+| `nim_severity` | Layer 3 (NIM) |
+| `nim_cvss` | Layer 3 numeric CVSS |
+| `nim_reasoning` | Layer 3 reasoning chain |
+| `consensus_source` | `RULE` / `ML` / `NIM` / `DEFAULT` |
+| `ai_severity` | Final resolved severity |
+| `ai_cvss` | Final resolved CVSS |
+
+### API Response Schema
+Triage endpoints return a nested schema:
+```json
+{
+  "ml_engine": {
+    "severity": "HIGH",
+    "confidence": 0.85,
+    "reasoning": "HIGH threshold met (>=0.30). Prob: 0.85"
+  },
+  "nim_engine": {
+    "severity": "HIGH",
+    "cvss": "7.5",
+    "reasoning": "SSRF vulnerability with internal network access..."
+  },
+  "consensus_engine": {
+    "final_severity": "HIGH",
+    "final_cvss": "7.5",
+    "source": "ML"
+  }
+}
+```
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/AI_ML.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-29-docs-03-ai-and-automation-ai-pipelines-md"></a>
-
-## File: docs/03_ai_and_automation/AI_PIPELINES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/AI_PIPELINES.md -->
+<!-- ============================================================== -->
 
 # AI Pipelines — End-to-End Report Analysis Flow
 
 ## Document Metadata
 - **Type:** Technical Pipeline Reference
-- **Tags:** `ai`, `pipeline`, `nlp`, `nim`, `celery`, `automation`
-- **Related Links:** [AI_ML.md](AI_ML.md), [AI_REVIEW_STATES.md](../08_flows_and_states/AI_REVIEW_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `ai`, `pipeline`, `nlp`, `nim`, `celery`, `automation`, `rule-engine`, `consensus`
+- **Related Links:** [AI_ML.md](AI_ML.md), [AI_REVIEW_STATES.md](../08_flows_and_states/AI_REVIEW_STATES.md), [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5457,57 +5491,77 @@ graph TD
 ```mermaid
 graph TD
     A[Report Submitted] --> B[Celery Task Enqueued]
-    B --> C[Stage 1: NLP Text Analysis]
-    C --> D[Stage 2: Duplicate Detection]
-    D --> E{Duplicate Score >= 0.80?}
-    E -->|Yes| F[Flag as DUPLICATE Candidate]
-    E -->|No| G[Stage 3: Severity Prediction]
-    G --> H[Stage 4: CVSS Estimation via NIM]
-    H --> I[Stage 5: Consensus Scoring]
-    I --> J[Stage 6: Queue Assignment]
+    B --> C[Stage 1: TF-IDF Duplicate Detection]
+    C --> D{Duplicate Score >= 0.80?}
+    D --> |Yes| E[Flag as DUPLICATE Candidate]
+    D --> |No| F[Stage 2: Layer 1 — Security Rules Engine]
+    E --> F
+    F --> G[Stage 3: Layer 2 — Calibrated SGDClassifier]
+    G --> H[Stage 4: Layer 3 — NVIDIA NIM Analysis]
+    H --> I[Stage 5: Consensus Resolution]
+    I --> J[Stage 6: Write Triage Record]
     J --> K[TRIAGE_READY — Human Review]
-    F --> K
 ```
 
 ---
 
 ## 2. Pipeline Stages Detail
 
-### Stage 1: NLP Text Analysis
-- **Model:** Local SentenceTransformer (`all-MiniLM-L6-v2`)
-- **Input:** Report title + description + PoC text
-- **Output:** 384-dim embedding vector + keyword extraction
-- **Device:** CPU only (no GPU required)
+### Stage 1: TF-IDF Duplicate Detection
+- **Method:** TF-IDF vectorization + Cosine Similarity
+- **Input:** Concatenation of 10 bug text fields
+- **Corpus:** All `CONFIRMED` bugs within the same program
+- **Threshold:** `>= 0.80` flags as duplicate candidate
+- **Output:** Top similar bug IDs + max similarity score
+- **Note:** Duplicate flagging does NOT block the rest of the AI pipeline — all engines still run
+
+### Stage 2: Layer 1 — Security Rules Engine
+- **Source:** `SECURITY_RULES` dict in `ai_service.py` + `feature_extraction.py` conversational feature analysis
+- **Input:** `bug_type` + `bug_description` text
+- **Output:** `{triggered: bool, severity: str, cvss: float, rule: str}`
+- **Action:** Sets a **minimum severity floor** — the rule result is only enforced if it produces a strictly higher severity than the ML prediction
+
+Key rule patterns:
+| Pattern | Floor Severity | CVSS |
+|---------|---------------|------|
+| `rce`, `remote code execution`, `command injection` | CRITICAL | 9.5 |
+| `sql injection`, `authentication bypass`, `account takeover` | CRITICAL | 9.0 |
+| `jwt forgery`, `arbitrary file upload`, `admin takeover` | CRITICAL | 9.0 |
+| `ssrf`, `path traversal`, `lfi`, `xxe` | HIGH | 7.5 |
+| `idor`, `bola`, `privilege escalation` | HIGH | 7.0–8.0 |
+| Conversational: `"admin panel accessible without login"` | CRITICAL | 9.5 |
+| Conversational: `"reset token predictable"` | CRITICAL | 9.0 |
+
+### Stage 3: Layer 2 — Calibrated SGDClassifier (Local ML)
+- **Model:** `SGDClassifier` wrapped in `CalibratedClassifierCV`
+- **Loaded From:** `ML_Cypher/models/{active_version}/sentence_transformer_clf.joblib` (version controlled by `active_model.json`)
+- **Input:** Combined text of `bug_type + cwe_type + description` encoded to 384-dim vector
+- **Output:** `prediction`, `confidence`, `reasoning`, `probabilities`
+- **Threshold Tuning:** CRITICAL ≥ 0.25, HIGH ≥ 0.30 (aggressively low to maximize recall on dangerous vulns)
+- **Device:** CPU only
 - **Timeout:** 10 seconds max
 
-### Stage 2: Duplicate Detection
-- **Method:** TF-IDF vectorization + Cosine Similarity
-- **Corpus:** All `ACCEPTED` and `IN_TRIAGE` reports within the same program
-- **Threshold:** `>= 0.80` flags as duplicate candidate
-- **Output:** Top-3 similar reports with similarity scores
-
-### Stage 3: Severity Prediction
-- **Model:** Local MLP classifier (3 hidden layers: 256→128→64)
-- **Input:** NLP embedding vector
-- **Output:** Severity category (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFORMATIONAL`)
-- **Confidence:** Float between 0.0–1.0
-
-### Stage 4: CVSS Estimation (NVIDIA NIM)
-- **Model:** `deepseek-r1` via NVIDIA NIM API
-- **Input:** Structured prompt with report text + vulnerability category
-- **Output:** CVSS v3.1 base score (0.0–10.0) + reasoning chain
+### Stage 4: Layer 3 — NVIDIA NIM Analysis
+- **Model:** `meta/llama-3.3-70b-instruct` via NVIDIA NIM API
+- **Input:** Structured prompt with sanitized bug text + vulnerability category
+- **Output:** CVSS v3.1 base score (0.0–10.0), severity tier, reasoning chain
 - **Rate Limit:** `NIM_RATE_LIMIT_PER_HOUR` (default: 20 requests/hour)
-- **Fallback:** If NIM unavailable → skip, use local MLP score only
+- **Fallback:** If NIM unavailable → skip, preserve existing NIM data in DB (idempotent)
+- **Kill-Switch:** Redis key `platform:nim_enabled` — Super Admin can toggle off instantly
 
-### Stage 5: Consensus Scoring
-- **Logic:** Weighted average of local MLP prediction and NIM CVSS estimation
-- **Weights:** NIM = 0.6, Local NLP = 0.4 (configurable via Redis)
-- **Override:** If scores differ by > 2 severity levels → flag for manual review
+### Stage 5: Consensus Resolution
+- **Logic:**
+  1. Start with ML prediction as base
+  2. If NIM available, use NIM's numeric CVSS as the CVSS value
+  3. Apply Rule Engine as minimum floor: if rule severity > base severity → enforce rule
+  4. Record `consensus_source`: `RULE`, `ML`, `NIM`, or `DEFAULT`
+- **Idempotent Re-analysis:** Running only `engine="ml"` preserves existing NIM data; running `engine="nim"` preserves existing ML data
 
-### Stage 6: Queue Assignment
-- **Input:** Final consensus severity + program priority
-- **Output:** Triage queue position + auto-assignment to available staff
-- **Logic:** See [QUEUE_SYNC.md](../05_realtime_and_events/QUEUE_SYNC.md)
+### Stage 6: Write Triage Record
+- **Creates or updates** the `Triage` row for each bug
+- **Stores** all engine outputs independently in separate columns (`ml_severity`, `nim_severity`, etc.)
+- **Updates** `bug.status` to `IN_TRIAGE`
+- **Links** `Similar_Bug` records for duplicate candidates
 
 ---
 
@@ -5515,10 +5569,10 @@ graph TD
 
 | Redis Key | Type | Default | Description |
 |---|---|---|---|
-| `nim:enabled` | Boolean | `true` | Enable/disable NIM API calls globally |
+| `platform:nim_enabled` | String `"1"/"0"` | `"1"` | Enable/disable NIM API calls globally (Super Admin) |
+| `nim:enabled` | Boolean | `true` | Legacy NIM toggle |
 | `nim:rate_limit` | Integer | `20` | Max NIM calls per hour |
-| `ai:duplicate_threshold` | Float | `0.80` | Cosine similarity threshold |
-| `ai:consensus_nim_weight` | Float | `0.60` | NIM weight in consensus scoring |
+| `ai:duplicate_threshold` | Float | `0.80` | Cosine similarity threshold for duplicate flagging |
 | `ai:auto_duplicate_close` | Boolean | `false` | Auto-close reports >= 0.95 similarity |
 
 ---
@@ -5528,54 +5582,73 @@ graph TD
 | Failure | Retry Strategy | Fallback |
 |---|---|---|
 | NLP model load failure | 3 retries, 5s backoff | Escalate to MANUAL_REVIEW |
-| NIM API timeout (30s) | 2 retries, exponential backoff | Use NLP score only |
-| NIM rate limit hit | No retry — queue for next hour | Use NLP score only |
+| NIM API timeout (30s) | 2 retries, exponential backoff | Use ML score only |
+| NIM rate limit hit | No retry — queue for next hour | Use ML score only |
 | Redis unavailable | 3 retries, 2s backoff | Use hardcoded defaults |
 | Celery worker crash | Auto-restart via supervisor | Task re-queued |
 
 ---
 
-## 5. Pipeline Execution Time (Typical)
+## 5. Selective Engine Re-triggering
+
+Triage staff can re-run specific engines via the triage API with `engine` parameter:
+
+| Value | Runs | Preserves |
+|---|---|---|
+| `engine=None` (default) | All engines | — |
+| `engine="duplicates"` | TF-IDF only | ML + NIM results |
+| `engine="ml"` | SGDClassifier only | NIM results |
+| `engine="nim"` | NIM only | ML results |
+
+---
+
+## 6. Pipeline Execution Time (Typical)
 
 | Stage | Duration |
 |---|---|
-| NLP Analysis | 2–5 seconds |
-| Duplicate Check | 1–3 seconds |
+| TF-IDF Duplicate Check | 1–3 seconds |
+| Rules Engine | < 0.1 seconds |
+| ML Classifier (cached) | < 1 millisecond |
+| ML Classifier (cold start) | ~3 seconds |
 | NIM API Call | 5–15 seconds |
-| Consensus + Queue | < 1 second |
-| **Total** | **8–24 seconds** |
+| Consensus + DB Write | < 1 second |
+| **Total (NIM available)** | **6–20 seconds** |
+| **Total (NIM unavailable)** | **1–5 seconds** |
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/AI_PIPELINES.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-30-docs-03-ai-and-automation-cvss-engine-md"></a>
-
-## File: docs/03_ai_and_automation/CVSS_ENGINE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/CVSS_ENGINE.md -->
+<!-- ============================================================== -->
 
 # CVSS Engine — Consensus Severity Scoring
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `cvss`, `scoring`, `consensus`, `nim`, `severity`
-- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `cvss`, `scoring`, `consensus`, `nim`, `severity`, `rule-engine`, `stable-ml-baseline`
+- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md), [AI_ML.md](AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
-## 1. Consensus Architecture
+## 1. Consensus Architecture (3-Layer)
 
 ```mermaid
 graph TD
-    NLP[Local MLP Severity] --> Consensus[Consensus Engine]
-    NIM[NIM CVSS Score] --> Consensus
-    Keywords[Keyword Regex Match] --> Consensus
-    Consensus --> Final[Final Severity + CVSS Score]
-    Final --> Queue[Triage Queue with Priority]
+    Rules[Layer 1: Security Rules Engine] --> Consensus[Consensus Resolution]
+    ML[Layer 2: Calibrated SGDClassifier] --> Consensus
+    NIM[Layer 3: NVIDIA NIM CVSS Score] --> Consensus
+    Consensus --> Final[Final ai_severity + ai_cvss]
+    Final --> Triage[Triage Queue with Priority]
 ```
+
+The 3-layer architecture replaced the older weighted-average formula in the `stable-ml-baseline` refactoring. Rules now act as a **minimum severity floor** rather than as a weight in a formula.
 
 ---
 
@@ -5587,96 +5660,144 @@ graph TD
 | 7.0 – 8.9 | HIGH | P2 — Urgent |
 | 4.0 – 6.9 | MEDIUM | P3 — Normal |
 | 0.1 – 3.9 | LOW | P4 — Low |
-| 0.0 | INFORMATIONAL | P5 — FYI |
+| 0.0 | NONE | P5 — FYI |
 
 ---
 
-## 3. Consensus Scoring Algorithm
-
-The final severity is computed using a weighted consensus of multiple signals:
+## 3. Consensus Resolution Algorithm
 
 ```
-Final_Score = (W_nim × NIM_Score) + (W_nlp × NLP_Score) + (W_kw × Keyword_Score)
+base_severity = ML prediction (if available) else NIM severity else "LOW"
+base_cvss     = NIM numeric CVSS (if available) else severity-to-CVSS map
+
+if Rule Engine triggered AND rule_severity > base_severity:
+    final_severity = rule_severity
+    final_cvss     = rule_cvss
+    consensus_source = "RULE"
+else:
+    final_severity = base_severity
+    final_cvss     = base_cvss
+    consensus_source = "ML" or "NIM" or "DEFAULT"
 ```
 
-### Default Weights (configurable via Redis)
-
-| Signal | Weight | Redis Key |
-|---|---|---|
-| NIM CVSS Score | 0.50 | `ai:consensus_nim_weight` |
-| Local MLP Score | 0.35 | `ai:consensus_nlp_weight` |
-| Keyword Match Score | 0.15 | `ai:consensus_kw_weight` |
-
-### Score Normalization
-- NIM outputs a CVSS score (0.0–10.0) — used directly.
-- MLP outputs a severity category — mapped to CVSS midpoint: CRITICAL=9.5, HIGH=8.0, MEDIUM=5.5, LOW=2.0, INFO=0.0.
-- Keyword match produces a score based on count and severity of matched patterns (0.0–10.0 scale).
+### Severity-to-CVSS Mapping (when NIM is unavailable)
+| Severity | Mapped CVSS |
+|---|---|
+| CRITICAL | 9.5 |
+| HIGH | 7.5 |
+| MEDIUM | 5.5 |
+| LOW | 3.0 |
+| NONE | 0.0 |
 
 ---
 
-## 4. Keyword Regex Severity Map
+## 4. Security Rules — Full Pattern Map
 
-| Pattern | Base Score | Category |
-|---|---|---|
-| `remote code execution\|rce` | 9.5 | CRITICAL |
-| `sql.?injection\|sqli` | 8.5 | HIGH |
-| `cross.?site.?scripting\|xss` | 7.0 | HIGH |
-| `privilege.?escalation` | 8.0 | HIGH |
-| `idor\|insecure.?direct` | 6.5 | MEDIUM |
-| `csrf\|cross.?site.?request` | 6.0 | MEDIUM |
-| `information.?disclosure` | 4.0 | MEDIUM |
-| `open.?redirect` | 3.5 | LOW |
-| `missing.?header` | 2.0 | LOW |
+All patterns in `SECURITY_RULES` dict (`ai_service.py`):
+
+| Pattern | Floor Severity | Floor CVSS |
+|---------|---------------|------------|
+| `remote code execution` | CRITICAL | 9.5 |
+| `rce` | CRITICAL | 9.5 |
+| `command injection` | CRITICAL | 9.5 |
+| `sql injection` | CRITICAL | 9.0 |
+| `sqli` | CRITICAL | 9.0 |
+| `authentication bypass` | CRITICAL | 9.0 |
+| `auth bypass` | CRITICAL | 9.0 |
+| `account takeover` | CRITICAL | 9.0 |
+| `ato` | CRITICAL | 9.0 |
+| `arbitrary file upload` | CRITICAL | 9.0 |
+| `insecure deserialization` | CRITICAL | 9.0 |
+| `jwt forgery` | CRITICAL | 9.0 |
+| `admin access` | CRITICAL | 9.0 |
+| `admin takeover` | CRITICAL | 9.0 |
+| `ssrf internal` | HIGH | 8.0 |
+| `server-side request forgery` | HIGH | 7.5 |
+| `ssrf` | HIGH | 7.5 |
+| `arbitrary file read` | HIGH | 7.5 |
+| `path traversal` | HIGH | 7.5 |
+| `local file inclusion` | HIGH | 7.5 |
+| `lfi` | HIGH | 7.5 |
+| `xxe` | HIGH | 7.5 |
+| `xml external entity` | HIGH | 7.5 |
+| `privilege escalation` | HIGH | 8.0 |
+| `privesc` | HIGH | 8.0 |
+| `sensitive data exposure` | HIGH | 7.5 |
+| `idor` | HIGH | 7.0 |
+| `bola` | HIGH | 7.0 |
+| `insecure direct object` | HIGH | 7.0 |
+| `diagnostic tool executes commands` | CRITICAL | 9.5 |
+| `admin panel accessible without login` | CRITICAL | 9.5 |
+| `reset token predictable` | CRITICAL | 9.0 |
+| `impersonate another user` | CRITICAL | 9.0 |
+| `changing the number in the url` | HIGH | 7.5 |
+| `other users' data became visible` | HIGH | 7.5 |
+
+Additionally, `feature_extraction.py` extracts **conversational features** from natural language descriptions and infers vulnerability types:
+- `RCE`, `RCE_UPLOAD`, `BUSINESS_LOGIC_SEVERE` → CRITICAL 9.5
+- `SQLI`, `AUTH_BYPASS` → CRITICAL 9.0
+- `PATH_TRAVERSAL`, `IDOR_SEVERE`, `SSRF` → HIGH 7.5
 
 ---
 
 ## 5. Authority Hierarchy (Conflict Resolution)
 
-When MLP and NIM disagree by more than 2 severity levels:
-
 ```mermaid
 graph TD
-    Disagree{NLP vs NIM differ by > 2 levels?}
-    Disagree -->|No| UseConsensus[Use weighted average]
-    Disagree -->|Yes| FlagReview[Flag for Manual Review]
-    FlagReview --> Staff{Staff Decision}
-    Staff --> Override[Staff sets final severity]
+    Staff[Staff Manual Assignment] --> |Always Final| Done[Triage Decision]
+    RuleEngine[Rule Engine Floor] --> Consensus
+    ML[ML Calibrated Prediction] --> Consensus
+    NIM[NIM CVSS Score] --> Consensus
+    Consensus --> |Rule wins if higher| Final[ai_severity]
 ```
 
 **Override priority (highest to lowest):**
-1. Staff manual assignment (always final)
-2. NIM CVSS score (cloud AI with reasoning chain)
-3. Local MLP prediction
-4. Keyword regex match
+1. Staff manual severity assignment (always final — stored as `triage_decision` + `final_severity`)
+2. Security Rules Engine (floor — enforced if strictly higher than ML)
+3. ML Calibrated Classifier prediction (base severity)
+4. NIM numeric CVSS (source of the CVSS number, secondary severity reference)
+5. Default fallback (LOW, CVSS 4.0)
 
 ---
 
 ## 6. NIM CVSS Prompt Template
 
 ```
-Analyze the following vulnerability report and estimate a CVSS v3.1 base score.
+You are a security expert. Analyze the following vulnerability and estimate a CVSS v3.1 base score.
 
-Title: {title}
+Bug Type: {bug_type}
+CWE: {cwe}
 Description: {description}
-Vulnerability Type: {category}
-Proof of Concept: {poc_summary}
 
 Respond with:
 1. CVSS Base Score (0.0-10.0)
-2. Severity Rating (CRITICAL/HIGH/MEDIUM/LOW/INFORMATIONAL)
+2. Severity Rating (CRITICAL/HIGH/MEDIUM/LOW/NONE)
 3. Brief reasoning (2-3 sentences)
+4. Confidence (0.0-1.0)
 ```
 
-
-
-
 ---
 
-<a name="file-31-docs-03-ai-and-automation-duplicate-detection-md"></a>
+## 7. Consensus Source Values
 
-## File: docs/03_ai_and_automation/DUPLICATE_DETECTION.md
+| `consensus_source` Value | Meaning |
+|---|---|
+| `RULE` | Rule Engine triggered and enforced a higher severity floor |
+| `ML` | ML prediction used as final (rule didn't trigger or ML was higher) |
+| `NIM` | No ML output; NIM severity used as base |
+| `DEFAULT` | No ML, no NIM, no rule triggered; fallback LOW/4.0 used |
 
----
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/CVSS_ENGINE.md -->
+<!-- ============================================================== -->
+
+
+
+
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/DUPLICATE_DETECTION.md -->
+<!-- ============================================================== -->
 
 # Duplicate Detection — TF-IDF Cosine Similarity Engine
 
@@ -5786,23 +5907,165 @@ CREATE TABLE similar_bug (
 - **Mitigation**: Swapping to SentenceTransformers (`all-MiniLM-L6-v2`) dense vector embeddings is recommended to capture semantic equivalents (contextual similarity) as a secondary check.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/DUPLICATE_DETECTION.md -->
+<!-- ============================================================== -->
 
+
+
+
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/METRICS_REPORT.md -->
+<!-- ============================================================== -->
+
+# Cypher ML Engine — Graduation Metrics Report
+
+## Document Metadata
+- **Type:** Evaluation Report
+- **Tags:** `ml`, `metrics`, `sgd-classifier`, `calibrated-classifier`, `graduation`, `evaluation`, `recall`, `precision`
+- **Related Links:** [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_CONFIDENCE_SYSTEM.md](AI_CONFIDENCE_SYSTEM.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
-<a name="file-32-docs-03-ai-and-automation-nlp-engine-md"></a>
+This report contains the final evaluation metrics for the ML models, calculated against the official `evaluation_dataset.json` and `adversarial_test_cases.json`.
 
-## File: docs/03_ai_and_automation/NLP_ENGINE.md
+**Deployment Gate Requirement:** HIGH/CRITICAL Combined Recall must be **> 0.90** for a model to be eligible for production deployment.
 
 ---
+
+## Model: v1
+
+| Metric | Value |
+|---|---|
+| **Accuracy** | 0.7500 |
+| **Macro Precision** | 0.5583 |
+| **Macro Recall** | 0.5814 |
+| **Macro F1 Score** | 0.5635 |
+| **HIGH/CRITICAL Combined Recall** | **1.0000** *(Deployment Threshold: >0.90)* ✅ |
+| **HIGH/CRITICAL Combined Precision** | 0.9200 |
+
+### Per-Severity Metrics
+
+| Severity | Precision | Recall | False Positive Rate (FPR) | False Negative Rate (FNR) |
+|----------|-----------|--------|---------------------------|---------------------------|
+| **CRITICAL** | 0.6667 | 0.9091 | 0.2941 | 0.0909 |
+| **HIGH** | 0.9000 | 0.7500 | 0.0625 | 0.2500 |
+| **MEDIUM** | 0.6667 | 0.6667 | 0.0400 | 0.3333 |
+| **LOW** | 0.0000 | 0.0000 | 0.0000 | 1.0000 |
+| **NONE** | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+
+---
+
+## Model: v2
+
+| Metric | Value |
+|---|---|
+| **Accuracy** | 0.7143 |
+| **Macro Precision** | 0.7535 |
+| **Macro Recall** | 0.6023 |
+| **Macro F1 Score** | 0.6257 |
+| **HIGH/CRITICAL Combined Recall** | **0.9565** *(Deployment Threshold: >0.90)* ✅ |
+| **HIGH/CRITICAL Combined Precision** | 0.8800 |
+
+### Per-Severity Metrics
+
+| Severity | Precision | Recall | False Positive Rate (FPR) | False Negative Rate (FNR) |
+|----------|-----------|--------|---------------------------|---------------------------|
+| **CRITICAL** | 0.6250 | 0.9091 | 0.3529 | 0.0909 |
+| **HIGH** | 0.8889 | 0.6667 | 0.0625 | 0.3333 |
+| **MEDIUM** | 1.0000 | 0.3333 | 0.0000 | 0.6667 |
+| **LOW** | 0.5000 | 0.5000 | 0.0385 | 0.5000 |
+| **NONE** | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+
+---
+
+## Analysis Notes
+
+- **v1 is the currently active model** (locked in `ML_Cypher/models/active_model.json`).
+- v1 achieves perfect HIGH/CRITICAL recall (1.0000), meaning zero missed critical threats — this is the primary security metric.
+- v2 improves Macro Precision and F1 but has lower HIGH Recall (0.6667 vs 0.7500). The safety gate still passes, but v1 is preferred for lower false negatives on high-severity findings.
+- LOW and NONE class recall is poor in v1 (0.0000) — this is acceptable per design, as the model's objective is to maximize recall for dangerous vulnerabilities. Low-risk misclassifications are corrected by triage staff.
+- Both models use threshold tuning: CRITICAL threshold ≥ 0.25, HIGH threshold ≥ 0.30 (aggressive lowering to maximize recall on severe vulns).
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/METRICS_REPORT.md -->
+<!-- ============================================================== -->
+
+
+
+
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md -->
+<!-- ============================================================== -->
+
+# ML Architecture & Severity Engine Upgrade
+
+## Document Metadata
+- **Type:** Technical Upgrade Summary
+- **Tags:** `ml`, `sgd-classifier`, `calibrated-classifier`, `stable-ml-baseline`, `severity-engine`, `smote`, `rule-engine`
+- **Related Links:** [AI_ML.md](AI_ML.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [METRICS_REPORT.md](METRICS_REPORT.md), [AI_PIPELINES.md](AI_PIPELINES.md)
+- **Last Updated:** 2026-06-14
+
+---
+
+This document outlines the end-to-end refactoring and architectural improvements implemented in the `stable-ml-baseline` branch for the Cypher Severity Prediction Engine.
+
+---
+
+## 1. Machine Learning Infrastructure
+
+The foundational AI pipeline was rebuilt to prevent data leakage, enforce reproducibility, and guarantee deployment safety.
+
+- **Reproducibility**: Initialized a versioned local model registry (`ML_Cypher/models/v1/`) governed by an `active_model.json` state lock to freeze the environment and decouple candidate models from production deployment.
+- **Leak-Free Training**: Completely overhauled the training pipeline (`train_advanced_model.py`) to prevent data leakage by strictly applying SMOTE oversampling *only* to the training set after a stratified train-test split.
+- **Calibrated Classifier**: Transitioned from a brittle MLP classifier to an `SGDClassifier` wrapped in `CalibratedClassifierCV` for realistic confidence intervals and probability calibration.
+- **Benchmark Safety Gate**: Implemented a deployment gating system (`test_model.py`) based on an adversarial benchmark suite (`adversarial_test_cases.json`, `evaluation_dataset.json`). The system blocks any model candidate failing to achieve >90% HIGH/CRITICAL Recall.
+
+---
+
+## 2. Rule Engine & Consensus Architecture
+
+Raw ML predictions are no longer trusted blindly.
+
+- **Hybrid Layered Architecture**: `ai_service.py` was rebuilt using a multi-layer consensus model:
+  1. **Layer 1**: Rule Engine (Hard-coded CVSS bounds for known severe vulnerabilities like RCE or SQLi).
+  2. **Layer 2**: Calibrated ML Classifier.
+  3. **Layer 3**: NVIDIA NIM Fallback.
+  4. **Consensus**: Rule Engine strictly overrides ML outputs for catastrophic vulnerabilities, ensuring ML hallucinations cannot downgrade a critical threat.
+- **Continuous Learning Loop**: Added the `ML_Feedback` SQLAlchemy model (`app/models/ml_feedback.py`) to safely capture administrative overrides and feed them back into future dataset generation cycles.
+
+---
+
+## 3. UI State Isolation & Decoupling
+
+The legacy architecture grouped all AI outputs into a single flattened string, causing "state collapse" on the frontend where triggering one engine would wipe the other.
+
+- **Database Normalization**: Updated the `Triage` model with independent columns (`ml_severity`, `nim_severity`, `ml_confidence`, `consensus_source`) and migrated the database using Alembic.
+- **API Restructure**: Endpoints in `triage.py` now return a decoupled, nested JSON schema (`ml_engine`, `nim_engine`, `consensus_engine`).
+- **Idempotent Re-analysis**: Fixed `ai_service.py` to preserve the persistent database state of non-running engines during partial re-triggers (e.g. running just ML maintains the existing NIM prediction).
+- **Frontend Refactor**: Migrated `TriageReportDetail.jsx`, `TriageDetailDrawer.jsx`, `BountyDrawer.jsx`, and `ReportReview.jsx` to map to the new nested objects, eliminating brittle regex parsers and fully resolving cross-contamination across UI components.
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/ML_UPGRADE_SUMMARY.md -->
+<!-- ============================================================== -->
+
+
+
+
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/NLP_ENGINE.md -->
+<!-- ============================================================== -->
 
 # NLP Engine — Local Text Analysis Models
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `nlp`, `sentence-transformer`, `mlp`, `embedding`, `cpu`
-- **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `nlp`, `sentence-transformer`, `sgd-classifier`, `calibrated-classifier`, `embedding`, `cpu`
+- **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_ML.md](AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5813,9 +6076,9 @@ graph LR
     Input[Report Text] --> Tokenizer[SentenceTransformer Tokenizer]
     Tokenizer --> Encoder[all-MiniLM-L6-v2 Encoder]
     Encoder --> Embedding[384-dim Embedding Vector]
-    Embedding --> MLP[MLP Severity Classifier]
+    Embedding --> SGD[Calibrated SGDClassifier]
     Embedding --> TFIDF[TF-IDF Duplicate Checker]
-    MLP --> Severity[Predicted Severity Label]
+    SGD --> Severity[Predicted Severity Label]
     TFIDF --> Score[Cosine Similarity Score]
 ```
 
@@ -5828,10 +6091,11 @@ graph LR
 | **Model Name** | `all-MiniLM-L6-v2` |
 | **Source** | HuggingFace `sentence-transformers` |
 | **Embedding Dim** | 384 |
-| **Max Sequence Length** | 256 tokens |
+| **Max Sequence Length** | 512 tokens |
 | **Device** | CPU only (`torch.device("cpu")`) |
-| **Cache Location** | `cypher-backend/ml_models/sentence_transformer/` |
-| **Load Time** | ~3 seconds (first load, cached after) |
+| **Cache Location** | `ML_Cypher/models/{active_version}/sentence_transformer_clf.joblib` |
+| **Active Version Lock** | `ML_Cypher/models/active_model.json` |
+| **Load Time** | ~3 seconds (first load, sub-millisecond on cache hit) |
 
 ### Text Preprocessing
 1. Concatenate: `title + " " + description + " " + poc_text`
@@ -5860,7 +6124,7 @@ In addition to embeddings, the NLP engine extracts security-relevant keywords:
 | **Config** | `misconfiguration`, `default credentials`, `exposed admin`, `debug mode` |
 | **Data** | `data leak`, `pii exposure`, `sensitive data`, `information disclosure` |
 
-Keywords are matched using regex patterns and influence the severity prediction as feature inputs to the MLP classifier.
+Keywords are matched using regex patterns and influence the severity prediction as feature inputs to the Calibrated SGDClassifier.
 
 ---
 
@@ -5883,23 +6147,24 @@ Keywords are matched using regex patterns and influence the severity prediction 
 | CPU cores utilized | 1–2 (no multi-threading lock) |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/NLP_ENGINE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-33-docs-03-ai-and-automation-severity-prediction-md"></a>
 
-## File: docs/03_ai_and_automation/SEVERITY_PREDICTION.md
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/03_ai_and_automation/SEVERITY_PREDICTION.md -->
+<!-- ============================================================== -->
 
----
-
-# Severity Prediction — Local MLP Classifier
+# Severity Prediction — Calibrated SGDClassifier
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `severity`, `mlp`, `classifier`, `prediction`, `cpu`, `scikit-learn`
-- **Related Links:** [NLP_ENGINE.md](NLP_ENGINE.md), [CVSS_ENGINE.md](CVSS_ENGINE.md)
-- **Last Updated:** 2026-05-23
+- **Tags:** `severity`, `sgd-classifier`, `calibrated-classifier`, `prediction`, `cpu`, `scikit-learn`, `stable-ml-baseline`
+- **Related Links:** [NLP_ENGINE.md](NLP_ENGINE.md), [CVSS_ENGINE.md](CVSS_ENGINE.md), [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md), [METRICS_REPORT.md](METRICS_REPORT.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -5907,10 +6172,13 @@ Keywords are matched using regex patterns and influence the severity prediction 
 
 ```mermaid
 graph LR
-    Input[384-dim Embedding] --> H1[Hidden Layer 1: 512 neurons, ReLU]
-    H1 --> H2[Hidden Layer 2: 256 neurons, ReLU]
-    H2 --> Out[Output Layer: 4 neurons, Softmax]
-    Out --> Label[CRITICAL / HIGH / MEDIUM / LOW]
+    Input[Combined Text Input] --> Embedder[SentenceTransformer all-MiniLM-L6-v2]
+    Embedder --> Embedding[384-dim Embedding Vector]
+    Embedding --> SGD[SGDClassifier]
+    SGD --> Calibrated[CalibratedClassifierCV]
+    Calibrated --> Proba[Class Probabilities]
+    Proba --> Threshold[Threshold Tuning Layer]
+    Threshold --> Label[CRITICAL / HIGH / MEDIUM / LOW / NONE]
 ```
 
 ---
@@ -5919,101 +6187,156 @@ graph LR
 
 | Property | Value |
 |---|---|
-| **Type** | Multi-Layer Perceptron (MLP) |
+| **Classifier Type** | `SGDClassifier` wrapped in `CalibratedClassifierCV` |
 | **Framework** | scikit-learn |
-| **Input Dimension** | 384 (from SentenceTransformer `all-MiniLM-L6-v2` embedding) |
-| **Hidden Layers** | 2 (512 → 256) |
-| **Activation** | ReLU (hidden), Softmax (output, resolved via `predict_proba`) |
-| **Output Classes** | 4 (CRITICAL, HIGH, MEDIUM, LOW) |
-| **Device** | CPU for inference, GPU/CPU for training |
-| **Model File** | `ML_Cypher/models/sentence_transformer_clf.joblib` |
-| **File Size** | ~3.9 MB |
+| **Text Encoder** | SentenceTransformer (`all-MiniLM-L6-v2`, device=CPU) |
+| **Input Dimension** | 384 (from `all-MiniLM-L6-v2` embedding) |
+| **Output Classes** | 5 (CRITICAL, HIGH, MEDIUM, LOW, NONE) |
+| **Device** | CPU for inference (avoids VRAM conflicts with Celery workers) |
+| **Model Directory** | `ML_Cypher/models/{active_version}/sentence_transformer_clf.joblib` |
+| **Active Version Lock** | `ML_Cypher/models/active_model.json` |
 
 ---
 
-## 3. Training Data
+## 3. Versioned Model Registry
+
+The active model version is controlled by `active_model.json`:
+
+```json
+{
+  "active_model": "v1"
+}
+```
+
+On every prediction call, `_get_active_version()` reads this file. If the version differs from the currently cached model, the cache is invalidated and the new version is loaded. This allows hot-swapping models without restarting the Celery worker.
+
+---
+
+## 4. Training Data
 
 | Property | Value |
 |---|---|
-| **Source** | Consolidated `pending_training.csv` dataset (151,624 reports, including original bugs + mapped NVD CVEs) |
-| **Labels** | Confirmed bug severities |
-| **Split** | 80% train / 20% test |
-| **Class Balancing** | `RandomOverSampler` from `imbalanced-learn` (fixes low/critical under-representation) |
-| **Training Environment** | Google Colab (GPU-accelerated) |
+| **Source** | `pending_training.csv` — consolidated bug reports + mapped NVD CVEs (151,624 rows) |
+| **Labels** | Confirmed bug severities (CRITICAL/HIGH/MEDIUM/LOW/NONE) |
+| **Split** | Stratified 80% train / 20% test (prevents class imbalance in test set) |
+| **Class Balancing** | `SMOTE` from `imbalanced-learn` — applied **strictly to the training split only** |
+| **Training Environment** | Google Colab (GPU-accelerated embedding generation) |
+
+> **Critical:** SMOTE is applied **after** the train-test split. Applying it before would cause data leakage, inflating test metrics by allowing synthetic training samples to influence the test set distribution.
 
 ---
 
-## 4. Inference Pipeline
-
-The inference pipeline runs locally on CPU using global memory caching to achieve sub-millisecond predictions.
+## 5. Inference Pipeline
 
 ```python
-import joblib
+import joblib, json, os
 from sentence_transformers import SentenceTransformer
 
-# Load serialized model payload
-payload = joblib.load('ML_Cypher/models/sentence_transformer_clf.joblib')
-clf = payload['model']
-le = payload['label_encoder']
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODELS_DIR = os.path.join(BASE_DIR, "models")
 
-# Generate dense embedding
+def _get_active_version() -> str:
+    json_path = os.path.join(MODELS_DIR, "active_model.json")
+    if os.path.exists(json_path):
+        with open(json_path) as f:
+            return json.load(f).get("active_model", "v1")
+    return "v1"
+
+# Load versioned model
+active_version = _get_active_version()
+model_path = os.path.join(MODELS_DIR, active_version, "sentence_transformer_clf.joblib")
+payload = joblib.load(model_path)
+
+clf    = payload["model"]          # CalibratedClassifierCV
+le     = payload["label_encoder"]  # LabelEncoder
 embedder = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
-embedding = embedder.encode([combined_text], show_progress_bar=False)
 
-# Predict numeric class index and decode it
-pred_idx = clf.predict(embedding)[0]
-severity_label = le.inverse_transform([pred_idx])[0]
+# Predict
+combined = f"{bug_type} {cwe_type} {description}".strip()
+embedding = embedder.encode([combined], show_progress_bar=False)
+probas = clf.predict_proba(embedding)[0]
 
-# Calculate confidence score
-probs = clf.predict_proba(embedding)[0]
-confidence = float(probs[pred_idx])
+# Map to class labels
+class_labels = le.classes_ if le else clf.classes_
+proba_dict = {str(class_labels[i]): float(probas[i]) for i in range(len(class_labels))}
 ```
 
 ---
 
-## 5. Output Format
+## 6. Threshold Tuning (Security Priority)
+
+Standard argmax (picking the highest probability class) is **not used** for CRITICAL and HIGH. Instead, aggressively lowered probability thresholds are applied to minimize false negatives on dangerous vulnerabilities:
+
+| Threshold Applied | Trigger Condition | Rationale |
+|---|---|---|
+| CRITICAL ≥ **0.25** | If P(CRITICAL) ≥ 0.25 → predict CRITICAL | A missed critical is catastrophic; false positives are cheap (staff corrects them) |
+| HIGH ≥ **0.30** | If P(HIGH) ≥ 0.30 and not CRITICAL → predict HIGH | Same reasoning — under-detection costs more than over-detection |
+| Standard argmax | Neither threshold met | Pick the class with the highest probability |
+
+---
+
+## 7. Output Format
 
 ```json
 {
-  "predicted_severity": "CRITICAL",
-  "confidence": 0.9998,
+  "prediction": "CRITICAL",
+  "confidence": 0.72,
+  "reasoning": "CRITICAL threshold met (>=0.25). Prob: 0.72",
   "probabilities": {
-    "CRITICAL": 0.9998,
-    "HIGH": 0.0001,
-    "MEDIUM": 0.0001,
-    "LOW": 0.0000
+    "CRITICAL": 0.72,
+    "HIGH": 0.18,
+    "MEDIUM": 0.07,
+    "LOW": 0.02,
+    "NONE": 0.01
   }
 }
 ```
 
 ---
 
-## 6. Confidence-Based Actions
+## 8. Deployment Safety Gate
 
-| Confidence | Action |
-|---|---|
-| >= 0.90 | High confidence — auto-suggest to triage staff |
-| 0.70–0.89 | Medium confidence — suggest with "Review Recommended" flag |
-| < 0.70 | Low confidence — suggested with low-certainty caution flag |
+Before any model version is promoted to `active_model.json`, it must pass `test_model.py`:
 
----
+| Check | Threshold | Fail Action |
+|---|---|---|
+| HIGH/CRITICAL Combined Recall | **> 0.90** | Block deployment |
+| HIGH/CRITICAL Combined Precision | Reported (no hard gate) | Log warning |
+| Adversarial test cases | All must pass | Block deployment |
 
-## 7. Model Strengths & Limitations
-
-* **Balanced Recall**: Thanks to `RandomOverSampler` class balancing, the model has balanced recall (~90%) across all 4 classes (LOW, MEDIUM, HIGH, CRITICAL).
-* **Speed**: Uses global caching in [advanced_severity_classifier.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/advanced_severity_classifier.py) to avoid reloading PyTorch/SentenceTransformers on every API call.
-* **Context length**: The SentenceTransformer has a 512-token limit. Text exceeding this limit is truncated during vector generation.
-
-
-
+**Current production model:** v1 — HIGH/CRITICAL Recall = **1.0000** (see [METRICS_REPORT.md](METRICS_REPORT.md))
 
 ---
 
-<a name="file-34-docs-04-security-and-vpn-access-control-md"></a>
+## 9. Confidence-Based Triage Actions
 
-## File: docs/04_security_and_vpn/ACCESS_CONTROL.md
+| Confidence | Triage UI Indicator | Staff Action |
+|---|---|---|
+| ≥ 0.90 | 🟢 "AI Confident" | Review and accept/override |
+| 0.70–0.89 | 🟡 "Review Recommended" | Staff must confirm severity |
+| < 0.70 | 🔴 "Manual Required" | Staff must set severity manually |
 
 ---
+
+## 10. Model Strengths & Limitations
+
+* **Calibrated Probabilities:** `CalibratedClassifierCV` ensures probabilities are realistic — a 0.80 confidence actually means ~80% likely correct, unlike raw softmax from MLPs.
+* **Security-Optimized Thresholds:** Tuned to maximize HIGH/CRITICAL Recall. False positives (over-flagging MEDIUM as HIGH) are correctable by staff; false negatives (missing CRITICAL) are unacceptable.
+* **Speed:** Global memory caching achieves sub-millisecond predictions after first load.
+* **Context Limit:** SentenceTransformer has a 512-token limit. Text exceeding this is truncated during vector generation — very long PoC descriptions may lose tail information.
+* **LOW/NONE Weakness:** Both v1 and v2 models have near-zero recall for LOW and NONE classes. This is a deliberate trade-off for better HIGH/CRITICAL Recall. Staff are expected to adjust these manually.
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/03_ai_and_automation/SEVERITY_PREDICTION.md -->
+<!-- ============================================================== -->
+
+
+
+
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/ACCESS_CONTROL.md -->
+<!-- ============================================================== -->
 
 # Access Control — RBAC Rules & Route Guards
 
@@ -6132,15 +6455,16 @@ Beyond role-based guards, some resources check ownership:
 | Audit Logs | Admin only |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/ACCESS_CONTROL.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-35-docs-04-security-and-vpn-audit-logging-md"></a>
 
-## File: docs/04_security_and_vpn/AUDIT_LOGGING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/AUDIT_LOGGING.md -->
+<!-- ============================================================== -->
 
 # Audit Logging — Event Schema & Database Trail
 
@@ -6268,15 +6592,16 @@ ORDER BY created_at DESC;
 | General admin actions | 2 years |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/AUDIT_LOGGING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-36-docs-04-security-and-vpn-incident-response-md"></a>
 
-## File: docs/04_security_and_vpn/INCIDENT_RESPONSE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/INCIDENT_RESPONSE.md -->
+<!-- ============================================================== -->
 
 # Incident Response — Security Incident Playbook
 
@@ -6375,15 +6700,16 @@ SECRET_KEY=<new_key>
 | Legal/Compliance | < 24h | If needed | No | No |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/INCIDENT_RESPONSE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-37-docs-04-security-and-vpn-security-md"></a>
 
-## File: docs/04_security_and_vpn/SECURITY.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/SECURITY.md -->
+<!-- ============================================================== -->
 
 # SECURITY.md — Cypher Bug Bounty Platform
 
@@ -6716,15 +7042,16 @@ When adding features, verify:
 *Last updated: 2026-05-09*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/SECURITY.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-38-docs-04-security-and-vpn-session-management-md"></a>
 
-## File: docs/04_security_and_vpn/SESSION_MANAGEMENT.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/SESSION_MANAGEMENT.md -->
+<!-- ============================================================== -->
 
 # Session Management — Token Lifecycle & Anomaly Detection
 
@@ -6836,15 +7163,16 @@ graph TD
 5. Client clears Zustand auth store + redirects to login
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/SESSION_MANAGEMENT.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-39-docs-04-security-and-vpn-threat-model-md"></a>
 
-## File: docs/04_security_and_vpn/THREAT_MODEL.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/THREAT_MODEL.md -->
+<!-- ============================================================== -->
 
 # Threat Model — Platform Security Threat Analysis
 
@@ -6927,15 +7255,16 @@ graph TD
 | DDoS on API | Medium | Medium | MEDIUM | P2 |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/THREAT_MODEL.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-40-docs-04-security-and-vpn-vpn-md"></a>
 
-## File: docs/04_security_and_vpn/VPN.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/VPN.md -->
+<!-- ============================================================== -->
 
 # Hybrid VPN Access System
 
@@ -7775,7 +8104,7 @@ All settings live in `cypher-backend/.env` and are loaded via `pydantic_settings
 | Key | Default | Description |
 |-----|---------|-------------|
 | `VPN_SERVER_ENDPOINT` | `35.202.69.61:51820` | WireGuard server `Endpoint` in generated configs |
-| `VPN_SERVER_PUBLIC_KEY` | (key value) | WireGuard server `PublicKey` in generated configs |
+| `VPN_SERVER_PUBLIC_KEY` | `mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=` | WireGuard server `PublicKey` in generated configs |
 | `VPN_CLIENT_IP_POOL` | `10.100.0.0/16` | IP pool for peer address allocation |
 | `VPN_DNS_SERVERS` | `10.100.0.1, 1.1.1.1` | Split-tunnel DNS (internal first) |
 | `WG_EASY_URL` | `http://35.202.69.61:51821` | wg-easy management panel base URL |
@@ -7921,15 +8250,16 @@ Celery beat → 1st of month, 00:00 UTC
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/VPN.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-41-docs-04-security-and-vpn-zero-trust-md"></a>
 
-## File: docs/04_security_and_vpn/ZERO_TRUST.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/04_security_and_vpn/ZERO_TRUST.md -->
+<!-- ============================================================== -->
 
 # Zero Trust — Device Posture & Network Isolation
 
@@ -8015,15 +8345,16 @@ graph TD
 | **Tier 3** | KYC + NDA + Posture pass | VPN access to in-scope targets |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/04_security_and_vpn/ZERO_TRUST.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-42-docs-05-realtime-and-events-activity-feed-md"></a>
 
-## File: docs/05_realtime_and_events/ACTIVITY_FEED.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/ACTIVITY_FEED.md -->
+<!-- ============================================================== -->
 
 # Activity Feed — System Event Log & Audit Feed
 
@@ -8136,15 +8467,16 @@ graph TD
 | General activity | 6 months |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/ACTIVITY_FEED.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-43-docs-05-realtime-and-events-live-updates-md"></a>
 
-## File: docs/05_realtime_and_events/LIVE_UPDATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/LIVE_UPDATES.md -->
+<!-- ============================================================== -->
 
 # Live Updates — Real-Time UI Refresh Architecture
 
@@ -8252,15 +8584,16 @@ If WebSocket connection fails after max retries, the frontend falls back to poll
 | Wallet Balance | 60 seconds |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/LIVE_UPDATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-44-docs-05-realtime-and-events-notifications-md"></a>
 
-## File: docs/05_realtime_and_events/NOTIFICATIONS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/NOTIFICATIONS.md -->
+<!-- ============================================================== -->
 
 # Notifications - Multi-Channel Alert System
 
@@ -8371,15 +8704,16 @@ Users can configure per-channel preferences in Settings:
 | SMS notifications | OFF (opt-in) |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/NOTIFICATIONS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-45-docs-05-realtime-and-events-online-status-md"></a>
 
-## File: docs/05_realtime_and_events/ONLINE_STATUS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/ONLINE_STATUS.md -->
+<!-- ============================================================== -->
 
 # Online Status — User Presence Tracking
 
@@ -8462,15 +8796,16 @@ Published on `system:presence` channel:
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/ONLINE_STATUS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-46-docs-05-realtime-and-events-queue-sync-md"></a>
 
-## File: docs/05_realtime_and_events/QUEUE_SYNC.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/QUEUE_SYNC.md -->
+<!-- ============================================================== -->
 
 # Queue Sync — Triage Queue Real-Time Synchronization
 
@@ -8553,15 +8888,16 @@ Reports sitting unassigned or in-progress for too long trigger escalation:
 | NEEDS_INFO no response > 7 days | Auto-close as REJECTED |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/QUEUE_SYNC.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-47-docs-05-realtime-and-events-websockets-md"></a>
 
-## File: docs/05_realtime_and_events/WEBSOCKETS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/05_realtime_and_events/WEBSOCKETS.md -->
+<!-- ============================================================== -->
 
 # WebSockets — Real-Time Connection Architecture
 
@@ -8689,15 +9025,16 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(...)):
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/05_realtime_and_events/WEBSOCKETS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-48-docs-06-engineering-claude-md"></a>
 
-## File: docs/06_engineering/CLAUDE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/CLAUDE.md -->
+<!-- ============================================================== -->
 
 # CLAUDE.md
 
@@ -9183,15 +9520,16 @@ Optional (graceful fallback to console logging if absent): `MAIL_*`, `RESEND_API
 The frontend reads `VITE_API_URL` from `cypher-frontend/.env.local` (optional; defaults to `http://localhost:8000`).
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/CLAUDE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-49-docs-06-engineering-coding-standards-md"></a>
 
-## File: docs/06_engineering/CODING_STANDARDS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/CODING_STANDARDS.md -->
+<!-- ============================================================== -->
 
 # Coding Standards — Backend & Frontend Conventions
 
@@ -9311,15 +9649,16 @@ export default ReportCard;
 | Error boundaries | All async operations must have error handling |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/CODING_STANDARDS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-50-docs-06-engineering-component-rules-md"></a>
 
-## File: docs/06_engineering/COMPONENT_RULES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/COMPONENT_RULES.md -->
+<!-- ============================================================== -->
 
 # Component Rules — React Reusable Component Guidelines
 
@@ -9445,15 +9784,16 @@ const ReportForm = () => {
 | Layout components | Snapshot tests |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/COMPONENT_RULES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-51-docs-06-engineering-contributing-md"></a>
 
-## File: docs/06_engineering/CONTRIBUTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/CONTRIBUTING.md -->
+<!-- ============================================================== -->
 
 # CONTRIBUTING.md — Cypher Bug Bounty Platform
 
@@ -9587,15 +9927,16 @@ Before submitting a pull request, verify:
 *Last updated: 2026-04-15 — auto-generated by md-sync.*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/CONTRIBUTING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-52-docs-06-engineering-conventions-md"></a>
 
-## File: docs/06_engineering/CONVENTIONS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/CONVENTIONS.md -->
+<!-- ============================================================== -->
 
 # CONVENTIONS.md — Cypher Bug Bounty Platform
 
@@ -9743,15 +10084,16 @@ enhancement: improve triage queue filtering
 - Never call `session.commit()` inside a router — commit in the service layer after all writes succeed
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/CONVENTIONS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-53-docs-06-engineering-deployment-md"></a>
 
-## File: docs/06_engineering/DEPLOYMENT.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/DEPLOYMENT.md -->
+<!-- ============================================================== -->
 
 # DEPLOYMENT.md — Cypher Bug Bounty Platform
 
@@ -9760,7 +10102,7 @@ enhancement: improve triage queue filtering
 - **Tags:** `documentation`, `deployment`, `cypher`
 - **Relationships:** Depends on platform context and complements implementation references.
 - **Related Links:** [README](README.md), [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-09
+- **Last Updated:** 2026-05-24
 
 
 > Setup and deployment guide. Currently configured for local development only — production notes are in section 5.
@@ -9867,6 +10209,26 @@ VPN_DNS_SERVERS=10.100.0.1, 1.1.1.1
 VPN_BUSINESS_HOURS_START=8
 VPN_BUSINESS_HOURS_END=20
 VPN_HIGH_TRANSFER_BYTES=1073741824
+
+# ── Hybrid VPN — credential vault encryption (Fernet key) ─────────────────────
+# Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Falls back to a key derived from SECRET_KEY if omitted (dev only — not recommended for production)
+
+VPN_ENCRYPTION_KEY=
+VPN_REVEAL_RATE_LIMIT=5
+VPN_MONTHLY_COST_USD=15.00
+
+# ── wg-easy REST API (required for CYPHER_MANAGED VPN mode) ───────────────────
+
+WG_EASY_URL=http://your-wireguard-server:51821
+WG_EASY_PASSWORD=your-wg-easy-admin-password
+
+# ── NVIDIA NIM — AI vulnerability analysis ────────────────────────────────────
+
+NVIDIA_API_KEY=
+NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+NVIDIA_NIM_ENABLED=true
+NIM_RATE_LIMIT_PER_HOUR=20
 ```
 
 ### Apply database migrations
@@ -9956,7 +10318,20 @@ alembic current                               # show current applied revision
 | `e4f1a2b3` | 2026-04-10 | Researcher skills and interests fields |
 | `68012f07` | 2026-04-11 | Researcher onboarding fields; remove deprecated VPN tables |
 | `db8a5fc7` | 2026-04-11 | Merge heads (reconciliation migration) |
-| `b1124db5` | 2026-04-11 | Org onboarding fields; team management invitation engine **(latest)** |
+| `b1124db5` | 2026-04-11 | Org onboarding and team management setup |
+| `f3a1b2c4` | 2026-04-14 | Add `id_front_b64` and `id_back_b64` to `kyc_verification_report` |
+| `0ce99e96` | 2026-04-15 | Locked vault, AI verification table, MLOps tables |
+| `c1d2e3f4` | 2026-04-15 | Add `FACE_ID` to `mfamethod` enum |
+| `208c9539` | 2026-04-17 | Triage team assignment |
+| `8eb63265` | 2026-04-18 | Add VPN fields to `program_researcher` |
+| `a7f3c2e1` | 2026-04-19 | Add `triage_message` table |
+| `c9a0b1d2` | 2026-04-25 | Add `asset_identifier` to `bug` |
+| `d1e2f3a4` | 2026-04-25 | Add `program_type` and `tags` to `program` |
+| `9d7a4c3b` | 2026-05-01 | Hybrid VPN: `vpn_credential`, `vpn_provisioning_request`, VPN enums |
+| `3a9f1b2c` | 2026-05-05 | VPN session metrics columns (bytes, anomaly_score) |
+| `177809827` | 2026-05-06 | VPN session enhanced columns (no-op placeholder) |
+| `stable-ml-001` | 2026-05-20 | Add ML engine columns to `triage` (ml_severity, nim_severity, consensus_source, etc.) |
+| `stable-ml-002` | 2026-05-22 | Add `ml_feedback` table for continuous learning loop | **(latest)** |
 
 ### Seeding test data
 
@@ -10050,15 +10425,16 @@ Set the `VITE_API_URL` environment variable in your Vercel project settings to t
 *Last updated: 2026-05-09 — auto-generated by md-sync.*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/DEPLOYMENT.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-54-docs-06-engineering-testing-md"></a>
 
-## File: docs/06_engineering/TESTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/TESTING.md -->
+<!-- ============================================================== -->
 
 # TESTING.md — Cypher Bug Bounty Platform
 
@@ -10224,15 +10600,16 @@ def test_my_endpoint(db_session):
 *Last updated: 2026-04-15 — auto-generated by md-sync.*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/TESTING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-55-docs-06-engineering-ui-ux-system-md"></a>
 
-## File: docs/06_engineering/UI_UX_SYSTEM.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/UI_UX_SYSTEM.md -->
+<!-- ============================================================== -->
 
 # UI/UX System — Visual Design Guidelines & Theme Architecture
 
@@ -10350,15 +10727,16 @@ const useThemeStore = create(persist((set) => ({
 | Reduced motion | Respect `prefers-reduced-motion` media query |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/UI_UX_SYSTEM.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-56-docs-06-engineering-versioning-md"></a>
 
-## File: docs/06_engineering/VERSIONING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/VERSIONING.md -->
+<!-- ============================================================== -->
 
 # Versioning — API Versioning & Migration Tracking
 
@@ -10478,15 +10856,16 @@ Format: `MAJOR.MINOR.PATCH`
 - Used for cache busting on deployments
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/VERSIONING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-57-docs-06-engineering-navigation-md"></a>
 
-## File: docs/06_engineering/navigation.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/06_engineering/navigation.md -->
+<!-- ============================================================== -->
 
 # 🧭 Cypher Platform Navigation (Exhaustive List)
 
@@ -10615,15 +10994,16 @@ General pages, discovery, and authentication flows.
 | **Terms of Service** | [Terms](http://localhost:5173/terms) | Legal agreement |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/06_engineering/navigation.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-58-docs-07-business-and-operations-business-model-canvas-md"></a>
 
-## File: docs/07_business_and_operations/BUSINESS_MODEL_CANVAS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/BUSINESS_MODEL_CANVAS.md -->
+<!-- ============================================================== -->
 
 # Business Model Canvas — Cypher
 
@@ -10752,15 +11132,16 @@ General pages, discovery, and authentication flows.
 Cypher is a **managed bug bounty marketplace** positioned for the Egyptian and regional market. It captures value by sitting between organizations that need security coverage and researchers who supply it — taking a platform fee on every bounty while differentiating through a human-backed triage layer, KYC-verified researchers, AI-assisted scoring, and controlled VPN testing environments.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/BUSINESS_MODEL_CANVAS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-59-docs-07-business-and-operations-compliance-md"></a>
 
-## File: docs/07_business_and_operations/COMPLIANCE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/COMPLIANCE.md -->
+<!-- ============================================================== -->
 
 # Compliance — Regulatory Standards & Data Protection
 
@@ -10858,15 +11239,16 @@ All access to PII is logged:
 See [AUDIT_LOGGING.md](../04_security_and_vpn/AUDIT_LOGGING.md) for full schema.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/COMPLIANCE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-60-docs-07-business-and-operations-decisions-md"></a>
 
-## File: docs/07_business_and_operations/DECISIONS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/DECISIONS.md -->
+<!-- ============================================================== -->
 
 # DECISIONS.md — Cypher Architecture Decision Records
 
@@ -10959,15 +11341,16 @@ Reason: Different organizations require different operational models, and the pl
 Trade-offs: More operational complexity, more endpoint surface area, and stricter security requirements (encryption key management, MFA-gated reveal/download, reveal rate limiting).
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/DECISIONS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-61-docs-07-business-and-operations-kpis-md"></a>
 
-## File: docs/07_business_and_operations/KPIS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/KPIS.md -->
+<!-- ============================================================== -->
 
 # KPIs — Platform Performance Metrics & Targets
 
@@ -11059,15 +11442,16 @@ The admin command center displays real-time KPIs:
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/KPIS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-62-docs-07-business-and-operations-legal-md"></a>
 
-## File: docs/07_business_and_operations/LEGAL.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/LEGAL.md -->
+<!-- ============================================================== -->
 
 # Legal — NDA Contracts, Platform Terms & Policies
 
@@ -11180,15 +11564,16 @@ sequenceDiagram
 5. No data exfiltration beyond minimum PoC requirements
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/LEGAL.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-63-docs-07-business-and-operations-roadmap-md"></a>
 
-## File: docs/07_business_and_operations/ROADMAP.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/07_business_and_operations/ROADMAP.md -->
+<!-- ============================================================== -->
 
 # ROADMAP.md — Cypher Bug Bounty Platform
 
@@ -11378,23 +11763,24 @@ sequenceDiagram
 - How should VPN environments be isolated per program (shared vs. per-program networks)?
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/07_business_and_operations/ROADMAP.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-64-docs-08-flows-and-states-ai-review-states-md"></a>
 
-## File: docs/08_flows_and_states/AI_REVIEW_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/AI_REVIEW_STATES.md -->
+<!-- ============================================================== -->
 
 # AI Review States — Automated Analysis Pipeline States
 
 ## Document Metadata
 - **Type:** State Machine Reference
-- **Tags:** `states`, `ai`, `nlp`, `triage`, `automation`
-- **Related Links:** [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [REPORT_STATES.md](REPORT_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `states`, `ai`, `nlp`, `triage`, `automation`, `sgd-classifier`
+- **Related Links:** [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [REPORT_STATES.md](REPORT_STATES.md), [AI_ML.md](../03_ai_and_automation/AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -11406,7 +11792,7 @@ stateDiagram-v2
 
     QUEUED --> NLP_RUNNING : Celery worker picks up task
 
-    NLP_RUNNING --> DUPLICATE_CHECK : Local MLP classifier outputs severity scores
+    NLP_RUNNING --> DUPLICATE_CHECK : Rules Engine + Calibrated SGDClassifier outputs severity scores
     NLP_RUNNING --> NLP_FAILED : Local model unavailable or error
 
     NLP_FAILED --> NLP_RUNNING : Retry (max 3 attempts, exponential backoff)
@@ -11437,7 +11823,7 @@ stateDiagram-v2
 | State | Description |
 |---|---|
 | `QUEUED` | Task sitting in Redis Celery queue, not yet picked up |
-| `NLP_RUNNING` | Local SentenceTransformer + MLP classifier running on CPU |
+| `NLP_RUNNING` | Local SentenceTransformer + Calibrated SGDClassifier running on CPU (Layer 1 Rules + Layer 2 ML) |
 | `NLP_FAILED` | Local model error — retrying |
 | `DUPLICATE_CHECK` | TF-IDF cosine similarity running against accepted report corpus |
 | `DUPLICATE_FLAGGED` | Similarity threshold breached — flagged for staff confirmation |
@@ -11461,15 +11847,16 @@ stateDiagram-v2
 | Duplicate >= 0.95 | Auto-close as DUPLICATE (if admin toggle enabled) |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/AI_REVIEW_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-65-docs-08-flows-and-states-payment-states-md"></a>
 
-## File: docs/08_flows_and_states/PAYMENT_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/PAYMENT_STATES.md -->
+<!-- ============================================================== -->
 
 # Payment States — Payout & Escrow Lifecycle
 
@@ -11545,15 +11932,16 @@ CREDIT | platform_wallet   | amount=50.00  | ref=report_uuid  (platform fee)
 - All ledger rows are **immutable** — no updates, only compensating entries for refunds.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/PAYMENT_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-66-docs-08-flows-and-states-program-states-md"></a>
 
-## File: docs/08_flows_and_states/PROGRAM_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/PROGRAM_STATES.md -->
+<!-- ============================================================== -->
 
 # Program States — Bug Bounty Program Lifecycle
 
@@ -11629,15 +12017,16 @@ scope: {
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/PROGRAM_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-67-docs-08-flows-and-states-report-states-md"></a>
 
-## File: docs/08_flows_and_states/REPORT_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/REPORT_STATES.md -->
+<!-- ============================================================== -->
 
 # Report States — Vulnerability Report Lifecycle
 
@@ -11719,15 +12108,16 @@ stateDiagram-v2
 - No org action for 14 days → admin intervention triggered.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/REPORT_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-68-docs-08-flows-and-states-user-states-md"></a>
 
-## File: docs/08_flows_and_states/USER_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/USER_STATES.md -->
+<!-- ============================================================== -->
 
 # User States — Researcher & Organization Account Lifecycle
 
@@ -11827,15 +12217,16 @@ stateDiagram-v2
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/USER_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-69-docs-08-flows-and-states-vpn-states-md"></a>
 
-## File: docs/08_flows_and_states/VPN_STATES.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/08_flows_and_states/VPN_STATES.md -->
+<!-- ============================================================== -->
 
 # VPN States — WireGuard Session Lifecycle
 
@@ -11918,15 +12309,16 @@ Each VPN session must pass all 5 phases sequentially:
 | `CYPHER_MANAGED` | Cypher operates the VPN server — full routing and monitoring control |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/08_flows_and_states/VPN_STATES.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-70-docs-09-observability-and-recovery-alerting-md"></a>
 
-## File: docs/09_observability_and_recovery/ALERTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/ALERTING.md -->
+<!-- ============================================================== -->
 
 # Alerting — Threshold Levels & Critical Notification Routing
 
@@ -12001,15 +12393,16 @@ graph TD
 | **Dependency** | If DB is down, suppress all dependent alerts (API, Celery) |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/ALERTING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-71-docs-09-observability-and-recovery-backups-md"></a>
 
-## File: docs/09_observability_and_recovery/BACKUPS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/BACKUPS.md -->
+<!-- ============================================================== -->
 
 # Backups — Database Backup & Restore Procedures
 
@@ -12116,15 +12509,16 @@ rsync -avz /app/uploads/ /backups/uploads/
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/BACKUPS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-72-docs-09-observability-and-recovery-failover-and-recovery-md"></a>
 
-## File: docs/09_observability_and_recovery/FAILOVER_AND_RECOVERY.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/FAILOVER_AND_RECOVERY.md -->
+<!-- ============================================================== -->
 
 # Failover & Recovery — Disaster Recovery Procedures
 
@@ -12239,15 +12633,16 @@ graph TD
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/FAILOVER_AND_RECOVERY.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-73-docs-09-observability-and-recovery-health-checks-md"></a>
 
-## File: docs/09_observability_and_recovery/HEALTH_CHECKS.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/HEALTH_CHECKS.md -->
+<!-- ============================================================== -->
 
 # Health Checks — Service Health Verification
 
@@ -12343,15 +12738,16 @@ Before the FastAPI application accepts traffic, it verifies:
 | Alert system | `GET /health` (parsed) | 60 seconds |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/HEALTH_CHECKS.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-74-docs-09-observability-and-recovery-monitoring-md"></a>
 
-## File: docs/09_observability_and_recovery/MONITORING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/MONITORING.md -->
+<!-- ============================================================== -->
 
 # Monitoring — System Metrics & Endpoint Health
 
@@ -12440,15 +12836,16 @@ Before the FastAPI application accepts traffic, it verifies:
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/MONITORING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-75-docs-09-observability-and-recovery-observability-md"></a>
 
-## File: docs/09_observability_and_recovery/OBSERVABILITY.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/OBSERVABILITY.md -->
+<!-- ============================================================== -->
 
 # Observability — Structured Logging & Distributed Tracing
 
@@ -12549,15 +12946,16 @@ This `request_id` propagates through:
 | Celery worker log | Daily rotation, 100MB max | 14 days |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/OBSERVABILITY.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-76-docs-09-observability-and-recovery-performance-md"></a>
 
-## File: docs/09_observability_and_recovery/PERFORMANCE.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/09_observability_and_recovery/PERFORMANCE.md -->
+<!-- ============================================================== -->
 
 # Performance — Scaling Guidelines & Resource Optimization
 
@@ -12672,15 +13070,16 @@ graph TD
 | Phase 3 | 500+ | Load balancer, 3+ API instances, Redis cluster |
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/09_observability_and_recovery/PERFORMANCE.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-77-docs-10-troubleshooting-ai-troubleshooting-md"></a>
 
-## File: docs/10_troubleshooting/AI_TROUBLESHOOTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/10_troubleshooting/AI_TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
 # Cypher AI Troubleshooting Guide: Preventing & Fixing White Screens
 
@@ -12757,15 +13156,16 @@ When a feature is expected to be unstable or relies on external data, wrap it lo
 ```
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/10_troubleshooting/AI_TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-78-docs-10-troubleshooting-black-screen-fix-md"></a>
 
-## File: docs/10_troubleshooting/BLACK_SCREEN_FIX.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/10_troubleshooting/BLACK_SCREEN_FIX.md -->
+<!-- ============================================================== -->
 
 # Black Screen Fix — Cypher Frontend
 
@@ -12825,15 +13225,16 @@ Auth pages (Login, Register, MFA) use `background: #050506` intentionally — th
 - The black screen bug is about **React crashes**, not dark color choices
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/10_troubleshooting/BLACK_SCREEN_FIX.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-79-docs-10-troubleshooting-context-md"></a>
 
-## File: docs/10_troubleshooting/CONTEXT.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/10_troubleshooting/CONTEXT.md -->
+<!-- ============================================================== -->
 
 # CONTEXT.md — Cypher Bug Bounty Platform
 
@@ -13076,15 +13477,16 @@ Full admin API surface — every endpoint requires ADMIN role except Super Admin
 *Last updated: 2026-05-09*
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/10_troubleshooting/CONTEXT.md -->
+<!-- ============================================================== -->
 
 
----
 
-<a name="file-80-docs-10-troubleshooting-troubleshooting-md"></a>
 
-## File: docs/10_troubleshooting/TROUBLESHOOTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/10_troubleshooting/TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
 # TROUBLESHOOTING.md — Cypher Bug Bounty Platform
 
@@ -13396,6 +13798,69 @@ if backend_root not in sys.path:
 
 ---
 
+## 12. Frontend Modal & Dropdown UX Quirks
+
+This section covers common layout, scroll, and stacking issues encountered with modals and custom dropdowns on dashboard views.
+
+### 12a. Background Page Remains Scrollable Behind Modals
+**Symptom:** When a modal is open, the user can still scroll the background page.
+
+**Fix:** Use a React `useEffect` to toggle `overflow: hidden` on `document.body` based on the modal's open state:
+```javascript
+useEffect(() => {
+    if (showModal) {
+        document.body.style.overflow = 'hidden';
+    } else {
+        document.body.style.overflow = '';
+    }
+    return () => {
+        document.body.style.overflow = '';
+    };
+}, [showModal]);
+```
+
+### 12b. Modal Card Aligned to Viewport Bottom instead of Center
+**Symptom:** A modal with `fixed inset-0 flex items-center justify-center` is pushed to the bottom of the screen (often cut off by the OS taskbar).
+
+**Root Cause:** The modal is rendered nested inside an animated container (like a Framer Motion page wrapper or `.reveal-up` animated card) that uses a CSS `transform` or `filter`. Under CSS specifications, any element with a `transform` or `filter` on it acts as a containing block for all its `position: fixed` descendants, restricting the modal to the boundary/height of that nested page container.
+
+**Fix:** Render the modal directly under the `<body>` element using a React Portal. This bypasses the parent transform stacking context:
+```jsx
+import { createPortal } from 'react-dom';
+
+// Inside your render return:
+{showModal && createPortal(
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-xl p-4">
+        <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative">
+            {/* Modal Card content */}
+        </div>
+    </div>,
+    document.body
+)}
+```
+
+### 12c. Basic/OS-Dependent Dropdown Design
+**Symptom:** Native HTML `<select>` elements look plain, inconsistent across platforms, and cannot be custom styled (e.g. glassmorphism, indicators, or sub-labels).
+
+**Fix:** Upgrade native selects to custom dropdowns using controlled state and absolute positioning:
+1. Create a button representing the dropdown trigger showing the selected option.
+2. Render an absolutely positioned options list (`absolute z-50 left-0 right-0`) when open.
+3. Manage list toggling via React state and close on outside click.
+4. Animate transitions using Framer Motion (`AnimatePresence` + `motion.div`).
+
+### 12d. Custom Dropdown Cut Off / Clipped by Modal Container
+**Symptom:** The custom absolute dropdown menu options (such as the bottom items) are invisible or clipped by the card borders.
+
+**Root Cause:** The parent modal card container has `overflow-hidden` applied (e.g., to contain radial glows or round corners). Because absolute elements are clipped by any ancestor containing block with `overflow: hidden`, the dropdown menu list gets cut off when it extends beyond the modal card's border.
+
+**Fix:** Remove the `overflow-hidden` class from the modal card container. Since the dropdown is absolutely positioned, it will float cleanly on top of the modal borders and bottom button controls.
+```diff
+- <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative overflow-hidden">
++ <div className="bg-[#111214] border border-white/10 rounded-2xl p-5 max-w-sm w-full shadow-2xl relative">
+```
+
+---
+
 ## Related
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) — full setup guide and env variable reference
@@ -13404,18 +13869,19 @@ if backend_root not in sys.path:
 
 ---
 
-*Last updated: 2026-05-23 — updated by AI assistant.*
+*Last updated: 2026-05-24 — updated by AI assistant.*
+
+
+<!-- ============================================================== -->
+<!-- END PART: docs/10_troubleshooting/TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
 
 
 
----
-
-<a name="file-81-docs-10-troubleshooting-vpn-troubleshooting-md"></a>
-
-## File: docs/10_troubleshooting/VPN_TROUBLESHOOTING.md
-
----
+<!-- ============================================================== -->
+<!-- NEXT PART: docs/10_troubleshooting/VPN_TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
 # Cypher VPN Setup Log
 
@@ -13481,28 +13947,46 @@ sudo sh -c 'printf "127.0.0.1 localhost\n127.0.1.1 cypher-vpn\n" > /etc/hosts'
 ### Backend-facing values
 | Key | Value |
 |-----|-------|
-| `VPN_SERVER_ENDPOINT` | `35.202.69.61:51820` |
-| `VPN_SERVER_PUBLIC_KEY` | `mU4GBUEcLiKwS2qTIhzcbd8GwHxXAkqBYdMLzTjXXgE=` |
+| `VPN_SERVER_ENDPOINT` | `35.202.69.61:53` |
+| `VPN_SERVER_PUBLIC_KEY` | `LyTo4JpH+oGuCAMJYF8jjc2EZxyaxddZjHIXed4w2EU=` |
 | `WG_EASY_URL` | `http://35.202.69.61:51821` |
 | `WG_EASY_PASSWORD` | Stored in `cypher-backend/.env` |
 
 ### Open ports
 | Purpose | Protocol | Port |
 |---------|----------|------|
-| WireGuard tunnel | UDP | `51820` |
+| WireGuard tunnel (migrated) | UDP | `53` |
 | wg-easy UI / API | TCP | `51821` |
 
 ### GCP firewall requirements
 | Rule | Protocol | Port |
 |------|----------|------|
-| WireGuard ingress | UDP | `51820` |
+| WireGuard ingress (DNS port) | UDP | `53` |
 | wg-easy UI ingress | TCP | `51821` |
 
-Example command used:
+Example command used to allow port 53 UDP ingress:
 
 ```bash
-gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wireguard && (gcloud compute firewall-rules create allow-wireguard --network=default --allow=udp:51820 --direction=INGRESS --source-ranges=0.0.0.0/0 --target-tags=wireguard || gcloud compute firewall-rules update allow-wireguard --allow=udp:51820 --source-ranges=0.0.0.0/0 --target-tags=wireguard)
+gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wireguard && (gcloud compute firewall-rules create allow-wireguard-dns --network=default --allow=udp:53 --direction=INGRESS --source-ranges=0.0.0.0/0 --target-tags=wireguard || gcloud compute firewall-rules update allow-wireguard-dns --allow=udp:53 --source-ranges=0.0.0.0/0 --target-tags=wireguard)
 ```
+
+## resolving Port 53 Host Conflicts (systemd-resolved)
+
+On standard Ubuntu/Debian instances on GCP, `systemd-resolved` binds to UDP port 53, preventing Docker from mapping port 53 to the container. To free up port 53 on the host:
+
+1. Disable the DNS Stub Listener:
+   ```bash
+   sudo mkdir -p /etc/systemd/resolved.conf.d
+   printf "[Resolve]\nDNSStubListener=no\n" | sudo tee /etc/systemd/resolved.conf.d/no-stub.conf
+   ```
+2. Restart systemd-resolved:
+   ```bash
+   sudo systemctl restart systemd-resolved
+   ```
+3. Update symlink for resolv.conf to retain internet access on the host:
+   ```bash
+   sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+   ```
 
 ## wg-easy Container Notes
 
@@ -13514,19 +13998,19 @@ gcloud compute instances add-tags cypher-vpn --zone=us-central1-a --tags=wiregua
 
 ### Working container shape
 
-The container must expose these host mappings:
+The container must expose these host mappings (mapping UDP host port 53 to container port 51820):
 
 ```text
-51820/udp -> 51820/udp
+53/udp -> 51820/udp
 51821/tcp -> 51821/tcp
 ```
 
 ### Example recovery command
 
-This pattern was used to recover the container with a bcrypt password hash:
+This pattern was used to recover the container with a bcrypt password hash and port 53 mapping:
 
 ```bash
-sudo bash -lc 'docker rm -f wg-easy >/dev/null 2>&1 || true; HASH="$(docker run --rm --entrypoint node ghcr.io/wg-easy/wg-easy -e '\''console.log(require("bcryptjs").hashSync("YOUR_ADMIN_PASSWORD", 10))'\'')"; mkdir -p /home/cypherplatform/.wg-easy; docker run -d --name wg-easy --restart unless-stopped --cap-add NET_ADMIN --cap-add SYS_MODULE --sysctl net.ipv4.ip_forward=1 --sysctl net.ipv4.conf.all.src_valid_mark=1 -e LANG=en -e WG_HOST=35.202.69.61 -e PASSWORD_HASH="$HASH" -v /home/cypherplatform/.wg-easy:/etc/wireguard -p 51820:51820/udp -p 51821:51821/tcp ghcr.io/wg-easy/wg-easy'
+sudo bash -lc 'docker rm -f wg-easy >/dev/null 2>&1 || true; HASH="$(docker run --rm --entrypoint node ghcr.io/wg-easy/wg-easy -e '\''console.log(require("bcryptjs").hashSync("YOUR_ADMIN_PASSWORD", 10))'\'')"; mkdir -p /home/cypherplatform/.wg-easy; docker run -d --name wg-easy --restart unless-stopped --cap-add NET_ADMIN --cap-add SYS_MODULE --sysctl net.ipv4.ip_forward=1 --sysctl net.ipv4.conf.all.src_valid_mark=1 -e LANG=en -e WG_HOST=35.202.69.61 -e WG_PORT=53 -e PASSWORD_HASH="$HASH" -v /home/cypherplatform/.wg-easy:/etc/wireguard -p 53:51820/udp -p 51821:51821/tcp ghcr.io/wg-easy/wg-easy'
 ```
 
 ## Backend Integration Expectations
@@ -13576,2923 +14060,12 @@ When correctly configured:
 
 1. The VM reports `canIpForward=True`.
 2. The guest reports `net.ipv4.ip_forward = 1`.
-3. `wg-easy` is healthy and listening on `51820/udp` and `51821/tcp`.
+3. `wg-easy` is healthy and listening on `53/udp` (mapped from container `51820/udp`) and `51821/tcp`.
 4. The backend can authenticate to wg-easy and fetch peer configs.
-5. Generated Cypher-managed VPN access payloads return host `35.202.69.61` and port `51820`.
+5. Generated Cypher-managed VPN access payloads return host `35.202.69.61` and port `53`.
 
 
+<!-- ============================================================== -->
+<!-- END PART: docs/10_troubleshooting/VPN_TROUBLESHOOTING.md -->
+<!-- ============================================================== -->
 
-
----
-
-<a name="file-82-scripts-env-lib-site-packages-idna-3-15-dist-info-licenses-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/idna-3.15.dist-info/licenses/LICENSE.md
-
----
-
-BSD 3-Clause License
-
-Copyright (c) 2013-2026, Kim Davies and contributors.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
-TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-
-
----
-
-<a name="file-83-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-core-src-npysort-x86-simd-sort-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md
-
----
-
-BSD 3-Clause License
-
-Copyright (c) 2022, Intel. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-
-
----
-
-<a name="file-84-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-fft-pocketfft-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md
-
----
-
-Copyright (C) 2010-2018 Max-Planck-Society
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-* Redistributions in binary form must reproduce the above copyright notice, this
-  list of conditions and the following disclaimer in the documentation and/or
-  other materials provided with the distribution.
-* Neither the name of the copyright holder nor the names of its contributors may
-  be used to endorse or promote products derived from this software without
-  specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
-ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-
-
----
-
-<a name="file-85-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/LICENSE.md
-
----
-
-**This software is dual-licensed under the The University of Illinois/NCSA
-Open Source License (NCSA) and The 3-Clause BSD License**
-
-# NCSA Open Source License
-**Copyright (c) 2019 Kevin Sheppard. All rights reserved.**
-
-Developed by: Kevin Sheppard (<kevin.sheppard@economics.ox.ac.uk>,
-<kevin.k.sheppard@gmail.com>)
-[http://www.kevinsheppard.com](http://www.kevinsheppard.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal with
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-Redistributions of source code must retain the above copyright notice, this
-list of conditions and the following disclaimers.
-
-Redistributions in binary form must reproduce the above copyright notice, this
-list of conditions and the following disclaimers in the documentation and/or
-other materials provided with the distribution.
-
-Neither the names of Kevin Sheppard, nor the names of any contributors may be
-used to endorse or promote products derived from this Software without specific
-prior written permission.
-
-**THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH
-THE SOFTWARE.**
-
-
-# 3-Clause BSD License
-**Copyright (c) 2019 Kevin Sheppard. All rights reserved.**
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its contributors
-   may be used to endorse or promote products derived from this software
-   without specific prior written permission.
-
-**THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
-THE POSSIBILITY OF SUCH DAMAGE.**
-
-# Components
-
-Many parts of this module have been derived from original sources, 
-often the algorithm's designer. Component licenses are located with 
-the component code.
-
-
-
-
----
-
-<a name="file-86-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-distributions-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/distributions/LICENSE.md
-
----
-
-## NumPy
-
-Copyright (c) 2005-2017, NumPy Developers.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-* Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above
-   copyright notice, this list of conditions and the following
-   disclaimer in the documentation and/or other materials provided
-   with the distribution.
-
-* Neither the name of the NumPy Developers nor the names of any
-   contributors may be used to endorse or promote products derived
-   from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-## Julia
-
-The ziggurat methods were derived from Julia.
-
-Copyright (c) 2009-2019: Jeff Bezanson, Stefan Karpinski, Viral B. Shah,
-and other contributors:
-
-https://github.com/JuliaLang/julia/contributors
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-
----
-
-<a name="file-87-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-mt19937-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md
-
----
-
-# MT19937
-
-Copyright (c) 2003-2005, Jean-Sebastien Roy (js@jeannot.org)
-
-The rk_random and rk_seed functions algorithms and the original design of
-the Mersenne Twister RNG:
-
-  Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura,
-  All rights reserved.
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-
-  1. Redistributions of source code must retain the above copyright
-  notice, this list of conditions and the following disclaimer.
-
-  2. Redistributions in binary form must reproduce the above copyright
-  notice, this list of conditions and the following disclaimer in the
-  documentation and/or other materials provided with the distribution.
-
-  3. The names of its contributors may not be used to endorse or promote
-  products derived from this software without specific prior written
-  permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER
-OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-Original algorithm for the implementation of rk_interval function from
-Richard J. Wagner's implementation of the Mersenne Twister RNG, optimised by
-Magnus Jonsson.
-
-Constants used in the rk_double implementation by Isaku Wada.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be included
-in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-
----
-
-<a name="file-88-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-pcg64-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md
-
----
-
-# PCG64
-
-## The MIT License
-
-PCG Random Number Generation for C.
-
-Copyright 2014 Melissa O'Neill <oneill@pcg-random.org>
-
-Permission is hereby granted, free of charge, to any person obtaining 
-a copy of this software and associated documentation files (the "Software"), 
-to deal in the Software without restriction, including without limitation 
-the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in 
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS 
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR 
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER 
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-
-
----
-
-<a name="file-89-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-philox-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/philox/LICENSE.md
-
----
-
-# PHILOX
-
-Copyright 2010-2012, D. E. Shaw Research.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-* Redistributions of source code must retain the above copyright
-  notice, this list of conditions, and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above copyright
-  notice, this list of conditions, and the following disclaimer in the
-  documentation and/or other materials provided with the distribution.
-
-* Neither the name of D. E. Shaw Research nor the names of its
-  contributors may be used to endorse or promote products derived from
-  this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-
-
----
-
-<a name="file-90-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-sfc64-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md
-
----
-
-# SFC64
-
-## The MIT License
-
-Adapted from a C++ implementation of Chris Doty-Humphrey's SFC PRNG.
-
-https://gist.github.com/imneme/f1f7821f07cf76504a97f6537c818083
-
-Copyright (c) 2018 Melissa E. O'Neill
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of this software and associated documentation files (the "Software"),
-to deal in the Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-
-
-
----
-
-<a name="file-91-scripts-env-lib-site-packages-numpy-2-4-6-dist-info-licenses-numpy-random-src-splitmix64-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy-2.4.6.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md
-
----
-
-# SPLITMIX64
-
-Written in 2015 by Sebastiano Vigna (vigna@acm.org)
-
-To the extent possible under law, the author has dedicated all copyright
-and related and neighboring rights to this software to the public domain
-worldwide. This software is distributed without any warranty.
-
-See <http://creativecommons.org/publicdomain/zero/1.0/>.
-
-
-
----
-
-<a name="file-92-scripts-env-lib-site-packages-numpy-random-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/numpy/random/LICENSE.md
-
----
-
-**This software is dual-licensed under the The University of Illinois/NCSA
-Open Source License (NCSA) and The 3-Clause BSD License**
-
-# NCSA Open Source License
-**Copyright (c) 2019 Kevin Sheppard. All rights reserved.**
-
-Developed by: Kevin Sheppard (<kevin.sheppard@economics.ox.ac.uk>,
-<kevin.k.sheppard@gmail.com>)
-[http://www.kevinsheppard.com](http://www.kevinsheppard.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal with
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-Redistributions of source code must retain the above copyright notice, this
-list of conditions and the following disclaimers.
-
-Redistributions in binary form must reproduce the above copyright notice, this
-list of conditions and the following disclaimers in the documentation and/or
-other materials provided with the distribution.
-
-Neither the names of Kevin Sheppard, nor the names of any contributors may be
-used to endorse or promote products derived from this Software without specific
-prior written permission.
-
-**THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH
-THE SOFTWARE.**
-
-
-# 3-Clause BSD License
-**Copyright (c) 2019 Kevin Sheppard. All rights reserved.**
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its contributors
-   may be used to endorse or promote products derived from this software
-   without specific prior written permission.
-
-**THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
-THE POSSIBILITY OF SUCH DAMAGE.**
-
-# Components
-
-Many parts of this module have been derived from original sources, 
-often the algorithm's designer. Component licenses are located with 
-the component code.
-
-
-
-
----
-
-<a name="file-93-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-skill-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/SKILL.md
-
----
-
----
-name: playwright-cli
-description: Automate browser interactions, test web pages and work with Playwright tests.
-allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
----
-
-# Browser Automation with playwright-cli
-
-## Quick start
-
-```bash
-# open new browser
-playwright-cli open
-# navigate to a page
-playwright-cli goto https://playwright.dev
-# interact with the page using refs from the snapshot
-playwright-cli click e15
-playwright-cli type "page.click"
-playwright-cli press Enter
-# take a screenshot (rarely used, as snapshot is more common)
-playwright-cli screenshot
-# close the browser
-playwright-cli close
-```
-
-## Commands
-
-### Core
-
-```bash
-playwright-cli open
-# open and navigate right away
-playwright-cli open https://example.com/
-playwright-cli goto https://playwright.dev
-playwright-cli type "search query"
-playwright-cli click e3
-playwright-cli dblclick e7
-# --submit presses Enter after filling the element
-playwright-cli fill e5 "user@example.com"  --submit
-playwright-cli drag e2 e8
-# drop files or data onto an element (from outside the page)
-playwright-cli drop e4 --path=./image.png
-playwright-cli drop e4 --data="text/plain=hello world"
-playwright-cli hover e4
-playwright-cli select e9 "option-value"
-playwright-cli upload ./document.pdf
-playwright-cli check e12
-playwright-cli uncheck e12
-playwright-cli snapshot
-playwright-cli eval "document.title"
-playwright-cli eval "el => el.textContent" e5
-# get element id, class, or any attribute not visible in the snapshot
-playwright-cli eval "el => el.id" e5
-playwright-cli eval "el => el.getAttribute('data-testid')" e5
-playwright-cli dialog-accept
-playwright-cli dialog-accept "confirmation text"
-playwright-cli dialog-dismiss
-playwright-cli resize 1920 1080
-playwright-cli close
-```
-
-### Navigation
-
-```bash
-playwright-cli go-back
-playwright-cli go-forward
-playwright-cli reload
-```
-
-### Keyboard
-
-```bash
-playwright-cli press Enter
-playwright-cli press ArrowDown
-playwright-cli keydown Shift
-playwright-cli keyup Shift
-```
-
-### Mouse
-
-```bash
-playwright-cli mousemove 150 300
-playwright-cli mousedown
-playwright-cli mousedown right
-playwright-cli mouseup
-playwright-cli mouseup right
-playwright-cli mousewheel 0 100
-```
-
-### Save as
-
-```bash
-playwright-cli screenshot
-playwright-cli screenshot e5
-playwright-cli screenshot --filename=page.png
-playwright-cli pdf --filename=page.pdf
-```
-
-### Tabs
-
-```bash
-playwright-cli tab-list
-playwright-cli tab-new
-playwright-cli tab-new https://example.com/page
-playwright-cli tab-close
-playwright-cli tab-close 2
-playwright-cli tab-select 0
-```
-
-### Storage
-
-```bash
-playwright-cli state-save
-playwright-cli state-save auth.json
-playwright-cli state-load auth.json
-
-# Cookies
-playwright-cli cookie-list
-playwright-cli cookie-list --domain=example.com
-playwright-cli cookie-get session_id
-playwright-cli cookie-set session_id abc123
-playwright-cli cookie-set session_id abc123 --domain=example.com --httpOnly --secure
-playwright-cli cookie-delete session_id
-playwright-cli cookie-clear
-
-# LocalStorage
-playwright-cli localstorage-list
-playwright-cli localstorage-get theme
-playwright-cli localstorage-set theme dark
-playwright-cli localstorage-delete theme
-playwright-cli localstorage-clear
-
-# SessionStorage
-playwright-cli sessionstorage-list
-playwright-cli sessionstorage-get step
-playwright-cli sessionstorage-set step 3
-playwright-cli sessionstorage-delete step
-playwright-cli sessionstorage-clear
-```
-
-### Network
-
-```bash
-playwright-cli route "**/*.jpg" --status=404
-playwright-cli route "https://api.example.com/**" --body='{"mock": true}'
-playwright-cli route-list
-playwright-cli unroute "**/*.jpg"
-playwright-cli unroute
-```
-
-### DevTools
-
-```bash
-playwright-cli console
-playwright-cli console warning
-playwright-cli requests
-playwright-cli request 5
-playwright-cli run-code "async page => await page.context().grantPermissions(['geolocation'])"
-playwright-cli run-code --filename=script.js
-playwright-cli tracing-start
-playwright-cli tracing-stop
-playwright-cli video-start video.webm
-playwright-cli video-chapter "Chapter Title" --description="Details" --duration=2000
-playwright-cli video-stop
-
-# launch the dashboard for UI review / design feedback — user annotates the page, you receive the annotated screenshot, snapshot, and notes
-playwright-cli show --annotate
-
-# generate a Playwright locator for an element from its ref or selector
-playwright-cli generate-locator e5 --raw
-
-# show a persistent highlight overlay for an element, optionally with a custom style
-playwright-cli highlight e5
-playwright-cli highlight e5 --style="outline: 3px dashed red"
-# hide a single element highlight, or all page highlights when no target is given
-playwright-cli highlight e5 --hide
-playwright-cli highlight --hide
-```
-
-## Raw output
-
-The global `--raw` option strips page status, generated code, and snapshot sections from the output, returning only the result value. Use it to pipe command output into other tools. Commands that don't produce output return nothing.
-
-```bash
-playwright-cli --raw eval "JSON.stringify(performance.timing)" | jq '.loadEventEnd - .navigationStart'
-playwright-cli --raw eval "JSON.stringify([...document.querySelectorAll('a')].map(a => a.href))" > links.json
-playwright-cli --raw snapshot > before.yml
-playwright-cli click e5
-playwright-cli --raw snapshot > after.yml
-diff before.yml after.yml
-TOKEN=$(playwright-cli --raw cookie-get session_id)
-playwright-cli --raw localstorage-get theme
-```
-
-For structured output wrapping every reply as JSON, pass --json
-```bash
-playwright-cli list --json
-```
-
-## Open parameters
-```bash
-# Use specific browser when creating session
-playwright-cli open --browser=chrome
-playwright-cli open --browser=firefox
-playwright-cli open --browser=webkit
-playwright-cli open --browser=msedge
-
-# Use persistent profile (by default profile is in-memory)
-playwright-cli open --persistent
-# Use persistent profile with custom directory
-playwright-cli open --profile=/path/to/profile
-
-# Connect to browser via Playwright Extension
-playwright-cli attach --extension=chrome
-
-# Connect to a running Chrome or Edge by channel name
-playwright-cli attach --cdp=chrome
-playwright-cli attach --cdp=msedge
-
-# Connect to a running browser via CDP endpoint
-playwright-cli attach --cdp=http://localhost:9222
-
-# Start with config file
-playwright-cli open --config=my-config.json
-
-# Close the browser
-playwright-cli close
-# Detach from an attached browser (leaves the external browser running)
-playwright-cli -s=msedge detach
-# Delete user data for the default session
-playwright-cli delete-data
-```
-
-## Snapshots
-
-After each command, playwright-cli provides a snapshot of the current browser state.
-
-```bash
-> playwright-cli goto https://example.com
-### Page
-- Page URL: https://example.com/
-- Page Title: Example Domain
-### Snapshot
-[Snapshot](.playwright-cli/page-2026-02-14T19-22-42-679Z.yml)
-```
-
-You can also take a snapshot on demand using `playwright-cli snapshot` command. All the options below can be combined as needed.
-
-```bash
-# default - save to a file with timestamp-based name
-playwright-cli snapshot
-
-# save to file, use when snapshot is a part of the workflow result
-playwright-cli snapshot --filename=after-click.yaml
-
-# snapshot an element instead of the whole page
-playwright-cli snapshot "#main"
-
-# limit snapshot depth for efficiency, take a partial snapshot afterwards
-playwright-cli snapshot --depth=4
-playwright-cli snapshot e34
-
-# include each element's bounding box as [box=x,y,width,height]
-playwright-cli snapshot --boxes
-```
-
-## Targeting elements
-
-By default, use refs from the snapshot to interact with page elements.
-
-```bash
-# get snapshot with refs
-playwright-cli snapshot
-
-# interact using a ref
-playwright-cli click e15
-```
-
-You can also use css selectors or Playwright locators.
-
-```bash
-# css selector
-playwright-cli click "#main > button.submit"
-
-# role locator
-playwright-cli click "getByRole('button', { name: 'Submit' })"
-
-# test id
-playwright-cli click "getByTestId('submit-button')"
-```
-
-## Browser Sessions
-
-```bash
-# create new browser session named "mysession" with persistent profile
-playwright-cli -s=mysession open example.com --persistent
-# same with manually specified profile directory (use when requested explicitly)
-playwright-cli -s=mysession open example.com --profile=/path/to/profile
-playwright-cli -s=mysession click e6
-playwright-cli -s=mysession close  # stop a named browser
-playwright-cli -s=mysession delete-data  # delete user data for persistent session
-
-playwright-cli list
-# Close all browsers
-playwright-cli close-all
-# Forcefully kill all browser processes
-playwright-cli kill-all
-```
-
-## Installation
-
-If global `playwright-cli` command is not available, try a local version via `npx playwright-cli`:
-
-```bash
-npx --no-install playwright-cli --version
-```
-
-When local version is available, use `npx playwright-cli` in all commands. Otherwise, install `playwright-cli` as a global command:
-
-```bash
-npm install -g @playwright/cli@latest
-```
-
-## Example: Form submission
-
-```bash
-playwright-cli open https://example.com/form
-playwright-cli snapshot
-
-playwright-cli fill e1 "user@example.com"
-playwright-cli fill e2 "password123"
-playwright-cli click e3
-playwright-cli snapshot
-playwright-cli close
-```
-
-## Example: Multi-tab workflow
-
-```bash
-playwright-cli open https://example.com
-playwright-cli tab-new https://example.com/other
-playwright-cli tab-list
-playwright-cli tab-select 0
-playwright-cli snapshot
-playwright-cli close
-```
-
-## Example: Debugging with DevTools
-
-```bash
-playwright-cli open https://example.com
-playwright-cli click e4
-playwright-cli fill e7 "test"
-playwright-cli console
-playwright-cli requests
-playwright-cli close
-```
-
-```bash
-playwright-cli open https://example.com
-playwright-cli tracing-start
-playwright-cli click e4
-playwright-cli fill e7 "test"
-playwright-cli tracing-stop
-playwright-cli close
-```
-
-## Example: Interactive session
-
-Ask the user for UI review or design feedback. The user draws boxes on the live page and types comments; you receive the annotated screenshot, the snapshot of the marked region, and the user's notes. Use this whenever the user asks for "UI review", "design feedback", or to "ask the user what they think / want / mean":
-
-```bash
-playwright-cli open https://example.com
-playwright-cli show --annotate
-```
-
-## Specific tasks
-
-* **Running and Debugging Playwright tests** [references/playwright-tests.md](references/playwright-tests.md)
-* **Request mocking** [references/request-mocking.md](references/request-mocking.md)
-* **Running Playwright code** [references/running-code.md](references/running-code.md)
-* **Browser session management** [references/session-management.md](references/session-management.md)
-* **Spec-driven testing (plan / generate / heal)** [references/spec-driven-testing.md](references/spec-driven-testing.md)
-* **Storage state (cookies, localStorage)** [references/storage-state.md](references/storage-state.md)
-* **Test generation** [references/test-generation.md](references/test-generation.md)
-* **Tracing** [references/tracing.md](references/tracing.md)
-* **Video recording** [references/video-recording.md](references/video-recording.md)
-* **Inspecting element attributes** [references/element-attributes.md](references/element-attributes.md)
-
-
-
-
----
-
-<a name="file-94-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-element-attributes-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/element-attributes.md
-
----
-
-# Inspecting Element Attributes
-
-When the snapshot doesn't show an element's `id`, `class`, `data-*` attributes, or other DOM properties, use `eval` to inspect them.
-
-## Examples
-
-```bash
-playwright-cli snapshot
-# snapshot shows a button as e7 but doesn't reveal its id or data attributes
-
-# get the element's id
-playwright-cli eval "el => el.id" e7
-
-# get all CSS classes
-playwright-cli eval "el => el.className" e7
-
-# get a specific attribute
-playwright-cli eval "el => el.getAttribute('data-testid')" e7
-playwright-cli eval "el => el.getAttribute('aria-label')" e7
-
-# get a computed style property
-playwright-cli eval "el => getComputedStyle(el).display" e7
-```
-
-
-
-
----
-
-<a name="file-95-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-playwright-tests-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/playwright-tests.md
-
----
-
-# Running Playwright Tests
-
-To run Playwright tests, use the `npx playwright test` command, or a package manager script. To avoid opening the interactive html report, use `PLAYWRIGHT_HTML_OPEN=never` environment variable.
-
-```bash
-# Run all tests
-PLAYWRIGHT_HTML_OPEN=never npx playwright test
-
-# Run all tests through a custom npm script
-PLAYWRIGHT_HTML_OPEN=never npm run special-test-command
-```
-
-# Debugging Playwright Tests
-
-To debug a failing Playwright test, run it with `--debug=cli` option. This command will pause the test at the start and print the debugging instructions.
-
-**IMPORTANT**: run the command in the background and check the output until "Debugging Instructions" is printed. Make sure to stop the command after you have finished.
-
-Once instructions containing a session name are printed, use `playwright-cli` to attach the session and explore the page.
-
-```bash
-# Run the test
-PLAYWRIGHT_HTML_OPEN=never npx playwright test --debug=cli
-# ...
-# ... debugging instructions for "tw-abcdef" session ...
-# ...
-
-# Attach to the test
-playwright-cli attach tw-abcdef
-```
-
-Keep the test running in the background while you explore and look for a fix.
-The test is paused at the start, so you should step over or pause at a particular location
-where the problem is most likely to be.
-
-Every action you perform with `playwright-cli` generates corresponding Playwright TypeScript code.
-This code appears in the output and can be copied directly into the test. Most of the time, a specific locator or an expectation should be updated, but it could also be a bug in the app. Use your judgement.
-
-After fixing the test, stop the background test run. Rerun to check that test passes.
-
-
-
-
----
-
-<a name="file-96-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-request-mocking-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/request-mocking.md
-
----
-
-# Request Mocking
-
-Intercept, mock, modify, and block network requests.
-
-## CLI Route Commands
-
-```bash
-# Mock with custom status
-playwright-cli route "**/*.jpg" --status=404
-
-# Mock with JSON body
-playwright-cli route "**/api/users" --body='[{"id":1,"name":"Alice"}]' --content-type=application/json
-
-# Mock with custom headers
-playwright-cli route "**/api/data" --body='{"ok":true}' --header="X-Custom: value"
-
-# Remove headers from requests
-playwright-cli route "**/*" --remove-header=cookie,authorization
-
-# List active routes
-playwright-cli route-list
-
-# Remove a route or all routes
-playwright-cli unroute "**/*.jpg"
-playwright-cli unroute
-```
-
-## URL Patterns
-
-```
-**/api/users           - Exact path match
-**/api/*/details       - Wildcard in path
-**/*.{png,jpg,jpeg}    - Match file extensions
-**/search?q=*          - Match query parameters
-```
-
-## Advanced Mocking with run-code
-
-For conditional responses, request body inspection, response modification, or delays:
-
-### Conditional Response Based on Request
-
-```bash
-playwright-cli run-code "async page => {
-  await page.route('**/api/login', route => {
-    const body = route.request().postDataJSON();
-    if (body.username === 'admin') {
-      route.fulfill({ body: JSON.stringify({ token: 'mock-token' }) });
-    } else {
-      route.fulfill({ status: 401, body: JSON.stringify({ error: 'Invalid' }) });
-    }
-  });
-}"
-```
-
-### Modify Real Response
-
-```bash
-playwright-cli run-code "async page => {
-  await page.route('**/api/user', async route => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.isPremium = true;
-    await route.fulfill({ response, json });
-  });
-}"
-```
-
-### Simulate Network Failures
-
-```bash
-playwright-cli run-code "async page => {
-  await page.route('**/api/offline', route => route.abort('internetdisconnected'));
-}"
-# Options: connectionrefused, timedout, connectionreset, internetdisconnected
-```
-
-### Delayed Response
-
-```bash
-playwright-cli run-code "async page => {
-  await page.route('**/api/slow', async route => {
-    await new Promise(r => setTimeout(r, 3000));
-    route.fulfill({ body: JSON.stringify({ data: 'loaded' }) });
-  });
-}"
-```
-
-
-
-
----
-
-<a name="file-97-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-running-code-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/running-code.md
-
----
-
-# Running Custom Playwright Code
-
-Use `run-code` to execute arbitrary Playwright code for advanced scenarios not covered by CLI commands.
-
-## Syntax
-
-```bash
-playwright-cli run-code "async page => {
-  // Your Playwright code here
-  // Access page.context() for browser context operations
-}"
-```
-
-You can also load the function from a file:
-
-```bash
-playwright-cli run-code --filename=./my-script.js
-```
-
-
-The code must be a single function expression, it is wrapped in `(...)` and evaluated.
-import/export/require syntax is not supported.
-
-## Geolocation
-
-```bash
-# Grant geolocation permission and set location
-playwright-cli run-code "async page => {
-  await page.context().grantPermissions(['geolocation']);
-  await page.context().setGeolocation({ latitude: 37.7749, longitude: -122.4194 });
-}"
-
-# Set location to London
-playwright-cli run-code "async page => {
-  await page.context().grantPermissions(['geolocation']);
-  await page.context().setGeolocation({ latitude: 51.5074, longitude: -0.1278 });
-}"
-
-# Clear geolocation override
-playwright-cli run-code "async page => {
-  await page.context().clearPermissions();
-}"
-```
-
-## Permissions
-
-```bash
-# Grant multiple permissions
-playwright-cli run-code "async page => {
-  await page.context().grantPermissions([
-    'geolocation',
-    'notifications',
-    'camera',
-    'microphone'
-  ]);
-}"
-
-# Grant permissions for specific origin
-playwright-cli run-code "async page => {
-  await page.context().grantPermissions(['clipboard-read'], {
-    origin: 'https://example.com'
-  });
-}"
-```
-
-## Media Emulation
-
-```bash
-# Emulate dark color scheme
-playwright-cli run-code "async page => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-}"
-
-# Emulate light color scheme
-playwright-cli run-code "async page => {
-  await page.emulateMedia({ colorScheme: 'light' });
-}"
-
-# Emulate reduced motion
-playwright-cli run-code "async page => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-}"
-
-# Emulate print media
-playwright-cli run-code "async page => {
-  await page.emulateMedia({ media: 'print' });
-}"
-```
-
-## Wait Strategies
-
-```bash
-# Wait for network idle
-playwright-cli run-code "async page => {
-  await page.waitForLoadState('networkidle');
-}"
-
-# Wait for specific element
-playwright-cli run-code "async page => {
-  await page.locator('.loading').waitFor({ state: 'hidden' });
-}"
-
-# Wait for function to return true
-playwright-cli run-code "async page => {
-  await page.waitForFunction(() => window.appReady === true);
-}"
-
-# Wait with timeout
-playwright-cli run-code "async page => {
-  await page.locator('.result').waitFor({ timeout: 10000 });
-}"
-```
-
-## Frames and Iframes
-
-```bash
-# Work with iframe
-playwright-cli run-code "async page => {
-  const frame = page.locator('iframe#my-iframe').contentFrame();
-  await frame.locator('button').click();
-}"
-
-# Get all frames
-playwright-cli run-code "async page => {
-  const frames = page.frames();
-  return frames.map(f => f.url());
-}"
-```
-
-## File Downloads
-
-```bash
-# Handle file download
-playwright-cli run-code "async page => {
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Download' }).click();
-  const download = await downloadPromise;
-  await download.saveAs('./downloaded-file.pdf');
-  return download.suggestedFilename();
-}"
-```
-
-## Clipboard
-
-```bash
-# Read clipboard (requires permission)
-playwright-cli run-code "async page => {
-  await page.context().grantPermissions(['clipboard-read']);
-  return await page.evaluate(() => navigator.clipboard.readText());
-}"
-
-# Write to clipboard
-playwright-cli run-code "async page => {
-  await page.evaluate(text => navigator.clipboard.writeText(text), 'Hello clipboard!');
-}"
-```
-
-## Page Information
-
-```bash
-# Get page title
-playwright-cli run-code "async page => {
-  return await page.title();
-}"
-
-# Get current URL
-playwright-cli run-code "async page => {
-  return page.url();
-}"
-
-# Get page content
-playwright-cli run-code "async page => {
-  return await page.content();
-}"
-
-# Get viewport size
-playwright-cli run-code "async page => {
-  return page.viewportSize();
-}"
-```
-
-## JavaScript Execution
-
-```bash
-# Execute JavaScript and return result
-playwright-cli run-code "async page => {
-  return await page.evaluate(() => {
-    return {
-      userAgent: navigator.userAgent,
-      language: navigator.language,
-      cookiesEnabled: navigator.cookieEnabled
-    };
-  });
-}"
-
-# Pass arguments to evaluate
-playwright-cli run-code "async page => {
-  const multiplier = 5;
-  return await page.evaluate(m => document.querySelectorAll('li').length * m, multiplier);
-}"
-```
-
-## Error Handling
-
-```bash
-# Try-catch in run-code
-playwright-cli run-code "async page => {
-  try {
-    await page.getByRole('button', { name: 'Submit' }).click({ timeout: 1000 });
-    return 'clicked';
-  } catch (e) {
-    return 'element not found';
-  }
-}"
-```
-
-## Complex Workflows
-
-```bash
-# Login and save state
-playwright-cli run-code "async page => {
-  await page.goto('https://example.com/login');
-  await page.getByRole('textbox', { name: 'Email' }).fill('user@example.com');
-  await page.getByRole('textbox', { name: 'Password' }).fill('secret');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL('**/dashboard');
-  await page.context().storageState({ path: 'auth.json' });
-  return 'Login successful';
-}"
-
-# Scrape data from multiple pages
-playwright-cli run-code "async page => {
-  const results = [];
-  for (let i = 1; i <= 3; i++) {
-    await page.goto(\`https://example.com/page/\${i}\`);
-    const items = await page.locator('.item').allTextContents();
-    results.push(...items);
-  }
-  return results;
-}"
-```
-
-
-
-
----
-
-<a name="file-98-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-session-management-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/session-management.md
-
----
-
-# Browser Session Management
-
-Run multiple isolated browser sessions concurrently with state persistence.
-
-## Named Browser Sessions
-
-Use `-s` flag to isolate browser contexts:
-
-```bash
-# Browser 1: Authentication flow
-playwright-cli -s=auth open https://app.example.com/login
-
-# Browser 2: Public browsing (separate cookies, storage)
-playwright-cli -s=public open https://example.com
-
-# Commands are isolated by browser session
-playwright-cli -s=auth fill e1 "user@example.com"
-playwright-cli -s=public snapshot
-```
-
-## Browser Session Isolation Properties
-
-Each browser session has independent:
-- Cookies
-- LocalStorage / SessionStorage
-- IndexedDB
-- Cache
-- Browsing history
-- Open tabs
-
-## Browser Session Commands
-
-```bash
-# List all browser sessions
-playwright-cli list
-
-# Stop a browser session (close the browser)
-playwright-cli close                # stop the default browser
-playwright-cli -s=mysession close   # stop a named browser
-
-# Stop all browser sessions
-playwright-cli close-all
-
-# Forcefully kill all daemon processes (for stale/zombie processes)
-playwright-cli kill-all
-
-# Delete browser session user data (profile directory)
-playwright-cli delete-data                # delete default browser data
-playwright-cli -s=mysession delete-data   # delete named browser data
-```
-
-## Environment Variable
-
-Set a default browser session name via environment variable:
-
-```bash
-export PLAYWRIGHT_CLI_SESSION="mysession"
-playwright-cli open example.com  # Uses "mysession" automatically
-```
-
-## Common Patterns
-
-### Concurrent Scraping
-
-```bash
-#!/bin/bash
-# Scrape multiple sites concurrently
-
-# Start all browsers
-playwright-cli -s=site1 open https://site1.com &
-playwright-cli -s=site2 open https://site2.com &
-playwright-cli -s=site3 open https://site3.com &
-wait
-
-# Take snapshots from each
-playwright-cli -s=site1 snapshot
-playwright-cli -s=site2 snapshot
-playwright-cli -s=site3 snapshot
-
-# Cleanup
-playwright-cli close-all
-```
-
-### A/B Testing Sessions
-
-```bash
-# Test different user experiences
-playwright-cli -s=variant-a open "https://app.com?variant=a"
-playwright-cli -s=variant-b open "https://app.com?variant=b"
-
-# Compare
-playwright-cli -s=variant-a screenshot
-playwright-cli -s=variant-b screenshot
-```
-
-### Persistent Profile
-
-By default, browser profile is kept in memory only. Use `--persistent` flag on `open` to persist the browser profile to disk:
-
-```bash
-# Use persistent profile (auto-generated location)
-playwright-cli open https://example.com --persistent
-
-# Use persistent profile with custom directory
-playwright-cli open https://example.com --profile=/path/to/profile
-```
-
-## Attaching to a Running Browser
-
-Use `attach` to connect to a browser that is already running, instead of launching a new one.
-
-### Attach by channel name
-
-Connect to a running Chrome or Edge instance by its channel name. The browser must have remote debugging enabled — navigate to `chrome://inspect/#remote-debugging` in the target browser and check "Allow remote debugging for this browser instance".
-
-```bash
-# Attach to Chrome
-playwright-cli attach --cdp=chrome
-
-# Attach to Chrome Canary
-playwright-cli attach --cdp=chrome-canary
-
-# Attach to Microsoft Edge
-playwright-cli attach --cdp=msedge
-
-# Attach to Edge Dev
-playwright-cli attach --cdp=msedge-dev
-```
-
-Supported channels: `chrome`, `chrome-beta`, `chrome-dev`, `chrome-canary`, `msedge`, `msedge-beta`, `msedge-dev`, `msedge-canary`.
-
-When `--session` is not provided, the session is named after the channel (e.g. `--cdp=msedge` creates a session called `msedge`), so parallel attaches to Chrome and Edge don't collide on `default`. Pass `--session=<name>` to override.
-
-### Attach via CDP endpoint
-
-Connect to a browser that exposes a Chrome DevTools Protocol endpoint:
-
-```bash
-playwright-cli attach --cdp=http://localhost:9222
-```
-
-### Attach via browser extension
-
-Connect to a browser with the Playwright extension installed:
-
-```bash
-playwright-cli attach --extension
-```
-
-### Detach
-
-Tear down an attached session without affecting the external browser:
-
-```bash
-# Detach the default attached session
-playwright-cli detach
-
-# Detach a specific attached session
-playwright-cli -s=msedge detach
-```
-
-`detach` only works on sessions created via `attach`. For sessions created via `open`, use `close`.
-
-## Default Browser Session
-
-When `-s` is omitted, commands use the default browser session:
-
-```bash
-# These use the same default browser session
-playwright-cli open https://example.com
-playwright-cli snapshot
-playwright-cli close  # Stops default browser
-```
-
-## Browser Session Configuration
-
-Configure a browser session with specific settings when opening:
-
-```bash
-# Open with config file
-playwright-cli open https://example.com --config=.playwright/my-cli.json
-
-# Open with specific browser
-playwright-cli open https://example.com --browser=firefox
-
-# Open in headed mode
-playwright-cli open https://example.com --headed
-
-# Open with persistent profile
-playwright-cli open https://example.com --persistent
-```
-
-## Best Practices
-
-### 1. Name Browser Sessions Semantically
-
-```bash
-# GOOD: Clear purpose
-playwright-cli -s=github-auth open https://github.com
-playwright-cli -s=docs-scrape open https://docs.example.com
-
-# AVOID: Generic names
-playwright-cli -s=s1 open https://github.com
-```
-
-### 2. Always Clean Up
-
-```bash
-# Stop browsers when done
-playwright-cli -s=auth close
-playwright-cli -s=scrape close
-
-# Or stop all at once
-playwright-cli close-all
-
-# If browsers become unresponsive or zombie processes remain
-playwright-cli kill-all
-```
-
-### 3. Delete Stale Browser Data
-
-```bash
-# Remove old browser data to free disk space
-playwright-cli -s=oldsession delete-data
-```
-
-
-
-
----
-
-<a name="file-99-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-spec-driven-testing-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/spec-driven-testing.md
-
----
-
-# Spec-driven testing (plan → generate → heal)
-
-End-to-end workflow for authoring and maintaining Playwright tests using `playwright-cli`. The three sections below can be used independently:
-
-- **Planning** — explore the app, produce a spec file describing what to test.
-- **Generate** — turn a spec into Playwright test files. Update the spec if it's vague or stale.
-- **Heal** — diagnose failing tests, fix the code, reconcile the spec with reality.
-
-All three lean on the same mechanic: run `npx playwright test --debug=cli` in the background, then `playwright-cli attach tw-XXXX` to drive the paused page interactively. See [playwright-tests.md](playwright-tests.md) for the debug/attach mechanics and [test-generation.md](test-generation.md) for how every `playwright-cli` action emits Playwright TypeScript.
-
----
-
-## 1. Planning
-
-Goal: produce a spec file (e.g. `specs/<feature>.plan.md`) that enumerates the scenarios to test. **Always** write the spec to a file.
-
-### 1.1 Prerequisite: workspace
-
-Check the workspace has Playwright installed before anything else:
-
-```bash
-# Either of these confirms a workspace:
-test -f playwright.config.ts || test -f playwright.config.js
-npx --no-install playwright --version
-```
-
-If there is no Playwright install, bootstrap one and let the user pick the defaults:
-
-```bash
-npm init playwright@latest
-```
-
-### 1.2 Prerequisite: seed test
-
-A **seed test** is a minimal test that lands the page in the state every scenario starts from: navigation to the app, any required login, feature flags, etc. Scenarios assume a fresh start *after* the seed. `--debug=cli` pauses *inside* this test, so the seed is where every planning and generation session begins.
-
-Minimum viable seed:
-
-```ts
-// tests/seed.spec.ts
-import { test } from '@playwright/test';
-
-test('seed', async ({ page }) => {
-  await page.goto('https://example.com/');
-});
-```
-
-Preferred — push navigation into a fixture so scenario tests reuse it:
-
-```ts
-// tests/fixtures.ts
-import { test as baseTest } from '@playwright/test';
-export { expect } from '@playwright/test';
-
-export const test = baseTest.extend({
-  page: async ({ page }, use) => {
-    await page.goto('https://example.com/');
-    await use(page);
-  },
-});
-```
-
-```ts
-// tests/seed.spec.ts
-import { test } from './fixtures';
-
-test('seed', async ({ page }) => {
-  // Fixture already navigates. This empty body tells agents where to start.
-});
-```
-
-If no seed exists, create one that at least navigates to the app.
-
-### 1.3 Explore the app
-
-Launch the app via the seed in the background and attach:
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
-# wait for "Debugging Instructions" and the session name tw-XXXX
-playwright-cli attach tw-XXXX
-```
-
-Resume so the seed runs, then probe the app:
-
-```bash
-playwright-cli resume                   # resume so that seed test runs fully
-playwright-cli snapshot                 # inventory of interactive elements
-playwright-cli click e5                 # follow a flow
-playwright-cli eval "location.href"     # read URL / state
-playwright-cli show --annotate          # ask the user to point at something
-```
-
-Map out:
-
-- Interactive surfaces (forms, buttons, lists, filters, modals).
-- Primary user journeys end-to-end.
-- Edge cases: empty states, validation errors, very long input, boundary values.
-- Persistence: reload, local/session storage, URL fragments.
-- Navigation: which controls change the URL, back/forward behaviour.
-
-**Important**: Do not just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
-**Important**: Stop the background test when done exploring.
-
-### 1.4 Write the spec file
-
-Save under `specs/<feature>.plan.md`. Use this structure:
-
-```markdown
-# <Feature> Test Plan
-
-## Application Overview
-
-<One paragraph describing what the feature does and why it matters.>
-
-## Test Scenarios
-
-### 1. <Group Name>
-
-**Seed:** `tests/seed.spec.ts`
-
-#### 1.1. <kebab-case-scenario-name>
-
-**File:** `tests/<group>/<kebab-case-scenario-name>.spec.ts`
-
-**Steps:**
-  1. <Concrete user step>
-    - expect: <observable outcome>
-    - expect: <another observable outcome>
-  2. <Next step>
-    - expect: <outcome>
-
-#### 1.2. <next-scenario>
-...
-
-### 2. <Next Group>
-
-**Seed:** `tests/seed.spec.ts`
-...
-```
-
-Guidelines:
-
-- Each scenario is independent and starts from the seed's fresh state — never chain scenarios.
-- Scenario names are kebab-case and match the test file name (`should-add-single-todo` → `should-add-single-todo.spec.ts`).
-- Cover happy path, edge cases, validation, negative flows, persistence.
-- Write steps at the user level ("Type 'Buy milk' into the input"), not the API level ("call `fill`").
-- Put observable outcomes in `- expect:` bullets; each becomes an assertion during generation.
-
----
-
-## 2. Generate
-
-Goal: take a spec file and produce Playwright test files. Optionally update the spec if it has drifted.
-
-### 2.1 Inputs
-
-- **Spec file**, e.g. `specs/basic-operations.plan.md`.
-- **Target**: either a single scenario (e.g. `1.2`), a whole group (`1`), or all.
-- **Seed file**, read from the `**Seed:**` line of the scenario's group.
-
-### 2.2 Generate one scenario
-
-For each target scenario, in sequence (never in parallel — scenarios share the seed session):
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli   # background
-playwright-cli attach tw-XXXX
-# resume
-```
-
-**Do not** just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
-
-Walk the scenario's `Steps:` one by one with `playwright-cli`, treating the spec as the plan and the live app as the source of truth. If a step is vague ("click the button" — which button?), references an element that no longer exists, or contradicts the app's actual behaviour, use your judgement: update the spec to match what the app really does, then keep going. Editing the spec mid-generation is expected.
-
-Every action prints the equivalent Playwright TypeScript (see [test-generation.md](test-generation.md)):
-
-```bash
-playwright-cli snapshot                         # find refs
-playwright-cli fill e3 "John Doe"               # -> page.getByRole('textbox', {...}).fill(...)
-playwright-cli press Enter
-playwright-cli click e7
-```
-
-For each `- expect:` bullet, add an explicit assertion. See [test-generation.md](test-generation.md) for details.
-
-Collect the generated code and write the test file at the path given in the spec:
-
-```ts
-// spec: specs/basic-operations.plan.md
-// seed: tests/seed.spec.ts
-import { test, expect } from './fixtures';   // or '@playwright/test' if no fixtures file
-
-test.describe('Singing in and out', () => {
-  test('should sign in', async ({ page }) => {
-    // 1. Navigate to the application
-    // (handled by the seed fixture)
-
-    // 2. Type 'John Doe' into the username field
-    await page.getByRole('textbox', { name: 'username' }).fill('John Doe');
-
-    // 3. Type password
-    await page.getByRole('textbox', { name: 'password' }).fill('TestPassword');
-
-    // 4. Press Enter to submit
-    await page.getByRole('textbox', { name: 'password' }).press('Enter');
-
-    await expect(page.getByRole('heading')).toContainText('Welcome, John Doe!');
-  });
-});
-```
-
-Rules:
-
-- **One test per file.** File path, describe name, and test name come verbatim from the spec (minus the ordinal).
-- Prefix each numbered step with a `// N. <step text>` comment before its actions.
-- Use the describe group name verbatim from the spec (no `1.` ordinal).
-- Import from `./fixtures` if the project has one; otherwise `@playwright/test`.
-- **Important**: close the CLI session and stop the background test before moving to the next scenario.
-
-### 2.3 Generate multiple scenarios
-
-Loop 2.2 over the targeted scenarios one at a time, restarting the seed between each so every test starts from a clean page. This is safe to parallelise due to unique generated session names - just make sure each test run is stopped.
-
-### 2.4 Run generated tests
-
-After generation, run the new tests once:
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts
-```
-
-Any failure goes to Section 3.
-
----
-
-## 3. Heal
-
-Goal: fix failing tests, and update the spec if the app's intended behaviour changed.
-
-### 3.1 Find failing tests
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test
-```
-
-Record the list of failing `<file>:<line>` entries and process them one at a time. Do not attempt parallel fixes — shared state and the single CLI session make that fragile.
-
-### 3.2 Debug one failure
-
-Run the single failing test in debug mode in the background, then attach:
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts:<line> --debug=cli
-# wait for "Debugging Instructions" and the tw-XXXX session name
-playwright-cli attach tw-XXXX
-```
-
-The test is paused at the start. Step forward or run to until just before the failing action or assertion, then diagnose:
-
-```bash
-playwright-cli snapshot                # did the element change / move / rename?
-playwright-cli console                 # app-side errors?
-playwright-cli network                 # failed request? wrong payload?
-playwright-cli show --annotate         # ask the user to point somewhere
-```
-
-Common causes: selector drift, new wrapper element, label/ARIA rename, timing (transition, async load), assertion text updated in the app, test data leaking between runs.
-
-Rehearse the corrected interaction with `playwright-cli` — the generated code in the output is what you paste back into the test.
-
-### 3.3 Apply the fix
-
-Edit the test file: update the locator, assertion, step order, or inputs to match the corrected behaviour. Stop the background debug run. Rerun the single test to confirm green.
-
-Never skip hooks or add sleeps as a fix. Never use `networkidle`.
-
-### 3.4 Reconcile with the spec
-
-Open the spec referenced by the `// spec:` header in the test file and locate the scenario that matches the test.
-
-- **Fix was purely technical** (locator drift, better assertion shape) and the spec's user-level behaviour still matches the app → leave the spec alone.
-- **Fix changed user-visible steps, inputs, order, or expected outcomes** that the spec describes → update the spec to match reality. Keep the scenario id and file path stable; only the step / expect lines change.
-- **Unclear whether the app change is intentional** (spec is stale) **or a regression** (test was right, app is wrong) → **stop and ask the user**. Provide:
-  - the scenario id (e.g. `2.3`),
-  - the spec lines that no longer match,
-  - the observed app behaviour (quote a snapshot excerpt or a concrete outcome).
-
-Only after the user answers, either update the spec (intentional change) or file/flag the test as covering a bug (regression).
-
-### 3.5 Iteration and giving up
-
-- Fix failures one at a time; rerun after each.
-- If after thorough investigation you are confident the test is correct but the app is wrong *and* the user has confirmed it's a bug: mark the test `test.fixme(...)` with a comment pointing at the user's decision or issue link. Never silently skip.
-
----
-
-## Cross-references
-
-| For... | See |
-|---|---|
-| `--debug=cli` / attach mechanics | [playwright-tests.md](playwright-tests.md) |
-| How `playwright-cli` actions become TS | [test-generation.md](test-generation.md) |
-| Mocking requests during exploration/generation | [request-mocking.md](request-mocking.md) |
-| Managing the CLI browser session | [session-management.md](session-management.md) |
-
-
-
-
----
-
-<a name="file-100-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-storage-state-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/storage-state.md
-
----
-
-# Storage Management
-
-Manage cookies, localStorage, sessionStorage, and browser storage state.
-
-## Storage State
-
-Save and restore complete browser state including cookies and storage.
-
-### Save Storage State
-
-```bash
-# Save to auto-generated filename (storage-state-{timestamp}.json)
-playwright-cli state-save
-
-# Save to specific filename
-playwright-cli state-save my-auth-state.json
-```
-
-### Restore Storage State
-
-```bash
-# Load storage state from file
-playwright-cli state-load my-auth-state.json
-
-# Reload page to apply cookies
-playwright-cli open https://example.com
-```
-
-### Storage State File Format
-
-The saved file contains:
-
-```json
-{
-  "cookies": [
-    {
-      "name": "session_id",
-      "value": "abc123",
-      "domain": "example.com",
-      "path": "/",
-      "expires": 1735689600,
-      "httpOnly": true,
-      "secure": true,
-      "sameSite": "Lax"
-    }
-  ],
-  "origins": [
-    {
-      "origin": "https://example.com",
-      "localStorage": [
-        { "name": "theme", "value": "dark" },
-        { "name": "user_id", "value": "12345" }
-      ]
-    }
-  ]
-}
-```
-
-## Cookies
-
-### List All Cookies
-
-```bash
-playwright-cli cookie-list
-```
-
-### Filter Cookies by Domain
-
-```bash
-playwright-cli cookie-list --domain=example.com
-```
-
-### Filter Cookies by Path
-
-```bash
-playwright-cli cookie-list --path=/api
-```
-
-### Get Specific Cookie
-
-```bash
-playwright-cli cookie-get session_id
-```
-
-### Set a Cookie
-
-```bash
-# Basic cookie
-playwright-cli cookie-set session abc123
-
-# Cookie with options
-playwright-cli cookie-set session abc123 --domain=example.com --path=/ --httpOnly --secure --sameSite=Lax
-
-# Cookie with expiration (Unix timestamp)
-playwright-cli cookie-set remember_me token123 --expires=1735689600
-```
-
-### Delete a Cookie
-
-```bash
-playwright-cli cookie-delete session_id
-```
-
-### Clear All Cookies
-
-```bash
-playwright-cli cookie-clear
-```
-
-### Advanced: Multiple Cookies or Custom Options
-
-For complex scenarios like adding multiple cookies at once, use `run-code`:
-
-```bash
-playwright-cli run-code "async page => {
-  await page.context().addCookies([
-    { name: 'session_id', value: 'sess_abc123', domain: 'example.com', path: '/', httpOnly: true },
-    { name: 'preferences', value: JSON.stringify({ theme: 'dark' }), domain: 'example.com', path: '/' }
-  ]);
-}"
-```
-
-## Local Storage
-
-### List All localStorage Items
-
-```bash
-playwright-cli localstorage-list
-```
-
-### Get Single Value
-
-```bash
-playwright-cli localstorage-get token
-```
-
-### Set Value
-
-```bash
-playwright-cli localstorage-set theme dark
-```
-
-### Set JSON Value
-
-```bash
-playwright-cli localstorage-set user_settings '{"theme":"dark","language":"en"}'
-```
-
-### Delete Single Item
-
-```bash
-playwright-cli localstorage-delete token
-```
-
-### Clear All localStorage
-
-```bash
-playwright-cli localstorage-clear
-```
-
-### Advanced: Multiple Operations
-
-For complex scenarios like setting multiple values at once, use `run-code`:
-
-```bash
-playwright-cli run-code "async page => {
-  await page.evaluate(() => {
-    localStorage.setItem('token', 'jwt_abc123');
-    localStorage.setItem('user_id', '12345');
-    localStorage.setItem('expires_at', Date.now() + 3600000);
-  });
-}"
-```
-
-## Session Storage
-
-### List All sessionStorage Items
-
-```bash
-playwright-cli sessionstorage-list
-```
-
-### Get Single Value
-
-```bash
-playwright-cli sessionstorage-get form_data
-```
-
-### Set Value
-
-```bash
-playwright-cli sessionstorage-set step 3
-```
-
-### Delete Single Item
-
-```bash
-playwright-cli sessionstorage-delete step
-```
-
-### Clear sessionStorage
-
-```bash
-playwright-cli sessionstorage-clear
-```
-
-## IndexedDB
-
-### List Databases
-
-```bash
-playwright-cli run-code "async page => {
-  return await page.evaluate(async () => {
-    const databases = await indexedDB.databases();
-    return databases;
-  });
-}"
-```
-
-### Delete Database
-
-```bash
-playwright-cli run-code "async page => {
-  await page.evaluate(() => {
-    indexedDB.deleteDatabase('myDatabase');
-  });
-}"
-```
-
-## Common Patterns
-
-### Authentication State Reuse
-
-```bash
-# Step 1: Login and save state
-playwright-cli open https://app.example.com/login
-playwright-cli snapshot
-playwright-cli fill e1 "user@example.com"
-playwright-cli fill e2 "password123"
-playwright-cli click e3
-
-# Save the authenticated state
-playwright-cli state-save auth.json
-
-# Step 2: Later, restore state and skip login
-playwright-cli state-load auth.json
-playwright-cli open https://app.example.com/dashboard
-# Already logged in!
-```
-
-### Save and Restore Roundtrip
-
-```bash
-# Set up authentication state
-playwright-cli open https://example.com
-playwright-cli eval "() => { document.cookie = 'session=abc123'; localStorage.setItem('user', 'john'); }"
-
-# Save state to file
-playwright-cli state-save my-session.json
-
-# ... later, in a new session ...
-
-# Restore state
-playwright-cli state-load my-session.json
-playwright-cli open https://example.com
-# Cookies and localStorage are restored!
-```
-
-## Security Notes
-
-- Never commit storage state files containing auth tokens
-- Add `*.auth-state.json` to `.gitignore`
-- Delete state files after automation completes
-- Use environment variables for sensitive data
-- By default, sessions run in-memory mode which is safer for sensitive operations
-
-
-
-
----
-
-<a name="file-101-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-test-generation-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/test-generation.md
-
----
-
-# Test Generation
-
-Generate Playwright test code automatically as you interact with the browser.
-
-## How It Works
-
-Every action you perform with `playwright-cli` generates corresponding Playwright TypeScript code.
-This code appears in the output and can be copied directly into your test files.
-
-## Example Workflow
-
-```bash
-# Start a session
-playwright-cli open https://example.com/login
-
-# Take a snapshot to see elements
-playwright-cli snapshot
-# Output shows: e1 [textbox "Email"], e2 [textbox "Password"], e3 [button "Sign In"]
-
-# Fill form fields - generates code automatically
-playwright-cli fill e1 "user@example.com"
-# Ran Playwright code:
-# await page.getByRole('textbox', { name: 'Email' }).fill('user@example.com');
-
-playwright-cli fill e2 "password123"
-# Ran Playwright code:
-# await page.getByRole('textbox', { name: 'Password' }).fill('password123');
-
-playwright-cli click e3
-# Ran Playwright code:
-# await page.getByRole('button', { name: 'Sign In' }).click();
-```
-
-## Building a Test File
-
-Collect the generated code into a Playwright test:
-
-```typescript
-import { test, expect } from '@playwright/test';
-
-test('login flow', async ({ page }) => {
-  // Generated code from playwright-cli session:
-  await page.goto('https://example.com/login');
-  await page.getByRole('textbox', { name: 'Email' }).fill('user@example.com');
-  await page.getByRole('textbox', { name: 'Password' }).fill('password123');
-  await page.getByRole('button', { name: 'Sign In' }).click();
-
-  // Add assertions
-  await expect(page).toHaveURL(/.*dashboard/);
-});
-```
-
-## Best Practices
-
-### 1. Use Semantic Locators
-
-The generated code uses role-based locators when possible, which are more resilient:
-
-```typescript
-// Generated (good - semantic)
-await page.getByRole('button', { name: 'Submit' }).click();
-
-// Avoid (fragile - CSS selectors)
-await page.locator('#submit-btn').click();
-```
-
-### 2. Explore Before Recording
-
-Take snapshots to understand the page structure before recording actions:
-
-```bash
-playwright-cli open https://example.com
-playwright-cli snapshot
-# Review the element structure
-playwright-cli click e5
-```
-
-### 3. Add Assertions Manually
-
-Generated code captures actions but not assertions. Add expectations in your test using one of the recommended matchers:
-
-- `toBeVisible()` — element is rendered and visible
-- `toHaveText(text)` — element text content matches
-- `toHaveValue(value) / toBeEmpty()` — input/select value matches
-- `toBeChecked() / toBeUnchecked()` — checkbox state matches
-- `toMatchAriaSnapshot(snapshot)` — page (or locator) matches a partial accessibility snapshot
-
-Use `playwright-cli generate-locator <target>` to produce the locator expression for the assertion, and the snapshot/eval commands to capture the expected value.
-
-When asserting text content, make sure that generated locator does not contain text from the element itself. `getByTestId()` or `getByLabel()` usually work well with asserting text. When locator is text-based, prefer `toBeVisible()` instead.
-
-Snapshot to be matched does not have to contain all the information - only capture what's necessary for the assertion. You can use regular expressions for unstable values.
-
-```bash
-# Get a stable locator for an element ref to use in the assertion
-playwright-cli --raw generate-locator e5
-# getByRole('button', { name: 'Submit' })
-
-# Capture expected text content for toHaveText
-playwright-cli --raw eval "el => el.textContent" e5
-
-# Capture expected input value for toHaveValue/toBeEmpty
-playwright-cli --raw eval "el => el.value" e5
-
-# Capture expected aria snapshot for toMatchAriaSnapshot/toBeChecked
-# (whole page, or use a ref to scope to a region)
-playwright-cli --raw snapshot
-playwright-cli --raw snapshot e5
-```
-
-```typescript
-// Generated action
-await page.getByRole('button', { name: 'Submit' }).click();
-
-// Manual assertions using the outputs above:
-await expect(page.getByRole('alert', { name: 'Success' })).toBeVisible();
-await expect(page.getByTestId('main-header')).toHaveText('Welcome, user');
-await expect(page.getByRole('textbox', { name: 'Email' })).toHaveValue('user@example.com');
-await expect(page.getByRole('checkbox', { name: 'Enable notifications' })).toBeChecked();
-
-// toMatchAriaSnapshot on the whole page, finds a matching region
-await expect(page).toMatchAriaSnapshot(`
-  - heading "Welcome, user"
-  - link /\\d+ new messages?/
-  - button "Sign out"
-`);
-
-// toMatchAriaSnapshot scoped to a region
-await expect(page.getByRole('navigation')).toMatchAriaSnapshot(`
-  - link "Home"
-  - link /\\d+ new messages?/
-  - link "Profile"
-`);
-```
-
-
-
-
----
-
-<a name="file-102-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-tracing-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/tracing.md
-
----
-
-# Tracing
-
-Capture detailed execution traces for debugging and analysis. Traces include DOM snapshots, screenshots, network activity, and console logs.
-
-## Basic Usage
-
-```bash
-# Start trace recording
-playwright-cli tracing-start
-
-# Perform actions
-playwright-cli open https://example.com
-playwright-cli click e1
-playwright-cli fill e2 "test"
-
-# Stop trace recording
-playwright-cli tracing-stop
-```
-
-## Trace Output Files
-
-When you start tracing, Playwright creates a `traces/` directory with several files:
-
-### `trace-{timestamp}.trace`
-
-**Action log** - The main trace file containing:
-- Every action performed (clicks, fills, navigations)
-- DOM snapshots before and after each action
-- Screenshots at each step
-- Timing information
-- Console messages
-- Source locations
-
-### `trace-{timestamp}.network`
-
-**Network log** - Complete network activity:
-- All HTTP requests and responses
-- Request headers and bodies
-- Response headers and bodies
-- Timing (DNS, connect, TLS, TTFB, download)
-- Resource sizes
-- Failed requests and errors
-
-### `resources/`
-
-**Resources directory** - Cached resources:
-- Images, fonts, stylesheets, scripts
-- Response bodies for replay
-- Assets needed to reconstruct page state
-
-## What Traces Capture
-
-| Category | Details |
-|----------|---------|
-| **Actions** | Clicks, fills, hovers, keyboard input, navigations |
-| **DOM** | Full DOM snapshot before/after each action |
-| **Screenshots** | Visual state at each step |
-| **Network** | All requests, responses, headers, bodies, timing |
-| **Console** | All console.log, warn, error messages |
-| **Timing** | Precise timing for each operation |
-
-## Use Cases
-
-### Debugging Failed Actions
-
-```bash
-playwright-cli tracing-start
-playwright-cli open https://app.example.com
-
-# This click fails - why?
-playwright-cli click e5
-
-playwright-cli tracing-stop
-# Open trace to see DOM state when click was attempted
-```
-
-### Analyzing Performance
-
-```bash
-playwright-cli tracing-start
-playwright-cli open https://slow-site.com
-playwright-cli tracing-stop
-
-# View network waterfall to identify slow resources
-```
-
-### Capturing Evidence
-
-```bash
-# Record a complete user flow for documentation
-playwright-cli tracing-start
-
-playwright-cli open https://app.example.com/checkout
-playwright-cli fill e1 "4111111111111111"
-playwright-cli fill e2 "12/25"
-playwright-cli fill e3 "123"
-playwright-cli click e4
-
-playwright-cli tracing-stop
-# Trace shows exact sequence of events
-```
-
-## Trace vs Video vs Screenshot
-
-| Feature | Trace | Video | Screenshot |
-|---------|-------|-------|------------|
-| **Format** | .trace file | .webm video | .png/.jpeg image |
-| **DOM inspection** | Yes | No | No |
-| **Network details** | Yes | No | No |
-| **Step-by-step replay** | Yes | Continuous | Single frame |
-| **File size** | Medium | Large | Small |
-| **Best for** | Debugging | Demos | Quick capture |
-
-## Best Practices
-
-### 1. Start Tracing Before the Problem
-
-```bash
-# Trace the entire flow, not just the failing step
-playwright-cli tracing-start
-playwright-cli open https://example.com
-# ... all steps leading to the issue ...
-playwright-cli tracing-stop
-```
-
-### 2. Clean Up Old Traces
-
-Traces can consume significant disk space:
-
-```bash
-# Remove traces older than 7 days
-find .playwright-cli/traces -mtime +7 -delete
-```
-
-## Limitations
-
-- Traces add overhead to automation
-- Large traces can consume significant disk space
-- Some dynamic content may not replay perfectly
-
-
-
-
----
-
-<a name="file-103-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-cli-client-skill-references-video-recording-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/cli-client/skill/references/video-recording.md
-
----
-
-# Video Recording
-
-Capture browser automation sessions as video for debugging, documentation, or verification. Produces WebM (VP8/VP9 codec).
-
-## Basic Recording
-
-```bash
-# Open browser first
-playwright-cli open
-
-# Start recording
-playwright-cli video-start demo.webm
-
-# Add a chapter marker for section transitions
-playwright-cli video-chapter "Getting Started" --description="Opening the homepage" --duration=2000
-
-# Navigate and perform actions
-playwright-cli goto https://example.com
-playwright-cli snapshot
-playwright-cli click e1
-
-# Add another chapter
-playwright-cli video-chapter "Filling Form" --description="Entering test data" --duration=2000
-playwright-cli fill e2 "test input"
-
-# Stop and save
-playwright-cli video-stop
-```
-
-## Best Practices
-
-### 1. Use Descriptive Filenames
-
-```bash
-# Include context in filename
-playwright-cli video-start recordings/login-flow-2024-01-15.webm
-playwright-cli video-start recordings/checkout-test-run-42.webm
-```
-
-### 2. Record entire hero scripts.
-
-When recording a video for the user or as a proof of work, it is best to create a code snippet and execute it with run-code.
-It allows pulling appropriate pauses between the actions and annotating the video. There are new Playwright APIs for that.
-
-1) Perform scenario using CLI and take note of all locators and actions. You'll need those locators to request their bounding boxes for highlight.
-2) Create a file with the intended script for video (below). Use pressSequentially w/ delay for nice typing, make reasonable pauses.
-3) Use playwright-cli run-code --filename your-script.js
-
-**Important**: Overlays are `pointer-events: none` — they do not interfere with page interactions. You can safely keep sticky overlays visible while clicking, filling, or performing any actions on the page.
-
-```js
-async page => {
-  await page.screencast.start({ path: 'video.webm', size: { width: 1280, height: 800 } });
-  await page.goto('https://demo.playwright.dev/todomvc');
-
-  // Show a chapter card — blurs the page and shows a dialog.
-  // Blocks until duration expires, then auto-removes.
-  // Use this for simple use cases, but always feel free to hand-craft your own beautiful
-  // overlay via await page.screencast.showOverlay().
-  await page.screencast.showChapter('Adding Todo Items', {
-    description: 'We will add several items to the todo list.',
-    duration: 2000,
-  });
-
-  // Perform action
-  await page.getByRole('textbox', { name: 'What needs to be done?' }).pressSequentially('Walk the dog', { delay: 60 });
-  await page.getByRole('textbox', { name: 'What needs to be done?' }).press('Enter');
-  await page.waitForTimeout(1000);
-
-  // Show next chapter
-  await page.screencast.showChapter('Verifying Results', {
-    description: 'Checking the item appeared in the list.',
-    duration: 2000,
-  });
-
-  // Add a sticky annotation that stays while you perform actions.
-  // Overlays are pointer-events: none, so they won't block clicks.
-  const annotation = await page.screencast.showOverlay(`
-    <div style="position: absolute; top: 8px; right: 8px;
-      padding: 6px 12px; background: rgba(0,0,0,0.7);
-      border-radius: 8px; font-size: 13px; color: white;">
-      ✓ Item added successfully
-    </div>
-  `);
-
-  // Perform more actions while the annotation is visible
-  await page.getByRole('textbox', { name: 'What needs to be done?' }).pressSequentially('Buy groceries', { delay: 60 });
-  await page.getByRole('textbox', { name: 'What needs to be done?' }).press('Enter');
-  await page.waitForTimeout(1500);
-
-  // Remove the annotation when done
-  await annotation.dispose();
-
-  // You can also highlight relevant locators and provide contextual annotations.
-  const bounds = await page.getByText('Walk the dog').boundingBox();
-  await page.screencast.showOverlay(`
-    <div style="position: absolute;
-      top: ${bounds.y}px;
-      left: ${bounds.x}px;
-      width: ${bounds.width}px;
-      height: ${bounds.height}px;
-      border: 1px solid red;">
-    </div>
-    <div style="position: absolute;
-      top: ${bounds.y + bounds.height + 5}px;
-      left: ${bounds.x + bounds.width / 2}px;
-      transform: translateX(-50%);
-      padding: 6px;
-      background: #808080;
-      border-radius: 10px;
-      font-size: 14px;
-      color: white;">Check it out, it is right above this text
-    </div>
-  `, { duration: 2000 });
-
-  await page.screencast.stop();
-}
-```
-
-Embrace creativity, overlays are powerful.
-
-### Overlay API Summary
-
-| Method | Use Case |
-|--------|----------|
-| `page.screencast.showChapter(title, { description?, duration?, styleSheet? })` | Full-screen chapter card with blurred backdrop — ideal for section transitions |
-| `page.screencast.showOverlay(html, { duration? })` | Custom HTML overlay — use for callouts, labels, highlights |
-| `disposable.dispose()` | Remove a sticky overlay added without duration |
-| `page.screencast.hideOverlays()` / `page.screencast.showOverlays()` | Temporarily hide/show all overlays |
-
-## Tracing vs Video
-
-| Feature | Video | Tracing |
-|---------|-------|---------|
-| Output | WebM file | Trace file (viewable in Trace Viewer) |
-| Shows | Visual recording | DOM snapshots, network, console, actions |
-| Use case | Demos, documentation | Debugging, analysis |
-| Size | Larger | Smaller |
-
-## Limitations
-
-- Recording adds slight overhead to automation
-- Large recordings can consume significant disk space
-
-
-
-
----
-
-<a name="file-104-scripts-env-lib-site-packages-playwright-driver-package-lib-tools-trace-skill-md"></a>
-
-## File: scripts/env/Lib/site-packages/playwright/driver/package/lib/tools/trace/SKILL.md
-
----
-
----
-name: playwright-trace
-description: Inspect Playwright trace files from the command line — list actions, view requests, console, errors, snapshots and screenshots.
-allowed-tools: Bash(npx:*)
----
-
-# Playwright Trace CLI
-
-Inspect `.zip` trace files produced by Playwright tests without opening a browser.
-
-## Workflow
-
-1. Start with `trace open <trace.zip>` to extract the trace and see its metadata.
-2. Use `trace actions` to see all actions with their action IDs.
-3. Use `trace action <action-id>` to drill into a specific action — see parameters, logs, source location, and available snapshots.
-4. Use `trace requests`, `trace console`, or `trace errors` for cross-cutting views.
-5. Use `trace snapshot <action-id>` to get the DOM snapshot, or run a browser command against it.
-6. Use `trace close` to remove the extracted trace data when done.
-
-All commands after `open` operate on the currently opened trace — no need to pass the trace file again. Opening a new trace replaces the previous one.
-
-## Commands
-
-### Open a trace
-
-```bash
-# Extract trace and show metadata: browser, viewport, duration, action/error counts
-npx playwright trace open <trace.zip>
-```
-
-### Close a trace
-
-```bash
-# Remove extracted trace data
-npx playwright trace close
-```
-
-### Actions
-
-```bash
-# List all actions as a tree with action IDs and timing
-npx playwright trace actions
-
-# Filter by action title (regex, case-insensitive)
-npx playwright trace actions --grep "click"
-
-# Only failed actions
-npx playwright trace actions --errors-only
-```
-
-### Action details
-
-```bash
-# Show full details for one action: params, result, logs, source, snapshots
-npx playwright trace action <action-id>
-```
-
-The `action` command displays available snapshot phases (before, input, after) and the exact command to extract them.
-
-### Requests
-
-```bash
-# All network requests: method, status, URL, duration, size
-npx playwright trace requests
-
-# Filter by URL pattern
-npx playwright trace requests --grep "api"
-
-# Filter by HTTP method
-npx playwright trace requests --method POST
-
-# Only failed requests (status >= 400)
-npx playwright trace requests --failed
-```
-
-### Request details
-
-```bash
-# Show full details for one request: headers, body, security
-npx playwright trace request <request-id>
-```
-
-### Console
-
-```bash
-# All console messages and stdout/stderr
-npx playwright trace console
-
-# Only errors
-npx playwright trace console --errors-only
-
-# Only browser console (no stdout/stderr)
-npx playwright trace console --browser
-
-# Only stdout/stderr (no browser console)
-npx playwright trace console --stdio
-```
-
-### Errors
-
-```bash
-# All errors with stack traces and associated actions
-npx playwright trace errors
-```
-
-### Snapshots
-
-The `snapshot` command loads the DOM snapshot for an action into a headless browser and runs a single browser command against it. Without a browser command, it returns the accessibility snapshot.
-
-```bash
-# Get the accessibility snapshot (default)
-npx playwright trace snapshot <action-id>
-
-# Use a specific phase
-npx playwright trace snapshot <action-id> --name before
-
-# Run eval to query the DOM
-npx playwright trace snapshot <action-id> -- eval "document.title"
-npx playwright trace snapshot <action-id> -- eval "document.querySelector('#error').textContent"
-
-# Eval on a specific element ref (from the snapshot)
-npx playwright trace snapshot <action-id> -- eval "el => el.getAttribute('data-testid')" e5
-
-# Take a screenshot of the snapshot
-npx playwright trace snapshot <action-id> -- screenshot
-
-# Redirect output to a file
-npx playwright trace snapshot <action-id> -- eval "document.body.outerHTML" --filename=page.html
-npx playwright trace snapshot <action-id> -- screenshot --filename=screenshot.png
-```
-
-Only three browser commands are useful on a frozen snapshot: `snapshot`, `eval`, and `screenshot`.
-
-### Attachments
-
-```bash
-# List all trace attachments
-npx playwright trace attachments
-
-# Extract an attachment by its number
-npx playwright trace attachment 1
-npx playwright trace attachment 1 -o out.png
-```
-
-## Typical investigation
-
-```bash
-# 1. Open the trace and see what's inside
-npx playwright trace open test-results/my-test/trace.zip
-
-# 2. What actions ran?
-npx playwright trace actions
-
-# 3. Which action failed?
-npx playwright trace actions --errors-only
-
-# 4. What went wrong?
-npx playwright trace action 12
-
-# 5. What did the page look like at that moment?
-npx playwright trace snapshot 12
-
-# 6. Query the DOM for more detail
-npx playwright trace snapshot 12 -- eval "document.querySelector('.error-message').textContent"
-
-# 7. Any relevant network failures?
-npx playwright trace requests --failed
-
-# 8. Any console errors?
-npx playwright trace console --errors-only
-```
-
-
-
-
----
-
-<a name="file-105-scripts-env-lib-site-packages-scipy-fft-pocketfft-license-md"></a>
-
-## File: scripts/env/Lib/site-packages/scipy/fft/_pocketfft/LICENSE.md
-
----
-
-Copyright (C) 2010-2019 Max-Planck-Society
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-* Redistributions in binary form must reproduce the above copyright notice, this
-  list of conditions and the following disclaimer in the documentation and/or
-  other materials provided with the distribution.
-* Neither the name of the copyright holder nor the names of its contributors may
-  be used to endorse or promote products derived from this software without
-  specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
-ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

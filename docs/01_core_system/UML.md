@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `uml`, `cypher`
 - **Relationships:** Depends on platform context and complements architecture references.
 - **Related Links:** [README](../README.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -136,6 +136,13 @@ erDiagram
         string ai_cvss
         enum ai_severity
         text ai_summary
+        string ml_severity
+        float ml_confidence
+        text ml_reasoning
+        string nim_severity
+        string nim_cvss
+        text nim_reasoning
+        string consensus_source
         enum triage_decision
         enum review_status
     }

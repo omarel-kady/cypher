@@ -5,7 +5,7 @@
 - **Tags:** `triage`, `vulnerability-review`, `duplicate-finder`, `severity-consensus`, `remediation`
 - **Relationships:** Defines client page routes and backend capabilities for the Triage Staff user role.
 - **Related Links:** [UML](UML.md), [AI_ML](AI_ML.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -29,9 +29,11 @@ To prevent bottlenecks, incoming vulnerability reports are distributed across st
     *   Highlights reports containing duplicate alerts or high similarity flags.
 *   **Report Detail View (`/triage/reports/{id}`):**
     *   Displays researcher description, reproduction steps, in-scope assets, and POC attachments.
-    *   Shows the **AI Triage Card**:
-        *   **BERT NLP Model Suggestion:** Outputs local prediction confidence.
-        *   **NVIDIA NIM Llama-3.3 Analysis:** Displays estimated CVSS score, reasoning, attack vector, and confidence metrics.
+    *   Shows the **AI Triage Panel** (3 engine cards):
+        *   **Rule Engine Result:** Indicates if a keyword/pattern rule triggered a severity floor (e.g., `CRITICAL floor — sql injection matched`).
+        *   **ML Engine (Calibrated SGDClassifier):** Outputs local severity prediction + confidence probability. Shown with color badge (🟢 ≥0.90, 🟡 0.70–0.89, 🔴 <0.70).
+        *   **NVIDIA NIM (Llama-3.3-70b) Analysis:** Displays estimated CVSS score, reasoning chain, attack vector, and confidence metrics.
+        *   **Consensus Engine Result:** Final resolved severity and source (`RULE`, `ML`, `NIM`, or `DEFAULT`).
         *   **Duplicate Intel Panel:** Lists similar bugs with cosine similarity scores.
 
 ---
@@ -76,6 +78,8 @@ Triage staff can leverage several built-in AI tools:
 *   **Executive Summary:** Click **Request CISO Summary** to call `meta/llama-3.2-3b-instruct`. This action generates a 3-5 sentence plain-English summary of the vulnerability.
 *   **Remediation Guide:** Click **Suggest Remediation** to call `meta/llama-3.1-405b-instruct`. The model evaluates the CWE type and vulnerable parameters, returning a step-by-step fix guide and code block.
 *   **AI Code Verification:** Staff can request automated verification of a bug. This action creates a verification job (`cypher_ai_verification`) that runs a DeepSeek model on the code target after admin approval.
+*   **Re-trigger ML Engine:** Staff can selectively re-run only the Calibrated SGDClassifier (`engine=ml`) to get an updated local prediction after editing bug details, without overwriting the existing NIM analysis.
+*   **Severity Override & Continuous Learning:** When staff override an AI-suggested severity, the system logs the override to `ml_feedback` (including the AI prediction, confidence score, and staff-assigned severity). These overrides feed back into the next model retraining cycle to improve future predictions.
 
 ---
 

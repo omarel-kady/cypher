@@ -2,9 +2,9 @@
 
 ## Document Metadata
 - **Type:** State Machine Reference
-- **Tags:** `states`, `ai`, `nlp`, `triage`, `automation`
-- **Related Links:** [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [REPORT_STATES.md](REPORT_STATES.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `states`, `ai`, `nlp`, `triage`, `automation`, `sgd-classifier`
+- **Related Links:** [AI_PIPELINES.md](../03_ai_and_automation/AI_PIPELINES.md), [REPORT_STATES.md](REPORT_STATES.md), [AI_ML.md](../03_ai_and_automation/AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -16,7 +16,7 @@ stateDiagram-v2
 
     QUEUED --> NLP_RUNNING : Celery worker picks up task
 
-    NLP_RUNNING --> DUPLICATE_CHECK : Local MLP classifier outputs severity scores
+    NLP_RUNNING --> DUPLICATE_CHECK : Rules Engine + Calibrated SGDClassifier outputs severity scores
     NLP_RUNNING --> NLP_FAILED : Local model unavailable or error
 
     NLP_FAILED --> NLP_RUNNING : Retry (max 3 attempts, exponential backoff)
@@ -47,7 +47,7 @@ stateDiagram-v2
 | State | Description |
 |---|---|
 | `QUEUED` | Task sitting in Redis Celery queue, not yet picked up |
-| `NLP_RUNNING` | Local SentenceTransformer + MLP classifier running on CPU |
+| `NLP_RUNNING` | Local SentenceTransformer + Calibrated SGDClassifier running on CPU (Layer 1 Rules + Layer 2 ML) |
 | `NLP_FAILED` | Local model error — retrying |
 | `DUPLICATE_CHECK` | TF-IDF cosine similarity running against accepted report corpus |
 | `DUPLICATE_FLAGGED` | Similarity threshold breached — flagged for staff confirmation |

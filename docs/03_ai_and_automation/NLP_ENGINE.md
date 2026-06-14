@@ -2,9 +2,9 @@
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `nlp`, `sentence-transformer`, `mlp`, `embedding`, `cpu`
-- **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md)
-- **Last Updated:** 2026-05-20
+- **Tags:** `nlp`, `sentence-transformer`, `sgd-classifier`, `calibrated-classifier`, `embedding`, `cpu`
+- **Related Links:** [AI_PIPELINES.md](AI_PIPELINES.md), [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_ML.md](AI_ML.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -15,9 +15,9 @@ graph LR
     Input[Report Text] --> Tokenizer[SentenceTransformer Tokenizer]
     Tokenizer --> Encoder[all-MiniLM-L6-v2 Encoder]
     Encoder --> Embedding[384-dim Embedding Vector]
-    Embedding --> MLP[MLP Severity Classifier]
+    Embedding --> SGD[Calibrated SGDClassifier]
     Embedding --> TFIDF[TF-IDF Duplicate Checker]
-    MLP --> Severity[Predicted Severity Label]
+    SGD --> Severity[Predicted Severity Label]
     TFIDF --> Score[Cosine Similarity Score]
 ```
 
@@ -30,10 +30,11 @@ graph LR
 | **Model Name** | `all-MiniLM-L6-v2` |
 | **Source** | HuggingFace `sentence-transformers` |
 | **Embedding Dim** | 384 |
-| **Max Sequence Length** | 256 tokens |
+| **Max Sequence Length** | 512 tokens |
 | **Device** | CPU only (`torch.device("cpu")`) |
-| **Cache Location** | `cypher-backend/ml_models/sentence_transformer/` |
-| **Load Time** | ~3 seconds (first load, cached after) |
+| **Cache Location** | `ML_Cypher/models/{active_version}/sentence_transformer_clf.joblib` |
+| **Active Version Lock** | `ML_Cypher/models/active_model.json` |
+| **Load Time** | ~3 seconds (first load, sub-millisecond on cache hit) |
 
 ### Text Preprocessing
 1. Concatenate: `title + " " + description + " " + poc_text`
@@ -62,7 +63,7 @@ In addition to embeddings, the NLP engine extracts security-relevant keywords:
 | **Config** | `misconfiguration`, `default credentials`, `exposed admin`, `debug mode` |
 | **Data** | `data leak`, `pii exposure`, `sensitive data`, `information disclosure` |
 
-Keywords are matched using regex patterns and influence the severity prediction as feature inputs to the MLP classifier.
+Keywords are matched using regex patterns and influence the severity prediction as feature inputs to the Calibrated SGDClassifier.
 
 ---
 

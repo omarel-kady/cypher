@@ -5,7 +5,7 @@
 - **Tags:** `documentation`, `architecture`, `cypher`, `system-design`
 - **Relationships:** Defines structural and execution layers of the full-stack Cypher platform.
 - **Related Links:** [README](../README.md), [UML](UML.md), [AI_ML](AI_ML.md), [VPN](VPN.md), [REPUTATION](REPUTATION.md)
-- **Last Updated:** 2026-05-20
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -95,7 +95,7 @@ cypher/
 │   ├── ARCHITECTURE.md            # [This File] Main system structure reference
 │   ├── UML.md                     # Use Cases, Activity, Sequence, and ERD diagrams
 │   ├── VPN.md                     # VPN setups, subnets, and gates
-│   ├── AI_ML.md                   # NIM LLMs, local BERT/MLP, duplicate TF-IDF
+│   ├── AI_ML.md                   # NIM LLMs, local Calibrated SGDClassifier, TF-IDF duplicate, 3-layer consensus engine
 │   ├── REPUTATION.md              # Points calculation formulas and metrics
 │   ├── RESEARCHER.md              # Researcher workflow and page manual
 │   ├── ORGANIZATION.md            # Org workflow and page manual
@@ -142,10 +142,15 @@ cypher/
     │   │   └── celery_app.py      # Celery connection parameters & configurations
     │   └── utils/                 # Cryptography helpers, custom uuid decorators
     └── ML_Cypher/                 # Local Severity NLP Machine Learning
-        ├── advanced_severity_classifier.py  # Local inference cached logic
-        ├── train_advanced_model.py          # Training pipeline & class balancing
+        ├── advanced_severity_classifier.py  # Local inference cached logic (SGDClassifier + CalibratedClassifierCV)
+        ├── train_advanced_model.py          # Training pipeline, SMOTE, stratified split
+        ├── test_model.py                    # Deployment safety gate — HIGH/CRITICAL recall check
         ├── data/                  # CSV datasets and embeddings cache
-        └── models/                # Saved classifier model binaries (.joblib)
+        ├── graduation_materials/  # Metrics reports and evaluation datasets
+        └── models/                # Versioned model registry
+            ├── active_model.json  # Active version pointer (e.g. {"active_model": "v1"})
+            ├── v1/                # sentence_transformer_clf.joblib (CalibratedClassifierCV)
+            └── v2/                # Candidate model (held back — lower HIGH Recall than v1)
 ```
 
 ---
@@ -284,11 +289,11 @@ Cypher employs a production-grade relational database design in PostgreSQL.
 | **Task Queue** | **Celery** | Latest | Distributed async task execution |
 | **Message Broker** | **Redis** | Latest | Task queue caching & runtime settings |
 | **PDF Extraction** | **PyMuPDF** | Latest | Converts PDF documents to images for Vision AI |
-| **Local ML Base** | **scikit-learn** | Latest | SGD and Multi-Layer Perceptron pipelines |
-| **Text Embedder** | **SentenceTransformers** | Latest | Dense text vectors via all-MiniLM-L6-v2 |
+| **Local ML Base** | **scikit-learn** | Latest | SGDClassifier + CalibratedClassifierCV severity classification pipeline |
+| **Text Embedder** | **SentenceTransformers** | Latest | Dense text vectors via all-MiniLM-L6-v2 (512-token max) |
+| **Class Balancing** | **imbalanced-learn (SMOTE)** | Latest | Training-split-only oversampling to prevent data leakage |
 | **Local OCR** | **EasyOCR** | Latest | Text extraction from identification cards |
 | **Local Biometrics** | **OpenCV ONNX (YuNet/SFace)** | — | Face recognition & MFA comparison |
-| **MFA Firebase** | **Firebase Admin SDK** | Latest | Verification of mobile OTP tokens |
 | **Phone MFA / Verification** | **Firebase Admin SDK** | Latest | Verification of Firebase phone tokens for SMS login and phone verification |
 | **Transactional Email**| **Resend API / SMTP** | — | Password resets and platform alerts |
 | **AI Inference** | **NVIDIA NIM API** | Latest | Llama cloud models (OpenAI SDK compatible) |

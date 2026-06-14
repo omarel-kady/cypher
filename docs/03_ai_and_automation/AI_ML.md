@@ -2,10 +2,10 @@
 
 ## Document Metadata
 - **Type:** Architectural Reference & Documentation
-- **Tags:** `ai`, `machine-learning`, `nvidia-nim`, `bert`, `tf-idf`, `triage`
+- **Tags:** `ai`, `machine-learning`, `nvidia-nim`, `sentence-transformers`, `sgd-classifier`, `calibrated-classifier`, `triage`
 - **Relationships:** Complements `nvidia_nim_service.py`, `ai_service.py`, and `advanced_severity_classifier.py`.
-- **Related Links:** [CONTEXT](CONTEXT.md), [ARCHITECTURE](ARCHITECTURE.md)
-- **Last Updated:** 2026-05-20
+- **Related Links:** [SEVERITY_PREDICTION.md](SEVERITY_PREDICTION.md), [AI_PIPELINES.md](AI_PIPELINES.md), [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md), [METRICS_REPORT.md](METRICS_REPORT.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -47,31 +47,51 @@ To prevent prompt injections, adversarial manipulation, and leaks, all input tex
 
 Aside from cloud-based NIM models, Cypher hosts a local, low-latency machine learning pipeline for vulnerability classification and biometric authentication.
 
-### 🏷️ Local Severity Classifier
+### 🏷️ Local Severity Classifier (Stable ML Baseline)
+
 Implemented in [advanced_severity_classifier.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/advanced_severity_classifier.py).
 
-*   **Model Pipeline:** Uses a SentenceTransformer (`all-MiniLM-L6-v2`) to map bug text inputs to a 384-dimensional dense vector space. This vector is passed to a trained `MLPClassifier` (Multi-Layer Perceptron) with hidden layers of `(512, 256)` and a ReLU activation function.
-*   **Device Management:** During prediction, inference is locked to the **CPU** (device="cpu") to avoid VRAM lockouts or conflicts with the background Celery worker processes.
-*   **Global Memory Caching:** The transformer embedder, MLP classifier, and label encoder are stored in a global `_CACHE` dict. On subsequent requests, predictions are resolved under 1 millisecond.
+*   **Model Pipeline:** Uses a SentenceTransformer (`all-MiniLM-L6-v2`) to map bug text inputs to a 384-dimensional dense vector space. This vector is passed to a trained `SGDClassifier` wrapped in `CalibratedClassifierCV` — providing realistic, calibrated confidence intervals suitable for threshold-tuning.
+*   **Versioned Model Registry:** Models are stored under `ML_Cypher/models/{version}/sentence_transformer_clf.joblib`. The active production version is declared in `ML_Cypher/models/active_model.json`, decoupling candidate models from production deployment.
+*   **Threshold Tuning (Security Priority):** The classifier applies custom probability thresholds:
+    *   CRITICAL: triggered if P(CRITICAL) ≥ **0.25** (aggressively low to minimize false negatives)
+    *   HIGH: triggered if P(HIGH) ≥ **0.30** (aggressively low)
+    *   Otherwise: standard argmax selection
+*   **Device Management:** During prediction, inference is locked to the **CPU** (`device="cpu"`) to avoid VRAM lockouts or conflicts with background Celery worker processes.
+*   **Global Memory Caching:** The transformer embedder, SGD classifier, and label encoder are stored in a global `_CACHE` dict. The cache is invalidated automatically if `active_model.json` points to a new version. On cache hit, predictions resolve in under 1 millisecond.
 
-### 🏋️ Model Training Flow
+### 🏋️ Model Training Flow (Stable ML Baseline)
+
 Trained via [train_advanced_model.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/train_advanced_model.py).
 
 ```mermaid
 graph TD
-    A[pending_training.csv] --> B{Embeddings Cache Stale?}
-    B -->|Yes| C[Re-encode texts via SentenceTransformer]
-    B -->|No| D[Load cached embeddings.npy]
-    C --> E[Save embeddings.npy]
-    D --> F[LabelEncoder fit_transform]
-    E --> F
-    F --> G[RandomOverSampler class balancing]
-    G --> H[Train MLPClassifier 512, 256]
-    H --> I[Save model + encoder to sentence_transformer_clf.joblib]
+    A[pending_training.csv] --> B[Stratified Train-Test Split 80/20]
+    B --> C[SMOTE oversampling on TRAINING SPLIT ONLY]
+    C --> D[SentenceTransformer: all-MiniLM-L6-v2 Embeddings]
+    D --> E[SGDClassifier training]
+    E --> F[CalibratedClassifierCV wrapping]
+    F --> G[Adversarial Benchmark Safety Gate]
+    G --> H{HIGH/CRITICAL Recall > 0.90?}
+    H --> |Yes| I[Save to models/v{n}/sentence_transformer_clf.joblib]
+    H --> |No| J[Block Deployment — Retrain Required]
+    I --> K[Update active_model.json]
 ```
 
-*   **Embeddings Cache:** SentenceTransformer encodings are cached to `embeddings.npy`. If the training CSV is modified, the script compares timestamps and automatically invalidates the cache.
-*   **Imbalanced Datasets:** If the `imbalanced-learn` package is installed, the training script applies a `RandomOverSampler` to balance class frequencies before training.
+*   **Leak-Free Design:** SMOTE class balancing is applied **only** to the training split — never to the test set. This prevents data leakage that would inflate evaluation metrics.
+*   **Deployment Gate:** `test_model.py` runs the model against `adversarial_test_cases.json` and `evaluation_dataset.json`. A model failing to achieve >90% HIGH/CRITICAL Recall is blocked from being promoted to `active_model.json`.
+
+---
+
+### 🏷️ Continuous Learning Loop
+
+Added `app/models/ml_feedback.py` (`ML_Feedback` SQLAlchemy model) to safely capture administrative severity overrides:
+
+*   When triage staff or admins override an AI-suggested severity, the action is recorded in `ml_feedback`.
+*   These overrides feed back into the next training dataset generation cycle as corrective labels.
+*   This enables the model to learn from its production mistakes without manual dataset curation.
+
+---
 
 ### 👤 Server-Side Face Recognition (Biometrics)
 Located in `app/services/face_service.py`.
@@ -96,27 +116,79 @@ To prevent payment fraud and administrative fatigue, Cypher implements an automa
 
 ---
 
-## 4. Consensus Severity Engine
+## 4. Hybrid Consensus Severity Engine (3-Layer Architecture)
 
-The system resolves conflicts between keyword matching, local NLP classifiers, and NVIDIA NIM analysis using a hierarchy of authority:
+The `stable-ml-baseline` refactoring replaced the simple weighted-average consensus with a security-first 3-layer architecture implemented in `ai_service.py`:
 
 ```mermaid
 graph TD
-    A[Triage TriageRecord] --> B{NIM CVSS Available?}
-    B -->|Yes| C[Use NIM CVSS score]
-    B -->|No| D{Fallback Keyword Map Match?}
-    D -->|Yes| E[Use Keyword Map CVSS score]
-    D -->|No| F[Default CVSS score 4.0]
-    C --> G[Reconcile CVSS into Severity Tier]
-    E --> G
+    A[Bug Submitted] --> B[Layer 1: Security Rules Engine]
+    B --> C{Rule Triggered?}
+    C --> |Yes - CRITICAL/HIGH pattern| D[Rule sets minimum severity floor]
+    C --> |No| E[Layer 2: Calibrated SGDClassifier]
+    E --> F[ML Severity Prediction]
+    D --> G[Layer 3: NVIDIA NIM Fallback]
     F --> G
-    G --> H{Final Severity Tier}
+    G --> H[Consensus: Rules override ML if higher severity]
+    H --> I[Final: ai_severity, ai_cvss written to Triage]
 ```
 
-### Severity Tier Mappings
-*   **CVSS >= 9.0:** `CRITICAL`
-*   **CVSS >= 7.0:** `HIGH`
-*   **CVSS >= 4.0:** `MEDIUM`
-*   **CVSS >= 0.1:** `LOW`
-*   **Otherwise:** Fall back to NIM severity -> local BERT prediction -> keyword map fallback.
-*   **Keyword Map Fallbacks (Regex):** Pre-mapped vulnerabilities (e.g. "RCE" maps to Critical 9.0; "SQLi" to High 8.0; "XSS" to Medium 6.0; "Open Redirect" to Low 4.0).
+### Layer 1: Security Rules Engine
+Hard-coded keyword patterns with guaranteed CVSS floors. These are enforced **before** ML and **override** ML output if ML underestimates:
+
+| Pattern | Severity | CVSS |
+|---------|----------|------|
+| `rce`, `remote code execution`, `command injection` | CRITICAL | 9.5 |
+| `sql injection`, `sqli`, `authentication bypass` | CRITICAL | 9.0 |
+| `account takeover`, `jwt forgery`, `arbitrary file upload` | CRITICAL | 9.0 |
+| `ssrf`, `server-side request forgery` | HIGH | 7.5 |
+| `path traversal`, `lfi`, `xxe`, `privilege escalation` | HIGH | 7.5–8.0 |
+| `idor`, `bola`, `insecure direct object` | HIGH | 7.0 |
+
+### Layer 2: Calibrated ML Classifier
+`SGDClassifier + CalibratedClassifierCV` with threshold tuning (CRITICAL ≥ 0.25, HIGH ≥ 0.30).
+
+### Layer 3: NVIDIA NIM
+`meta/llama-3.3-70b-instruct` CVSS scoring. Used as the CVSS numeric source when available.
+
+### Consensus Resolution
+- Rule Engine acts as a **minimum floor** — if the rule severity is strictly higher than the ML prediction, the rule wins.
+- ML prediction wins if it is already at or above the rule floor.
+- NIM provides the CVSS numeric value when available; otherwise a severity-to-CVSS map is used.
+
+### Decoupled Database Schema
+The `Triage` table now stores each engine's output independently:
+
+| Column | Source |
+|--------|--------|
+| `ml_severity` | Layer 2 (SGDClassifier) |
+| `ml_confidence` | Layer 2 probability score |
+| `ml_reasoning` | Layer 2 threshold explanation |
+| `nim_severity` | Layer 3 (NIM) |
+| `nim_cvss` | Layer 3 numeric CVSS |
+| `nim_reasoning` | Layer 3 reasoning chain |
+| `consensus_source` | `RULE` / `ML` / `NIM` / `DEFAULT` |
+| `ai_severity` | Final resolved severity |
+| `ai_cvss` | Final resolved CVSS |
+
+### API Response Schema
+Triage endpoints return a nested schema:
+```json
+{
+  "ml_engine": {
+    "severity": "HIGH",
+    "confidence": 0.85,
+    "reasoning": "HIGH threshold met (>=0.30). Prob: 0.85"
+  },
+  "nim_engine": {
+    "severity": "HIGH",
+    "cvss": "7.5",
+    "reasoning": "SSRF vulnerability with internal network access..."
+  },
+  "consensus_engine": {
+    "final_severity": "HIGH",
+    "final_cvss": "7.5",
+    "source": "ML"
+  }
+}
+```

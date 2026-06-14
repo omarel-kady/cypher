@@ -1,10 +1,10 @@
-# Severity Prediction — Local MLP Classifier
+# Severity Prediction — Calibrated SGDClassifier
 
 ## Document Metadata
 - **Type:** Technical Reference
-- **Tags:** `severity`, `mlp`, `classifier`, `prediction`, `cpu`, `scikit-learn`
-- **Related Links:** [NLP_ENGINE.md](NLP_ENGINE.md), [CVSS_ENGINE.md](CVSS_ENGINE.md)
-- **Last Updated:** 2026-05-23
+- **Tags:** `severity`, `sgd-classifier`, `calibrated-classifier`, `prediction`, `cpu`, `scikit-learn`, `stable-ml-baseline`
+- **Related Links:** [NLP_ENGINE.md](NLP_ENGINE.md), [CVSS_ENGINE.md](CVSS_ENGINE.md), [ML_UPGRADE_SUMMARY.md](ML_UPGRADE_SUMMARY.md), [METRICS_REPORT.md](METRICS_REPORT.md)
+- **Last Updated:** 2026-06-14
 
 ---
 
@@ -12,10 +12,13 @@
 
 ```mermaid
 graph LR
-    Input[384-dim Embedding] --> H1[Hidden Layer 1: 512 neurons, ReLU]
-    H1 --> H2[Hidden Layer 2: 256 neurons, ReLU]
-    H2 --> Out[Output Layer: 4 neurons, Softmax]
-    Out --> Label[CRITICAL / HIGH / MEDIUM / LOW]
+    Input[Combined Text Input] --> Embedder[SentenceTransformer all-MiniLM-L6-v2]
+    Embedder --> Embedding[384-dim Embedding Vector]
+    Embedding --> SGD[SGDClassifier]
+    SGD --> Calibrated[CalibratedClassifierCV]
+    Calibrated --> Proba[Class Probabilities]
+    Proba --> Threshold[Threshold Tuning Layer]
+    Threshold --> Label[CRITICAL / HIGH / MEDIUM / LOW / NONE]
 ```
 
 ---
@@ -24,87 +27,141 @@ graph LR
 
 | Property | Value |
 |---|---|
-| **Type** | Multi-Layer Perceptron (MLP) |
+| **Classifier Type** | `SGDClassifier` wrapped in `CalibratedClassifierCV` |
 | **Framework** | scikit-learn |
-| **Input Dimension** | 384 (from SentenceTransformer `all-MiniLM-L6-v2` embedding) |
-| **Hidden Layers** | 2 (512 → 256) |
-| **Activation** | ReLU (hidden), Softmax (output, resolved via `predict_proba`) |
-| **Output Classes** | 4 (CRITICAL, HIGH, MEDIUM, LOW) |
-| **Device** | CPU for inference, GPU/CPU for training |
-| **Model File** | `ML_Cypher/models/sentence_transformer_clf.joblib` |
-| **File Size** | ~3.9 MB |
+| **Text Encoder** | SentenceTransformer (`all-MiniLM-L6-v2`, device=CPU) |
+| **Input Dimension** | 384 (from `all-MiniLM-L6-v2` embedding) |
+| **Output Classes** | 5 (CRITICAL, HIGH, MEDIUM, LOW, NONE) |
+| **Device** | CPU for inference (avoids VRAM conflicts with Celery workers) |
+| **Model Directory** | `ML_Cypher/models/{active_version}/sentence_transformer_clf.joblib` |
+| **Active Version Lock** | `ML_Cypher/models/active_model.json` |
 
 ---
 
-## 3. Training Data
+## 3. Versioned Model Registry
+
+The active model version is controlled by `active_model.json`:
+
+```json
+{
+  "active_model": "v1"
+}
+```
+
+On every prediction call, `_get_active_version()` reads this file. If the version differs from the currently cached model, the cache is invalidated and the new version is loaded. This allows hot-swapping models without restarting the Celery worker.
+
+---
+
+## 4. Training Data
 
 | Property | Value |
 |---|---|
-| **Source** | Consolidated `pending_training.csv` dataset (151,624 reports, including original bugs + mapped NVD CVEs) |
-| **Labels** | Confirmed bug severities |
-| **Split** | 80% train / 20% test |
-| **Class Balancing** | `RandomOverSampler` from `imbalanced-learn` (fixes low/critical under-representation) |
-| **Training Environment** | Google Colab (GPU-accelerated) |
+| **Source** | `pending_training.csv` — consolidated bug reports + mapped NVD CVEs (151,624 rows) |
+| **Labels** | Confirmed bug severities (CRITICAL/HIGH/MEDIUM/LOW/NONE) |
+| **Split** | Stratified 80% train / 20% test (prevents class imbalance in test set) |
+| **Class Balancing** | `SMOTE` from `imbalanced-learn` — applied **strictly to the training split only** |
+| **Training Environment** | Google Colab (GPU-accelerated embedding generation) |
+
+> **Critical:** SMOTE is applied **after** the train-test split. Applying it before would cause data leakage, inflating test metrics by allowing synthetic training samples to influence the test set distribution.
 
 ---
 
-## 4. Inference Pipeline
-
-The inference pipeline runs locally on CPU using global memory caching to achieve sub-millisecond predictions.
+## 5. Inference Pipeline
 
 ```python
-import joblib
+import joblib, json, os
 from sentence_transformers import SentenceTransformer
 
-# Load serialized model payload
-payload = joblib.load('ML_Cypher/models/sentence_transformer_clf.joblib')
-clf = payload['model']
-le = payload['label_encoder']
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODELS_DIR = os.path.join(BASE_DIR, "models")
 
-# Generate dense embedding
+def _get_active_version() -> str:
+    json_path = os.path.join(MODELS_DIR, "active_model.json")
+    if os.path.exists(json_path):
+        with open(json_path) as f:
+            return json.load(f).get("active_model", "v1")
+    return "v1"
+
+# Load versioned model
+active_version = _get_active_version()
+model_path = os.path.join(MODELS_DIR, active_version, "sentence_transformer_clf.joblib")
+payload = joblib.load(model_path)
+
+clf    = payload["model"]          # CalibratedClassifierCV
+le     = payload["label_encoder"]  # LabelEncoder
 embedder = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
-embedding = embedder.encode([combined_text], show_progress_bar=False)
 
-# Predict numeric class index and decode it
-pred_idx = clf.predict(embedding)[0]
-severity_label = le.inverse_transform([pred_idx])[0]
+# Predict
+combined = f"{bug_type} {cwe_type} {description}".strip()
+embedding = embedder.encode([combined], show_progress_bar=False)
+probas = clf.predict_proba(embedding)[0]
 
-# Calculate confidence score
-probs = clf.predict_proba(embedding)[0]
-confidence = float(probs[pred_idx])
+# Map to class labels
+class_labels = le.classes_ if le else clf.classes_
+proba_dict = {str(class_labels[i]): float(probas[i]) for i in range(len(class_labels))}
 ```
 
 ---
 
-## 5. Output Format
+## 6. Threshold Tuning (Security Priority)
+
+Standard argmax (picking the highest probability class) is **not used** for CRITICAL and HIGH. Instead, aggressively lowered probability thresholds are applied to minimize false negatives on dangerous vulnerabilities:
+
+| Threshold Applied | Trigger Condition | Rationale |
+|---|---|---|
+| CRITICAL ≥ **0.25** | If P(CRITICAL) ≥ 0.25 → predict CRITICAL | A missed critical is catastrophic; false positives are cheap (staff corrects them) |
+| HIGH ≥ **0.30** | If P(HIGH) ≥ 0.30 and not CRITICAL → predict HIGH | Same reasoning — under-detection costs more than over-detection |
+| Standard argmax | Neither threshold met | Pick the class with the highest probability |
+
+---
+
+## 7. Output Format
 
 ```json
 {
-  "predicted_severity": "CRITICAL",
-  "confidence": 0.9998,
+  "prediction": "CRITICAL",
+  "confidence": 0.72,
+  "reasoning": "CRITICAL threshold met (>=0.25). Prob: 0.72",
   "probabilities": {
-    "CRITICAL": 0.9998,
-    "HIGH": 0.0001,
-    "MEDIUM": 0.0001,
-    "LOW": 0.0000
+    "CRITICAL": 0.72,
+    "HIGH": 0.18,
+    "MEDIUM": 0.07,
+    "LOW": 0.02,
+    "NONE": 0.01
   }
 }
 ```
 
 ---
 
-## 6. Confidence-Based Actions
+## 8. Deployment Safety Gate
 
-| Confidence | Action |
-|---|---|
-| >= 0.90 | High confidence — auto-suggest to triage staff |
-| 0.70–0.89 | Medium confidence — suggest with "Review Recommended" flag |
-| < 0.70 | Low confidence — suggested with low-certainty caution flag |
+Before any model version is promoted to `active_model.json`, it must pass `test_model.py`:
+
+| Check | Threshold | Fail Action |
+|---|---|---|
+| HIGH/CRITICAL Combined Recall | **> 0.90** | Block deployment |
+| HIGH/CRITICAL Combined Precision | Reported (no hard gate) | Log warning |
+| Adversarial test cases | All must pass | Block deployment |
+
+**Current production model:** v1 — HIGH/CRITICAL Recall = **1.0000** (see [METRICS_REPORT.md](METRICS_REPORT.md))
 
 ---
 
-## 7. Model Strengths & Limitations
+## 9. Confidence-Based Triage Actions
 
-* **Balanced Recall**: Thanks to `RandomOverSampler` class balancing, the model has balanced recall (~90%) across all 4 classes (LOW, MEDIUM, HIGH, CRITICAL).
-* **Speed**: Uses global caching in [advanced_severity_classifier.py](file:///d:/Study/UNI/semester%208/grad%202/cypher/cypher-backend/ML_Cypher/advanced_severity_classifier.py) to avoid reloading PyTorch/SentenceTransformers on every API call.
-* **Context length**: The SentenceTransformer has a 512-token limit. Text exceeding this limit is truncated during vector generation.
+| Confidence | Triage UI Indicator | Staff Action |
+|---|---|---|
+| ≥ 0.90 | 🟢 "AI Confident" | Review and accept/override |
+| 0.70–0.89 | 🟡 "Review Recommended" | Staff must confirm severity |
+| < 0.70 | 🔴 "Manual Required" | Staff must set severity manually |
+
+---
+
+## 10. Model Strengths & Limitations
+
+* **Calibrated Probabilities:** `CalibratedClassifierCV` ensures probabilities are realistic — a 0.80 confidence actually means ~80% likely correct, unlike raw softmax from MLPs.
+* **Security-Optimized Thresholds:** Tuned to maximize HIGH/CRITICAL Recall. False positives (over-flagging MEDIUM as HIGH) are correctable by staff; false negatives (missing CRITICAL) are unacceptable.
+* **Speed:** Global memory caching achieves sub-millisecond predictions after first load.
+* **Context Limit:** SentenceTransformer has a 512-token limit. Text exceeding this is truncated during vector generation — very long PoC descriptions may lose tail information.
+* **LOW/NONE Weakness:** Both v1 and v2 models have near-zero recall for LOW and NONE classes. This is a deliberate trade-off for better HIGH/CRITICAL Recall. Staff are expected to adjust these manually.

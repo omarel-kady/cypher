@@ -112,6 +112,26 @@ VPN_DNS_SERVERS=10.100.0.1, 1.1.1.1
 VPN_BUSINESS_HOURS_START=8
 VPN_BUSINESS_HOURS_END=20
 VPN_HIGH_TRANSFER_BYTES=1073741824
+
+# ── Hybrid VPN — credential vault encryption (Fernet key) ─────────────────────
+# Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Falls back to a key derived from SECRET_KEY if omitted (dev only — not recommended for production)
+
+VPN_ENCRYPTION_KEY=
+VPN_REVEAL_RATE_LIMIT=5
+VPN_MONTHLY_COST_USD=15.00
+
+# ── wg-easy REST API (required for CYPHER_MANAGED VPN mode) ───────────────────
+
+WG_EASY_URL=http://your-wireguard-server:51821
+WG_EASY_PASSWORD=your-wg-easy-admin-password
+
+# ── NVIDIA NIM — AI vulnerability analysis ────────────────────────────────────
+
+NVIDIA_API_KEY=
+NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+NVIDIA_NIM_ENABLED=true
+NIM_RATE_LIMIT_PER_HOUR=20
 ```
 
 ### Apply database migrations
@@ -201,7 +221,20 @@ alembic current                               # show current applied revision
 | `e4f1a2b3` | 2026-04-10 | Researcher skills and interests fields |
 | `68012f07` | 2026-04-11 | Researcher onboarding fields; remove deprecated VPN tables |
 | `db8a5fc7` | 2026-04-11 | Merge heads (reconciliation migration) |
-| `b1124db5` | 2026-04-11 | Org onboarding fields; team management invitation engine **(latest)** |
+| `b1124db5` | 2026-04-11 | Org onboarding and team management setup |
+| `f3a1b2c4` | 2026-04-14 | Add `id_front_b64` and `id_back_b64` to `kyc_verification_report` |
+| `0ce99e96` | 2026-04-15 | Locked vault, AI verification table, MLOps tables |
+| `c1d2e3f4` | 2026-04-15 | Add `FACE_ID` to `mfamethod` enum |
+| `208c9539` | 2026-04-17 | Triage team assignment |
+| `8eb63265` | 2026-04-18 | Add VPN fields to `program_researcher` |
+| `a7f3c2e1` | 2026-04-19 | Add `triage_message` table |
+| `c9a0b1d2` | 2026-04-25 | Add `asset_identifier` to `bug` |
+| `d1e2f3a4` | 2026-04-25 | Add `program_type` and `tags` to `program` |
+| `9d7a4c3b` | 2026-05-01 | Hybrid VPN: `vpn_credential`, `vpn_provisioning_request`, VPN enums |
+| `3a9f1b2c` | 2026-05-05 | VPN session metrics columns (bytes, anomaly_score) |
+| `177809827` | 2026-05-06 | VPN session enhanced columns (no-op placeholder) |
+| `stable-ml-001` | 2026-05-20 | Add ML engine columns to `triage` (ml_severity, nim_severity, consensus_source, etc.) |
+| `stable-ml-002` | 2026-05-22 | Add `ml_feedback` table for continuous learning loop | **(latest)** |
 
 ### Seeding test data
 
